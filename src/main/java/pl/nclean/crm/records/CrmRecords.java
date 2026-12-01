@@ -113,9 +113,16 @@ public class CrmRecords {
   return book(token,day,starts,customer,name,number,address,quantities,prices,forecasts,source,referral,note,historical,null);
  }
  @Transactional public long book(UUID token,LocalDate day,LocalTime starts,Long customer,String name,String number,String address,Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> prices,Map<Long,ChemistryService.Forecast> forecasts,String source,String referral,String note,boolean historical,CustomerType.Choice typeChoice){
+  return book(token,day,starts,customer,name,number,address,quantities,prices,forecasts,source,referral,note,historical,typeChoice,null);
+ }
+ @Transactional public long book(UUID token,LocalDate day,LocalTime starts,Long customer,String name,String number,String address,Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> prices,Map<Long,ChemistryService.Forecast> forecasts,String source,String referral,String note,boolean historical,CustomerType.Choice typeChoice,String historicalFinal){
   if(day==null||day.getYear()<2000||day.getYear()>2100||starts==null||token==null)throw new IllegalArgumentException("Wybierz poprawny dzień i godzinę.");
   db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);
-  String requestPayload=replay.payload(Arrays.asList(day,starts,customer,name,number,address,quantities,prices,forecasts,source,referral,note,historical,typeChoice));
+  BigDecimal finalAmount=historicalFinal==null||historicalFinal.isBlank()?null:money(historicalFinal);
+  if(finalAmount!=null&&!historical)throw new IllegalArgumentException("Kwotę dawnej realizacji podaj wyłącznie w trybie historii.");
+  var payload=new ArrayList<Object>(Arrays.asList(day,starts,customer,name,number,address,quantities,prices,forecasts,source,referral,note,historical,typeChoice));
+  if(finalAmount!=null)payload.add(finalAmount); // Preserve exact retries from the previous version when no historical price was supplied.
+  String requestPayload=replay.payload(payload);
   var existing=db.queryForList("SELECT id,removed_at FROM booking WHERE request_token=?",token);if(!existing.isEmpty()){if(existing.get(0).get("removed_at")!=null)throw new IllegalArgumentException("Zlecenie z tego formularza zostało usunięte. Przywróć je lub otwórz nowy formularz.");return replay.existing("BOOKING",token,requestPayload,((Number)existing.get(0).get("id")).longValue());}
   if(historical && !day.isBefore(BusinessDates.today()))throw new IllegalArgumentException("Wpis historyczny wymaga daty wcześniejszej niż dzisiaj.");
   address=text(address,240,!historical);source=CustomerAcquisitionSource.normalize(source);referral=source.equals("REFERRAL")?text(referral,200,false):"";if(note==null||note.isBlank())throw new IllegalArgumentException("Dodaj notatkę do zlecenia — wpisz ustalenia lub znane informacje o usłudze.");note=text(note,2000,true);
@@ -160,6 +167,7 @@ public class CrmRecords {
    for(var usage:quote.usages())db.update("INSERT INTO booking_chemical(booking_id,item_position,chemical_id,name,unit,quantity,unit_cost,amount) VALUES (?,?,?,?,?,?,?,?)",id,i,usage.chemicalId(),usage.name(),usage.unit(),usage.quantity(),usage.unitCost(),usage.amount());
   }
   db.update("UPDATE booking SET chemical_cost=? WHERE id=?",allDefined?chemistryTotal:null,id);
+  if(finalAmount!=null){db.update("UPDATE booking SET final_total=? WHERE id=?",finalAmount,id);if(lines.size()==1)db.update("UPDATE booking_item SET final_amount=? WHERE booking_id=?",finalAmount,id);}
   equipmentUsage.snapshotNewJob(id);
   replay.remember("BOOKING",token,requestPayload,id);
   return id;

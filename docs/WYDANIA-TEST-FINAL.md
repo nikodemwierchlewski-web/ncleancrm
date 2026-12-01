@@ -75,7 +75,7 @@ Nie usuwaj wolumenu, `.local`, bazy ani kontenera bazy jako sposobu aktualizacji
 
 ## Aktualizacja istniejącej instalacji PC przez PowerShell
 
-Najnowsze opublikowane wydanie aplikacji to TEST.6 (`c1a2a9b`); TEST.1 i FINAL.1 są historyczne. Poprawki audytu są na `fix/audit-test6`; nie utworzono ani nie przesunięto tagu wydania. Dokładny commit poprawek podano w podsumowaniu zadania. Wybierz świadomie ten commit, a nie starsze przykłady aktualizacji.
+Najnowsze opublikowane wydanie aplikacji to TEST.6 (`c1a2a9b`); TEST.1 i FINAL.1 są historyczne. Aktualny kandydat z poprawkami audytu i usprawnieniami Lean jest na `feat/lean-daily-workflow`; nie utworzono ani nie przesunięto tagu wydania. Dokładny commit poprawek podano w podsumowaniu zadania. Wybierz świadomie ten commit, a nie starsze przykłady aktualizacji.
 
 Wykonuj w **dotychczasowym katalogu instalacji** z oryginalnym `.local`. Sprawdź `git status --short` i zachowaj własne zmiany. Ustal, czy istniejący PostgreSQL rzeczywiście używa `ncleancrm-pc-data` i bazy `nclean_crm`. Nowy skrypt `Update` odrzuca inną konfigurację zamiast podłączać pusty wolumen.
 
@@ -91,7 +91,7 @@ Wybór dokładnego commita z gałęzi poprawek (przed aktualizacją porównaj wy
 
 ```powershell
 git fetch origin
-$targetSha = (git rev-parse origin/fix/audit-test6).Trim()
+$targetSha = (git rev-parse origin/feat/lean-daily-workflow).Trim()
 Write-Host "Docelowy commit: $targetSha"
 git switch --detach $targetSha
 $env:CRM_PC_VERSION = (git rev-parse --short=12 HEAD).Trim()

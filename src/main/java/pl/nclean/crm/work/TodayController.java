@@ -23,7 +23,11 @@ public class TodayController {
         var review=reviews.review(day);var orders=work.orders(day);orders.forEach(o->o.put("navigation",Navigation.destination((String)o.get("address"))));
         model.addAttribute("date",day);model.addAttribute("today",BusinessDates.today());model.addAttribute("orders",orders);model.addAttribute("review",review);
         model.addAttribute("missingOrder",review.orders().stream().filter(o->!Boolean.TRUE.equals(o.get("complete"))).findFirst().orElse(null));
-        model.addAttribute("active",work.active());
+        var active=work.active();model.addAttribute("active",active);
+        var planned=orders.stream().filter(o->"PLANNED".equals(o.get("status"))).toList();
+        var next=planned.stream().filter(o->o.get("id").equals(active.get("id"))).findFirst().orElse(planned.isEmpty()?null:planned.get(0));
+        model.addAttribute("nextOrder",next);model.addAttribute("plannedOrders",planned);
+        model.addAttribute("finishedOrders",orders.stream().filter(o->!"PLANNED".equals(o.get("status"))).toList());
         var focus=periodDate==null?day:periodDate;var filter=finance==null?(range==null?"month-to-date":range):finance;
         model.addAttribute("periodFocus",focus);model.addAttribute("financeFilter",filter);var trend=dashboard.trend(focus,filter,from,to);var economic=depreciation.report(trend.summary().period().start(),trend.summary().period().end());
         model.addAttribute("trend",trend);model.addAttribute("economicReport",economic);model.addAttribute("includeDep",includeDep);

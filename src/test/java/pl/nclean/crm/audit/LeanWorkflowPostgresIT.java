@@ -1,0 +1,100 @@
+package pl.nclean.crm.audit;
+
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.*;
+import pl.nclean.crm.records.*;
+import pl.nclean.crm.work.WorkService;
+import pl.nclean.crm.shared.BusinessDates;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@Testcontainers
+@Transactional
+@AutoConfigureMockMvc
+@SpringBootTest(properties={"spring.config.location=classpath:/application.yml","spring.profiles.active=integration","crm.admin.username=lean-qa","crm.admin.password-hash=$2a$12$....................................................."})
+class LeanWorkflowPostgresIT {
+    @Container static final PostgreSQLContainer<?> PG=new PostgreSQLContainer<>("postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f")
+            .withDatabaseName("lean_qa").withUsername("lean_qa").withPassword(UUID.randomUUID().toString());
+    @DynamicPropertySource static void database(DynamicPropertyRegistry r){r.add("spring.datasource.url",PG::getJdbcUrl);r.add("spring.datasource.username",PG::getUsername);r.add("spring.datasource.password",PG::getPassword);}
+    @Autowired JdbcTemplate db;
+    @Autowired CrmRecords records;
+    @Autowired WorkService work;
+    @Autowired MockMvc mvc;
+    LocalDate today=BusinessDates.today();
+    long service(){return db.queryForObject("SELECT min(id) FROM service_definition",Long.class);}
+    long book(LocalDate day,String name){return records.book(UUID.randomUUID(),day,LocalTime.NOON,null,name,"500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
+
+    @Test void historicalPriceIsAtomicIdempotentAndLeavesUnknownUsageUnknown() throws Exception {
+        UUID token=UUID.randomUUID();LocalDate day=today.minusDays(3);
+        var request=post("/crm/orders").contextPath("/crm").with(user("owner").roles("OWNER")).with(csrf())
+                .param("calendar","1").param("token",token.toString()).param("day",day.toString()).param("starts","10:00")
+                .param("historical","true").param("note","Znane ustalenia dawnej realizacji").param("qty_"+service(),"1")
+                .param("history_final_total","80").param("after_save","history").param("origin","orders");
+        mvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$.url",startsWith("/crm/orders?day="+day+"&history=true&saved=")));
+        mvc.perform(request).andExpect(status().isOk());
+        long id=db.queryForObject("SELECT id FROM booking WHERE request_token=?",Long.class,token);
+        assertEquals(new BigDecimal("80.00"),records.booking(id).get("final_total"));assertEquals("DONE",records.booking(id).get("status"));
+        assertEquals(new BigDecimal("80.00"),records.items(id).get(0).get("final_amount"));assertNull(records.booking(id).get("work_minutes"));
+        assertFalse((Boolean)records.items(id).get(0).get("actual_defined"));assertTrue(records.actuals(id).isEmpty());
+        assertEquals(0,db.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));assertEquals(1,db.queryForObject("SELECT count(*) FROM booking WHERE request_token=?",Integer.class,token));
+        assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->records.book(token,day,LocalTime.of(10,0),null,null,null,null,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),null,"","Znane ustalenia dawnej realizacji",true,null,"90"));
+    }
+    @Test void historicalUnknownsRemainUnknownAndOrdinaryBookingsRejectHistoricalPrices() {
+        long id=records.book(UUID.randomUUID(),today.minusDays(1),LocalTime.NOON,null,"","","",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Dane archiwalne",true,null,"");
+        assertNull(records.booking(id).get("final_total"));
+        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),today,LocalTime.NOON,null,"QA","500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,null,"100"));
+        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),today.minusDays(1),LocalTime.NOON,null,"","","",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN",""," ",true,null,"100"));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM booking",Integer.class));
+    }
+    @Test void focusedCustomerEditorPreservesRejectedFieldsAndVersionConflicts() throws Exception {
+        long id=records.saveCustomer(null,0,"Klient QA","500006802","Adres QA","Stałe ustalenia QA",true);
+        mvc.perform(get("/customers/"+id+"/edit").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Stałe ustalenia QA")));
+        mvc.perform(post("/customers").with(user("owner").roles("OWNER")).with(csrf()).param("edit_contact","1").param("id",""+id).param("version","0").param("name","Klient QA").param("phone","błędny").param("notes","Moje zachowane ustalenia").param("active","on"))
+                .andExpect(status().isBadRequest()).andExpect(view().name("records/customer-editor")).andExpect(content().string(containsString("Moje zachowane ustalenia")));
+        assertEquals("Stałe ustalenia QA",records.customer(id).get("notes"));
+        mvc.perform(post("/customers").with(user("owner").roles("OWNER")).with(csrf()).param("edit_contact","1").param("id",""+id).param("version","0").param("name","Poprawiony QA").param("phone","500006802").param("notes","Aktualne ustalenia").param("active","on"))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/customers/"+id+"?saved=1"));
+        mvc.perform(post("/customers").with(user("owner").roles("OWNER")).with(csrf()).param("edit_contact","1").param("id",""+id).param("version","0").param("name","Stara karta").param("phone","500006802").param("notes","Nie nadpisuj").param("active","on"))
+                .andExpect(status().isBadRequest()).andExpect(content().string(containsString("Nie nadpisuj")));
+        assertEquals("Aktualne ustalenia",records.customer(id).get("notes"));
+    }
+    @Test void todayPrioritisesPlannedVisitAndKeepsFinishedHistory() throws Exception {
+        long done=book(today,"Wykonany QA");work.complete(done,0,"100","30","Wykonano QA",Map.of(),Map.of(),List.of(),"owner");
+        long next=book(today,"Następny QA");
+        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(model().attribute("nextOrder",hasEntry("id",next)))
+                .andExpect(content().string(containsString("Najbliższa wizyta"))).andExpect(content().string(containsString("Zakończone / anulowane (1)"))).andExpect(content().string(not(containsString("Płatności rozliczysz osobno"))));
+        assertEquals("PLANNED",records.booking(next).get("status"));
+    }
+    @Test void quickFinishOnlySelectsIntentAndPostConfirmsPriceOnce() throws Exception {
+        long id=book(today,"Do wykonania QA");
+        mvc.perform(get("/work/"+id).param("finish","true").param("return_to","today").with(user("owner").roles("OWNER")))
+                .andExpect(status().isOk()).andExpect(model().attribute("completionOutcome","DONE")).andExpect(model().attribute("completionReturn","today"));
+        assertEquals("PLANNED",records.booking(id).get("status"));
+        mvc.perform(post("/day-closeout/"+id).with(user("owner").roles("OWNER")).with(csrf()).param("date",today.toString()).param("version","0").param("outcome","DONE").param("final_total","120").param("note","Wykonanie QA").param("return_to","today"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("/today?date="+today+"&saved="+id));
+        assertEquals("DONE",records.booking(id).get("status"));assertEquals(new BigDecimal("120.00"),work.revenue(today,today,"actual"));
+        mvc.perform(post("/day-closeout/"+id).with(user("owner").roles("OWNER")).with(csrf()).param("date",today.toString()).param("version","0").param("outcome","DONE").param("final_total","900").param("note","Stara karta").param("return_to","today"))
+                .andExpect(status().isBadRequest());assertEquals(new BigDecimal("120.00"),records.booking(id).get("final_total"));
+        long future=book(today.plusDays(1),"Jutro QA");mvc.perform(get("/work/"+future).param("finish","true").with(user("owner").roles("OWNER"))).andExpect(model().attributeDoesNotExist("completionOutcome"));
+    }
+    @Test void editorAndHistoricalWriteStillRequireOwnerAndCsrf() throws Exception {
+        mvc.perform(get("/customers/1/edit")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/customers/1/edit").with(user("staff").roles("EMPLOYEE"))).andExpect(status().isForbidden());
+        mvc.perform(post("/orders").with(user("owner").roles("OWNER")).param("historical","true")).andExpect(status().isForbidden());
+    }
+}

@@ -1,0 +1,72 @@
+{
+  "baseCommit": "6b5a5f677b79c8382c5c7788bc8d0671d415eb21",
+  "applicationBase": "1432e2a7c0060d6a073878910d640cd8acf7c47b",
+  "branch": "feat/lean-daily-workflow",
+  "totals": {
+    "surefire": {
+      "tests": 78,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "failsafe": {
+      "tests": 190,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "executionNote": "Full verify had 0 assertion failures and one CustomerSourcePostgresIT container startup error (rootless Docker random-port collision). That entire class was rerun separately and passed. Counts below are unique current test cases after the retry, excluding stale AuditEvidence characterization XML.",
+  "browser": [
+    {
+      "run": "lean-release-crm",
+      "responsiveViews": 20,
+      "messages": [
+        "PASS lean workflow: next visit/call/navigation, explicit finish and return, finished history, direct client edit with retained errors, customer notes and chosen snippets, repeat return, history series with preserved date/new token, lost-response conflict/exact retry, final price and unknown time, 20 responsive views, CSRF and contextual action labels.",
+        "PASS no JS errors; context path /crm; Java 17; synthetic isolated PostgreSQL"
+      ]
+    },
+    {
+      "run": "lean-release-root",
+      "responsiveViews": 20,
+      "messages": [
+        "PASS lean workflow: next visit/call/navigation, explicit finish and return, finished history, direct client edit with retained errors, customer notes and chosen snippets, repeat return, history series with preserved date/new token, lost-response conflict/exact retry, final price and unknown time, 20 responsive views, CSRF and contextual action labels.",
+        "PASS no JS errors; context path /; Java 17; synthetic isolated PostgreSQL"
+      ]
+    },
+    {
+      "run": "lean-job-defaults",
+      "responsiveViews": 28,
+      "messages": [
+        "PASS job standards, lost-response retry, phone-only customer, required creation note and preserved rejected fields, standard chemistry/time without photos, custom measurements, equipment completion/correction/zero/reset, offline values, stale version, 28 responsive views, keyboard, reduced motion, CSRF.",
+        "PASS no JS errors; context path /crm; Java 17; synthetic isolated PostgreSQL"
+      ]
+    },
+    {
+      "run": "lean-insights",
+      "responsiveViews": 20,
+      "messages": [
+        "PASS customer insights: UI business/private selection and repeat prefill, lost-response retry, immutable visit type, category average/median and explicit split, new/returning history, local type/period filters, stale profile preserves fields, 20 responsive views, reduced motion and no-JS read.",
+        "PASS no JS errors; context path /; Java 17; synthetic isolated PostgreSQL"
+      ]
+    },
+    {
+      "run": "lean-audit-fixes",
+      "responsiveViews": 8,
+      "messages": [
+        "PASS audit fixes: lost-response -> edited fields rejected with 409 and a context-aware recovery link; original retry creates no duplicate; chemistry history retains 8->9, author and standard; note replay conflict; 8 responsive views.",
+        "PASS no JS errors; context path /crm; Java 17; synthetic isolated PostgreSQL"
+      ]
+    }
+  ],
+  "productionAccess": false,
+  "newMigrations": false,
+  "changedDockerConfiguration": false,
+  "dockerBuild": "Not executed locally; the pre-existing CI image-build step remains enabled.",
+  "staticChecks": [
+    "node scripts/test-web-boundaries.cjs PASS",
+    "node --check records.js and closeout.js PASS",
+    "Python script syntax PASS",
+    "git diff --check PASS"
+  ]
+}

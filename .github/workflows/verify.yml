@@ -33,6 +33,7 @@ jobs:
           python3 -m pip install playwright==1.58.0 bcrypt==5.0.0
           python3 -m playwright install --with-deps chromium
           crm_chromium="$(python3 -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-lean" --chromium "$crm_chromium" --lean-workflow-only
           python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-audit" --chromium "$crm_chromium" --audit-fixes-only
           python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-jobs" --chromium "$crm_chromium" --job-defaults-only
           python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-insights" --chromium "$crm_chromium" --customer-insights-only --context-path ''

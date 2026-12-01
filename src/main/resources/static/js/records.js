@@ -10,8 +10,8 @@
       const body = new URLSearchParams(new FormData(form));
       body.set('calendar', '1');
       form.dataset.saving = '1';
-      const button = form.querySelector('button[type="submit"], #save-areas, button:not([type])');
-      if (button) button.disabled = true;
+      const buttons = [...form.querySelectorAll('button[type="submit"], #save-areas, button:not([type])')].map(node=>({node,disabled:node.disabled}));
+      buttons.forEach(({node})=>node.disabled=true);
       form.setAttribute('aria-busy', 'true');
       error.textContent = 'Zapisywanie…';
       try {
@@ -21,12 +21,12 @@
         if (!response.ok || !json || result.saved !== true) throw Error(result.message || 'Nie udało się zapisać. Sprawdź połączenie i zalogowanie, a potem spróbuj ponownie.');
         window.NcleanMotion?.confirmed({kind:result.motion||'updated',id:result.id},true);
         window.NcleanDrafts?.saved(form);
-        onSaved();
+        onSaved(result);
       } catch (exception) {
         error.textContent = exception.message;
         delete form.dataset.saving;
         form.removeAttribute('aria-busy');
-        if (button) button.disabled = false;
+        buttons.forEach(({node,disabled})=>node.disabled=disabled);
       }
     }
   };
@@ -137,6 +137,8 @@
     customer.value = person.id;
     form.elements.customer_version.value = person.version ?? '';
     form.elements.customer_type.value = person.customer_type || person.customerType || 'UNKNOWN';
+    const customerNotes=form.querySelector('#booking-customer-notes');
+    if(customerNotes){customerNotes.querySelector('p').textContent=person.notes||'';customerNotes.hidden=!person.notes;}
     contactName.value = person.name;
     phone.value = person.phone;
     if (!address.value.trim() || address.value === suggestedAddress) {
@@ -197,6 +199,7 @@
   $('#change-customer').addEventListener('click', () => {
     sequence++;
     customer.value = '';
+    form.querySelector('#booking-customer-notes').hidden=true;
     form.elements.customer_version.value = '';
     form.elements.customer_type.value = 'UNKNOWN';
     suggestedName = contactName.value;
@@ -219,6 +222,10 @@
     contactName.required=false;
     for(const input of [phone,address])input.required=!active;
     form.querySelector('#historical-help').hidden=!active;
+    form.querySelector('.history-mode').hidden=!active;
+    form.querySelector('.historical-final').hidden=!active;
+    form.elements.history_final_total.disabled=!active;
+    form.querySelector('[data-history-next]').hidden=!active;
   };
   historical.addEventListener('change',historicalState);historicalState();
   const sourceGroup=document.querySelector('#booking-source'),referralGroup=document.querySelector('#booking-referral');
@@ -226,15 +233,28 @@
   new MutationObserver(sourceState).observe(fields,{attributes:true,attributeFilter:['hidden']});form.elements.source?.addEventListener('change',sourceState);sourceState();
   const repeat=document.querySelector('#repeat-booking');
   if(repeat){pick(repeat.dataset);repeat.content.querySelectorAll('[data-service]').forEach(item=>{const input=form.querySelector('[name=qty_'+item.dataset.service+']');if(input)input.value=Number(input.value)+Number(item.dataset.quantity);});total();}
+  form.querySelector('.note-snippets').hidden=false;
+  function appendNote(text){
+    const note=form.elements.note;if(!text||note.value.includes(text))return;
+    const value=(note.value.trim()?note.value.trim()+'; ':'')+text;
+    if(value.length>note.maxLength){status.textContent='Notatka jest zbyt długa. Skróć ją przed dodaniem kolejnego ustalenia.';return;}
+    note.value=value;note.dispatchEvent(new Event('input',{bubbles:true}));note.focus();
+  }
+  form.addEventListener('click',event=>{
+    const snippet=event.target.closest('[data-note-insert]');if(snippet)appendNote(snippet.dataset.noteInsert);
+    if(event.target.closest('[data-copy-customer-note]'))appendNote(form.querySelector('#booking-customer-notes p').textContent);
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
+    if(form.dataset.saving)return;
+    form.elements.after_save.value=historical.checked&&event.submitter?.matches('[data-history-next]')?'history':'return';
     if (!lines.some(line => Number(line.querySelector('input').value) > 0)) {
       status.textContent = 'Dodaj przynajmniej jedną usługę.';
       return;
     }
-    window.NcleanForms.submit(form, status, () => {
+    window.NcleanForms.submit(form, status, result => {
       const day = encodeURIComponent(form.elements.namedItem('day').value);
-      location.href = Nclean.url(`${$('.daily') ? '/calendar' : '/orders'}?day=${day}&saved=1`);
+      location.href = Nclean.url(result.url||`${$('.daily') ? '/calendar' : '/orders'}?day=${day}&saved=1`);
     });
   });
 })();

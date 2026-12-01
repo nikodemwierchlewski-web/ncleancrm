@@ -37,12 +37,13 @@ public class CalendarController {
     @GetMapping("/calendar")
     String calendar(@RequestParam(required = false) String month,
                     @RequestParam(required = false) String day,
-                    @RequestParam(required = false) String saved, Model model) {
+                    @RequestParam(required = false) String saved,@RequestParam(defaultValue="calendar") String origin, Model model) {
         var selected = parseMonth(month);
         LocalDate selectedDate = parseDay(day);
         if (selectedDate != null) selected = YearMonth.from(selectedDate);
         populate(model, selected, selectedDate, null, List.of());
         model.addAttribute("dayEditorOpen", selectedDate != null && !"1".equals(saved));
+        model.addAttribute("bookingOrigin",origin);
         model.addAttribute("notice", "1".equals(saved) ? "Zapisano zmiany." : null);
         return "calendar/month";
     }

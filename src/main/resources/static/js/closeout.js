@@ -9,6 +9,8 @@
     });
     const reason=form.querySelector('[data-reason]');reason.hidden=!['MOVED','CANCELLED'].includes(outcome);reason.querySelector('input').disabled=reason.hidden;
     form.querySelector('[name=final_total]').required=outcome==='DONE';
+    const save=form.querySelector('[type=submit]');
+    if(save&&!form.dataset.saving)save.textContent=({DONE:'Potwierdź wykonanie i kwotę',MOVED:'Przełóż zlecenie',CANCELLED:'Zapisz anulowanie',UNKNOWN:'Zapisz status'})[outcome]||'Zapisz status';
     form.querySelectorAll('[name=new_day],[name=new_starts]').forEach(input=>input.required=outcome==='MOVED');
     form.querySelectorAll('[data-chem-mode]').forEach(select=>{
       const fields=select.closest('article').querySelector('.measured-fields');fields.hidden=select.value!=='MEASURED';fields.querySelectorAll('input').forEach(input=>input.disabled=outcome!=='DONE'||fields.hidden);

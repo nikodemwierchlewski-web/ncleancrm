@@ -56,7 +56,7 @@ def verify_customer_insights(page, base, output):
     f = page.locator('#booking-form')
     f.locator('#customer-search').fill('500004101')
     f.locator('#customer-results button').first.click()
-    expect(f.locator('[name=customer_type]')).to_have_value('BUSINESS')
+    expect(f.locator('[name=customer_type]:checked')).to_have_value('BUSINESS')
     expect(f.locator('[name=customer_version]')).to_have_value(str(person['version']))
     category = f.locator('.service-line:has([name=qty_' + a + '])').get_attribute('data-category')
     f.locator('[data-category-choice="' + category + '"]').click()
@@ -73,8 +73,8 @@ def verify_customer_insights(page, base, output):
     # Repeat pre-fills customer type. A lost response must not update the profile twice.
     page.goto(base + '/orders?' + urlencode({'repeat': first, 'day': day}))
     f = page.locator('#booking-form')
-    expect(f.locator('[name=customer_type]')).to_have_value('BUSINESS')
-    f.locator('[name=customer_type]').select_option('PRIVATE')
+    expect(f.locator('[name=customer_type]:checked')).to_have_value('BUSINESS')
+    f.locator('[name=customer_type][value=PRIVATE]').check()
     f.locator('[name=note]').fill('Prywatna realizacja QA')
     f.locator('input[type=checkbox][required]').check()
     committed = []
@@ -85,11 +85,11 @@ def verify_customer_insights(page, base, output):
     f.get_by_role('button', name='Zapisz zlecenie', exact=True).click()
     expect(page.locator('#customer-search-status')).not_to_contain_text('Zapisywanie')
     assert committed == [200], committed
-    expect(f.locator('[name=customer_type]')).to_have_value('PRIVATE')
+    expect(f.locator('[name=customer_type]:checked')).to_have_value('PRIVATE')
     expect(f.locator('[name=note]')).to_have_value('Prywatna realizacja QA')
     f.get_by_role('button', name='Zapisz zlecenie', exact=True).click()
-    page.wait_for_url('**/orders?day=**')
-    second = page.locator('article[id^=order-]').first.get_attribute('id')[6:]
+    page.wait_for_url('**/customers/**?saved=**')
+    second = page.locator('article[id^=visit-]').first.get_attribute('id')[6:]
     finish(second, 300)
     page.goto(base + '/work/' + first)
     expect(page.locator('main')).to_contain_text('Rodzaj klienta: Biznesowy')
@@ -148,13 +148,13 @@ def verify_customer_insights(page, base, output):
     old_version = f.locator('[name=customer_version]').input_value()
     f.locator('[name=note]').fill('Zachowaj tę notatkę QA')
     f.locator('input[type=checkbox][required]').check()
-    f.locator('[name=customer_type]').select_option('BUSINESS')
+    f.locator('[name=customer_type][value=BUSINESS]').check()
     post('/customers', {'id': str(person['id']), 'version': old_version, 'name': 'Firma QA', 'phone': '500004101',
                        'address': 'Adres QA', 'active': 'on', 'customer_type': 'BUSINESS'})
     f.get_by_role('button', name='Zapisz zlecenie', exact=True).click()
     expect(page.locator('#customer-search-status')).to_contain_text('Kartoteka klienta zmieniła się')
     expect(f.locator('[name=note]')).to_have_value('Zachowaj tę notatkę QA')
-    expect(f.locator('[name=customer_type]')).to_have_value('BUSINESS')
+    expect(f.locator('[name=customer_type]:checked')).to_have_value('BUSINESS')
 
     page.emulate_media(reduced_motion='reduce')
     for target in [report(), report('BUSINESS'), report('UNKNOWN'), base + '/orders?day=' + day, base + '/work/' + first]:

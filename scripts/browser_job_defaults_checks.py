@@ -77,7 +77,7 @@ def verify_job_defaults(page, base, output):
     f.get_by_role('button', name='Zapisz zlecenie', exact=True).click()
     page.wait_for_url('**/orders?day=**')
     expect(page.locator('main')).to_contain_text('+48500000903')
-    page.locator('article[id^=order-]').get_by_role('link', name='Wykonanie i płatności', exact=True).click()
+    page.locator('article[id^=order-]').get_by_role('link', name='Realizacja', exact=True).click()
     job_url = page.url
     booking_id = job_url.rsplit('/', 1)[1]
     expect(page.get_by_role('heading', name='+48500000903', exact=False)).to_be_visible()
@@ -91,7 +91,7 @@ def verify_job_defaults(page, base, output):
     expect(f.locator('[name=usage_0_' + chemical_id + ']')).to_have_value('20.000')
     f.locator('[name=chem_0]').select_option('KEEP')
     f.locator('[name=note]').fill('Wykonanie testowe')
-    f.get_by_role('button', name='Zapisz wykonanie', exact=True).click()
+    f.get_by_role('button', name='Potwierdź wykonanie i kwotę', exact=True).click()
     page.wait_for_url('**/work/' + booking_id + '?saved=1')
     f = page.locator('#complete-form')
     expect(f.locator('[name=chem_0] option:checked')).to_have_text('Zachowaj standard (szacunek)')
@@ -139,7 +139,7 @@ def verify_job_defaults(page, base, output):
     f.locator('[name=usage_0_' + chemical_id + ']').fill('7')
     f.locator('.completion-extra').evaluate('(e)=>e.open=true')
     f.locator('[name=minutes]').fill('17')
-    f.get_by_role('button', name='Zapisz wykonanie', exact=True).click()
+    f.get_by_role('button', name='Potwierdź wykonanie i kwotę', exact=True).click()
     expect(page.locator('[name=chem_0] option:checked')).to_have_text('Zachowaj zapisany pomiar')
     page.locator('.completion-extra').evaluate('(e)=>e.open=true')
     expect(page.locator('[name=minutes]')).to_have_value('17')

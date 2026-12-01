@@ -12,7 +12,7 @@ def verify_full_tank(page, base, output):
         page.goto(base+'/today?date=2026-10-12&finance=month')
         return value('[data-today-revenue]'),value('[data-today-profit]')
     page.goto(base+'/calendar?day=2026-10-10&add=true');f=page.locator('#booking-form');f.locator('[data-category-choice="1"]').click();f.locator('[name=qty_2]').fill('1');f.locator('[name=historical]').check();f.locator('[name=name]').fill('Tankowania październik QA');f.get_by_role('button',name='Zapisz zlecenie',exact=True).click();expect(page.locator('#booking-editor')).not_to_be_visible();job=page.locator('#agenda-orders [data-order]').filter(has_text='Tankowania październik QA').get_attribute('data-order')
-    page.goto(base+'/work/'+job);f=page.locator('#complete-form');f.locator('[name=final_total]').fill('1000');f.locator('[name=chem_0]').select_option('ZERO');f.locator('[name=no_notes]').check();f.get_by_role('button',name='Zapisz wykonanie',exact=True).click();expect(page).to_have_url(base+'/work/'+job+'?saved=1')
+    page.goto(base+'/work/'+job);f=page.locator('#complete-form');f.locator('[name=final_total]').fill('1000');f.locator('[name=chem_0]').select_option('ZERO');f.locator('[name=no_notes]').check();f.get_by_role('button',name='Potwierdź wykonanie i kwotę',exact=True).click();expect(page).to_have_url(base+'/work/'+job+'?saved=1')
     income,before=finance()
     for target,meter in [('CAR','100000'),('GENERATOR','100')]:
         page.goto(base+'/fuel?date=2026-10-01');section=page.locator('#parameters')

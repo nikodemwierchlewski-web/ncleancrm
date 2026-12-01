@@ -29,7 +29,7 @@ def verify_historical_closeout(page, base, output):
     form.locator('[name=final_total]').fill('240')
     form.locator('[name=chem_0]').select_option('ZERO')
     form.locator('[name=no_notes]').check()
-    form.get_by_role('button', name='Zapisz wykonanie', exact=True).click()
+    form.get_by_role('button', name='Potwierdź wykonanie i kwotę', exact=True).click()
     expect(page).to_have_url(base + '/work/' + booking + '?saved=1')
     expect(page.locator('.visit-meta')).to_contain_text('Wykonane')
     page.goto(base + '/day-closeout?date=' + day + '&order=' + booking)
