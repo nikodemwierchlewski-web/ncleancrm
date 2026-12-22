@@ -16,8 +16,36 @@ public class ContextController {
  private final ContextService context;
  public ContextController(ContextService context){this.context=context;}
  @GetMapping("/search") String search(@RequestParam(defaultValue="") String q,Model m){m.addAttribute("query",q);m.addAttribute("results",context.search(q));return "context/search";}
- @GetMapping("/callbacks") String callbacks(Model m){var customers=context.callbacks();m.addAttribute("customers",customers);var tokens=new HashMap<Long,UUID>();customers.forEach(c->tokens.put(((Number)c.get("id")).longValue(),UUID.randomUUID()));m.addAttribute("contactTokens",tokens);m.addAttribute("next",BusinessDates.today().plusMonths(1));m.addAttribute("token",UUID.randomUUID());return "context/callbacks";}
- @PostMapping("/callbacks/{id}") String contact(@PathVariable long id,@RequestParam long version,@RequestParam UUID token,@RequestParam LocalDate next,@RequestParam(defaultValue="") String note,Model m,HttpServletResponse response){try{context.contact(id,version,token,next,note);return "redirect:/callbacks?saved=1";}catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",ex.getMessage());return callbacks(m);}}
+ @GetMapping("/callbacks") String callbacks(Model m){
+    var customers=context.callbacks();
+    var tokens=new HashMap<Long,UUID>();
+    customers.forEach(c->tokens.put((Long)c.get("id"),UUID.randomUUID()));
+    m.addAttribute("customers",customers);
+    m.addAttribute("contactTokens",tokens);
+    m.addAttribute("intervals",context.intervals());
+    m.addAttribute("tomorrow",BusinessDates.today().plusDays(1));
+    m.addAttribute("next",BusinessDates.today().plusMonths(1));
+    return "context/callbacks";
+ }
+ @PostMapping("/callbacks/service/{id}")
+ String interval(@PathVariable long id,@RequestParam int previous,@RequestParam int months){
+    context.interval(id,previous,months);
+    return "redirect:/callbacks?settings=1";
+ }
+ @PostMapping("/callbacks/{id}")
+ String contact(@PathVariable long id,@RequestParam long version,@RequestParam UUID token,
+                @RequestParam(required=false) LocalDate next,@RequestParam(defaultValue="") String note,
+                @RequestParam(defaultValue="CONTACT") String outcome,@RequestParam(defaultValue="false") boolean card,
+                @RequestParam(defaultValue="0") int delay,@RequestParam(defaultValue="false") boolean fromToday){
+    if(delay!=0){
+        if(!Set.of(1,7,30).contains(delay)) throw new IllegalArgumentException("Sprawdź termin.");
+        next=BusinessDates.today().plusDays(delay);
+        outcome="SNOOZE";
+    }
+    context.contact(id,version,token,next,note,outcome);
+    if(fromToday)return "redirect:/today?queueResult=postponed#today-actions";
+    return card?"redirect:/customers/"+id+"?contactSaved=1":"redirect:/callbacks?saved=1";
+ }
  @PostMapping("/work/{id}/photos") @ResponseBody ResponseEntity<Map<String,Object>> upload(@PathVariable long id,@RequestParam String stage,@RequestParam UUID token,@RequestParam MultipartFile image,@RequestParam long version,Principal actor){try{var photo=context.upload(id,stage,token,image,actor.getName(),version);return ResponseEntity.ok(Map.of("id",photo,"saved",true,"version",version+1));}catch(IllegalArgumentException ex){return ResponseEntity.badRequest().body(Map.of("error",ex.getMessage()));}}
  @PostMapping("/work/{id}/photos/{photo}/delete") String delete(@PathVariable long id,@PathVariable UUID photo,Principal actor){context.delete(id,photo,actor.getName());return "redirect:/work/"+id+"#photos";}
  @PostMapping("/work/{id}/photo-time") @ResponseBody ResponseEntity<Map<String,Object>> manual(@PathVariable long id,@RequestParam long version,@RequestParam String start,@RequestParam String end,Principal actor){try{return ResponseEntity.ok(Map.of("version",context.manualTime(id,version,LocalDateTime.parse(start),LocalDateTime.parse(end),actor.getName())));}catch(IllegalArgumentException|DateTimeException ex){return ResponseEntity.badRequest().body(Map.of("error","Sprawdź godziny, datę i wersję zlecenia. "+ex.getMessage()));}}

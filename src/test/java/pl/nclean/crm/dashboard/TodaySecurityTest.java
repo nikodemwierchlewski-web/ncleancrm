@@ -20,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TodaySecurityTest {
  @MockitoBean pl.nclean.crm.costs.EquipmentService equipment;
  @MockitoBean pl.nclean.crm.costs.DepreciationService depreciation;
+ @MockitoBean pl.nclean.crm.online.OnlineService online;
+ @MockitoBean pl.nclean.crm.context.ContextService contacts;
  @Autowired MockMvc mvc;
  @MockitoBean WorkService work;@MockitoBean DayReviewService reviews;@MockitoBean DashboardService dashboard;@MockitoBean NoteService notes;@MockitoBean ReminderService reminders;
  @Test void todayAndRemindersRequireOwner() throws Exception {

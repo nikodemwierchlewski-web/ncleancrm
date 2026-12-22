@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyniki sprzedaży · NCLEAN</title>
+<link rel="stylesheet" th:href="@{/css/crm.css}"><link rel="stylesheet" th:href="@{/css/records.css}">
+<link rel="stylesheet" th:href="@{/css/interface.css}"><th:block th:replace="~{fragments/theme :: assets}"></th:block>
+<link rel="stylesheet" th:href="@{/css/online.css}"></head>
+<body><header th:replace="~{fragments/navigation :: header('more')}"></header>
+<main id="main-content" class="main records inbox">
+<a th:href="@{/online}">← Zgłoszenia</a>
+<h1>Wyniki sprzedaży</h1>
+<p>Wybierz okres dla zgłoszeń online i wszystkich wykonanych wizyt.</p>
+<nav class="mini-actions" aria-label="Zakres raportu">
+<a th:href="@{/online/results}">30 dni</a>
+<a th:href="@{/online/results(from=${today.minusDays(89)},to=${today})}">90 dni</a>
+<a th:href="@{/online/results(from=${today.withDayOfMonth(1)},to=${today})}">Ten miesiąc</a></nav>
+<form method="get" th:action="@{/online/results}" class="travel-inputs">
+<label>Od<input type="date" name="from" min="2000-01-01" max="2100-12-31" required th:value="${from}"></label>
+<label>Do<input type="date" name="to" min="2000-01-01" max="2100-12-31" required th:value="${to}"></label>
+<button class="button primary">Pokaż wyniki</button>
+</form>
+<p th:if="${error != null}" role="alert" th:text="${error}"></p>
+<th:block th:if="${total != null}">
+<a href="#completed-sales">Przejdź do wyników wykonanych wizyt ↓</a>
+<h2>Zgłoszenia online</h2>
+<p>Liczymy od dnia otrzymania zgłoszenia i pokazujemy jego obecny status, również po zakończeniu wybranego okresu.</p>
+<p th:if="${total.requests == 0}">Brak zgłoszeń w wybranym okresie.</p>
+<th:block th:if="${total.requests > 0}">
+<section class="card">
+<h2 th:text="${'Zgłoszenia · '+total.requests}"></h2>
+<p th:text="${'Nowe '+total.waiting+' · Czekam na odpowiedź '+total.replies+' · Odrzucone lub zamknięte '+total.declined}"></p>
+<p th:text="${'W tym zapisane wyceny oczekujące na odpowiedź · '+total.pendingQuotes}"></p>
+<p><strong th:text="${'Przyjęte '+total.booked+' ('+total.conversion()+')'}"></strong></p>
+<p th:text="${'Zaplanowane '+total.planned+' · Anulowane '+total.cancelled+' · Usunięte '+total.removed}"></p>
+<p><strong th:text="${'Wykonane '+total.completed+' ('+total.completion()+')'}"></strong></p>
+<p th:text="${'Potwierdzony przychód · '+#numbers.formatDecimal(total.revenue,1,'WHITESPACE',2,'COMMA')+' zł'}"></p>
+<p th:if="${total.unconfirmed > 0}" class="notice" th:text="${'Wykonane bez potwierdzonej ceny · '+total.unconfirmed+' (pominięte w przychodzie)'}"></p>
+</section>
+<p>Oba odsetki liczymy od wszystkich zgłoszeń. Przyjęte obejmują też późniejsze anulowania i usunięcia.</p>
+<h2>Skąd przyszły zgłoszenia</h2>
+<p>Zgłoszenia z kalendarza grupujemy według głównej usługi. Zapytania z formularza kontaktowego liczymy raz, również po przekazaniu do wyceny.</p>
+<article class="card" th:each="s:${services}">
+<h3 th:text="${s.service}"></h3>
+<p th:text="${'Zgłoszenia '+s.requests+' · Przyjęte '+s.booked+' ('+s.conversion()+') · Wykonane '+s.completed+' ('+s.completion()+')'}"></p>
+<p th:text="${'Przychód · '+#numbers.formatDecimal(s.revenue,1,'WHITESPACE',2,'COMMA')+' zł'}"></p>
+</article>
+</th:block>
+<section id="completed-sales">
+<h2>Wykonane wizyty ze wszystkich kanałów</h2>
+<p>Tu zakres dat dotyczy dnia wykonania usługi. Kwoty mogą się różnić od wyników zgłoszeń online.</p>
+<p th:if="${completed.total==null}">Brak wykonanych wizyt w wybranym okresie.</p>
+<th:block th:if="${completed.total!=null}" th:with="allVisits=${completed.total}">
+<div class="card">
+<h3 th:text="${'Wizyty · '+allVisits.visits}"></h3>
+<p th:text="${'Potwierdzony przychód · '+(allVisits.revenue==null?'—':#numbers.formatDecimal(allVisits.revenue,1,'WHITESPACE',2,'COMMA')+' zł')}"></p>
+<p th:text="${'Po odjęciu chemii · '+(allVisits.remaining==null?'—':#numbers.formatDecimal(allVisits.remaining,1,'WHITESPACE',2,'COMMA')+' zł')}"></p>
+<p th:text="${'Klienci · '+allVisits.clients+' · Nowi · '+(allVisits.clients-allVisits.returning)+' · Powracający · '+allVisits.returning}"></p>
+<p>Powracający klient miał przynajmniej jedną wykonaną wizytę przed początkiem okresu. Każdą kartotekę liczymy raz.</p>
+<p th:if="${allVisits.unlinked>0}" th:text="${'Wizyty bez kartoteki pominięte w liczbie klientów · '+allVisits.unlinked}"></p>
+<p class="notice" th:if="${allVisits.unpriced>0 or allVisits.missing>0 or allVisits.estimated>0}"
+   th:text="${'Bez ceny · '+allVisits.unpriced+' · Brak kosztu chemii · '+allVisits.missing+' · Zużycie wg normy · '+allVisits.estimated}"></p>
+</div>
+<p>Przychód obejmuje wyłącznie potwierdzone ceny. Wynik po chemii pomija paliwo, pracę, reklamę, podatki i koszty stałe. Kreska oznacza brak pełnych danych. Wynik oparty na normie zużycia jest szacunkowy.</p>
+<section th:replace="~{online/sales-segments :: ranking('Usługi','Przy kilku usługach cena musi być rozpisana na pozycje zgodnie z sumą wizyty. Inaczej cała kwota trafia do grupy bez podziału. Jedna wizyta może wystąpić przy kilku usługach.',${completed.services})}"></section>
+<section th:replace="~{online/sales-segments :: ranking('Dzielnice','Według dzielnicy zapisanej przy wizycie, od największego przychodu.',${completed.districts})}"></section>
+<section th:replace="~{online/sales-segments :: ranking('Źródła klientów','Według aktualnej kartoteki klienta. Najpierw pełne wyniki po chemii, dalej grupy z brakami. Google i Mapy są liczone łącznie.',${completed.sources})}"></section>
+</th:block>
+</section>
+</th:block></main></body></html>

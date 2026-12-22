@@ -1,1 +1,45 @@
-<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ponowny kontakt · ncLEAN</title><link rel="stylesheet" href="/css/crm.css" th:href="@{/css/crm.css}"><link rel="stylesheet" href="/css/records.css" th:href="@{/css/records.css}"><link rel="stylesheet" href="/css/interface.css" th:href="@{/css/interface.css}"><script src="/js/app.js" th:src="@{/js/app.js}" defer></script><th:block th:replace="~{fragments/theme :: assets}"></th:block><script src="/js/interface.js" th:src="@{/js/interface.js}" defer></script></head><body><header th:replace="~{fragments/navigation :: header('customers')}"></header><main class="main records"><h1>Ponowny kontakt</h1><p>Klienci bez planowanej przyszłej wizyty, z ostatnią wykonaną usługą co najmniej sześć miesięcy temu.</p><p role="alert" th:if="${error}" th:text="${error}"></p><p th:if="${customers.empty}">Obecnie nikt nie wymaga kontaktu.</p><article class="card" th:each="c:${customers}"><h2 th:text="${c.name}"></h2><p th:text="${'Ostatnia usługa: '+c.last_day}"></p><a class="button secondary" th:href="'tel:'+${c.phone}">Zadzwoń</a><a class="button secondary" th:href="@{/customers/{id}(id=${c.id})}">Historia i umówienie</a><details><summary>Zapisz kontakt</summary><form th:action="@{/callbacks/{id}(id=${c.id})}" method="post"><input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="token" th:value="${contactTokens.get(c.id)}"><label>Następny kontakt<input type="date" name="next" required th:value="${next}"></label><label>Notatka<input name="note" maxlength="1000"></label><button class="button primary">Zapisz kontakt</button></form></details></article></main></body></html>
+<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ponowny kontakt · ncLEAN</title><link rel="stylesheet" href="/css/crm.css" th:href="@{/css/crm.css}"><link rel="stylesheet" href="/css/records.css" th:href="@{/css/records.css}"><link rel="stylesheet" href="/css/interface.css" th:href="@{/css/interface.css}"><script src="/js/app.js" th:src="@{/js/app.js}" defer></script><th:block th:replace="~{fragments/theme :: assets}"></th:block><script src="/js/interface.js" th:src="@{/js/interface.js}" defer></script><script defer th:src="@{/js/quote.js}"></script></head><body><header th:replace="~{fragments/navigation :: header('customers')}"></header><main class="main records"><h1>Ponowny kontakt</h1>
+<p role="status" th:if="${param.saved != null}">Zapisano w historii klienta.</p>
+<p role="status" th:if="${param.settings != null}">Zapisano odstęp. Lista została przeliczona.</p>
+<details class="card" th:open="${param.settings != null}">
+<summary>Jak często przypominać o usługach?</summary>
+<p>Odstęp liczymy od ostatniego wykonania danej usługi. Przy kilku usługach pokazujemy najwcześniejszy termin. Ręcznie ustawiona data ma pierwszeństwo do kolejnej wykonanej wizyty.</p>
+<form class="callback-rule" method="post" th:each="s:${intervals}" th:action="@{/callbacks/service/{id}(id=${s.id})}">
+<input type="hidden" name="previous" th:value="${s.callback_months}">
+<label><span th:text="${s.name}"></span><input type="number" min="1" max="60" required name="months" th:value="${s.callback_months}"> mies.</label>
+<button class="button secondary" th:attr="aria-label=${'Zapisz odstęp dla '+s.name}">Zapisz</button>
+</form>
+</details>
+<p th:if="${customers.empty}">Na dziś nie ma zaległych kontaktów.</p>
+<p th:unless="${customers.empty}">Lista pomija klientów z umówioną wizytą. Przed kontaktem sprawdź zgodę klienta na wybrany kanał.</p>
+<article class="card callback" th:each="c:${customers}">
+<h2><a th:href="@{/customers/{id}(id=${c.id})}" th:text="${c.name}"></a></h2>
+<p th:text="${'Kontakt · '+#dates.format(c.due,'dd.MM.yyyy')}"></p>
+<p th:text="${c.service_name+' · wykonano '+#dates.format(c.last_day,'dd.MM.yyyy')}"></p>
+<div class="contact-actions">
+<a class="button primary" th:if="${!#strings.isEmpty(c.phone)}" th:href="${'tel:'+c.phone}">Zadzwoń</a>
+<a class="button secondary" th:href="@{/orders(repeat=${c.booking_id})}+'#new-order'">Umów ponownie</a>
+<a class="button secondary" th:href="@{/customers/{id}(id=${c.id})}">Historia</a>
+</div>
+<details><summary>Wiadomość do klienta</summary>
+<textarea readonly rows="5" aria-label="Treść przypomnienia" th:text="${'Dzień dobry! Tu NClean. Czy chcą Państwo ponownie skorzystać z usługi „'+c.service_name+'”? Chętnie przygotuję wycenę i zaproponuję wolne terminy. Pozdrawiam!'}"></textarea>
+<button type="button" class="button secondary" data-copy-quote data-copy-label="Skopiowano wiadomość.">Kopiuj wiadomość</button><span role="status"></span>
+</details>
+<form class="callback-actions" th:action="@{/callbacks/{id}(id=${c.id})}" method="post">
+<input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="token" th:value="${contactTokens.get(c.id)}">
+<div class="contact-actions"><button class="button secondary" name="delay" value="1" formnovalidate>Jutro</button>
+<button class="button secondary" name="delay" value="7" formnovalidate>Za tydzień</button>
+<button class="button secondary" name="delay" value="30" formnovalidate>Za 30 dni</button></div>
+</form>
+<form class="callback-actions" th:action="@{/callbacks/{id}(id=${c.id})}" method="post">
+<input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="token" th:value="${contactTokens.get(c.id)}">
+<details><summary>Zapisz wynik lub wybierz inną datę</summary>
+<label>Wynik<select name="outcome">
+<option value="CONTACT">Rozmowa</option><option value="INTERESTED">Zainteresowanie</option>
+<option value="NO_ANSWER">Brak odpowiedzi</option><option value="DECLINED">Rezygnacja na teraz</option>
+<option value="SNOOZE">Przełóż bez kontaktu</option></select></label>
+<label>Następny kontakt<input type="date" name="next" required th:min="${tomorrow}" th:value="${next}"></label>
+<label>Notatka<input name="note" maxlength="1000"></label>
+<button class="button primary">Zapisz kontakt</button></details>
+</form>
+</article></main></body></html>

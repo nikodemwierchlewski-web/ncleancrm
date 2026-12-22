@@ -103,6 +103,9 @@ class Operations:
         result = run(['psql', '-X', '-A', '-t', '--dbname=' + target, '-v', 'ON_ERROR_STOP=1', '-c', """
             SELECT json_build_object(
               'orders',(SELECT count(*) FROM booking),
+              'online_requests',(SELECT count(*) FROM online_request),
+              'online_photos',(SELECT count(photo) FROM online_request),
+              'online_digest',(SELECT md5(COALESCE(string_agg(id::text||':'||md5(photo),',' ORDER BY id),'')) FROM online_request WHERE photo IS NOT NULL),
               'service_photos',(SELECT count(*) FROM booking_photo),
               'photo_digest',(SELECT md5(COALESCE(string_agg(id::text||':'||md5(image),',' ORDER BY id),'')) FROM booking_photo),
               'receipts',(SELECT count(*) FROM fuel_receipt),

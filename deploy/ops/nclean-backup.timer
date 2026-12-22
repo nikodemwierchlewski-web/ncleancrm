@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Nclean backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 Europe/Warsaw
+Persistent=true
+RandomizedDelaySec=300
+Unit=nclean-backup.service
+
+[Install]
+WantedBy=timers.target

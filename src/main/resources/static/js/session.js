@@ -6,6 +6,9 @@
  addEventListener('submit',async event=>{
   const form=event.target;if(event.defaultPrevented)return;const target=Nclean.formTarget(form);
   if(target.method!=='POST'||['/login','/logout'].includes(Nclean.path(target.url)))return;
+  // A contact action uses Spring's CSRF field and a single browser redirect.
+  // Fetch followed by a second navigation would consume the one-time status message.
+  if(form.hasAttribute('data-contact-action'))return;
   event.preventDefault();if(form.dataset.saving)return;
   const body=new FormData(form);if(event.submitter?.name)body.append(event.submitter.name,event.submitter.value);
   let notice=form.querySelector('.session-form-error,.form-error');if(!notice){notice=document.createElement('p');notice.className='session-form-error form-error';notice.setAttribute('role','alert');form.prepend(notice);}notice.classList.add('session-form-error');notice.setAttribute('role','alert');
@@ -17,6 +20,7 @@
     throw Error(message||'Zapis nie powiódł się. Sprawdź dane lub sesję. Wpisane pola pozostają w tej karcie.');}
    window.NcleanDrafts?.saved(form);
    const destination=new URL(response.redirected?response.url:location.href);
+   if(form.hasAttribute('data-quote') && Nclean.path(destination.href)==='/online')destination.hash='request-'+form.dataset.requestId;
    if(target.id==='fuel-purchase-form')destination.hash='purchases';
    if(destination.href===location.href)location.reload();else location.assign(destination.href);
   }catch(e){notice.textContent=e.message;for(let p=notice.parentElement;p&&p!==form;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;notice.scrollIntoView({block:'nearest'});}finally{delete form.dataset.saving;delete form.dataset.motionNativePending;form.removeAttribute('aria-busy');if(button)button.disabled=false;}

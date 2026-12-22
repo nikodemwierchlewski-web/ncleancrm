@@ -1,0 +1,18 @@
+<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="result" th:if="${visitResult != null}" class="card visit-result" th:with="v=${visitResult}">
+  <h2 th:text="${v.planned ? 'Plan wizyty' : 'Wynik wizyty'}"></h2>
+  <dl>
+    <div><dt th:text="${v.planned ? 'Wycena' : 'Kwota końcowa'}"></dt>
+      <dd th:text="${v.revenue == null ? 'Do potwierdzenia' : #numbers.formatDecimal(v.revenue,1,'WHITESPACE',2,'COMMA')+' zł'}"></dd></div>
+    <div><dt th:text="${v.estimatedChemistry ? 'Chemia · szacunek' : 'Chemia'}"></dt>
+      <dd th:text="${v.chemistry == null ? 'Brak danych' : #numbers.formatDecimal(v.chemistry,1,'WHITESPACE',2,'COMMA')+' zł'}"></dd></div>
+    <div><dt>Po odjęciu chemii</dt>
+      <dd th:text="${v.remaining == null ? '—' : #numbers.formatDecimal(v.remaining,1,'WHITESPACE',2,'COMMA')+' zł'}"></dd></div>
+    <div><dt th:text="${v.estimatedTime or v.estimatedChemistry ? 'Za godzinę · szacunek' : 'Za godzinę'}"></dt>
+      <dd th:text="${v.hourly == null ? '—' : #numbers.formatDecimal(v.hourly,1,'WHITESPACE',2,'COMMA')+' zł/h'}"></dd></div>
+  </dl>
+  <p class="field-help" th:if="${v.missing > 0}" th:text="${'Brakuje danych o zużyciu lub cenie chemii. Liczba pozycji do sprawdzenia · '+v.missing}"></p>
+  <p class="field-help" th:if="${v.remaining != null and v.hourly == null}">Do obliczenia stawki potrzebny jest czas pracy.</p>
+  <small>Paliwo, sprzęt i koszty wspólne rozliczasz w wynikach firmy.</small>
+</section>
+</body></html>

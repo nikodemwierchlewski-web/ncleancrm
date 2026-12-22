@@ -1,0 +1,154 @@
+/* Layout only. The original Tycoon theme owns typography, materials and controls. */
+body .main .button,body dialog .button {min-height:44px}
+body .main .today-shortcuts,.money-tabs,.mini-actions,.contact-actions,.agenda-steps {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;
+}
+body .main .today-shortcuts a,.money-tabs a,.mini-actions a,.visit-direct {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:6px 10px;font-size:13px;font-weight:650;color:#12588f;border-radius:3px;text-decoration:none;
+}
+body .main .today-shortcuts a,.money-tabs a {flex:1;background:var(--surface);border:2px solid var(--line);box-shadow:0 3px 0 var(--pixel-side);white-space:nowrap}
+.money-tabs {grid-column:1/-1;margin:0 0 16px;gap:5px}
+.money-tabs a[aria-current],.money-tabs a:hover,body .main .today-shortcuts a:hover {background:#deefff;border-color:#a1c8ed;color:#104b82}
+.money-tabs a:last-child {color:#075945;background:#daf7ed;border-color:#bcdfd5}
+body .main .mini-actions {margin:0;justify-content:space-between}
+.agenda-steps .button {flex:1;padding:8px}
+.agenda-steps #open-day {flex:4}
+#agenda-orders .visit-direct {justify-self:end}
+body .main .missing-summary {background:#fff4db;color:#70450a;border-radius:3px;padding:12px}
+body .main .review-row[hidden],body .main [data-visit-status][hidden] {display:none!important}
+body .main [data-visit-status] {border-left:4px solid #1280cb}
+body .main [data-visit-status=DONE] {border-left-color:#119274}
+body .main [data-visit-status=CANCELLED] {border-left-color:#96a5b1}
+.contact-actions .button {flex:1;max-width:220px}
+body #booking-form .category-tabs {display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+body #booking-form .category-tabs button {flex:1 1 auto;padding:6px 10px;font-size:13px;white-space:normal;max-width:none;min-width:0}
+.service-search {display:block;margin:10px 0}
+.service-search input {width:100%}
+.customer-extra summary {min-height:44px;padding-block:10px;cursor:pointer;color:#12588f}
+body .main .reading-hint {grid-column:1/-1;color:var(--muted)}
+body .main .lean-menu {gap:10px}
+body .main .lean-menu a.card {padding:16px;margin:0}
+body .main [role=alert]:not(:empty) {color:#93262a;background:#fff0ee;border-radius:3px;padding:10px}
+@media(max-width:940px){
+  body .app-header .record-nav {position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;background:var(--surface);gap:2px;padding:6px 5px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:80}
+  body .app-header .record-nav a {display:flex;justify-content:center;align-items:center;font-size:clamp(10px,2.95vw,13px);padding:4px 0;color:#465e72;min-height:48px}
+  html body {padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  body .app-header .global-search {margin-left:auto}
+  body .app-header form {margin-left:0}
+}
+@media(max-width:600px){
+  body .main .today-shortcuts,.money-tabs {gap:4px}
+  body .main .today-shortcuts a,.money-tabs a {font-size:clamp(11px,3.2vw,13px);padding:6px 3px}
+  body .main .simple-fuel-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body .main .simple-fuel-fields label:nth-child(-n+2) {grid-column:1/-1}
+  body .main .simple-fuel-fields label {min-width:0}
+  body .main .simple-fuel-fields input {width:100%;min-width:0}
+  body .main .full-tank-heading .eyebrow {display:none}
+}
+body .main .cost-kpis>section {display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;border-radius:4px}
+body .main .cost-kpis>section strong {font-size:clamp(14px,3.8vw,22px)}
+body .main .cost-kpis>section small {font-size:12px}
+body .main .review-hero {padding:12px;margin:6px 0}
+body .main .review-hero p {margin:4px 0}
+body .main .review-hero p:first-child {display:none}
+body .main .review-hero h2 {margin-top:0}
+body .main .review-hero progress {height:7px}
+body .main .closeout-layout {margin-top:6px}
+body .main .review-editor {padding:12px}
+body .main .review-editor .editor-heading {margin:0}
+body .main .review-editor .missing-summary {font-size:14px;margin:6px 0}
+body .main .full-tank-heading {margin-block:4px}
+body .main .full-tank-heading h1 {margin-block:4px}
+body .main #parameters {margin-block:4px;padding-block:6px}
+body .main .full-tank-workspace {margin-top:4px}
+body .main .contact-actions + a.text-link {display:inline-flex;align-items:center;min-height:44px}
+body .main [data-visit-status] summary {min-height:44px;display:flex;align-items:center;justify-content:space-between}
+@media(max-width:940px){
+  body .main .review-save,body .main #new-order #booking-form .booking-submit,
+  body .main .quick-fuel-footer {bottom:calc(76px + env(safe-area-inset-bottom))}
+  body .main .review-save {padding-block:6px}
+  html {scroll-padding-bottom:148px}
+  body .main .review-editor .editor-heading h2 {margin-block:6px}
+}
+@media(max-width:600px){
+  body #booking-form .category-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body #booking-form .category-tabs button {font-size:12px;line-height:1.2;padding:4px}
+  body .main .costs-heading .page-intro {display:none}
+  body .main .cost-kpis {grid-template-columns:1fr 1fr}
+  body .main .cost-kpis section:last-child {grid-column:1/-1;flex-direction:row;align-items:center}
+  body .main .simple-fuel-fields label {display:flex;flex-direction:column;justify-content:flex-end}
+  body .main .simple-fuel-fields label input {margin-top:auto}
+}
+body .main .cost-kpis section:last-child {flex-wrap:wrap}
+body .main .cost-kpis p {margin:0;flex-basis:100%}
+body .main .cost-kpis strong {white-space:normal}
+body .main .cost-kpis section:last-child strong {flex-shrink:0;max-width:100%}
+body .main .booking-contact h3,body dialog .booking-contact h3 {scroll-margin-top:70px}
+body #booking-form .booking-jump {padding:8px 0;min-height:44px;background:transparent;color:#0b5b95;border:0;box-shadow:none;font-weight:650}
+@media(max-width:600px){body .main .today-shortcuts {display:grid;grid-template-columns:1fr 1fr}}
+.review-save [hidden] {display:none!important}
+.review-save [data-skip] {font-size:14px;color:var(--muted)}
+.review-save [data-skip] a.button {width:100%;justify-content:center}
+.visit-result dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.visit-result dl div {padding:8px;border:1px solid var(--line);background:var(--surface)}
+.visit-result dl div:nth-child(3) {background:#d7f0ed;border-color:var(--pixel-edge)}
+.visit-result dt {font-size:13px}
+.visit-result dd {margin:4px 0 0;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.visit-result small {color:var(--muted)}
+[data-fuel-calc] summary {padding:12px 0;cursor:pointer}
+[data-fuel-calc] input {width:100%;min-width:0}
+[data-fuel-calc] .button,[data-zero-missing] {width:100%;margin:8px 0;white-space:normal}
+[data-zero-missing][hidden] {display:none!important}
+#cost-breakdown {display:block;margin:8px 0;font-weight:700;overflow-wrap:anywhere}
+
+/* Global shortcuts and one-handed navigation, using the existing pixel palette. */
+.quick-menu {width:min(440px,calc(100% - 24px));max-height:85dvh;overflow:auto;padding:16px;background:var(--surface);color:var(--ink);border:2px solid var(--pixel-edge);box-shadow:var(--pixel-shadow);border-radius:4px}
+.quick-menu::backdrop {background:#0e283bc2}
+.quick-heading,.quick-line,.date-neighbours {display:flex;align-items:center;gap:8px;justify-content:space-between}
+.quick-heading {margin-bottom:14px}
+.quick-heading h2 {margin:0}
+.quick-line input {min-width:0;width:100%;font-size:16px}
+.quick-menu nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.quick-menu nav a.button {font-size:13px;white-space:normal;text-align:center;padding:8px 4px;justify-content:center}
+.quick-menu :is(button,input),.quick-menu nav a,.date-neighbours>a,.main .customer-name,.main .visit-shortcuts a {min-height:44px}
+.quick-menu .icon-button,.date-neighbours>a {min-width:44px}
+.date-neighbours {align-items:baseline;justify-content:flex-start;flex-wrap:wrap;margin:0 0 10px}
+.date-neighbours>a,.main .customer-name {display:inline-flex;align-items:center;justify-content:center;color:var(--ink);overflow-wrap:anywhere}
+.date-neighbours>a {padding:4px 10px;background:var(--surface);border:1px solid var(--line);border-radius:3px;font-weight:700;text-decoration:none}
+.today-workspace .date-neighbours .date-disclosure {margin:0;min-width:0}
+.date-neighbours .date-disclosure[open] {order:1;flex-basis:100%}
+.main .customer-name:after {content:' →';margin-left:8px}
+.main .service-category[hidden],.main .service-card[hidden] {display:none!important}
+.main .visit-shortcuts {flex-wrap:wrap}
+.main .visit-shortcuts a {flex:1 1 124px;text-align:center;white-space:normal}
+.main :is(summary,.mini-actions a,.pagination a,.text-link,.visit-direct),dialog :is(summary,.text-link,.visit-direct) {touch-action:manipulation}
+.main :is(.pagination a,.text-link),dialog .visit-direct {display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.main :is(input,textarea,select,summary),dialog :is(input,textarea,select,summary){scroll-margin-block:72px 100px}
+body :is(.main,.app-header,dialog) :focus-visible {outline:3px solid #087eb8;outline-offset:3px}
+body .app-header :focus-visible {outline-color:#ffc457}
+@media(max-width:940px){
+  body.keyboard-open .app-header .record-nav {display:none}
+  body.keyboard-open .main .review-save,body.keyboard-open .main #new-order #booking-form .booking-submit,
+  body.keyboard-open .main .quick-fuel-footer {position:static}
+  body .main .visit-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .main .visit-shortcuts a:last-child:nth-child(odd) {grid-column:1/-1}
+}
+@media(max-width:600px){
+  .quick-menu {margin:auto auto max(12px,env(safe-area-inset-bottom))}
+  .main .date-neighbours {gap:6px}
+  .main .date-neighbours>a {padding:4px 6px}
+  .main :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select):focus,
+  dialog :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select):focus {font-size:16px}
+}
+body #booking-form .quote-jump {min-height:44px;text-align:left;border:0;box-shadow:none;padding:2px 6px;cursor:pointer;color:var(--ink);font:inherit;font-size:12px}
+#booking-form .quote-jump small {display:block;text-decoration:underline;color:var(--muted);font-size:11px}
+body #booking-form .quote-jump:focus-visible {outline:3px solid var(--action)}
+body:has(.quick-menu[open]) {overflow:hidden}
+.callback .contact-actions,.callback-rule {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:12px}
+.callback .button,.callback-rule .button {min-height:44px}
+.callback textarea {width:100%;box-sizing:border-box}
+.callback-rule label {display:flex;align-items:center;gap:6px;flex:1}
+.callback-rule span {flex:1}
+.callback-rule input[type=number] {width:76px;min-width:0}
+.callback summary {padding-block:12px;cursor:pointer}

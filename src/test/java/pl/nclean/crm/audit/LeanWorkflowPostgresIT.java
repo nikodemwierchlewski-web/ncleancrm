@@ -39,6 +39,17 @@ class LeanWorkflowPostgresIT {
     long service(){return db.queryForObject("SELECT min(id) FROM service_definition",Long.class);}
     long book(LocalDate day,String name){return records.book(UUID.randomUUID(),day,LocalTime.NOON,null,name,"500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
 
+    @Test void movingToExactBoundaryIsAllowedButOneMinuteEarlierIsBlocked() {
+        var day = today.plusDays(2);
+        db.update("UPDATE service_definition SET minutes=60 WHERE id=?", service());
+        book(day, "Wizyta A");
+        long second = book(day.plusDays(1), "Wizyta B");
+        records.reschedule(second, 0, day, LocalTime.of(13,0), "PLANNED");
+        var error = assertThrows(IllegalArgumentException.class, () ->
+            records.reschedule(second, 1, day, LocalTime.of(12,59), "PLANNED"));
+        assertTrue(error.getMessage().contains("Kolizja"));
+    }
+
     @Test void historicalPriceIsAtomicIdempotentAndLeavesUnknownUsageUnknown() throws Exception {
         UUID token=UUID.randomUUID();LocalDate day=today.minusDays(3);
         var request=post("/crm/orders").contextPath("/crm").with(user("owner").roles("OWNER")).with(csrf())

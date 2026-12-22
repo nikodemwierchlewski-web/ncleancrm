@@ -1,0 +1,8 @@
+# Optional: include ONLY inside the existing exact location = / for the CMS.
+# Keep the existing CMS proxy_pass, headers, cache policy and access controls.
+# If proxy_set_header is inherited, explicitly include the existing header set
+# here before this snippet. Replace an existing Accept-Encoding rule, do not append it.
+# Do not combine with the script installed in the Thymeleaf source.
+proxy_set_header Accept-Encoding "";
+sub_filter_once on;
+sub_filter '</body>' '<script defer src="/crm/js/nclean-calendar.js"></script></body>';

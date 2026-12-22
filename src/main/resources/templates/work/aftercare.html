@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="panel" class="card visit-followup" id="aftercare" th:if="${aftercare != null}">
+  <h2>Po wizycie</h2>
+  <p role="status" class="notice" th:if="${param.followup != null and param.followup[0]=='saved'}">Zapisano ręczne potwierdzenie wysyłki.</p>
+  <p role="status" class="notice" th:if="${param.followup != null and param.followup[0]=='undone'}">Cofnięto wpis w historii.</p>
+  <p role="alert" class="notice" th:if="${param.followup != null and param.followup[0]=='stale'}">Nie zmieniono wpisu. Sprawdź aktualny status.</p>
+  <p th:text="${aftercare.reminder}"></p>
+  <a th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}+'#callback-settings'">Kontakt i historia klienta →</a>
+  <th:block th:unless="${aftercare.paused}">
+    <p class="field-help">Sprawdź zalecenia i skopiuj tekst do własnej aplikacji. CRM nie wysyła wiadomości.</p>
+    <p th:if="${!#strings.isEmpty(order.phone)}" th:text="${'Telefon z wizyty · '+order.phone}"></p>
+  </th:block>
+  <details th:each="d:${aftercare.drafts}" th:if="${!aftercare.paused or d.sent != null}"
+           th:open="${d.kind=='CARE' and d.sent==null}">
+    <summary th:text="${d.label+(d.sent==null?'':' · wysłano '+d.sent.recorded)}"></summary>
+    <div th:if="${d.sent==null}">
+      <p class="notice" th:if="${d.kind=='REVIEW' and aftercare.previousReview!=null}"
+         th:text="${'Prośbę o opinię oznaczono już przy innej wizycie · '+aftercare.previousReview+'. Sprawdź, czy warto ją ponawiać.'}"></p>
+      <textarea rows="6" maxlength="2000" th:attr="aria-label=${d.label}" th:text="${d.text}"></textarea>
+      <button class="button secondary" type="button" data-copy-quote data-copy-label="Skopiowano tekst. Wyślij go w swojej aplikacji.">Kopiuj wiadomość</button>
+      <span role="status"></span>
+    </div>
+    <form method="post" data-contact-action th:action="@{/work/{id}/aftercare(id=${order.id})}">
+      <input type="hidden" name="version" th:value="${order.version}">
+      <input type="hidden" name="kind" th:value="${d.kind}">
+      <input type="hidden" name="confirmation" th:value="${d.token()}">
+      <input type="hidden" name="undo" th:value="${d.sent!=null}">
+      <button class="button secondary" th:text="${d.sent==null?'Oznacz jako wysłane':'Cofnij oznaczenie'}"></button>
+    </form>
+  </details>
+</section>
+</body></html>

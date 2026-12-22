@@ -21,15 +21,33 @@ public class ReceiptService {
         byte[] image=normalize(file);db.queryForObject("SELECT id FROM fuel_write_guard WHERE id=1 FOR UPDATE",Integer.class);UUID id=UUID.randomUUID();db.update("INSERT INTO fuel_receipt(id,image) VALUES (?,?)",id,image);
         db.update("DELETE FROM fuel_receipt r WHERE created_at<CURRENT_TIMESTAMP-INTERVAL '24 hours' AND NOT EXISTS(SELECT 1 FROM fuel_purchase p WHERE p.receipt_id=r.id) AND NOT EXISTS(SELECT 1 FROM cost_entry e WHERE e.receipt_id=r.id) AND NOT EXISTS(SELECT 1 FROM fuel_audit a WHERE a.before_data->>'receipt_id'=r.id::text OR a.after_data->>'receipt_id'=r.id::text) AND NOT EXISTS(SELECT 1 FROM cost_audit a WHERE a.before_data->>'receipt_id'=r.id::text OR a.after_data->>'receipt_id'=r.id::text)");return id;
     }
+    private final java.util.concurrent.Semaphore decoders = new java.util.concurrent.Semaphore(2);
+
+    // Normalizing a public upload must not hold a database connection while decoding.
+    @Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public byte[] normalize(MultipartFile file){
+        if(!decoders.tryAcquire())
+            throw new IllegalArgumentException("Trwa przetwarzanie zdjęć. Spróbuj ponownie za chwilę.");
+        try { return decode(file); }
+        finally { decoders.release(); }
+    }
+
+    private byte[] decode(MultipartFile file){
         if(file==null||file.isEmpty()||file.getSize()>MAX_BYTES)throw new IllegalArgumentException("Wybierz zdjęcie JPEG lub PNG do 8 MB.");
         byte[] original;try{original=file.getBytes();}catch(IOException ex){throw new IllegalArgumentException("Nie udało się odczytać zdjęcia.");}
-        try(var input=ImageIO.createImageInputStream(new ByteArrayInputStream(original))){
+        try(var input=new javax.imageio.stream.MemoryCacheImageInputStream(new ByteArrayInputStream(original))){
             var readers=ImageIO.getImageReaders(input);if(!readers.hasNext())throw new IllegalArgumentException("Obsługiwane są poprawne zdjęcia JPEG i PNG. Zapisz HEIC jako JPEG.");
             var reader=readers.next();try{
                 String format=reader.getFormatName().toLowerCase(Locale.ROOT);if(!Set.of("jpeg","jpg","png").contains(format))throw new IllegalArgumentException("Obsługiwane są zdjęcia JPEG i PNG. Zapisz HEIC jako JPEG.");
                 reader.setInput(input,true,true);int width=reader.getWidth(0),height=reader.getHeight(0);if(width<=0||height<=0||(long)width*height>20_000_000)throw new IllegalArgumentException("Zdjęcie może mieć maksymalnie 20 megapikseli.");
-                var image=reader.read(0);int orientation=ImageOrientation.read(original);int outputWidth=orientation>=5?height:width,outputHeight=orientation>=5?width:height;var normalized=new BufferedImage(outputWidth,outputHeight,BufferedImage.TYPE_INT_RGB);var graphics=normalized.createGraphics();try{graphics.setColor(Color.WHITE);graphics.fillRect(0,0,outputWidth,outputHeight);graphics.drawImage(image,ImageOrientation.transform(orientation,width,height),null);}finally{graphics.dispose();}
+                var read=reader.getDefaultReadParam();
+                // Bound the decoded buffer even for very wide or tall images.
+                int factor=(Math.max(width,height)+4095)/4096;
+                read.setSourceSubsampling(factor,factor,0,0);
+                var image=reader.read(0,read);
+                width=image.getWidth();
+                height=image.getHeight();
+                int orientation=ImageOrientation.read(original);int outputWidth=orientation>=5?height:width,outputHeight=orientation>=5?width:height;var normalized=new BufferedImage(outputWidth,outputHeight,BufferedImage.TYPE_INT_RGB);var graphics=normalized.createGraphics();try{graphics.setColor(Color.WHITE);graphics.fillRect(0,0,outputWidth,outputHeight);graphics.drawImage(image,ImageOrientation.transform(orientation,width,height),null);}finally{graphics.dispose();}
                 var bytes=new ByteArrayOutputStream();if(!ImageIO.write(normalized,"jpeg",bytes)||bytes.size()>MAX_BYTES)throw new IllegalArgumentException("Zdjęcie po przetworzeniu przekracza limit. Wybierz mniejszy obraz.");
                 return bytes.toByteArray();
             }finally{reader.dispose();}

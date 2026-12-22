@@ -7,6 +7,17 @@ import javax.imageio.ImageIO;
 import java.io.*;
 import static org.junit.jupiter.api.Assertions.*;
 class ImageOrientationTest {
+    @Test void boundedDecodeAndRecoveryAfterInvalidUpload() throws Exception {
+        var service=new ReceiptService(null);
+        for(int i=0;i<4;i++) assertThrows(IllegalArgumentException.class, ()->service.normalize(null));
+        var image=new BufferedImage(6000,600,BufferedImage.TYPE_INT_RGB);
+        var encoded=new ByteArrayOutputStream();
+        ImageIO.write(image,"png",encoded);
+        var result=ImageIO.read(new ByteArrayInputStream(service.normalize(
+            new MockMultipartFile("photo","wide.png","image/png",encoded.toByteArray()))));
+        assertEquals(3000,result.getWidth());
+        assertEquals(300,result.getHeight());
+    }
     @Test void rotatesRealJpegPixelsAndRemovesExif() throws Exception {
         var image=new BufferedImage(120,60,BufferedImage.TYPE_INT_RGB);var g=image.createGraphics();g.setColor(Color.RED);g.fillRect(0,0,60,60);g.setColor(Color.BLUE);g.fillRect(60,0,60,60);g.dispose();
         var encoded=new ByteArrayOutputStream();ImageIO.write(image,"jpeg",encoded);byte[] jpeg=encoded.toByteArray();

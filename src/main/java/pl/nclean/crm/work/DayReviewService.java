@@ -21,12 +21,13 @@ public class DayReviewService {
         BusinessDates.period(day,"day");
         var orders=work.orders(day);int complete=0;
         for(var order:orders){
-            long id=((Number)order.get("id")).longValue();var missing=new ArrayList<String>();
+            var missing=new ArrayList<String>();
             if("PLANNED".equals(order.get("status")))missing.add("potwierdź, czy usługa się odbyła");
             if("DONE".equals(order.get("status"))){
                 if(order.get("final_total")==null)missing.add("kwota końcowa");
                 if(Boolean.TRUE.equals(order.get("missing_chem")))missing.add("rzeczywista chemia");
-                for(String stage:List.of("BEFORE","AFTER"))if(db.queryForObject("SELECT count(*) FROM booking_photo WHERE booking_id=? AND stage=?",Integer.class,id,stage)==0 && ((String)order.get("photo_"+(stage.equals("BEFORE")?"before":"after")+"_exception")).isBlank())missing.add(stage.equals("BEFORE")?"zdjęcie przed":"zdjęcie po");
+                if(!Boolean.TRUE.equals(order.get("has_before")) && ((String)order.get("photo_before_exception")).isBlank()) missing.add("zdjęcie przed");
+                if(!Boolean.TRUE.equals(order.get("has_after")) && ((String)order.get("photo_after_exception")).isBlank()) missing.add("zdjęcie po");
                 if(((String)order.get("completion_note")).isBlank()&&!Boolean.TRUE.equals(order.get("completion_no_notes")))missing.add("notatka po wykonaniu lub Bez uwag");
             }
             order.put("missing",missing);order.put("complete",missing.isEmpty());if(missing.isEmpty())complete++;
@@ -80,6 +81,8 @@ public class DayReviewService {
         long version=Long.parseLong(p.get("version"));
         if(((Number)b.get("version")).longValue()!=version||!((java.sql.Date)b.get("day")).toLocalDate().equals(day))throw new IllegalArgumentException("Zlecenie zmieniło się w innym oknie. Zachowaj dane i odśwież widok przed korektą.");
         var outcome=p.getOrDefault("outcome","");if(!Set.of("DONE","CANCELLED","MOVED","UNKNOWN").contains(outcome))throw new IllegalArgumentException("Wybierz, czy zlecenie się odbyło.");
+        if (outcome.equals("UNKNOWN") && !"PLANNED".equals(b.get("status")))
+            throw new IllegalArgumentException("Aby przywrócić wizytę, wybierz zmianę statusu w szczegółach.");
         String note=limited(p.get("note"),2000),before=limited(p.get("before_exception"),300),after=limited(p.get("after_exception"),300);
         boolean noNotes=p.containsKey("no_notes");if(noNotes&&!note.isBlank())throw new IllegalArgumentException("Wpisz notatkę albo wybierz Bez uwag.");
         String original=db.queryForObject("SELECT to_jsonb(b)::text FROM booking b WHERE b.removed_at IS NULL AND id=?",String.class,id);
@@ -116,8 +119,9 @@ public class DayReviewService {
             var target=day;var starts=((java.sql.Time)b.get("starts")).toLocalTime();
             if(outcome.equals("MOVED")){
                 target=LocalDate.parse(p.get("new_day"));starts=LocalTime.parse(p.get("new_starts"));
-                if(target.equals(day))throw new IllegalArgumentException("Nowy termin musi być w innym dniu. Godzinę tego dnia zmienisz w szczegółach.");
-                db.update("INSERT INTO booking_move(booking_id,from_day,to_day,reason) VALUES (?,?,?,?)",id,day,target,limited(p.get("reason"),300));
+                if (target.equals(day) && starts.equals(((java.sql.Time)b.get("starts")).toLocalTime()))
+                    throw new IllegalArgumentException("Wybierz inną godzinę lub dzień.");
+                if (!target.equals(day)) db.update("INSERT INTO booking_move(booking_id,from_day,to_day,reason) VALUES (?,?,?,?)",id,day,target,limited(p.get("reason"),300));
             }
             records.reschedule(id,version,target,starts,outcome.equals("CANCELLED")?"CANCELLED":"PLANNED");
             db.update("UPDATE booking SET review_reason=? WHERE id=?",limited(p.get("reason"),300),id);

@@ -1,0 +1,249 @@
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java b/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java
+index 4221536..95de4a7 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java
+@@ -33,3 +33,3 @@ import com.example.Ncleanblogapp.models.Post;
+ import com.example.Ncleanblogapp.repositories.PostRepository;
+-import com.example.Ncleanblogapp.services.NcleanEmailService;
++import com.example.Ncleanblogapp.services.ContactIntake;
+ import com.example.Ncleanblogapp.services.NcleanHomeMostChoosedService;
+@@ -56,3 +56,3 @@ public class HomeController {
+     @Autowired
+-    private NcleanEmailService emailService;
++    private ContactIntake intake;
+
+@@ -96,3 +96,3 @@ public class HomeController {
+         model.addAttribute("posts", postsDto);
+-        model.addAttribute("ncleanEmail", new NcleanEmail());
++        if (!model.containsAttribute("ncleanEmail")) model.addAttribute("ncleanEmail", new NcleanEmail());
+         model.addAttribute("loggedUser", loggedUser);
+@@ -175,9 +175,20 @@ public class HomeController {
+     @PostMapping("/send-email")
+-    public String sendCotactEmail(@ModelAttribute NcleanEmail ncleanEmail) {
+-        emailService.sendEmail(ncleanEmail);
++    public String sendContactEmail(@jakarta.validation.Valid @ModelAttribute("ncleanEmail") NcleanEmail form,
++            org.springframework.validation.BindingResult errors,
++            org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
++        if (errors.hasErrors()) {
++            flash.addFlashAttribute("ncleanEmail", form);
++            flash.addFlashAttribute("org.springframework.validation.BindingResult.ncleanEmail", errors);
++            flash.addFlashAttribute("contactError", "Sprawdź dane w formularzu. Wiadomość nie została wysłana.");
++        } else {
++            try {
++                intake.receive(form);
++                flash.addFlashAttribute("contactSaved", true);
++            } catch (RuntimeException failure) {
++                flash.addFlashAttribute("ncleanEmail", form);
++                flash.addFlashAttribute("contactError", "Nie udało się przyjąć zgłoszenia. Spróbuj ponownie lub zadzwoń.");
++            }
++        }
+         return "redirect:/#Kontakt";
+     }
+-    
+ }
+-
+-
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/NcleanEmailController.java b/src/main/java/com/example/Ncleanblogapp/controllers/NcleanEmailController.java
+index 087ce5c..f32498d 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/NcleanEmailController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/NcleanEmailController.java
+@@ -43,3 +43,3 @@ public class NcleanEmailController {
+     @Autowired
+-    private NcleanEmailService mailService;
++    private com.example.Ncleanblogapp.services.ContactIntake intake;
+
+@@ -50,3 +50,2 @@ public class NcleanEmailController {
+     @PostMapping("/api/nclean-send-email")
+-    @ExceptionHandler(ConstraintViolationException.class)
+     public ResponseEntity<String> sendEmail(@Valid @RequestBody NcleanEmail emailStructure, BindingResult bindingResult) {
+@@ -55,5 +54,8 @@ public class NcleanEmailController {
+         }
+-        mailService.sendEmail(emailStructure);
+-        String stringOk = "Successfully sent the email";
+-        return ResponseEntity.ok().body(stringOk);
++        try {
++            intake.receive(emailStructure);
++            return ResponseEntity.ok("Przyjęto zgłoszenie.");
++        } catch (RuntimeException failure) {
++            return ResponseEntity.status(503).body("Nie udało się przyjąć zgłoszenia. Spróbuj ponownie.");
++        }
+     }
+diff --git a/src/main/java/com/example/Ncleanblogapp/models/NcleanEmail.java b/src/main/java/com/example/Ncleanblogapp/models/NcleanEmail.java
+index 433feaa..7382a07 100644
+--- a/src/main/java/com/example/Ncleanblogapp/models/NcleanEmail.java
++++ b/src/main/java/com/example/Ncleanblogapp/models/NcleanEmail.java
+@@ -2,9 +2,6 @@ package com.example.Ncleanblogapp.models;
+
+-import jakarta.validation.constraints.Email;
+-import jakarta.validation.constraints.NotEmpty;
+-import jakarta.validation.constraints.Pattern;
+-import jakarta.validation.constraints.Size;
++import jakarta.validation.constraints.*;
+ import lombok.Getter;
+ import lombok.Setter;
+-// Annotations
++
+ @Getter
+@@ -12,24 +9,14 @@ import lombok.Setter;
+ public class NcleanEmail {
+-    // DANE Z FORMSA
+-    @NotEmpty(message = "Pole imię nie może być puste!")
+-    @Size(min = 3,max= 35, message = "Pole Imię musi posiadać przynajmniej 3 litery ale nie więcej niż 35")
+-    @Pattern(regexp = "^[\\p{L}\\s']+$", message = "Pole musi zawierać tylko litery bez znaków specjalnych!")
++    @NotBlank @Size(max=120)
++    @Pattern(regexp="[^\\r\\n]+")
+     private String name;
+-
+-    @NotEmpty(message = "Pole email nie może być puste!")
+-    @Email(message = "Pole email nie przechodzi weryfikacji!")
++    @NotBlank @Email @Size(max=254)
+     private String email;
+-
+-    @NotEmpty(message = "Pole telefon nie może być puste!")
+-    @Size(min= 9,max=14, message = "Pole telefon musi posiadać przynajmniej 9 liczb!")
+-    @Pattern(regexp = "^[0-9]+$", message = "Pole telefon musi się składać tylko z liczb od 0 do 9!")
++    @NotBlank @Size(max=30)
++    @Pattern(regexp="[+]?(?:[ ()-]*[0-9]){9,15}[ ()-]*")
+     private String telephone;
+-
++    @Size(max=160)
+     private String offer;
+-
+-    @NotEmpty(message = "Pole message nie może być puste!")
+-    @Pattern(regexp = "^[\\p{L}\\s']+$", message = "Pole musi zawierać tylko litery bez znaków specjalnych!")
++    @NotBlank @Size(max=4000)
+     private String message;
+-
+ }
+-
+diff --git a/src/main/java/com/example/Ncleanblogapp/services/ContactIntake.java b/src/main/java/com/example/Ncleanblogapp/services/ContactIntake.java
+new file mode 100644
+index 0000000..15783a5
+--- /dev/null
++++ b/src/main/java/com/example/Ncleanblogapp/services/ContactIntake.java
+@@ -0,0 +1,40 @@
++package com.example.Ncleanblogapp.services;
++
++import com.example.Ncleanblogapp.models.NcleanEmail;
++import java.util.UUID;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.stereotype.Service;
++
++@Service
++public class ContactIntake {
++    private final JdbcTemplate db;
++    private final NcleanEmailService mail;
++    private final boolean enabled;
++
++    public ContactIntake(JdbcTemplate db, NcleanEmailService mail,
++                         @Value("${nclean.crm.contacts:false}") boolean enabled) {
++        this.db=db;
++        this.mail=mail;
++        this.enabled=enabled;
++    }
++
++    public void receive(NcleanEmail form) {
++        // Commit locally before handing off to the existing asynchronous mailer.
++        if (enabled) {
++            db.update("""
++                INSERT INTO nclean_contact_outbox(id,customer_name,phone,email,offer,message)
++                VALUES (?,?,?,?,?,?)
++                """, UUID.randomUUID(), form.getName().strip(), form.getTelephone().strip(),
++                form.getEmail().strip(), form.getOffer()==null ? "" : form.getOffer().strip(),
++                form.getMessage().strip());
++        }
++        try {
++            mail.sendEmail(form);
++        } catch (RuntimeException failed) {
++            if (!enabled) throw failed;
++            LoggerFactory.getLogger(ContactIntake.class).warn("Nie uruchomiono powiadomienia. Zapytanie zapisano w kolejce.");
++        }
++    }
++}
+diff --git a/src/main/resources/templates/fragments/nclean-contact-form.html b/src/main/resources/templates/fragments/nclean-contact-form.html
+index 3db4b31..559c141 100644
+--- a/src/main/resources/templates/fragments/nclean-contact-form.html
++++ b/src/main/resources/templates/fragments/nclean-contact-form.html
+@@ -15,2 +15,4 @@
+     <div class="d-flex flex-column align-items-stretch contactSecCol">
++      <p th:if="${contactSaved}" role="status">Dziękujemy za zapytanie. Skontaktujemy się w sprawie wyceny.</p>
++      <p th:if="${contactError}" role="alert" th:text="${contactError}"></p>
+       <form
+@@ -30,3 +32,3 @@
+             id="name"
+-            th:field="*{name}"
++            th:field="*{name}" maxlength="120"
+             required
+@@ -43,6 +45,6 @@
+             placeholder="Twój E-mail"
+-            type="text"
++            type="email"
+             name="email"
+             id="email"
+-            th:field="*{email}"
++            th:field="*{email}" maxlength="254"
+             required
+@@ -59,6 +61,6 @@
+             placeholder="Twój numer telefonu"
+-            type="text"
++            type="tel"
+             name="telephone"
+             id="telephone"
+-            th:field="*{telephone}"
++            th:field="*{telephone}" maxlength="30"
+             required
+@@ -119,3 +121,3 @@
+             id="message"
+-            th:field="*{message}"
++            th:field="*{message}" maxlength="4000"
+             rows="6"
+diff --git a/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java b/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
+index a40905a..ceb3e24 100644
+--- a/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
++++ b/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
+@@ -26,4 +26,4 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ @org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(print=org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
+-@WebMvcTest(properties={"nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
+-@ContextConfiguration(classes={WebSecurityConfig.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class})
++@WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
++@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class})
+ class CrmBridgeTest {
+@@ -31,2 +31,6 @@ class CrmBridgeTest {
+     @MockBean AccountService accounts;
++    @MockBean NarcoHelperDataService helper;
++    @MockBean NarcoModifyRequestService modify;
++    @MockBean NarcoEmailRemoveRequestService removal;
++    @MockBean org.springframework.jdbc.core.JdbcTemplate db;
+     @MockBean FileService files;
+@@ -102,3 +106,5 @@ class CrmBridgeTest {
+         for(int i=0;i<5;i++)
+-            mvc.perform(post("/send-email").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
++            mvc.perform(post("/send-email").with(csrf())
++                .param("name","Test 1").param("telephone","600000001")
++                .param("email","test@example.invalid").param("message","Kanapa 2-osobowa, cena?"))
+                 .andExpect(redirectedUrl("/#Kontakt"));
+@@ -174,2 +180,22 @@ class CrmBridgeTest {
+     }
++
++    @Test void contactApiAcceptsNormalPunctuationAndRejectsEmptyMessages() throws Exception {
++        String body = """
++            {"name":"Anna K.","telephone":"+48 600 000 002","email":"a@example.invalid","message":"Cena za 2 fotele?"}
++            """;
++        mvc.perform(post("/mail/api/nclean-send-email").contentType("application/json").content(body)
++            .with(r->{r.setRemoteAddr("192.0.2.44");return r;})).andExpect(status().isOk());
++        mvc.perform(post("/mail/api/nclean-send-email").contentType("application/json").content(body.replace("Cena za 2 fotele?"," "))
++            .with(r->{r.setRemoteAddr("192.0.2.44");return r;})).andExpect(status().isBadRequest());
++        verify(mail).sendEmail(any());
++        verifyNoInteractions(db);
++    }
++
++    @Test void localStorageFailureCannotProduceSuccess() throws Exception {
++        doThrow(new IllegalStateException()).when(mail).sendEmail(any());
++        mvc.perform(post("/send-email").with(csrf()).with(r->{r.setRemoteAddr("192.0.2.45");return r;})
++            .param("name","Anna").param("telephone","600000001").param("email","a@example.invalid")
++            .param("message","Fotel")).andExpect(flash().attributeExists("contactError","ncleanEmail"))
++            .andExpect(flash().attributeCount(2));
++    }
+ }

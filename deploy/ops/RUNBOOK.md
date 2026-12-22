@@ -151,3 +151,22 @@ oraz rzeczywisty upgrade V15→V16 i odtworzenie zdjęć. Sterowanie procesem sy
 w próbie operacyjnej zastępuje adapter uruchamiający prawdziwą Javę; nie instalowano
 systemd ani reguł na serwerze użytkownika. Konfiguracja jego CMS/proxy/VPN i backupu
 poza serwerem nadal wymaga odbioru administratora. Nie ma wdrożenia produkcyjnego.
+
+## 8. Opcjonalne kopie nocne na Linuxie
+
+Wzory systemd wymagają zainstalowania i pierwszego próbnego odtworzenia. Nie aktywują się po dodaniu do repozytorium.
+
+- Wymagania obejmują Python 3.11 lub nowszy, narzędzia klienckie PostgreSQL zgodne z serwerem i wydzielone konto nclean-backup bez logowania. Zainstaluj skrypty w /opt/nclean-crm/tools jako pliki tylko do odczytu dla operatora. Załóż katalogi /var/backups/nclean-crm i /var/backups/nclean-cms z prawami 0700 dla operatora. Nie umieszczaj ich w katalogu strony.
+- W /etc/nclean-backup przygotuj ops.json na podstawie przykładu, pg_service.conf i pgpass (0600, właściciel nclean-backup). W tej kopii konfiguracji używaj tylko kont do odczytu. Uprawnienia do odtworzenia przydziel osobno na czas próby. Grant odczytu do katalogu uploads nie wymaga prawa zapisu.
+- Dla CMS dopisz usługę libpq wskazującą bazę bloga. W /etc/nclean-backup/cms.conf wpisz osobne wiersze z poprawionymi wartościami poniżej.
+
+```ini
+PGSERVICE=nclean_cms_backup
+CMS_BACKUP_DATABASE=nclean_cms
+CMS_UPLOADS=/srv/nclean-cms/uploads
+CMS_BACKUP_DIR=/var/backups/nclean-cms
+```
+
+- Przetestuj oba zadania ręcznie przed włączeniem timerów. Zainstaluj pliki .service oraz .timer w /etc/systemd/system i wykonaj daemon-reload. Użyj systemctl start dla obu usług. Potwierdź sukces w dzienniku i sprawdź odtworzenie w nowych bazach. Dla CRM użyj restore-check według sekcji powyżej, z aktualnym schematem zawierającym online_request. Dla CMS porównaj SHA-256 obu plików z manifestem, odtwórz cms.dump przez pg_restore --exit-on-error --single-transaction do pustej bazy oraz rozpakuj uploads.tar w osobnym pustym katalogu. Sprawdź obrazy z wpisów.
+- Po decyzji o wdrożeniu uruchom `systemctl enable --now nclean-backup.timer nclean-cms-backup.timer`. CRM zaczyna o 03:15 i CMS o 03:30 czasu polskiego z opóźnieniem do pięciu minut. Persistent nadrabia opuszczone uruchomienia. Zrzut CMS i pliki są czytane kolejno. Na czas ich wykonywania wstrzymaj edycję i usuwanie plików lub skorzystaj ze spójnej migawki.
+- Lokalne pliki są prywatne, bez szyfrowania przez skrypt. Ustal szyfrowane miejsce poza serwerem, retencję i alarm braku świeżej kopii oraz wolnego miejsca. Skrypty nie kasują starszych kopii. Harmonogram nie zastępuje testu odzyskiwania.

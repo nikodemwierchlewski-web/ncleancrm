@@ -6,3 +6,9 @@
 details.card:not([open]),#job-equipment:has(>details:not([open])),section.card:has(>details:only-child:not([open])){padding-block:4px}
 .quick-reasons button[aria-pressed=true]{background:#d8efe4;border-color:#357862;color:#173f33;font-weight:700}.quick-reasons button[aria-pressed=true]::before{content:'✓ '}
 .remember-standard[hidden]{display:none!important}
+
+.visit-followup{scroll-margin-top:96px;overflow-wrap:anywhere}
+.visit-followup details{border-top:2px dotted currentColor;margin-top:12px;padding-top:8px}
+.visit-followup summary{cursor:pointer;min-height:44px;font-weight:700}
+.visit-followup textarea{display:block;width:100%;min-height:150px;box-sizing:border-box;font:inherit;line-height:1.5;margin:6px 0}
+.visit-followup .button{min-height:44px;white-space:normal;margin:6px 0}

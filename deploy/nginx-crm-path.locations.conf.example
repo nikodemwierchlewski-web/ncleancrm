@@ -1,3 +1,4 @@
+location = /crm/internal/cms-session { return 404; }
 # Include INSIDE the EXISTING HTTPS server block for nclean.pl.
 # Keep its TLS certificate, public website upstream and all other locations.
 # Requires an application actually configured AND adapted for context-path=/crm.
@@ -9,6 +10,19 @@ location = /crm {
 location = /crm/login {
     access_log /var/log/nginx/nclean-crm-access.log nclean_crm_path;
     limit_req zone=nclean_crm_path_login burst=5 nodelay;
+    limit_req_status 429;
+    include /etc/nginx/snippets/nclean-crm-path-proxy.conf;
+}
+location = /crm/rezerwacja {
+    access_log /var/log/nginx/nclean-crm-access.log nclean_crm_path;
+    limit_req zone=nc_booking_writes burst=3 nodelay;
+    limit_req zone=nc_calendar_reads burst=10 nodelay;
+    limit_req_status 429;
+    include /etc/nginx/snippets/nclean-crm-path-proxy.conf;
+}
+location = /crm/rezerwacja/kalendarz {
+    access_log /var/log/nginx/nclean-crm-access.log nclean_crm_path;
+    limit_req zone=nc_calendar_reads burst=10 nodelay;
     limit_req_status 429;
     include /etc/nginx/snippets/nclean-crm-path-proxy.conf;
 }

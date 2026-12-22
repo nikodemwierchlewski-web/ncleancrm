@@ -13,3 +13,21 @@
 .next-visit{border:2px solid #327b8d;border-radius:6px;padding:14px!important;background:#f1f8f7}.next-visit>.eyebrow,.next-price,.next-actions{grid-column:1/-1}.next-note{grid-column:1/-1;margin:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}.next-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.next-actions .button{min-width:0;text-align:center}.finished-visits{margin-top:14px}.finished-visits>summary{padding:12px 0;min-height:44px;font-weight:700;cursor:pointer}.today-order:target{outline:2px solid #327b8d;outline-offset:2px}
 
 .today-shortcuts .day-step{justify-content:center;min-width:44px;font-size:24px;border:1px solid #98b9bb;border-radius:4px;background:#f6faf8;text-decoration:none}.next-actions{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}.next-actions form{margin:0}.next-actions .button{width:100%;padding-inline:8px}.today-overview .main-goal-card.is-empty{padding-block:4px;min-height:0}
+
+.next-actions .visit-start { grid-column: 1 / -1; }
+.next-actions .visit-start button { width: 100%; }
+.next-actions .button { min-height: 44px; }
+.next-visit .next-actions { display: flex; flex-wrap: wrap; }
+.next-actions > .visit-start { flex: 1 0 100%; }
+.next-visit .next-actions > a.button { flex: 1 1 0; padding-inline: 5px; font-size: .83rem; }
+.today-order:not(.next-visit) .next-actions {grid-column:1/-1;width:100%}
+.next-visit .next-actions>a.button {min-width:115px}
+
+#today-actions{scroll-margin-top:100px;margin:16px 0}
+.priority-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+#today-actions .card{min-width:0;margin:0;overflow-wrap:anywhere}
+#today-actions h2{font-size:16px;margin:0 0 8px}
+#today-actions article{display:grid;gap:6px;padding:12px 0;border-top:2px dotted currentColor}
+#today-actions form,.opening-list{display:flex;flex-wrap:wrap;gap:6px}
+#today-actions .button{min-height:44px;font-size:13px;white-space:normal}
+#today-actions .day-openings{margin-top:12px}

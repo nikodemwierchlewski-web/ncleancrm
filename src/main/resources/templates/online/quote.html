@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wycena · NCLEAN</title>
+<link rel="stylesheet" th:href="@{/css/crm.css}"><link rel="stylesheet" th:href="@{/css/records.css}">
+<link rel="stylesheet" th:href="@{/css/interface.css}"><th:block th:replace="~{fragments/theme :: assets}"></th:block>
+<link rel="stylesheet" th:href="@{/css/online.css}"><script defer th:src="@{/js/quote.js}"></script></head>
+<body><header th:replace="~{fragments/navigation :: header('more')}"></header>
+<main id="main-content" class="main records inbox">
+<a th:if="${draft != null}" th:href="@{/online}+'#contacts'">← Zapytania</a>
+<a th:unless="${draft != null}" th:href="@{/online}+'#request-'+${id}">← Zgłoszenie</a>
+<h1 th:text="${'Wycena · '+editor.customer}"></h1>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<p>Wpisz ilość przy wybranych usługach. Usuń ilość, aby usunąć pozycję. Korekta dotyczy jednej jednostki. Wpisz np. −10 dla rabatu lub 15 dla dopłaty.</p>
+<form method="post" th:action="${draft != null} ? @{/online/contact/{id}/quote(id=${id})} : @{/online/{id}/quote(id=${id})}" data-quote th:attr="data-request-id=${id},data-contact-action=${draft != null ? 'true' : null}">
+<section class="card" th:if="${draft != null}">
+<strong th:text="${draft.lead.offer}"></strong>
+<p class="inquiry-body" th:text="${draft.lead.message}"></p>
+<a th:href="${'mailto:'+draft.lead.email}" th:text="${draft.lead.email}"></a>
+<label>Telefon<input type="tel" name="phone" required maxlength="30" th:value="${draft.lead.phone}"></label>
+<div th:unless="${draft.matches.empty}">
+<p>Ten numer jest w CRM. Sprawdź adres wizyty.</p>
+<div th:each="c:${draft.matches}">
+<span th:text="${c.name+' · '+c.address}"></span>
+<button th:unless="${#strings.isEmpty(c.address)}" type="button" class="button secondary" th:attr="data-use-address=${c.address}">Użyj adresu</button>
+</div>
+</div>
+<label>Adres wizyty<input name="address" required maxlength="240" autocomplete="off"></label>
+<label>Dzielnica<select name="area" required>
+<option value="">Wybierz obszar</option>
+<option th:each="d:${areas}" th:value="${d.id}" th:selected="${draft.area == d.id}" th:text="${d.name}"></option>
+</select></label>
+<small th:if="${draft.area != null}">Dzielnica z treści zapytania. Sprawdź ją przed zapisaniem.</small>
+<p>Po zapisie zapytanie trafi do archiwum, a wycena pojawi się w sekcji terminów. Godzinę zatwierdzisz osobno.</p>
+</section>
+
+<input type="hidden" name="revision" th:value="${editor.revision}">
+<article class="card quote-line" th:each="s:${editor.items}" th:attr="data-base=${s.price}">
+<strong th:text="${s.name+' · '+s.price+' zł / '+s.unit}"></strong>
+<div class="quote-fields">
+<label>Ilość<input type="number" min="0.01" max="9999" step="0.01" th:name="${'amount_'+s.id}" th:value="${s['qty']}"></label>
+<label>Korekta (zł)<input type="number" step="0.01" th:min="${-s.price}" placeholder="0" th:name="${'change_'+s.id}" th:value="${s['change']}"></label>
+</div><input type="hidden" th:name="${'base_'+s.id}" th:value="${s.price}"><output></output>
+</article>
+<div class="card quote-summary"><output aria-live="polite"></output>
+<button class="button primary">Zapisz wycenę</button></div></form>
+</main></body></html>

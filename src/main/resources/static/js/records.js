@@ -18,15 +18,24 @@
         const response = await fetch(Nclean.formTarget(form).url, {method: 'POST', body, headers: {Accept: 'application/json'}});
         const json = response.headers.get('content-type')?.includes('application/json');
         const result = json ? await response.json() : {};
+        if (!response.ok && result.suggestedStart) {
+          window.showSlotSuggestion(form, error, result);
+          return;
+        }
         if (!response.ok || !json || result.saved !== true) throw Error(result.message || 'Nie udało się zapisać. Sprawdź połączenie i zalogowanie, a potem spróbuj ponownie.');
         window.NcleanMotion?.confirmed({kind:result.motion||'updated',id:result.id},true);
+        form.dataset.saved = 'true';
         window.NcleanDrafts?.saved(form);
         onSaved(result);
       } catch (exception) {
         error.textContent = exception.message;
-        delete form.dataset.saving;
-        form.removeAttribute('aria-busy');
-        buttons.forEach(({node,disabled})=>node.disabled=disabled);
+        error.scrollIntoView({block:'nearest'});
+      } finally {
+        if (form.dataset.saved !== 'true') {
+          delete form.dataset.saving;
+          form.removeAttribute('aria-busy');
+          buttons.forEach(({node,disabled})=>node.disabled=disabled);
+        }
       }
     }
   };
@@ -58,8 +67,10 @@
 
   const quoteItems = new Map();
   const agreedPrices = new Map();
+  let insertedScope = '';
+  const scopeText = () => [...summary.querySelectorAll('.quote-label')].map(label=>label.textContent).join(', ');
   function total() {
-    let cents = 0;
+    let cents = 0, minutes = 0;
     const selected = [];
     const current = new Set();
     for (const line of lines) {
@@ -68,6 +79,7 @@
       if (!(quantity > 0)) continue;
       const id = input.name.substring(4), name = line.querySelector('strong').textContent;
       current.add(id);
+      minutes += Math.round(quantity * 100) * Number(line.dataset.minutes);
       if (!quoteItems.has(id)) {
         const item = document.createElement('li');item.className='quote-item';
         const label = document.createElement('span');label.className='quote-label';
@@ -76,7 +88,7 @@
         const price = document.createElement('input');Object.assign(price,{type:'number',name:'price_'+id,min:'0',max:'9999999999.99',step:'0.01',required:true,value:agreedPrices.get(id)??line.dataset.price});price.className='agreed-price';price.setAttribute('aria-label','Cena uzgodniona: '+name);
         price.addEventListener('input',()=>agreedPrices.set(id,price.value));priceLabel.append(price);
         const amount = document.createElement('span');amount.className='item-amount';
-        const remove = document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Usuń z wyceny: '+name);remove.addEventListener('click',()=>{input.value='0';total();});
+        const remove = document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Usuń z wyceny: '+name);remove.addEventListener('click',()=>{input.value='0';input.dispatchEvent(new Event('input',{bubbles:true}));});
         item.append(label,suggested,priceLabel,amount,remove);quoteItems.set(id,item);summary.append(item);
       }
       const item=quoteItems.get(id),price=Number(item.querySelector('.agreed-price').value||0);
@@ -86,16 +98,54 @@
       selected.push({id,name,quantity});
     }
     for (const [id,item] of quoteItems) if(!current.has(id)){item.remove();quoteItems.delete(id);}
+    if (insertedScope && form.elements.note.value === insertedScope) {
+      // Only refresh our own untouched text. An owner's edits always take precedence.
+      insertedScope = scopeText();
+      form.elements.note.value = insertedScope;
+    }
     $('#booking-empty').hidden = current.size > 0;
     $('#booking-total').textContent = money(cents / 100);
     const count=$('#booking-selected-count');if(count)count.textContent=String(selected.length);
+    const duration = form.querySelector('#planned-duration');
+    if (duration) {
+      const start = form.elements.starts.value;
+      const length = Math.ceil(minutes / 100);
+      duration.textContent = '';
+      if (length && start) {
+        const [h,m] = start.split(':').map(Number);
+        const end = h * 60 + m + length;
+        const pad = n => String(n).padStart(2,'0');
+        const extra = Math.floor(end / 1440);
+        duration.textContent = `Plan: ${length} min · koniec ok. ${pad(Math.floor(end / 60) % 24)}:${pad(end % 60)}`
+          + (extra ? ` (+${extra} d.)` : '');
+      }
+    }
     form.dispatchEvent(new CustomEvent('booking:change',{detail:selected}));
   }
 
+  form.querySelector('.booking-jump').addEventListener('click', () => {
+    const contact=form.querySelector('.booking-contact');
+    const target = contact.querySelector('#customer-picker:not([hidden]) input') ||
+      [...contact.querySelectorAll('input,textarea')].find(input=>input.required && !input.value && !input.disabled) ||
+      form.elements.day;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  });
+  const serviceSearch = form.querySelector('.service-search input');
+  const normalize = window.Nclean.searchText;
+  serviceSearch.addEventListener('input', () => {
+    const query = normalize(serviceSearch.value.trim());
+    if (!query) return filter(categories[0]?.dataset.categoryChoice);
+    for (const line of lines) line.hidden = !normalize(line.querySelector('strong').textContent).includes(query);
+    for (const button of categories) button.setAttribute('aria-pressed','false');
+    $('#nothing-found').hidden = lines.some(line => !line.hidden);
+  });
   function filter(category) {
     const frequent = category === 'frequent';
     // The most often booked services keep their rank; other tabs keep the catalogue order.
     lines[0]?.parentElement.append(...(frequent ? [...lines].sort((a, b) => Number(a.dataset.frequent ?? 99) - Number(b.dataset.frequent ?? 99)) : lines));
+    serviceSearch.value = '';
+    $('#nothing-found').hidden = true;
     for (const line of lines) {
       line.hidden = frequent ? line.dataset.frequent === undefined : line.dataset.category !== category;
       // Hidden categories keep enabled inputs: every selected quantity is submitted.
@@ -117,14 +167,22 @@
       button.setAttribute('aria-label', `${delta > 0 ? 'Zwiększ' : 'Zmniejsz'} ilość: ${line.querySelector('strong').textContent}`);
       button.addEventListener('click', () => {
         input.value = String(Math.max(0, Math.min(10000, Number(input.value || 0) + delta)));
-        total();
+        input.dispatchEvent(new Event('input',{bubbles:true}));
       });
       wrap.append(button);
       if (delta < 0) wrap.append(input);
     }
   }
   form.addEventListener('input', total);
+  form.querySelector('.quote-jump').addEventListener('click', () => {
+    const target=summary.querySelector('.agreed-price') || serviceSearch;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  });
   form.addEventListener('invalid', event => {
+    if (event.target.closest('#new-customer')) {
+      form.querySelector('#new-customer').hidden=false;
+    }
     const line = event.target.closest('.service-line');
     if (line) { filter(line.dataset.category); line.scrollIntoView({block: 'nearest'}); }
   }, true);
@@ -181,6 +239,8 @@
   function suggestContact() {
     const value = search.value.trim();
     const number = value.replace(/[\s()-]/g, '');
+    if (suggestedPhone && phone.value === suggestedPhone) phone.value = '';
+    if (suggestedName && contactName.value === suggestedName) contactName.value = '';
     if (/^\+?\d{9,15}$/.test(number)) {
       if (!phone.value || phone.value === suggestedPhone) { phone.value = number; suggestedPhone = number; }
     } else if (value && !/[\d+]/.test(value)) {
@@ -231,7 +291,7 @@
     timer = setTimeout(async () => {
       try {
         const body = new URLSearchParams({query, _csrf: form.querySelector('[name="_csrf"]').value});
-        const response = await fetch('/customers/lookup', {method: 'POST', body, headers: {Accept: 'application/json'}});
+        const response = await fetch(Nclean.url('/customers/lookup'), {method: 'POST', body, headers: {Accept: 'application/json'}});
         if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw Error();
         const people = await response.json();
         if (current !== sequence) return;
@@ -242,9 +302,14 @@
           const name = document.createElement('strong');
           name.textContent = person.name;
           const number = document.createElement('small');
-          number.textContent = person.phone;
+          number.textContent = [person.phone,person.address].filter(Boolean).join(' · ');
           button.append(name, number);
-          button.addEventListener('click', () => pick(person));
+          button.addEventListener('click', () => {
+            pick(person);
+            sourceState();
+            window.NcleanDrafts?.changed(form);
+            (address.value ? form.elements.note : address).focus();
+          });
           item.append(button);
           results.append(item);
         }
@@ -269,8 +334,18 @@
     form.querySelector('#booking-last-visit').hidden=true;
     form.elements.customer_version.value = '';
     form.elements.customer_type.value = 'UNKNOWN';
-    suggestedName = contactName.value;
-    suggestedPhone = phone.value;
+    // Detach the prior customer completely. Never submit their contact as a new person.
+    suggestedName = contactName.value = '';
+    suggestedPhone = phone.value = '';
+    suggestedAddress = address.value = '';
+    search.value = '';
+    form.elements.source.value = 'UNKNOWN';
+    form.elements.referral_note.value = '';
+    if (form.elements.note.value && form.elements.note.value !== insertedScope) {
+      status.textContent='Sprawdź, czy notatka pasuje do nowego klienta.';
+    }
+    sourceState();
+    window.NcleanDrafts?.changed(form);
     $('#selected-customer').hidden = true;
     $('#customer-picker').hidden = false;
     fields.hidden = false;
@@ -308,6 +383,14 @@
   }
   form.addEventListener('click',event=>{
     const snippet=event.target.closest('[data-note-insert]');if(snippet)appendNote(snippet.dataset.noteInsert);
+    if(event.target.closest('[data-scope]')){
+      const scope=scopeText();
+      if(scope){
+        if(!form.elements.note.value.trim())insertedScope=scope;
+        appendNote(scope);
+      }
+      else { serviceSearch.focus(); status.textContent='Wybierz najpierw usługę.'; }
+    }
     if(event.target.closest('[data-copy-customer-note]'))appendNote(form.querySelector('#booking-customer-notes p').textContent);
     if(event.target.closest('[data-copy-last-visit]'))appendNote(form.querySelector('#booking-last-visit p').textContent);
   });
@@ -319,6 +402,7 @@
     form.elements.after_save.value=historical.checked&&event.submitter?.matches('[data-history-next]')?'history':'return';
     if (!lines.some(line => Number(line.querySelector('input').value) > 0)) {
       status.textContent = 'Dodaj przynajmniej jedną usługę.';
+      serviceSearch.focus();
       return;
     }
     checkingPhone=true;status.textContent='Zapisywanie…';

@@ -15,6 +15,32 @@
   const form=document.querySelector('#fuel-purchase-form[data-entry-mode=full]');if(!form)return;
   const scaled=(value,digits)=>{const text=value.trim().replace(',','.');if(!/^\d+(?:\.\d+)?$/.test(text))return null;const [whole,fraction='']=text.split('.');return fraction.length>digits?null:BigInt(whole)*10n**BigInt(digits)+BigInt(fraction.padEnd(digits,'0'));};
   const money=value=>new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).format(Number(value)/100);
+  const unit=form.querySelector('[data-price-per-litre]');
+  const applyPrice=form.querySelector('[data-apply-price]');
+  function calculatedCents(){
+    const volume=scaled(form.elements.litres.value,3),price=scaled(unit.value,3);
+    if(!volume || !price)return null;
+    const cents=(volume*price+5000n)/10000n;
+    return cents>0n && cents<=999999999999n ? cents : null;
+  }
+  if(unit && applyPrice){
+    const refresh=()=>{
+      const cents=calculatedCents();
+      applyPrice.disabled=cents===null;
+      applyPrice.textContent=cents===null?'Podaj litry i cenę':'Wstaw '+money(cents);
+    };
+    form.addEventListener('input',refresh);
+    applyPrice.addEventListener('click',()=>{
+      const cents=calculatedCents();
+      if(cents===null)return;
+      const amount=form.elements.amount;
+      amount.value=String(cents/100n)+','+String(cents%100n).padStart(2,'0');
+      amount.dispatchEvent(new Event('input',{bubbles:true}));
+      unit.closest('details').open=false;
+      amount.focus();
+    });
+    refresh();
+  }
   const calculate=()=>{
     const amount=scaled(form.elements.amount.value,2),litres=scaled(form.elements.litres.value,3);
     document.querySelector('#fuel-total').textContent=amount===null?'—':money(amount);

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="actions" id="today-actions" aria-label="Sprawy na dziś" th:if="${queue != null}">
+  <p class="notice" role="status" th:if="${param.queueResult != null and param.queueResult[0]=='updated'}">Zmieniono status zgłoszenia.</p>
+  <p class="notice" role="status" th:if="${param.queueResult != null and param.queueResult[0]=='postponed'}">Przypomnienie odłożone do jutra.</p>
+  <p class="notice" role="alert" th:if="${param.queueResult != null and param.queueResult[0]=='stale'}">Zgłoszenie się zmieniło. Sprawdź aktualną listę.</p>
+  <div class="priority-grid">
+    <section th:replace="~{work/today-actions :: tasks('Nowe zgłoszenia',${queue.fresh},${fresh})}"></section>
+    <section th:replace="~{work/today-actions :: tasks('Czekam na odpowiedź',${queue.awaiting},${waiting})}"></section>
+    <section class="card">
+      <h2 th:text="${'Ponowny kontakt · '+dueCount}"></h2>
+      <p th:if="${callbacks.empty}">Brak przypomnień na dziś.</p>
+      <article th:each="c:${callbacks}">
+        <strong th:text="${c.name}"></strong>
+        <span th:text="${(c.overdue ? 'Zaległy · '+#dates.format(c.due,'dd.MM.yyyy') : 'Dziś')+' · '+c.service_name}"></span>
+        <form method="post" th:action="@{/callbacks/{id}(id=${c.id})}" data-contact-action>
+          <input type="hidden" name="version" th:value="${c.version}">
+          <input type="hidden" name="token" th:value="${c.token}">
+          <input type="hidden" name="fromToday" value="true">
+          <a class="button secondary" th:href="${'tel:'+c.phone}">Zadzwoń</a>
+          <a class="button secondary" th:href="@{/customers/{id}(id=${c.id})}">Kartoteka</a>
+          <button class="button secondary" name="delay" value="1">Odłóż do jutra</button>
+        </form>
+      </article>
+      <a th:href="@{/callbacks}">Wszystkie kontakty →</a>
+    </section>
+  </div>
+  <section class="card day-openings" th:if="${availability != null}">
+    <h2>Wolne okna na dziś</h2>
+    <p th:text="${availability.note}"></p>
+    <th:block th:unless="${availability.openings.empty}">
+      <p>Wybierz początek okna, aby dodać zlecenie. Czas na dojazd między wizytami, przygotowanie i pakowanie jest już odliczony.</p>
+      <div class="opening-list">
+        <a class="button secondary" th:each="slot:${availability.openings}"
+           th:href="@{/calendar(day=${date},add=true,origin='today',start=${slot.start})}"
+           th:text="${slot.start+'–'+slot.end+' · '+slot.minutes()+' min'}"></a>
+      </div>
+    </th:block>
+  </section>
+</section>
+<section class="card" th:fragment="tasks(title,count,items)">
+  <h2 th:text="${title+' · '+count}"></h2>
+  <p th:if="${items.empty}">Brak zgłoszeń w tej grupie.</p>
+  <article th:each="task:${items}">
+    <strong th:text="${task.name}"></strong>
+    <span th:text="${#temporals.format(task.received,'dd.MM')+' · '+task.subject}"></span>
+    <span th:if="${task.total != null}" th:text="${'Wycena · '+#numbers.formatDecimal(task.total,1,2,'COMMA')+' zł'}"></span>
+    <form method="post" data-contact-action th:action="@{/today/queue/{kind}/{key}(kind=${task.contact?'contact':'request'},key=${task.id})}">
+      <input type="hidden" name="revision" th:value="${task.revision}">
+      <input type="hidden" name="awaiting" th:value="${!task.awaiting}">
+      <a class="button secondary" th:href="${'tel:'+task.dial()}">Zadzwoń</a>
+      <a class="button secondary" th:if="${task.contact}" th:href="@{/online/contact/{id}/quote(id=${task.id})}">Wyceń</a>
+      <a class="button secondary" th:unless="${task.contact}" th:href="@{/online}+'#request-'+${task.id}">Otwórz</a>
+      <button class="button secondary" th:text="${task.awaiting?'Przywróć do nowych':'Czekam na odpowiedź'}"></button>
+    </form>
+  </article>
+  <a th:href="@{/online}" th:text="${count>items.size()?'Pełna skrzynka · więcej zgłoszeń →':'Skrzynka →'}"></a>
+</section>
+</body></html>

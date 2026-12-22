@@ -1,0 +1,140 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import os
+base='http://127.0.0.1:19004'
+def page(w):
+ c=b.new_context(viewport=dict(width=w,height=850),service_workers="block")
+ c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+ p=c.new_page()
+ p.set_default_timeout(5000)
+ p.on('response',lambda r:print('ERROR',r.status,r.url[:85]) if r.status>=500 else None)
+ return p
+def visit(p,path):
+ r=p.goto(base+path)
+ assert r.ok,(r.status,p.url)
+def login(p):
+ visit(p,'/crm/login')
+ p.fill('[name=username]',os.getenv('TEST_LOGIN','podglad'))
+ p.fill('[name=password]',os.environ['TEST_PASSWORD'])
+ p.click('form button')
+ p.wait_for_url('**/crm/today')
+def blog(p):
+ visit(p,'/crm/more')
+ p.click('a[href="/panel-blog"]')
+ p.wait_for_selector('a[href="/posts/new"]',state='attached')
+ assert '/panel-blog' in p.url
+ for path in ['/manage/nclean','/manage/nclean/homepage/sections','/manage/nclean/sites']:
+  visit(p,'/panel-blog')
+  p.locator('nav[aria-label="Narzędzia bloga"] a[href="'+path+'"]').click()
+  assert p.url==base+path,p.url
+ # Fixture-only operation. No real CMS data is connected.
+ row=p.locator('details:has(form[action="/manage/nclean/sites/delete/9"])')
+ assert not row.locator('button').is_visible()
+ row.locator('summary').click()
+ with p.expect_response(lambda r:r.request.method=='POST' and r.url.endswith('/manage/nclean/sites/delete/9')) as result:
+  row.locator('button').click()
+ assert result.value.status==302 and result.value.headers['location'].endswith('/manage/nclean/sites')
+ visit(p,'/posts/new')
+ assert p.locator('.post_form').count()
+ visit(p,'/crm/more')
+ p.click('form[action="/crm/logout"] button')
+ p.wait_for_url('**/crm/login?logout')
+ r=p.request.get(base+'/panel-blog',max_redirects=0)
+ assert r.status==302,r.status
+ for path in ['/manage/nclean','/manage/nclean/sites','/manage/nclean/homepage/sections']:
+  assert p.request.get(base+path,max_redirects=0).status==302
+ print('PASS CMS navigation, local confirmation, owner blog, editor and session revocation')
+def booking(p,o):
+ visit(p,'/')
+ p.click('#nc-termin [data-load]')
+ p.select_option('#nc-picker [name=service]','3')
+ p.select_option('#nc-picker [name=area]','1')
+ p.click('#nc-picker button[type=submit]')
+ link=p.locator('[data-times] a').first
+ link.wait_for()
+ url=link.get_attribute('href')
+ ask=p.locator('[data-ask]').get_attribute('href')
+ link.click()
+ p.wait_for_selector('#terminy')
+ slot=p.locator('input[name=slot]:checked').input_value()
+ assert slot!='ask'
+ print('PASS mobile choice',slot)
+ for field,val in [('name','Test H'),('phone','600000001'),('address','Testowa 1')]:
+  p.fill('#terminy input[name='+field+']',val)
+ photo=p.locator('#terminy input[name=photo]')
+ assert photo.evaluate('e=>e.required && !e.checkValidity()')
+ submit=p.locator('#terminy button').last
+ submit.click()
+ assert p.locator('#terminy').count()
+ photo.set_input_files('cms/target/classes/static/image/Logo.png')
+ submit.click()
+
+ p.wait_for_url('**/rezerwacja?sent=1')
+ assert 'Dziękujemy' in p.locator('h1').inner_text()
+ print('PASS required photo and submission')
+ visit(o,'/crm/online')
+ form=o.locator('form:has(input[value=accept])').first
+ action=form.get_attribute('action')
+ assert o.request.get(base+action+'/photo').headers['content-type']=='image/jpeg'
+ assert p.request.get(base+action+'/photo',max_redirects=0).status==302
+ print('PASS private photo')
+ form.locator('select[name=time]').select_option(slot)
+ form.locator('input[name=price]').fill('190')
+ form.locator('button').click()
+ o.wait_for_url('**/crm/work/*')
+ print('PASS approval',o.url)
+ api=base+'/crm/rezerwacja/kalendarz?service=3&area=1&qty=1'
+ rows=p.request.get(api).json()['slots']
+ from datetime import datetime,timedelta
+ blocked={x['time'] for x in rows if not x['free']}
+ assert all((datetime.fromisoformat(slot)+timedelta(minutes=m)).isoformat(timespec='minutes') in blocked for m in (0,30,60))
+ print('PASS calendar blocked',rows[:3])
+ p.goto(url if url.startswith('http') else base+url)
+ assert p.locator('input[name=slot]:checked').input_value()=='ask'
+ p.goto(ask if ask.startswith('http') else base+ask)
+ assert not p.locator('input[name=photo]').evaluate('e=>e.required')
+ print('PASS stale reservation and inquiry')
+def race(o):
+ clients=[page(390) for i in range(3)]
+ path='/crm/rezerwacja?service=3&area=1&qty=1'
+ for i,p in enumerate(clients):
+  visit(p,path+('&preferred=ask' if i==2 else ''))
+  for field,val in [('name','Klient '+str(i)),('phone','60000001'+str(i)),('address','Testowa 2')]:
+   p.fill('#terminy input[name='+field+']',val)
+  if i==0:
+   slot=p.locator('input[name=slot]:checked').input_value()
+   for bad in [False,True]:
+    result=p.evaluate("""async bad=>{let f=document.querySelector('#terminy'),data=new FormData(f);
+    if(bad)data.set('photo',new File(['test'],'test.png',{type:'image/png'}));else data.delete('photo');
+    let r=await fetch(f.getAttribute('action'),{method:'POST',body:data});
+    return new DOMParser().parseFromString(await r.text(),'text/html').querySelector('[role=alert]')?.textContent}""",bad)
+    assert result,result
+    print('PASS server-side validation:',result)
+  if i<2:
+   assert p.locator('input[name=slot]:checked').input_value()==slot
+   p.locator('#terminy input[name=photo]').set_input_files('cms/target/classes/static/image/Logo.png')
+  p.locator('#terminy button').last.click()
+  p.wait_for_url('**/rezerwacja?sent=1')
+ print('PASS two pending requests at',slot,'and no-photo inquiry')
+ visit(o,'/crm/online')
+ result=o.evaluate("""async slot=>{
+ let forms=Array.from(document.querySelectorAll('article[id^=request-] form')).filter(f=>f.querySelector('input[value=accept]')&&f.closest('article').textContent.includes('Testowa 2')&&f.closest('article').querySelector('[href$="/photo"],[src$="/photo"]'));
+ if(forms.length!==2)return ['forms',forms.length];
+ return Promise.all(forms.map(async f=>{
+ let data=new FormData(f);data.set('time',slot);data.set('price','180');
+ let r=await fetch(f.getAttribute('action'),{method:'POST',body:new URLSearchParams(data)});
+ if(r.status===200&&!r.url.includes('/crm/work/'))return -1;
+ if(r.status===422&&!(await r.text()).includes('Godzina niedostępna'))return -2;
+ return r.status
+ }))}""",slot)
+ print('Concurrent responses',result)
+ assert sorted(result)==[200,422]
+ print('PASS exactly one simultaneous approval')
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ o=page(1366)
+ login(o)
+ booking(page(390),o)
+ race(o)
+ blog(o)
+ b.close()

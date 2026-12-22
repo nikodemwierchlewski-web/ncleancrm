@@ -11,7 +11,14 @@
     for (let node = target; node; node = node.parentElement) {
       if (node.tagName === 'DETAILS') node.open = true;
     }
-    requestAnimationFrame(() => target.scrollIntoView({block:'start'}));
+    requestAnimationFrame(() => {
+      const focus = target.matches('details') ? target.querySelector('summary') : target;
+      if(focus && !focus.closest('dialog:not([open])')){
+        if(!focus.matches('a,button,input,textarea,select,summary,[tabindex]'))focus.tabIndex=-1;
+        focus.focus({preventScroll:true});
+      }
+      target.scrollIntoView({block:'start'});
+    });
   };
   if (location.hash) openTarget(location.hash);
   addEventListener('hashchange', () => openTarget(location.hash));
@@ -23,12 +30,6 @@
   document.querySelectorAll('details').forEach(detail => {
     if (detail.querySelector('[role=alert]:not(:empty)')) detail.open = true;
   });
-  // Hidden optional sections must expose invalid inputs before browser focus.
-  document.addEventListener('invalid', event => {
-    for (let node=event.target.parentElement; node; node=node.parentElement) {
-      if (node.tagName === 'DETAILS') node.open = true;
-    }
-  }, true);
   const viewport = window.visualViewport;
   const adaptKeyboard = () => {
     const editing = document.activeElement?.matches('input,textarea,select');

@@ -39,8 +39,8 @@ def verify_historical_closeout(page, base, output):
     expect(page.locator('#complete-form [name=before_exception]')).to_be_visible()
     assert page.locator('.closeout-missing a').bounding_box()['height'] >= 44
     finish = page.locator('.day-finish')
-    finish.get_by_role('button', name='Zamknij dzień', exact=True).click()
-    expect(finish.locator('.review-error')).to_contain_text('zdjęcie przed')
+    expect(finish.get_by_role('button', name='Zamknij dzień', exact=True)).to_be_disabled()
+    expect(finish.locator('.closeout-missing')).to_contain_text('zdjęcie przed')
     form = page.locator('#complete-form')
     expect(form.locator('[name=final_total]')).to_have_value('240.00')
     form.locator('[name=before_exception]').fill('Nie zachowało się archiwalne zdjęcie przed usługą')
@@ -55,6 +55,7 @@ def verify_historical_closeout(page, base, output):
     expect(page.locator('.day-finish').get_by_role('button', name='Dzień zamknięty ✓', exact=True)).to_be_disabled()
     page.reload()
     expect(page.locator('.day-finish').get_by_role('button', name='Dzień zamknięty ✓', exact=True)).to_be_disabled()
+    page.goto(base + '/day-closeout?date=' + day + '&order=' + booking)
     expect(page.locator('[name=before_exception]')).to_have_value('Nie zachowało się archiwalne zdjęcie przed usługą')
     expect(page.locator('[name=after_exception]')).to_have_value('Nie zachowało się archiwalne zdjęcie po usłudze')
     print('PASS historical 2026-10-10: visible photo reasons, upload link, partial DONE save, explicit closure errors, both reasons saved, closed day after reload; four widths.', flush=True)

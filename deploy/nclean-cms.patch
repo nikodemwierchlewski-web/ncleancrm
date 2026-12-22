@@ -1,0 +1,342 @@
+diff --git a/src/main/java/com/example/Ncleanblogapp/config/CrmOwnerFilter.java b/src/main/java/com/example/Ncleanblogapp/config/CrmOwnerFilter.java
+new file mode 100644
+index 0000000..e0e7cc9
+--- /dev/null
++++ b/src/main/java/com/example/Ncleanblogapp/config/CrmOwnerFilter.java
+@@ -0,0 +1,86 @@
++package com.example.Ncleanblogapp.config;
++
++import com.example.Ncleanblogapp.services.AccountService;
++import jakarta.servlet.*;
++import jakarta.servlet.http.*;
++import java.io.IOException;
++import java.net.URI;
++import java.net.http.*;
++import java.time.Duration;
++import java.util.List;
++import java.util.function.Predicate;
++import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
++import org.springframework.security.core.authority.SimpleGrantedAuthority;
++import org.springframework.security.core.context.SecurityContextHolder;
++import org.springframework.web.filter.OncePerRequestFilter;
++
++// Only the blog editor can borrow the active CRM identity, for this request only.
++final class CrmOwnerFilter extends OncePerRequestFilter {
++    private final AccountService accounts;
++    private final long ownerId;
++    private final Predicate<String> verify;
++
++    CrmOwnerFilter(AccountService accounts, long ownerId, Predicate<String> verify) {
++        this.accounts = accounts;
++        this.ownerId = ownerId;
++        this.verify = verify;
++    }
++
++    static Predicate<String> localCrm(int port) {
++        var client = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(500))
++                .followRedirects(HttpClient.Redirect.NEVER).build();
++        var uri = URI.create("http://127.0.0.1:" + port + "/crm/internal/cms-session");
++        return id -> {
++            var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(2))
++                    .header("Cookie", "NCLEAN_CRM_SESSION=" + id).GET().build();
++            try {
++                var response = client.send(request, HttpResponse.BodyHandlers.discarding());
++                return response.statusCode() == 204 &&
++                        response.headers().firstValue("X-Nclean-Session").orElse("").equals("owner");
++            } catch (InterruptedException ex) {
++                Thread.currentThread().interrupt();
++                return false;
++            } catch (IOException ex) {
++                return false;
++            }
++        };
++    }
++
++    @Override protected boolean shouldNotFilter(HttpServletRequest request) {
++        var current = SecurityContextHolder.getContext().getAuthentication();
++        String path = request.getRequestURI().substring(request.getContextPath().length());
++        return ownerId <= 0 || !path.matches("/(panel-blog|user/posts/[^/]+|posts/(new|[0-9]+(/(edit|delete))?))")
++                || (current != null && !(current instanceof org.springframework.security.authentication.AnonymousAuthenticationToken));
++    }
++
++    @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
++            throws IOException, ServletException {
++        String id = null;
++        if (req.getCookies() != null) {
++            for (Cookie cookie : req.getCookies()) {
++                if (!"NCLEAN_CRM_SESSION".equals(cookie.getName())) continue;
++                if (id != null) { res.sendError(403); return; }
++                id = cookie.getValue();
++            }
++        }
++        if (id == null || !id.matches("[A-Za-z0-9._-]{16,128}") || !verify.test(id)) {
++            chain.doFilter(req, res);
++            return;
++        }
++        var owner = accounts.getById(ownerId).filter(a -> a.isEnabled() &&
++                a.getAuthorities().stream().anyMatch(r -> "ROLE_ADMIN".equals(r.getName())));
++        if (owner.isEmpty()) { res.sendError(403); return; }
++
++        var previous = SecurityContextHolder.getContext();
++        var context = SecurityContextHolder.createEmptyContext();
++        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
++                owner.get().getEmail(), null, List.of(new SimpleGrantedAuthority("ROLE_CRM_BLOG"))));
++        SecurityContextHolder.setContext(context);
++        req.setAttribute("crmOwner", true);
++        try {
++            chain.doFilter(req, res);
++        } finally {
++            SecurityContextHolder.setContext(previous);
++        }
++    }
++}
+diff --git a/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java b/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
+index 98d6403..db906ec 100644
+--- a/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
++++ b/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
+@@ -3,2 +3,5 @@ package com.example.Ncleanblogapp.config;
+
++import com.example.Ncleanblogapp.services.AccountService;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.security.web.access.intercept.AuthorizationFilter;
+ import java.util.Arrays;
+@@ -47,3 +50,9 @@ public class WebSecurityConfig {
+     @Bean
+-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
++    public SecurityFilterChain filterChain(HttpSecurity http, AccountService accounts,
++            @Value("${nclean.crm.owner-id:0}") long ownerId,
++            @Value("${nclean.crm.port:8081}") int port) throws Exception {
++        if (ownerId > 0) {
++            http.addFilterBefore(new CrmOwnerFilter(accounts, ownerId, CrmOwnerFilter.localCrm(port)),
++                    AuthorizationFilter.class);
++        }
+
+@@ -54,2 +63,3 @@ public class WebSecurityConfig {
+             customizer.requestMatchers("/").permitAll();
++            customizer.requestMatchers("/panel-blog", "/user/posts/*", "/posts/**").hasAnyRole("ADMIN", "USER", "CRM_BLOG");
+             customizer.requestMatchers(WHITELIST).permitAll();
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/AccountController.java b/src/main/java/com/example/Ncleanblogapp/controllers/AccountController.java
+index 55e5bbc..13605f6 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/AccountController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/AccountController.java
+@@ -175,7 +175,9 @@ public class AccountController {
+     // NEW PAGEABLE USERPOSTS!!!
+-    @GetMapping("/user/posts/{username}")
++    @GetMapping({"/panel-blog", "/user/posts/{username}"})
+     @PreAuthorize("isAuthenticated()")
+-    public String getUserListPost(@PathVariable String username, Account account,
++    public String getUserListPost(@PathVariable(required = false, name = "username") String username, Account account,
+             @RequestParam("page") Optional<Integer> page, @RequestParam("size") Optional<Integer> size, Model model,
+             HttpServletRequest request) {
++        if (username == null) username = request.getUserPrincipal().getName();
++        model.addAttribute("crmOwner", Boolean.TRUE.equals(request.getAttribute("crmOwner")));
+         int currentPage = page.orElse(1);
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java b/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java
+index 53cbd76..4221536 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/HomeController.java
+@@ -62,2 +62,5 @@ public class HomeController {
+
++    @org.springframework.beans.factory.annotation.Value("${nclean.crm.calendar:false}")
++    private boolean calendarEnabled;
++
+     // Nclean Homepage
+@@ -96,2 +99,3 @@ public class HomeController {
+         System.out.println("Liczba slajdów: " + slides.size());
++        model.addAttribute("calendarEnabled", calendarEnabled);
+         return "nclean";
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/PostController.java b/src/main/java/com/example/Ncleanblogapp/controllers/PostController.java
+index 9c146fc..7fbc943 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/PostController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/PostController.java
+@@ -307,3 +307,3 @@ public class PostController {
+
+-    @GetMapping("/posts/{id}/delete")
++    @PostMapping("/posts/{id}/delete")
+     @PreAuthorize("isAuthenticated()")
+diff --git a/src/main/resources/templates/blog-post.html b/src/main/resources/templates/blog-post.html
+index 54df177..ab3c375 100644
+--- a/src/main/resources/templates/blog-post.html
++++ b/src/main/resources/templates/blog-post.html
+@@ -289,8 +289,3 @@
+             </button>
+-            <a
+-              class="btn btn-danger"
+-              th:href="@{'/posts/' + ${post.id} + '/delete'}"
+-            >
+-              Usuń
+-            </a>
++            <form method="post" th:action="@{'/posts/' + ${post.id} + '/delete'}"><button type="submit" class="btn btn-danger">Usuń</button></form>
+           </div>
+diff --git a/src/main/resources/templates/fragments/footer-nclean.html b/src/main/resources/templates/fragments/footer-nclean.html
+index 8c86ca3..1b276ee 100644
+--- a/src/main/resources/templates/fragments/footer-nclean.html
++++ b/src/main/resources/templates/fragments/footer-nclean.html
+@@ -60,3 +60,3 @@
+ <tr class="d-flex flex-column flex-lg-row justify-content-between" 
+-    th:each="i : ${#numbers.sequence(0, footerLinks.size() - 1, 2)}">
++    th:each="i : ${#lists.isEmpty(footerLinks) ? {} : #numbers.sequence(0, footerLinks.size() - 1, 2)}">
+     
+@@ -78,3 +78,3 @@
+ </tr>
+-                        <tr th:unless="${footerLinks != null}" class="d-flex flex-column flex-lg-row justify-content-between">
++                        <tr th:unless="${!#lists.isEmpty(footerLinks)}" class="d-flex flex-column flex-lg-row justify-content-between">
+                             <td class="tdFooter"><span class="footerLinks">Brak linków, zapraszamy wkrótce!</span></td>
+diff --git a/src/main/resources/templates/fragments/navbar-nclean.html b/src/main/resources/templates/fragments/navbar-nclean.html
+index 2b7d0b8..1667868 100644
+--- a/src/main/resources/templates/fragments/navbar-nclean.html
++++ b/src/main/resources/templates/fragments/navbar-nclean.html
+@@ -44,3 +44,8 @@
+             </a>
+-            <ul class="dropdown-menu nclean-nav-dropdown">
++            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="hasRole('CRM_BLOG')">
++              <li><a class="dropdown-item" href="/panel-blog">Moje wpisy</a></li>
++              <li><a class="dropdown-item" href="/posts/new">Dodaj wpis</a></li>
++              <li><a class="dropdown-item" href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
++            </ul>
++            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="!hasRole('CRM_BLOG')">
+               <li>
+@@ -186,3 +191,8 @@
+             </a>
+-            <ul class="dropdown-menu nclean-nav-dropdown">
++            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="hasRole('CRM_BLOG')">
++              <li><a class="dropdown-item" href="/panel-blog">Moje wpisy</a></li>
++              <li><a class="dropdown-item" href="/posts/new">Dodaj wpis</a></li>
++              <li><a class="dropdown-item" href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
++            </ul>
++            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="!hasRole('CRM_BLOG')">
+               <li>
+diff --git a/src/main/resources/templates/nclean.html b/src/main/resources/templates/nclean.html
+index b2e0e93..8548a8f 100644
+--- a/src/main/resources/templates/nclean.html
++++ b/src/main/resources/templates/nclean.html
+@@ -395,2 +395,3 @@ function openModalWithImage(index, imagesArray) {
+     </script>
++    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js"></script>
+   </body>
+diff --git a/src/main/resources/templates/user_posts.html b/src/main/resources/templates/user_posts.html
+index 5e87cec..51f53e0 100644
+--- a/src/main/resources/templates/user_posts.html
++++ b/src/main/resources/templates/user_posts.html
+@@ -40,2 +40,6 @@
+     <h1 class="user_posts_header">Twoje posty</h1>
++    <nav aria-label="Narzędzia bloga">
++      <a class="btn btn-primary" th:href="@{/posts/new}">Dodaj wpis</a>
++      <a class="btn btn-secondary" th:if="${crmOwner}" href="/crm/more">Wróć do CRM</a>
++    </nav>
+     <div class="col-1 mb-3 mt-1" style="border:2px solid white"></div>
+@@ -88,5 +92,3 @@
+                           </button>
+-                          <a class="btn btn-danger" th:href="@{'/posts/' + ${post.id} + '/delete'}">
+-                            Usuń
+-                          </a>
++                          <form method="post" th:action="@{'/posts/' + ${post.id} + '/delete'}"><button type="submit" class="btn btn-danger">Usuń</button></form>
+                         </div>
+@@ -106,3 +108,3 @@
+               th:class="${pageNumber==postPage.number + 1} ? active" th:each="pageNumber : ${pageNumbers}">
+-              <a th:href="@{'/user/posts/' + ${loggedUser.name}(size=${postPage.size}, page=${pageNumber})}"
++              <a th:href="@{/panel-blog(size=${postPage.size}, page=${pageNumber})}"
+                 th:text="${pageNumber}" class="page-link"></a>
+diff --git a/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java b/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
+new file mode 100644
+index 0000000..8fd956a
+--- /dev/null
++++ b/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
+@@ -0,0 +1,97 @@
++package com.example.Ncleanblogapp;
++
++import com.example.Ncleanblogapp.config.WebSecurityConfig;
++import com.example.Ncleanblogapp.controllers.*;
++import com.example.Ncleanblogapp.models.*;
++import com.example.Ncleanblogapp.repositories.PostRepository;
++import com.example.Ncleanblogapp.services.*;
++import com.sun.net.httpserver.HttpServer;
++import jakarta.servlet.http.Cookie;
++import java.net.InetSocketAddress;
++import java.util.Optional;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
++import org.springframework.boot.test.mock.mockito.MockBean;
++import org.springframework.data.domain.*;
++import org.springframework.mock.web.MockHttpSession;
++import org.springframework.test.context.*;
++import org.springframework.test.web.servlet.MockMvc;
++import static org.hamcrest.Matchers.containsString;
++import static org.mockito.Mockito.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
++
++@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(print=org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
++@WebMvcTest(properties={"nclean.crm.owner-id=7","nclean.crm.calendar=true"})
++@ContextConfiguration(classes={WebSecurityConfig.class,AccountController.class,PostController.class,HomeController.class})
++class CrmBridgeTest {
++    @Autowired MockMvc mvc;
++    @MockBean AccountService accounts;
++    @MockBean FileService files;
++    @MockBean PostService posts;
++    @MockBean EmailNarcoClientsService clients;
++    @MockBean NcleanHomeMostChoosedService sections;
++    @MockBean NcleanEmailService mail;
++    @MockBean OfferService offers;
++    @MockBean PostRepository repository;
++    static HttpServer server;
++    static final Cookie cookie = new Cookie("NCLEAN_CRM_SESSION","1234567890abcdefgh");
++
++    @DynamicPropertySource static void setup(DynamicPropertyRegistry props) throws Exception {
++        server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
++        server.createContext("/crm/internal/cms-session", exchange -> {
++            if (("NCLEAN_CRM_SESSION="+cookie.getValue()).equals(exchange.getRequestHeaders().getFirst("Cookie")))
++                exchange.getResponseHeaders().add("X-Nclean-Session","owner");
++            exchange.sendResponseHeaders(204,-1);
++            exchange.close();
++        });
++        server.start();
++        props.add("nclean.crm.port", () -> server.getAddress().getPort());
++    }
++    @AfterAll static void stop() { if (server!=null) server.stop(0); }
++
++    Account owner() {
++        var a=new Account();
++        a.setId(7L);
++        a.setEmail("owner@example.invalid");
++        var role=new Authority();
++        role.setName("ROLE_ADMIN");
++        a.getAuthorities().add(role);
++        when(accounts.getById(7L)).thenReturn(Optional.of(a));
++        when(accounts.findByEmail(a.getEmail())).thenReturn(Optional.of(a));
++        when(posts.paginetedListPostAccount(any(),eq(7L))).thenReturn(Page.empty(PageRequest.of(0,5)));
++        return a;
++    }
++
++    @Test void onlyActiveOwnerCanBorrowSession() throws Exception {
++        owner();
++        var session=new MockHttpSession();
++        mvc.perform(get("/posts/new").cookie(cookie)).andExpect(status().isOk()).andExpect(view().name("post_new"));
++        mvc.perform(get("/panel-blog").session(session).cookie(cookie,new Cookie("other","never-forward")))
++            .andExpect(status().isOk()).andExpect(view().name("user_posts"))
++            .andExpect(content().string(containsString("/crm/more")));
++        mvc.perform(get("/panel-blog").session(session)).andExpect(status().is3xxRedirection());
++        mvc.perform(get("/panel-blog").cookie(new Cookie(cookie.getName(),"expired0123456789")))
++            .andExpect(status().is3xxRedirection());
++        mvc.perform(get("/profile").cookie(cookie)).andExpect(status().is3xxRedirection());
++        mvc.perform(post("/posts/3/delete").cookie(cookie)).andExpect(redirectedUrl("/login?error=sessionExpired"));
++        mvc.perform(post("/posts/3/delete").cookie(cookie).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
++            .andExpect(redirectedUrl("/"));
++        verify(posts).delete(eq(3L),any());
++    }
++    @Test void revokedAdminCannotEnter() throws Exception {
++        owner().getAuthorities().clear();
++        mvc.perform(get("/panel-blog").cookie(cookie)).andExpect(status().isForbidden());
++    }
++    @Test void homepageRendersWithCalendarAndContact() throws Exception {
++        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
++        when(repository.findAll(any(Pageable.class))).thenReturn(Page.empty());
++        var html=mvc.perform(get("/").cookie(cookie)).andExpect(status().isOk())
++            .andExpect(content().string(containsString("/crm/js/nclean-calendar.js")))
++            .andExpect(content().string(containsString("/send-email")))
++            .andReturn().getResponse().getContentAsByteArray();
++        java.nio.file.Files.write(java.nio.file.Path.of("target/home-calendar-test.html"),html);
++        verifyNoInteractions(mail,accounts);
++    }
++}

@@ -32,7 +32,7 @@ public class CalendarController {
     void bindDay(WebDataBinder binder) { binder.setAllowedFields("date", "districtIds"); }
 
     @GetMapping("/")
-    String home() { return "redirect:/calendar"; }
+    String home() { return "redirect:/today"; }
 
     @GetMapping("/calendar")
     String calendar(@RequestParam(required = false) String month,
@@ -110,6 +110,7 @@ public class CalendarController {
         model.addAttribute("orders", orders);
         model.addAttribute("lines", lines);
         model.addAttribute("categories", records.categories());
+        model.addAttribute("visitDistricts",records.visitDistricts());
         model.addAttribute("services", records.services());
         model.addAttribute("frequentServices", records.frequentServices());
         model.addAttribute("chemicals",records.materials());model.addAttribute("recipes",records.recipes());

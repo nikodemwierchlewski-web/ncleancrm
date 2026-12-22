@@ -1,0 +1,20 @@
+[Unit]
+Description=Nclean CRM PostgreSQL backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=nclean-backup
+Group=nclean-backup
+UMask=0077
+Environment=PGSERVICEFILE=/etc/nclean-backup/pg_service.conf
+Environment=PGPASSFILE=/etc/nclean-backup/pgpass
+Environment=PGCONNECT_TIMEOUT=10
+ExecStart=/usr/bin/python3 /opt/nclean-crm/tools/crm_ops.py --config /etc/nclean-backup/ops.json backup
+TimeoutStartSec=1h
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/nclean-crm

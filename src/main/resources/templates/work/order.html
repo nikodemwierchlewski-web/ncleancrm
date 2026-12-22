@@ -1,15 +1,140 @@
-<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zlecenie · ncLEAN</title><link rel="stylesheet" href="/css/crm.css" th:href="@{/css/crm.css}"><link rel="stylesheet" href="/css/records.css" th:href="@{/css/records.css}"><link rel="stylesheet" href="/css/work.css" th:href="@{/css/work.css}"><link rel="stylesheet" href="/css/closeout.css" th:href="@{/css/closeout.css}"><script src="/js/closeout.js" th:src="@{/js/closeout.js}" defer></script><script src="/js/photos.js" th:src="@{/js/photos.js}" defer></script><script src="/js/app.js" th:src="@{/js/app.js}" defer></script><link rel="manifest" href="/manifest.webmanifest" th:href="@{/manifest.webmanifest}"><meta name="theme-color" content="#208be3"><link rel="apple-touch-icon" href="/pwa/icon-192.png" th:href="@{/pwa/icon-192.png}"><link rel="stylesheet" href="/css/interface.css" th:href="@{/css/interface.css}"><script src="/js/interface.js" th:src="@{/js/interface.js}" defer></script><th:block th:replace="~{fragments/theme :: assets}"></th:block><link rel="stylesheet" th:href="@{/css/equipment.css}"></head><body><header th:replace="~{fragments/navigation :: header('today')}"></header><main class="main records work-panel">
-<div class="work-heading"><h1 th:text="${order.customer_name}"></h1><a class="button secondary" th:href="@{/calendar(day=${date})}">Kalendarz</a></div><p class="visit-meta" th:text="${#dates.format(order.day,'dd.MM.yyyy')+' · '+#strings.substring(order.starts.toString(),0,5)+' · '+(order.status == 'DONE' ? 'Wykonane' : (order.status == 'CANCELLED' ? 'Anulowane' : 'Zaplanowane'))}"></p><p class="notice" th:if="${order.historical}">Wpis historyczny — uzupełnij tylko znane dane. Brak pomiaru nie oznacza zerowego zużycia.</p><p class="field-help" th:text="${'Rodzaj klienta: '+T(pl.nclean.crm.records.CustomerType).LABELS.get(order.customer_type)}"></p><p class="visit-address" th:text="${order.address}"></p><div class="actions"><a class="button secondary" th:if="${!#strings.isEmpty(order.phone)}" th:href="'tel:'+${order.phone}" th:text="${order.phone}"></a><a class="button secondary" th:href="@{https://www.google.com/maps/search/(api=1,query=${order.address})}" target="_blank" rel="noopener noreferrer">Nawiguj</a><a class="button secondary" th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}">Klient</a></div>
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zlecenie · ncLEAN</title>
+<link rel="stylesheet" href="/css/crm.css" th:href="@{/css/crm.css}">
+<link rel="stylesheet" href="/css/records.css" th:href="@{/css/records.css}">
+<link rel="stylesheet" href="/css/work.css" th:href="@{/css/work.css}">
+<link rel="stylesheet" href="/css/closeout.css" th:href="@{/css/closeout.css}">
+<script src="/js/closeout.js" th:src="@{/js/closeout.js}" defer></script>
+<script src="/js/photos.js" th:src="@{/js/photos.js}" defer></script>
+<script src="/js/app.js" th:src="@{/js/app.js}" defer></script>
+<link rel="manifest" href="/manifest.webmanifest" th:href="@{/manifest.webmanifest}">
+<meta name="theme-color" content="#208be3">
+<link rel="apple-touch-icon" href="/pwa/icon-192.png" th:href="@{/pwa/icon-192.png}">
+<link rel="stylesheet" href="/css/interface.css" th:href="@{/css/interface.css}">
+<script src="/js/interface.js" th:src="@{/js/interface.js}" defer></script>
+<th:block th:replace="~{fragments/theme :: assets}"></th:block>
+<link rel="stylesheet" th:href="@{/css/equipment.css}">
+<script defer th:src="@{/js/quote.js}"></script></head>
+<body>
+<header th:replace="~{fragments/navigation :: header('today')}"></header>
+<main class="main records work-panel">
+<div class="work-heading">
+<h1 th:text="${order.customer_name}"></h1>
+<a class="button secondary" th:href="@{/calendar(day=${date})}+'#agenda'">Kalendarz</a></div>
+<p class="visit-meta" th:text="${#dates.format(order.day,'dd.MM.yyyy')+' · '+#strings.substring(order.starts.toString(),0,5)+' · '+(order.status == 'DONE' ? 'Wykonane' : (order.status == 'CANCELLED' ? 'Anulowane' : 'Zaplanowane'))}"></p>
+<p class="notice" th:if="${order.historical}">Wpis historyczny — uzupełnij tylko znane dane. Brak pomiaru nie oznacza zerowego zużycia.</p>
+<p class="field-help" th:text="${'Rodzaj klienta: '+T(pl.nclean.crm.records.CustomerType).LABELS.get(order.customer_type)}"></p>
+<p class="visit-address" th:text="${order.address}"></p>
+<a class="button secondary" th:if="${order['online_photo'] != null}" th:href="@{/online/{id}/photo(id=${order['online_photo']})}" target="_blank" rel="noopener">Zdjęcie ze zgłoszenia ↗</a>
+<p class="notice" role="status" th:if="${param.contactSaved != null}">Dane wizyty zapisane.</p>
+<details class="card" id="visit-address" th:attr="open=${navigation == null or addressDraft != null ? 'open' : null}">
+
+<summary>Edytuj adres, telefon i ustalenia</summary>
+
+<p class="field-help">Zmiany dotyczą tylko tej wizyty. Kartoteka klienta pozostanie bez zmian.</p>
+
+<form method="post" th:action="@{/work/{id}/address(id=${order.id})}">
+
+<input type="hidden" name="version" th:value="${order.version}">
+
+<label>Dzielnica do planowania trasy
+
+<select name="district">
+<option value="0">Bez przypisania</option>
+
+<option th:each="d:${visitDistricts}" th:value="${d.id}" th:selected="${d.id == order['route_district_id']}" th:text="${d.name}"></option>
+    </select></label>
+
+<label>Adres tylko dla tej wizyty
+<input name="address" required maxlength="240" th:value="${addressDraft != null ? addressDraft : order.address}"></label>
+
+<label>Telefon na czas wizyty
+<input type="tel" name="phone" maxlength="30" autocomplete="off" th:required="${!#strings.isEmpty(order.phone)}" th:value="${phoneDraft != null ? phoneDraft : order.phone}"></label>
+
+<label>Ustalenia do wizyty
+<textarea name="note" rows="3" maxlength="2000" required th:text="${noteDraft != null ? noteDraft : order.work_note}"></textarea></label>
+
+<button class="button secondary">Zapisz dane wizyty</button>
+  </form></details>
+<div class="actions">
+<a class="button secondary" th:if="${!#strings.isEmpty(order.phone)}" th:href="'tel:'+${order.phone}" th:text="${order.phone}"></a>
+<a class="button secondary" th:if="${navigation != null}" th:href="${navigation}" target="_blank" rel="noopener noreferrer">Nawiguj</a>
+<a class="button secondary" th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}">Klient</a></div>
+<section th:replace="~{work/aftercare :: panel}"></section>
 <p class="notice" id="settlement" th:if="${order.status == 'DONE'}" th:text="${'Zapłacono · '+order.paid+' zł · w dniu usługi'}"></p>
 <p class="field-help" th:if="${order.status == 'DONE' and order.final_total == null}">Cena końcowa niepotwierdzona — podsumowanie korzysta z wyceny. Uzupełnij kwotę w wykonaniu zlecenia.</p>
-<nav class="visit-shortcuts" aria-label="Działania zlecenia"><a th:if="${order.status == 'PLANNED' and !#dates.createToday().before(order.day)}" th:href="@{/work/{id}(id=${order.id},finish=true,return_to='today')}+'#complete-form'">Zakończ</a><a href="#completion" th:unless="${order.status == 'PLANNED' and !#dates.createToday().before(order.day)}">Wykonanie</a><a href="#photos">Zdjęcia <span th:text="${photos.size()}"></span></a></nav><p class="visit-note" th:if="${!#strings.isEmpty(order.work_note)}" th:text="${order.work_note}"></p><p class="cost-error" role="alert" th:if="${error}" th:text="${error}"></p><p class="notice" th:if="${param.saved != null}" role="status" th:text="${order.status == 'DONE' ? 'Zapisano wykonaną wizytę i kwotę końcową.' : (order.status == 'CANCELLED' ? 'Zapisano anulowanie.' : 'Zapisano status zaplanowanej wizyty.')}"></p>
-<aside class="notice customer-permanent-notes" th:if="${customerNotes != null and !#strings.isEmpty(customerNotes)}"><strong>Stałe uwagi klienta — aktualne</strong><p th:text="${customerNotes}"></p></aside><section th:replace="~{notifications/editor :: editor('BOOKING',${order.id})}"></section>
-<details class="card scope-disclosure"><summary>Zakres i uzgodniona wycena</summary><p th:each="i:${items}" th:text="${i.name+' · '+i.quantity+' '+i.unit+' · '+i.amount+' zł'}"></p><strong th:text="${'Uzgodniona wycena: '+order.total+' zł'}"></strong></details>
-<details class="card timer-disclosure" th:if="${order.status == 'PLANNED'}" th:attr="open=${order.timer_started != null ? 'open' : null}"><summary>Czas pracy <span th:text="${order.timer_started != null ? 'Pomiar trwa' : (order.work_minutes != null ? order.work_minutes+' min' : 'Rozpocznij pomiar')}"></span></summary><p class="field-help" th:if="${order.timer_started != null}" th:text="${'Pomiar trwa od '+order.timer_started+'. Możesz zamknąć kartę i wrócić później.'}"></p><p th:text="${order.work_minutes != null ? 'Zapisano: '+order.work_minutes+' min' : 'Czas nie został jeszcze zapisany.'}"></p><form th:action="@{/work/{id}/timer(id=${order.id})}" method="post"><input name="version" type="hidden" th:value="${order.version}"><input name="action" type="hidden" th:value="${order.timer_started == null ? 'start' : 'stop'}"><button type="submit" class="button secondary" th:text="${order.timer_started == null ? 'Rozpocznij pracę' : 'Zakończ pomiar'}"></button></form></details>
+<nav class="visit-shortcuts" aria-label="Działania zlecenia">
+<a th:href="@{/today(date=${date})}+'#today-order-'+${order.id}">Plan dnia</a>
+<a th:if="${order.status == 'PLANNED'}" href="#visit-timer">Czas pracy</a>
+<a th:if="${order.status == 'PLANNED' and order['day'] != null and !#dates.createToday().before(order['day'])}" th:href="@{/work/{id}(id=${order.id},finish=true,return_to='today')}+'#complete-form'">Zakończ</a>
+<a href="#completion" th:unless="${order.status == 'PLANNED' and order['day'] != null and !#dates.createToday().before(order['day'])}">Wykonanie</a>
+<a href="#photos">Zdjęcia
+<span data-visit-photo-total th:text="${photos.size()}"></span></a></nav>
+<p class="visit-note" th:if="${!#strings.isEmpty(order.work_note)}" th:text="${order.work_note}"></p>
+<p class="cost-error" role="alert" th:if="${error}" th:text="${error}"></p>
+<p class="notice" th:if="${param.saved != null}" role="status" th:text="${order.status == 'DONE' ? 'Zapisano wykonaną wizytę i kwotę końcową.' : (order.status == 'CANCELLED' ? 'Zapisano anulowanie.' : 'Zapisano status zaplanowanej wizyty.')}"></p>
+<aside class="notice customer-permanent-notes" th:if="${customerNotes != null and !#strings.isEmpty(customerNotes)}">
+<strong>Stałe uwagi klienta — aktualne</strong>
+<p th:text="${customerNotes}"></p></aside>
+<section th:replace="~{notifications/editor :: editor('BOOKING',${order.id})}"></section>
+<details class="card scope-disclosure">
+<summary>Zakres i uzgodniona wycena</summary>
+<p th:each="i:${items}" th:text="${i.name+' · '+i.quantity+' '+i.unit+' · '+i.amount+' zł'}"></p>
+<strong th:text="${'Uzgodniona wycena: '+order.total+' zł'}"></strong></details>
+<details id="visit-timer" class="card timer-disclosure" th:if="${order.status == 'PLANNED'}" th:attr="open=${order.timer_started != null ? 'open' : null}">
+<summary>Czas pracy
+<span th:text="${order.timer_started != null ? 'Pomiar trwa' : (order.work_minutes != null ? order.work_minutes+' min' : 'Rozpocznij pomiar')}"></span></summary>
+<p th:if="${order.timer_started != null}">Czas pracy
+<strong class="numeric" data-visit-clock th:attr="data-seconds=${timerSeconds}" th:text="${timerSeconds+' s'}"></strong></p>
+<p th:text="${order.work_minutes != null ? 'Zapisano: '+order.work_minutes+' min' : 'Czas nie został jeszcze zapisany.'}"></p>
+<form th:action="@{/work/{id}/timer(id=${order.id})}" method="post">
+<input name="version" type="hidden" th:value="${order.version}">
+<input name="action" type="hidden" th:value="${order.timer_started == null ? 'start' : 'stop'}">
+<button type="submit" class="button secondary" th:text="${order.timer_started == null ? 'Rozpocznij pracę' : 'Zakończ pomiar'}"></button></form></details>
 <section th:replace="~{context/photos :: photos}"></section>
-<section class="card" id="completion"><h2 th:text="${order.status == 'DONE' ? 'Dane wykonania / korekta' : 'Zakończ zlecenie'}"></h2><p th:if="${order.status == 'CANCELLED'}">Zlecenie jest anulowane. Przywróć je do planu przed zakończeniem.</p><form th:replace="~{work/completion-form :: form}"></form></section>
-<details class="card" id="payments" th:if="${!payments.empty}"><summary>Archiwum dawnych wpłat <span th:text="${payments.size()}"></span></summary><p class="field-help">Historia tylko do odczytu. Nie jest doliczana do wyniku: wykonane zlecenie oznacza zapłaconą kwotę w dniu usługi.</p><article class="payment-entry" th:each="p:${payments}"><strong th:text="${p.paid_on+' · '+p.amount+' zł · '+(p.method == 'CASH' ? 'Gotówka' : (p.method == 'CARD' ? 'Karta' : 'Przelew'))}"></strong><p th:text="${p.note}"></p><small th:if="${p.reverses != null}">Korekta wcześniejszej wpłaty</small><small th:if="${p.reversed}">Wpłata skorygowana</small></article></details>
-<details class="card"><summary>Zmień termin lub status</summary><form th:action="@{/orders/{id}(id=${order.id})}" method="post"><input name="version" type="hidden" th:value="${order.version}"><label>Dzień<input name="day" type="date" required th:value="${order.day}"></label><label>Godzina<input name="starts" type="time" required th:value="${order.starts}"></label><label>Status<select name="status"><option th:each="s:${ {'PLANNED','DONE','CANCELLED'} }" th:value="${s}" th:selected="${s == order.status}" th:text="${s == 'DONE' ? 'Wykonane' : (s == 'CANCELLED' ? 'Anulowane' : 'Zaplanowane')}"></option></select></label><button type="submit" class="button secondary">Zapisz termin / status</button></form></details>
-<details class="card" th:if="${!chemistryHistory.empty}"><summary>Historia zużycia chemii</summary><article class="payment-entry" th:each="a:${chemistryHistory}"><p th:text="${a.created_at+' · '+a.actor}"></p><p th:text="${a.action == 'ZERO' ? 'Nie użyto chemii' : a.action == 'STANDARD' ? 'Przyjęto standard' : 'Wpisano własne zużycie'}"></p><p>Przed: <span th:text="${a.before_usage != null ? a.before_usage : 'brak ilości'}"></span></p><p>Po: <span th:text="${a.after_usage != null ? a.after_usage : 'brak ilości'}"></span></p></article></details>
-<form th:replace="~{fragments/removal :: action('booking',${order.id},${order.version},${order.customer_name},false)}"></form><details class="card"><summary>Historia zmian wykonania</summary><p th:each="a:${audit}" th:text="${a.created_at+' · '+a.status+' · cena końcowa '+(a.final_total != null ? a.final_total+' zł' : 'niepotwierdzona')+' · '+(a.work_minutes != null ? a.work_minutes+' min' : 'brak czasu')}"></p></details>
+<th:block th:replace="~{work/result :: result}"></th:block>
+<section class="card" id="completion">
+<h2 th:text="${order.status == 'DONE' ? 'Dane wykonania / korekta' : 'Termin i realizacja'}"></h2>
+<p th:if="${order.timer_started != null}" class="field-help">Zakończenie wizyty zatrzyma licznik. Aby zmienić termin, najpierw zakończ pomiar.</p>
+<p th:if="${order.status == 'CANCELLED'}">Zlecenie jest anulowane. Przywróć je do planu przed zakończeniem.</p>
+<th:block th:unless="${order.status == 'CANCELLED'}">
+<form th:replace="~{work/completion-form :: form}"></form></th:block></section>
+<details class="card" id="payments" th:if="${!payments.empty}">
+<summary>Archiwum dawnych wpłat
+<span th:text="${payments.size()}"></span></summary>
+<p class="field-help">Historia tylko do odczytu. Nie jest doliczana do wyniku: wykonane zlecenie oznacza zapłaconą kwotę w dniu usługi.</p>
+<article class="payment-entry" th:each="p:${payments}">
+<strong th:text="${p.paid_on+' · '+p.amount+' zł · '+(p.method == 'CASH' ? 'Gotówka' : (p.method == 'CARD' ? 'Karta' : 'Przelew'))}"></strong>
+<p th:text="${p.note}"></p>
+<small th:if="${p.reverses != null}">Korekta wcześniejszej wpłaty</small>
+<small th:if="${p.reversed}">Wpłata skorygowana</small></article></details>
+<details class="card" th:if="${order.status != 'PLANNED'}" th:open="${order.status == 'CANCELLED'}">
+<summary>Zmień termin lub status</summary>
+<form th:action="@{/orders/{id}(id=${order.id})}" method="post">
+<input name="version" type="hidden" th:value="${order.version}">
+<label>Dzień
+<input name="day" type="date" required th:value="${order.day}"></label>
+<label>Godzina
+<input name="starts" type="time" required th:value="${order.starts}"></label>
+<label>Status
+<select name="status">
+<option th:each="s:${order.status == 'DONE' ? {'PLANNED','DONE','CANCELLED'} : {'PLANNED','CANCELLED'}}" th:value="${s}" th:selected="${s == order.status}" th:text="${s == 'DONE' ? 'Wykonane' : (s == 'CANCELLED' ? 'Anulowane' : 'Zaplanowane')}"></option></select></label>
+<button type="submit" class="button secondary">Zapisz termin / status</button></form></details>
+<details class="card" th:if="${!chemistryHistory.empty}">
+<summary>Historia zużycia chemii</summary>
+<article class="payment-entry" th:each="a:${chemistryHistory}">
+<p th:text="${a.created_at+' · '+a.actor}"></p>
+<p th:text="${a.action == 'ZERO' ? 'Nie użyto chemii' : a.action == 'STANDARD' ? 'Przyjęto standard' : 'Wpisano własne zużycie'}"></p>
+<p>Przed:
+<span th:text="${a.before_usage != null ? a.before_usage : 'brak ilości'}"></span></p>
+<p>Po:
+<span th:text="${a.after_usage != null ? a.after_usage : 'brak ilości'}"></span></p></article></details>
+<form th:replace="~{fragments/removal :: action('booking',${order.id},${order.version},${order.customer_name},false)}"></form>
+<details class="card">
+<summary>Historia zmian wykonania</summary>
+<p th:each="a:${audit}" th:text="${a.created_at+' · '+a.status+' · cena końcowa '+(a.final_total != null ? a.final_total+' zł' : 'niepotwierdzona')+' · '+(a.work_minutes != null ? a.work_minutes+' min' : 'brak czasu')}"></p></details>
 <section th:replace="~{equipment/job-fragment :: summary(${equipmentJob})}"></section></main></body></html>

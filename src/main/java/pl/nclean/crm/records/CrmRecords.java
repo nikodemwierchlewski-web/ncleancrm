@@ -66,7 +66,8 @@ public class CrmRecords {
  public List<Map<String,Object>> actuals(long booking){return db.queryForList("SELECT * FROM booking_actual_chemical WHERE booking_id=? ORDER BY item_position,chemical_id",booking);}
  public List<Map<String,Object>> monthActuals(YearMonth month){return db.queryForList("SELECT a.* FROM booking_actual_chemical a JOIN booking b ON b.id=a.booking_id WHERE b.removed_at IS NULL AND b.day>=? AND b.day<? ORDER BY a.booking_id,a.item_position,a.chemical_id",month.atDay(1),month.plusMonths(1).atDay(1));}
  public Set<Integer> withoutStandard(long id){return chemistry.withoutStandard(id);}
- public Map<String,BigDecimal> forecastHints(long id){var hints=new HashMap<String,BigDecimal>();for(var row:chemicals(id))hints.put(row.get("item_position")+":"+row.get("chemical_id"),(BigDecimal)row.get("quantity"));return hints;}
+ public Map<String,BigDecimal> forecastHints(long id){return forecastHints(chemicals(id));}
+ public Map<String,BigDecimal> forecastHints(List<Map<String,Object>> forecasts){var hints=new HashMap<String,BigDecimal>();for(var row:forecasts)hints.put(row.get("item_position")+":"+row.get("chemical_id"),(BigDecimal)row.get("quantity"));return hints;}
  public Map<String,Map<Long,BigDecimal>> actualFields(Map<Long,List<Map<String,Object>>> lines,List<Map<String,Object>> forecasts,List<Map<String,Object>> actuals){
   var result=new HashMap<String,Map<Long,BigDecimal>>();var units=new HashMap<Long,String>();chemistry.allMaterials().forEach(m->units.put(m.id(),m.unit()));
   for(var entry:lines.entrySet())for(var item:entry.getValue()){
@@ -83,7 +84,7 @@ public class CrmRecords {
  static String text(String v,int max,boolean required){
   String s=v==null?"":v.strip();if(s.length()>max||(required&&s.isBlank()))throw new IllegalArgumentException("Uzupełnij wymagane pola i sprawdź długość tekstu.");return s;
  }
- static String phone(String value){String p=text(value,30,true).replaceAll("[\\s()-]","");if(p.matches("[1-9][0-9]{8}"))p="+48"+p;if(!p.matches("\\+[1-9][0-9]{6,14}"))throw new IllegalArgumentException("Podaj poprawny telefon z prefiksem lub polski numer 9-cyfrowy.");return p;}
+ public static String phone(String value){String p=text(value,30,true).replaceAll("[\\s()-]","");if(p.matches("[1-9][0-9]{8}"))p="+48"+p;if(!p.matches("\\+[1-9][0-9]{6,14}"))throw new IllegalArgumentException("Podaj poprawny telefon z prefiksem lub polski numer 9-cyfrowy.");return p;}
  static BigDecimal money(String value){try{BigDecimal n=new BigDecimal(value.replace(',','.')).setScale(2,RoundingMode.UNNECESSARY);if(n.signum()<0||n.compareTo(new BigDecimal("9999999999.99"))>0)throw new IllegalArgumentException();return n;}catch(Exception ex){throw new IllegalArgumentException("Podaj cenę od 0 do 9999999999,99, z najwyżej dwoma miejscami po przecinku.");}}
  static void changed(int rows){if(rows!=1)throw new IllegalArgumentException("Rekord zmienił się lub nie istnieje. Odśwież stronę przed ponowną edycją.");}
  @Transactional public long saveCustomer(Long id,long version,String name,String number,String address,String notes,boolean active){
@@ -126,12 +127,16 @@ public class CrmRecords {
   return book(token,day,starts,customer,name,number,address,quantities,prices,forecasts,source,referral,note,historical,typeChoice,null);
  }
  @Transactional public long book(UUID token,LocalDate day,LocalTime starts,Long customer,String name,String number,String address,Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> prices,Map<Long,ChemistryService.Forecast> forecasts,String source,String referral,String note,boolean historical,CustomerType.Choice typeChoice,String historicalFinal){
+  return book(token,day,starts,customer,name,number,address,quantities,prices,forecasts,source,referral,note,historical,typeChoice,historicalFinal,null);
+ }
+ @Transactional public long book(UUID token,LocalDate day,LocalTime starts,Long customer,String name,String number,String address,Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> prices,Map<Long,ChemistryService.Forecast> forecasts,String source,String referral,String note,boolean historical,CustomerType.Choice typeChoice,String historicalFinal,Long routeDistrict){
   if(day==null||day.getYear()<2000||day.getYear()>2100||starts==null||token==null)throw new IllegalArgumentException("Wybierz poprawny dzień i godzinę.");
   db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);
   BigDecimal finalAmount=historicalFinal==null||historicalFinal.isBlank()?null:money(historicalFinal);
   if(finalAmount!=null&&!historical)throw new IllegalArgumentException("Kwotę dawnej realizacji podaj wyłącznie w trybie historii.");
   var payload=new ArrayList<Object>(Arrays.asList(day,starts,customer,name,number,address,quantities,prices,forecasts,source,referral,note,historical,typeChoice));
   if(finalAmount!=null)payload.add(finalAmount); // Preserve exact retries from the previous version when no historical price was supplied.
+  if(routeDistrict!=null)payload.add(Map.of("routeDistrict",routeDistrict));
   String requestPayload=replay.payload(payload);
   var existing=db.queryForList("SELECT id,removed_at FROM booking WHERE request_token=?",token);if(!existing.isEmpty()){if(existing.get(0).get("removed_at")!=null)throw new IllegalArgumentException("Zlecenie z tego formularza zostało usunięte. Przywróć je lub otwórz nowy formularz.");return replay.existing("BOOKING",token,requestPayload,((Number)existing.get(0).get("id")).longValue());}
   if(historical && !day.isBefore(BusinessDates.today()))throw new IllegalArgumentException("Wpis historyczny wymaga daty wcześniejszej niż dzisiaj.");
@@ -169,7 +174,9 @@ public class CrmRecords {
   String visitPhone=number==null||number.isBlank()?Objects.toString(person.get("phone"),""):phone(number);
   if((name==null||name.isBlank()) && person.get("name")==null && !visitPhone.isBlank())visitName=visitPhone;
   long id=db.queryForObject("INSERT INTO booking(request_token,customer_id,day,starts,customer_name,phone,address,total,historical,status,customer_type) VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id",Long.class,token,customer,day,starts,visitName,visitPhone,address,total,historical,historical?"DONE":"PLANNED",visitType);
-  db.update("UPDATE booking SET work_note=? WHERE id=?",note,id);
+  if(routeDistrict!=null && !db.queryForObject("SELECT EXISTS(SELECT 1 FROM district WHERE id=? AND active)",Boolean.class,routeDistrict))
+      throw new IllegalArgumentException("Wybierz aktywną dzielnicę.");
+  db.update("UPDATE booking SET work_note=?,route_district_id=? WHERE id=?",note,routeDistrict,id);
   for(int i=0;i<lines.size();i++){
    var line=lines.get(i);var quote=quotes.get(i);
    db.update("INSERT INTO booking_item(booking_id,position,service_id,name,unit,quantity,price,amount,suggested_price,forecast_defined,chemical_cost) VALUES (?,?,?,?,?,?,?,?,?,?,?)",id,i,line.get("id"),line.get("name"),line.get("unit"),line.get("quantity"),line.get("price"),line.get("amount"),line.get("suggested_price"),quote.defined(),quote.cost());
@@ -179,15 +186,91 @@ public class CrmRecords {
   db.update("UPDATE booking SET chemical_cost=? WHERE id=?",allDefined?chemistryTotal:null,id);
   if(finalAmount!=null){db.update("UPDATE booking SET final_total=? WHERE id=?",finalAmount,id);if(lines.size()==1)db.update("UPDATE booking_item SET final_amount=? WHERE booking_id=?",finalAmount,id);}
   equipmentUsage.snapshotNewJob(id);
+  if (!historical) checkSchedule(id, day, starts);
   replay.remember("BOOKING",token,requestPayload,id);
   return id;
  }
+ public List<Map<String,Object>> visitDistricts(){
+  return db.queryForList("SELECT id,name FROM district WHERE active ORDER BY name");
+ }
+ public static final class ScheduleConflict extends IllegalArgumentException {
+  private final LocalDateTime suggestion;
+  ScheduleConflict(String message, LocalDateTime suggestion) {
+   super(message);
+   this.suggestion=suggestion;
+  }
+  public Map<String,String> response() {
+   return suggestion==null ? Map.of("message",getMessage()) :
+       Map.of("message",getMessage(),"suggestedStart",suggestion.toString());
+  }
+ }
+
+ // The caller holds work_write_guard and the booking items already contain the quoted durations.
+ private void checkSchedule(long id, LocalDate day, LocalTime starts) {
+  if (day.isBefore(BusinessDates.today())) return;
+  var conflict = db.queryForList("""
+      WITH buffer AS (SELECT (travel+setup+pack)*interval '1 minute' AS gap FROM visit_routing)
+      SELECT other.begins,other.ends,other.begins-gap AS blocked_from,other.ends+gap AS blocked_until,
+             extract(epoch FROM chosen.ends-chosen.begins) AS seconds
+      FROM visit_window other JOIN visit_window chosen ON chosen.id=? CROSS JOIN buffer
+      WHERE other.planned AND other.id<>chosen.id
+        AND other.begins-gap < ?::timestamp+(chosen.ends-chosen.begins)
+        AND other.ends+gap > ?::timestamp
+      ORDER BY other.begins
+      """, id, day.plusDays(1).atStartOfDay(), day.atTime(starts));
+  if (!conflict.isEmpty()) {
+   long seconds=((Number)conflict.get(0).get("seconds")).longValue();
+   LocalDateTime requested=day.atTime(starts), candidate=requested;
+   for(var row:conflict){
+    var begins=((java.sql.Timestamp)row.get("blocked_from")).toLocalDateTime();
+    if(!begins.isBefore(candidate.plusSeconds(seconds)))break;
+    var ends=((java.sql.Timestamp)row.get("blocked_until")).toLocalDateTime();
+    if(ends.isAfter(candidate))candidate=ends;
+   }
+   if(candidate.equals(requested))return;
+   if(candidate.plusSeconds(seconds).isAfter(day.plusDays(1).atStartOfDay()) ||
+      candidate.isBefore(LocalDateTime.now(BusinessDates.WARSAW))) candidate=null;
+   var slot = conflict.get(0);
+   var format = java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm");
+   var from = ((java.sql.Timestamp)slot.get("begins")).toLocalDateTime();
+   var until = ((java.sql.Timestamp)slot.get("ends")).toLocalDateTime();
+   throw new ScheduleConflict("Kolizja z wizytą " + format.format(from) + " – "
+       + format.format(until) + (slot.get("ends").equals(slot.get("blocked_until"))?"":" (uwzględniono dojazd i sprzęt)")
+       + ". Wybierz inną godzinę.",candidate);
+  }
+ }
+
+ @Transactional
+ public void updateVisitContact(long id, long version, String address, String number, String note, String actor,Long district) {
+  String visitPhone = number == null || number.isBlank() ? null : phone(number);
+  String instructions = note == null ? null : text(note, 2000, true);
+  String value = text(address, 240, true);
+  db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE", Integer.class);
+  if(district!=null && district!=0 && !db.queryForObject("SELECT EXISTS(SELECT 1 FROM district WHERE id=? AND active)",Boolean.class,district))
+      throw new IllegalArgumentException("Wybierz aktywną dzielnicę.");
+  String before = db.queryForObject("SELECT to_jsonb(b)::text FROM booking b WHERE id=? AND removed_at IS NULL FOR UPDATE", String.class, id);
+  changed(db.update("""
+      UPDATE booking SET route_district_id=nullif(coalesce(?,route_district_id),0),address=?,phone=coalesce(?,phone),work_note=coalesce(?,work_note),version=version+1
+      WHERE id=? AND version=? AND removed_at IS NULL
+      """,district,value,visitPhone,instructions,id,version));
+  db.update("INSERT INTO booking_audit(booking_id,before_data,after_data,actor) SELECT id,?::jsonb,to_jsonb(b),? FROM booking b WHERE id=?", before, actor, id);
+ }
+
  @Transactional public void reschedule(long id,long version,LocalDate day,LocalTime starts,String status){
   if(day==null||day.getYear()<2000||day.getYear()>2100||starts==null||status==null||!Set.of("PLANNED","DONE","CANCELLED").contains(status))throw new IllegalArgumentException("Niepoprawny termin lub status.");
   if("DONE".equals(status))validateCompletionDay(day);
   db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);
-  var before=db.queryForList("SELECT to_jsonb(b)::text snapshot,b.timer_started,b.timer_seconds,b.day,b.work_time_source,b.historical FROM booking b WHERE b.removed_at IS NULL AND id=? FOR UPDATE",id);if(before.isEmpty())throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+  var before=db.queryForList("SELECT to_jsonb(b)::text snapshot,b.timer_started,b.timer_seconds,b.day,b.starts,b.status,b.work_time_source,b.historical FROM booking b WHERE b.removed_at IS NULL AND id=? FOR UPDATE",id);if(before.isEmpty())throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
   if(Boolean.TRUE.equals(before.get(0).get("historical"))&&!day.isBefore(BusinessDates.today()))throw new IllegalArgumentException("Wpis historyczny musi pozostać w przeszłości.");
+  var old = before.get(0);
+  boolean moved = !day.equals(((java.sql.Date)old.get("day")).toLocalDate())
+      || !starts.equals(((java.sql.Time)old.get("starts")).toLocalTime());
+  if (moved && old.get("timer_started") != null) {
+   throw new IllegalArgumentException("Najpierw zatrzymaj pomiar czasu w szczegółach wizyty. Zapisany czas zostanie zachowany.");
+  }
+  if ("PLANNED".equals(status) && (moved || !"PLANNED".equals(old.get("status")))) {
+   checkSchedule(id, day, starts);
+  }
   boolean stopped=before.get(0).get("timer_started")!=null&&!status.equals("PLANNED");
   if(stopped){
    long seconds=((Number)before.get(0).get("timer_seconds")).longValue()+Math.max(0,Duration.between(((java.sql.Timestamp)before.get(0).get("timer_started")).toInstant(),Instant.now()).getSeconds());

@@ -1,0 +1,13 @@
+{
+  ".gitignore": "4678e7e30c7d82b3708816ffa770f153b7f2a8e5672881b8ca53779b18196d56",
+  ".dockerignore": "e565213133b4e98ffa0049df84aa54e844a009c2c9197d597cf999fc6c9ee547",
+  ".env": "75d46966f2ba3dd33e6f296ceec0d547eb7213c191b2b02bb1cc6b46b66a539a",
+  "docker-compose.yaml": "81955a8f750f7643f0268272b566ac06a8170ed1d795a5199e2d86d7d0bdc149",
+  "src/main/resources/application.properties": "e0218d5c1350dce53e23eba5ff34bef9d62d1ac09dfa8715034791852258567d",
+  "src/main/resources/templates/mailing-form.html": "143563234e976efb7b08b147c27da4a555e8802bc450b7482d09f0bcb52c2304",
+  "src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java": "5a051404f42ce40c08f35988568acea2b45c7882e17b859da770a3b14041d5f3",
+  "src/main/java/com/example/Ncleanblogapp/services/FileService.java": "81c6c9696f382e6c5c71f8e1c45eb671ffd6a721a7e01d0582ca973d302a4509",
+  "src/main/java/com/example/Ncleanblogapp/config/SeedData.java": "531584e813c6d8c743c2702d0fdaea02966b4edbb06dc64947f528517c916fc0",
+  "src/main/java/com/example/Ncleanblogapp/config/ContactLimitFilter.java": null,
+  "src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java": "aee12c71b98e29217f4d3b17512074d7dc58a4577ddc7cef1b23da1c35be9e37"
+}

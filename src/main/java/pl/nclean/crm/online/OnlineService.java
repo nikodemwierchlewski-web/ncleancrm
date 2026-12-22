@@ -1,0 +1,543 @@
+package pl.nclean.crm.online;
+
+import java.time.*;
+import java.util.*;
+import java.math.BigDecimal;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.records.CrmRecords;
+import pl.nclean.crm.calendar.CalendarService;
+
+@Service
+@Transactional(readOnly=true)
+public class OnlineService {
+    private final JdbcTemplate db;
+    private final CalendarService calendar;
+    private final CrmRecords records;
+    public OnlineService(JdbcTemplate db, CalendarService calendar, CrmRecords records) {
+        this.db=db; this.calendar=calendar; this.records=records;
+    }
+    public record Hours(int weekday,LocalTime opens,LocalTime closes,boolean enabled) {
+        public String label(){return DayOfWeek.of(weekday).getDisplayName(java.time.format.TextStyle.FULL,Locale.forLanguageTag("pl"));}
+    }
+    public List<Hours> hours(){
+        return db.query("SELECT * FROM online_hours ORDER BY weekday",(r,i)->new Hours(r.getInt(1),r.getTime(2).toLocalTime(),r.getTime(3).toLocalTime(),r.getBoolean(4)));
+    }
+    private void lock(){ db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class); }
+    @Transactional public void hours(Map<String,String> p){
+        lock();
+        for(int i=1;i<=7;i++){
+            var start=LocalTime.parse(p.get("from"+i));
+            var end=LocalTime.parse(p.get("to"+i));
+            if(!end.isAfter(start)) throw new IllegalArgumentException("Koniec pracy musi być później niż początek.");
+            db.update("UPDATE online_hours SET opens=?, closes=?, enabled=? WHERE weekday=?", start,end,p.containsKey("active"+i),i);
+        }
+    }
+    public List<Map<String,Object>> services(){
+        return db.queryForList("""
+            SELECT s.id,s.name,s.unit,s.minutes,s.price FROM service_definition s JOIN service_category c ON s.category_id=c.id
+            WHERE s.active AND s.removed_at IS NULL AND c.removed_at IS NULL ORDER BY s.name
+            """);
+    }
+    public VisitRouting routing(){ return VisitRouting.load(db); }
+    public List<VisitRouting.Pair> pairs(VisitRouting policy){return policy.pairs(calendar.districts());}
+    @Transactional public void configure(int travel,int setup,int pack,long version,List<String> links){
+        lock();
+        if(travel<0||travel>240||setup<0||setup>120||pack<0||pack>120)
+            throw new IllegalArgumentException("Sprawdź liczbę minut dojazdu i obsługi sprzętu.");
+        var pairs=pairs(routing());
+        if(!pairs.stream().map(VisitRouting.Pair::key).toList().containsAll(links))
+            throw new IllegalArgumentException("Sprawdź wybrane dzielnice.");
+        if(db.update("UPDATE visit_routing SET travel=?,setup=?,pack=?,version=version+1 WHERE id=1 AND version=?",
+                     travel,setup,pack,version)!=1) throw new IllegalArgumentException("Ustawienia zmieniły się. Odśwież stronę.");
+        db.update("DELETE FROM nearby_district");
+        for(var pair:pairs) if(links.contains(pair.key()))
+            db.update("INSERT INTO nearby_district(a,b) VALUES(?,?)",pair.a(),pair.b());
+    }
+    public List<String> routeHints(LocalDate day){
+        var policy=routing();
+        return policy.advice(VisitRouting.visits(db,day.atStartOfDay().minusMinutes(policy.gap()),day.plusDays(1).atStartOfDay()),day);
+    }
+    public record Slot(LocalDateTime time,boolean free,int rank) {
+        public Slot(LocalDateTime time,boolean free){this(time,free,0);}
+    }
+    public record Suggestion(LocalDateTime time,String reason) {}
+    public record Plan(int minutes,List<Slot> slots) {
+        public List<LocalDateTime> free(){
+            var open=slots.stream().filter(Slot::free).toList();
+            if(open.isEmpty()) return List.of();
+            var first=open.get(0).time().toLocalDate();
+            return open.stream().sorted(Comparator.comparingLong((Slot s)->
+                java.time.temporal.ChronoUnit.DAYS.between(first,s.time().toLocalDate())/3)
+                .thenComparingInt(Slot::rank).thenComparing(Slot::time)).map(Slot::time).toList();
+        }
+    }
+    private record Schedule(LocalDateTime now, List<CalendarService.Day> days, List<Hours> hours,
+                            VisitRouting policy,List<VisitRouting.Visit> busy, List<CalendarService.District> districts, List<Map<String,Object>> services) {}
+
+    private Schedule schedule(List<Hours> hours){
+        var now=LocalDateTime.now(BusinessDates.WARSAW);
+        var first=now.toLocalDate();
+        var last=first.plusDays(20);
+        var policy=routing();
+        var busy=VisitRouting.visits(db,now.minusMinutes(policy.gap()),last.plusDays(1).atStartOfDay().plusMinutes(policy.gap()));
+        var days=new ArrayList<CalendarService.Day>();
+        for(var month=YearMonth.from(first);!month.isAfter(YearMonth.from(last));month=month.plusMonths(1)){
+            for(var day:calendar.days(month)){
+                var date=day.date();
+                if(date.isBefore(first)||date.isAfter(last)) continue;
+                days.add(day);
+            }
+        }
+        return new Schedule(now,days,hours,policy,busy,calendar.districts(),services());
+    }
+
+    public Plan plan(long service,BigDecimal qty,long area){
+        return plan(service,qty,area,Map.of());
+    }
+    private Map<Long,BigDecimal> scope(long service,BigDecimal qty,Map<Long,BigDecimal> extras){
+        var all=new LinkedHashMap<>(extras);
+        if(all.put(service,qty)!=null) throw new IllegalArgumentException("Ta sama usługa jest wybrana dwa razy. Podaj łączną ilość.");
+        return all;
+    }
+    public Plan plan(long service,BigDecimal qty,long area,Map<Long,BigDecimal> extras){
+        var schedule=schedule(hours());
+        return plan(schedule,Offer.calculate(schedule.services(),scope(service,qty,extras),Map.of()),area);
+    }
+    private Plan plan(Schedule schedule,Offer offer,long area){
+        if(schedule.districts().stream().noneMatch(d->d.id()==area)) throw new IllegalArgumentException("Wybierz obszar obsługi.");
+        var minutes=BigDecimal.ZERO;
+        for(var line:offer.lines()){
+            var item=schedule.services().stream().filter(i->i.get("id").equals(line.service()) && i.get("unit").equals(line.unit())
+                    && i.get("name").equals(line.name())).findFirst()
+                .orElseThrow(()->new IllegalArgumentException("Sprawdź zakres wyceny po zmianie cennika."));
+            minutes=minutes.add(line.quantity().multiply(BigDecimal.valueOf(((Number)item.get("minutes")).longValue())));
+        }
+        int duration=minutes.setScale(0,java.math.RoundingMode.CEILING).intValueExact();
+        var slots=new ArrayList<Slot>();
+        for(var day:schedule.days()){
+            var date=day.date();
+            var h=schedule.hours().get(date.getDayOfWeek().getValue()-1);
+            if(!h.enabled() || !serves(day,area)) continue;
+            var policy=schedule.policy();
+            var close=date.atTime(h.closes());
+            for(var t=date.atTime(h.opens()); !t.plusMinutes(duration+policy.pack()).isAfter(close); t=t.plusMinutes(30)){
+                var prep=t.minusMinutes(policy.setup());
+                if(prep.isBefore(date.atTime(h.opens()))||!prep.isAfter(schedule.now())) continue;
+                int rank=policy.rank(schedule.busy(),t,duration,area);
+                slots.add(new Slot(t,rank>=0,rank));
+            }
+        }
+        return new Plan(duration,slots);
+    }
+    @Transactional public void submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,LocalDateTime time,byte[] photo){
+        submit(token,name,phone,address,area,service,qty,time,photo,Map.of());
+    }
+    @Transactional public void submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
+                                       LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras){
+        lock();
+        var all=scope(service,qty,extras);
+        if(name.isBlank()||name.length()>120||address.isBlank()||address.length()>240)
+            throw new IllegalArgumentException("Podaj imię i adres wizyty.");
+        var normalizedPhone=CrmRecords.phone(phone);
+        if(time!=null && (photo==null || photo.length==0)) throw new IllegalArgumentException("Dodaj jedno zdjęcie do rezerwacji.");
+        // A retry can arrive after acceptance or when the queue has filled up.
+        var previous=db.queryForList("""
+            SELECT customer_name=? AND phone=? AND address=? AND district_id=? AND service_id=? AND quantity=?
+                AND requested IS NOT DISTINCT FROM ?::timestamp AND photo IS NOT DISTINCT FROM ?::bytea
+            FROM online_request WHERE token=?
+            """,Boolean.class,name.strip(),normalizedPhone,address.strip(),area,service,qty,time,photo,token);
+        if(!previous.isEmpty()){
+            var original=db.queryForList("""
+                SELECT l.service_id,l.quantity FROM online_quote_line l JOIN online_request q ON q.id=l.request_id
+                WHERE q.token=? AND l.revision=0 AND l.service_id<>q.service_id
+                """,token);
+            if(Boolean.TRUE.equals(previous.get(0)) && original.size()==extras.size() && original.stream().allMatch(l->
+                ((BigDecimal)l.get("quantity")).compareTo(extras.getOrDefault(l.get("service_id"),BigDecimal.ZERO))==0)) return;
+            throw new IllegalArgumentException("Ten formularz został już wysłany. Odśwież stronę, aby wysłać nowe zgłoszenie.");
+        }
+        if(db.queryForObject("SELECT count(*) FROM online_request WHERE state IN ('WAITING','AWAITING_REPLY')",Integer.class)>=50)
+            throw new IllegalArgumentException("Lista zgłoszeń jest pełna. Spróbuj później.");
+        var schedule=schedule(hours());
+        var offer=Offer.calculate(schedule.services(),all,Map.of());
+        var plan=plan(schedule,offer,area);
+        if(time!=null && !plan.free().contains(time)) throw new IllegalArgumentException("Termin jest już niedostępny. Wybierz inny.");
+        long id=db.queryForObject("""
+            INSERT INTO online_request(token,customer_name,phone,address,district_id,service_id,quantity,requested,photo)
+            VALUES(?,?,?,?,?,?,?,?,?) RETURNING id
+            """,Long.class,token,name.strip(),normalizedPhone,address.strip(),area,service,qty,time,photo);
+        if(!extras.isEmpty()) store(id,0,offer);
+    }
+    private static final String LINES="""
+        SELECT l.* FROM online_quote_line l JOIN online_request q ON q.id=l.request_id
+        WHERE l.revision=q.revision AND q.state IN ('WAITING','AWAITING_REPLY')
+        """;
+    private Map<Long,Offer> offers(Long id){
+        var groups=new HashMap<Long,List<Offer.Line>>();
+        db.query(LINES+(id==null?"":" AND q.id=?")+" ORDER BY l.request_id,l.service_id",rs->{
+            groups.computeIfAbsent(rs.getLong("request_id"),k->new ArrayList<>()).add(
+                new Offer.Line(rs.getLong("service_id"),rs.getString("name"),rs.getString("unit"),
+                    rs.getBigDecimal("quantity"),rs.getBigDecimal("base"),rs.getBigDecimal("price")));
+        },id==null?new Object[0]:new Object[]{id});
+        var result=new HashMap<Long,Offer>();
+        groups.forEach((key,lines)->result.put(key,new Offer(lines)));
+        return result;
+    }
+    private void store(long id,int revision,Offer offer){
+        for(var l:offer.lines()) db.update("""
+            INSERT INTO online_quote_line(request_id,revision,service_id,name,unit,quantity,base,price)
+            VALUES(?,?,?,?,?,?,?,?)
+            """,id,revision,l.service(),l.name(),l.unit(),l.quantity(),l.base(),l.price());
+    }
+    public record Editor(String customer,int revision,List<Map<String,Object>> items){}
+    public Editor editor(long id){
+        var q=db.queryForList("""
+            SELECT customer_name,revision,service_id,quantity FROM online_request
+            WHERE id=? AND state IN ('WAITING','AWAITING_REPLY')
+            """,id).stream().findFirst().orElseThrow(()->new IllegalArgumentException("Zgłoszenie jest zamknięte."));
+        var previous=offers(id).get(id);
+        var items=services();
+        for(var item:items){
+            long key=(Long)item.get("id");
+            if(previous==null && item.get("id").equals(q.get("service_id"))) item.put("qty",q.get("quantity"));
+            if(previous!=null) for(var l:previous.lines()) if(l.service()==key){
+                item.put("qty",l.quantity());
+                item.put("change",l.price().subtract((BigDecimal)item.get("price")));
+            }
+        }
+        items.sort(Comparator.comparing(i->!i.containsKey("qty")));
+        return new Editor((String)q.get("customer_name"),(int)q.get("revision"),items);
+    }
+    @Transactional public void saveOffer(long id,int revision,Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> changes,Map<Long,BigDecimal> bases){
+        lock();
+        var offer=checkedOffer(quantities,changes,bases);
+        updateOffer(id,revision,offer);
+    }
+    private Offer checkedOffer(Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> changes,Map<Long,BigDecimal> bases){
+        var offer=Offer.calculate(services(),quantities,changes);
+        for(var l:offer.lines()){
+            if(l.base().compareTo(bases.getOrDefault(l.service(),BigDecimal.ONE.negate()))!=0)
+                throw new IllegalArgumentException("Cennik się zmienił. Odśwież formularz i sprawdź kwoty.");
+        }
+        return offer;
+    }
+    private void updateOffer(long id,int revision,Offer offer){
+        int updated=db.update("""
+            UPDATE online_request SET revision=revision+1
+            WHERE id=? AND revision=? AND state IN ('WAITING','AWAITING_REPLY')
+            """,id,revision);
+        if(updated!=1) throw new IllegalArgumentException("Zgłoszenie się zmieniło. Otwórz je ponownie.");
+        store(id,revision+1,offer);
+    }
+
+    public record Inquiry(UUID id,Instant submitted,String name,String phone,String email,
+                          String offer,String message,String state,int revision) {
+        public String received(){
+            return java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+                .withZone(BusinessDates.WARSAW).format(submitted);
+        }
+        public String dial(){return phone.replaceAll("[^+0-9]","");}
+    }
+
+    @Transactional public void acceptContacts(List<Inquiry> rows){
+        db.batchUpdate("""
+            INSERT INTO contact_inquiry(id,submitted_at,customer_name,phone,email,offer,message)
+            VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING
+            """,rows.stream().map(row->new Object[]{row.id(),java.sql.Timestamp.from(row.submitted()),
+                row.name(),row.phone(),row.email(),row.offer(),row.message()}).toList());
+    }
+
+    public record ContactDraft(Inquiry lead,List<Map<String,Object>> matches,Long area) {}
+
+    public ContactDraft contactDraft(UUID id){
+        var lead=openContact(id);
+        List<Map<String,Object>> matches=List.of();
+        try{
+            String phone=CrmRecords.phone(lead.phone());
+            matches=db.queryForList("SELECT id,name,address FROM crm_customer WHERE active AND phone=? ORDER BY name,id",phone);
+        }catch(IllegalArgumentException invalid){
+            // The website also accepts numbers without a country prefix. Allow correction before saving.
+        }
+        var area=WroclawAreas.match(lead.message(),WroclawAreas.options(calendar.districts()))
+            .map(WroclawAreas.Area::id).orElse(null);
+        return new ContactDraft(lead,matches,area);
+    }
+
+    private Inquiry openContact(UUID id){
+        return db.query("""
+            SELECT id,submitted_at,customer_name,phone,email,offer,message,state,revision
+            FROM contact_inquiry WHERE id=? AND state<>'CLOSED'
+            """,this::readInquiry,id).stream().findFirst()
+            .orElseThrow(()->new IllegalArgumentException("Zapytanie jest już zamknięte lub przekazane do wyceny."));
+    }
+
+    private Inquiry readInquiry(java.sql.ResultSet rs,int index) throws java.sql.SQLException {
+        return new Inquiry(rs.getObject(1,UUID.class),rs.getTimestamp(2).toInstant(),
+            rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),
+            rs.getString(8),rs.getInt(9));
+    }
+
+    public Map<UUID,Long> converted(List<Inquiry> page){
+        var links=new HashMap<UUID,Long>();
+        db.query("SELECT contact_id,id FROM online_request WHERE contact_id=ANY(?::uuid[])",
+            (org.springframework.jdbc.core.RowCallbackHandler) rs->links.put(rs.getObject(1,UUID.class),rs.getLong(2)),(Object)page.stream().map(Inquiry::id).toArray(UUID[]::new));
+        return links;
+    }
+
+    @Transactional public long convert(UUID id,int revision,String phone,String address,long area,
+            Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> changes,Map<Long,BigDecimal> bases){
+        lock();
+        var lead=openContact(id);
+        if(lead.revision()!=revision) throw new IllegalArgumentException("Zapytanie się zmieniło. Otwórz je ponownie.");
+        var offer=checkedOffer(quantities,changes,bases);
+        var first=offer.lines().get(0);
+        var extras=offer.quantities();
+        extras.remove(first.service());
+        UUID token=UUID.randomUUID();
+        submit(token,lead.name(),phone,address,area,first.service(),first.quantity(),null,null,extras);
+        if(!contactState(id,revision,"CLOSED")) throw new IllegalArgumentException("Zapytanie się zmieniło. Otwórz je ponownie.");
+        long request=db.queryForObject("""
+            UPDATE online_request SET contact_id=?, revision=1, state=? WHERE token=? RETURNING id
+            """,Long.class,id,lead.state(),token);
+        store(request,1,offer);
+        return request;
+    }
+
+    public List<Inquiry> contacts(boolean archive,int page){
+        String filter=archive ? "state='CLOSED'" : "state<>'CLOSED'";
+        return db.query("""
+            SELECT id,submitted_at,customer_name,phone,email,offer,message,state,revision
+            FROM contact_inquiry WHERE %s ORDER BY submitted_at DESC,id LIMIT 11 OFFSET ?
+            """.formatted(filter),this::readInquiry,10L*page);
+    }
+
+    @Transactional public boolean contactState(UUID id,int revision,String state){
+        if(!Set.of("WAITING","AWAITING_REPLY","CLOSED").contains(state))return false;
+        return db.update("""
+            UPDATE contact_inquiry SET state=?,revision=revision+1
+            WHERE id=? AND revision=? AND state<>? AND (state<>'CLOSED' OR ?='WAITING')
+            AND NOT EXISTS (SELECT 1 FROM online_request WHERE contact_id=contact_inquiry.id)
+            """,state,id,revision,state,state)==1;
+    }
+
+    public record Task(String id,boolean contact,String name,String phone,String subject,
+                       int revision,boolean awaiting,LocalDate received,BigDecimal total) {
+        public String dial(){return phone.replaceAll("[^+0-9]","");}
+    }
+
+    public List<Task> priorities(){
+        return db.query("""
+            WITH tasks AS (
+              SELECT id::text AS key,true AS contact,customer_name,phone,
+                     coalesce(nullif(offer,''),'Zapytanie o wycenę') AS subject,
+                     revision,state,submitted_at AS received,NULL::numeric AS total
+              FROM contact_inquiry WHERE state<>'CLOSED'
+              UNION ALL
+              SELECT q.id::text,false,q.customer_name,q.phone,
+                     CASE WHEN q.requested IS NULL THEN 'Zapytanie o termin' ELSE 'Rezerwacja' END,
+                     q.revision,q.state,q.created_at,
+                     (SELECT sum(round(l.price*l.quantity,2)) FROM online_quote_line l
+                      WHERE l.request_id=q.id AND l.revision=q.revision)
+              FROM online_request q WHERE q.state IN ('WAITING','AWAITING_REPLY')
+            ), ranked AS (
+              SELECT *,row_number() OVER (PARTITION BY state ORDER BY received,key) AS position FROM tasks
+            )
+            SELECT * FROM ranked WHERE position<=3 ORDER BY state DESC,position
+            """,(rs,i)->new Task(rs.getString("key"),rs.getBoolean("contact"),rs.getString("customer_name"),
+                rs.getString("phone"),rs.getString("subject"),rs.getInt("revision"),
+                "AWAITING_REPLY".equals(rs.getString("state")),
+                rs.getTimestamp("received").toInstant().atZone(BusinessDates.WARSAW).toLocalDate(),rs.getBigDecimal("total")));
+    }
+
+    @Transactional public boolean changePriority(String kind,String key,int revision,boolean awaiting){
+        var target=awaiting?"AWAITING_REPLY":"WAITING";
+        var expected=awaiting?"WAITING":"AWAITING_REPLY";
+        if("contact".equals(kind)){
+            return db.update("""
+                UPDATE contact_inquiry SET state=?,revision=revision+1 WHERE id=? AND revision=? AND state=?
+                """,target,UUID.fromString(key),revision,expected)==1;
+        }
+        if(!"request".equals(kind))return false;
+        lock();
+        return db.update("UPDATE online_request SET state=? WHERE id=? AND revision=? AND state=?",
+            target,Long.parseLong(key),revision,expected)==1;
+    }
+
+    public record Opening(LocalTime start,LocalTime end) {
+        public long minutes(){return Duration.between(start,end).toMinutes();}
+    }
+    public record Availability(String note,List<Opening> openings) {}
+
+    public Availability todayOpenings(){
+        var now=LocalDateTime.now(BusinessDates.WARSAW);
+        var date=now.toLocalDate();
+        var hours=hours().get(date.getDayOfWeek().getValue()-1);
+        if(!hours.enabled())return new Availability("Dziś rezerwacje online są wyłączone.",List.of());
+        var day=calendar.days(YearMonth.from(date)).stream().filter(d->date.equals(d.date())).findFirst().orElseThrow();
+        var areas=calendar.districts().stream().filter(d->serves(day,d.id())).map(CalendarService.District::name).toList();
+        if(areas.isEmpty())return new Availability("Brak aktywnych obszarów na dziś.",List.of());
+        var policy=routing();
+        var visits=VisitRouting.visits(db,now.minusMinutes(policy.gap()),date.atTime(hours.closes()).plusMinutes(policy.gap()));
+        var windows=openings(now,hours,policy,visits);
+        return new Availability(windows.isEmpty()?"Brak wolnych okien na co najmniej 30 min.":String.join(", ",areas),windows);
+    }
+
+    private static boolean serves(CalendarService.Day day,long area){
+        return (!day.overridden() && day.areas().isEmpty()) || day.areas().stream().anyMatch(d->d.id()==area && d.active());
+    }
+
+    // Same 30-minute start grid and visit buffers as the public booking form.
+    static List<Opening> openings(LocalDateTime now,Hours hours,VisitRouting policy,List<VisitRouting.Visit> busy){
+        if(!hours.enabled())return List.of();
+        var open=now.toLocalDate().atTime(hours.opens());
+        var close=now.toLocalDate().atTime(hours.closes()).minusMinutes(policy.pack());
+        var result=new ArrayList<Opening>();
+        var start=open;
+        while(start.minusMinutes(policy.setup()).isBefore(open) || !start.minusMinutes(policy.setup()).isAfter(now))
+            start=start.plusMinutes(30);
+        for(var visit:busy){
+            var end=visit.start().minusMinutes(policy.gap());
+            if(end.isAfter(close))break;
+            if(!start.plusMinutes(30).isAfter(end))result.add(new Opening(start.toLocalTime(),end.toLocalTime()));
+            while(start.isBefore(visit.end().plusMinutes(policy.gap())) && start.isBefore(close))start=start.plusMinutes(30);
+            if(!start.isBefore(close))return result;
+        }
+        if(!start.plusMinutes(30).isAfter(close))result.add(new Opening(start.toLocalTime(),close.toLocalTime()));
+        return result;
+    }
+
+    public record Counts(int fresh,int awaiting) {}
+    public Counts counts(){
+        return db.queryForObject("""
+            SELECT count(*) FILTER (WHERE state='WAITING'),count(*) FILTER (WHERE state='AWAITING_REPLY')
+            FROM (SELECT state FROM online_request WHERE state IN ('WAITING','AWAITING_REPLY')
+                  UNION ALL SELECT state FROM contact_inquiry WHERE state<>'CLOSED') AS queue
+            """,(rs,i)->new Counts(rs.getInt(1),rs.getInt(2)));
+    }
+    @Transactional public void awaiting(long id, boolean waitingForReply){
+        lock();
+        int updated=db.update("UPDATE online_request SET state=? WHERE id=? AND state=?",
+            waitingForReply?"AWAITING_REPLY":"WAITING",id,waitingForReply?"WAITING":"AWAITING_REPLY");
+        if(updated!=1) throw new IllegalArgumentException("Status zgłoszenia już się zmienił. Sprawdź listę.");
+    }
+
+    public record Inbox(List<Map<String,Object>> requests,List<Hours> hours) {}
+    public Inbox inbox(){
+        var rows=db.queryForList("""
+            SELECT q.id,q.revision,q.state,q.customer_name,q.phone,q.address,q.service_id,q.district_id,q.requested,q.quantity,
+              lead.email,lead.message AS original_message,q.photo IS NOT NULL AS illustrated,d.name AS district,s.name AS service,s.unit,s.price
+            FROM online_request q JOIN district d ON q.district_id=d.id JOIN service_definition s ON s.id=q.service_id
+            LEFT JOIN contact_inquiry lead ON lead.id=q.contact_id
+            WHERE q.state IN ('WAITING','AWAITING_REPLY') ORDER BY (q.state='AWAITING_REPLY'),q.created_at,q.id LIMIT 50
+            """);
+        var hours=hours();
+        if(rows.isEmpty()) return new Inbox(rows,hours);
+        var candidates=db.queryForList("""
+            SELECT c.id,c.name,c.address,c.phone FROM crm_customer c
+            WHERE c.active AND c.phone IN (
+                SELECT phone FROM online_request WHERE state IN ('WAITING','AWAITING_REPLY'))
+            ORDER BY c.name,c.id
+            """).stream().collect(java.util.stream.Collectors.groupingBy(c->(String)c.get("phone")));
+        var schedule=schedule(hours);
+        var saved=offers(null);
+        var areas=WroclawAreas.options(schedule.districts());
+        for(var row:rows){
+            long district=(Long)row.get("district_id");
+            WroclawAreas.match((String)row.get("address"),areas)
+                .filter(a->a.id()!=district).ifPresent(a->row.put("checkArea",a.label()));
+            var offer=saved.get(row.get("id"));
+            row.put("offer",offer);
+            var matches=candidates.getOrDefault(row.get("phone"),List.of());
+            row.put("candidates",matches);
+            if(matches.size()==1){
+                var match=matches.get(0);
+                if(row.get("customer_name").toString().equalsIgnoreCase((String)match.get("name"))
+                    && row.get("address").toString().equalsIgnoreCase((String)match.get("address")))
+                    row.put("matched",match.get("id"));
+            }
+            if(row.get("requested") instanceof java.sql.Timestamp t) row.put("requested",t.toLocalDateTime());
+            try{
+                if(offer==null) offer=Offer.calculate(schedule.services(),Map.of((Long)row.get("service_id"),(BigDecimal)row.get("quantity")),Map.of());
+                var planned=plan(schedule,offer,(Long)row.get("district_id"));
+                row.put("minutes",planned.minutes());
+                var free=planned.free();
+                var times=new ArrayList<LocalDateTime>();
+                if(row.get("requested") instanceof LocalDateTime t && free.contains(t)){
+                    times.add(t);
+                    row.put("valid",true);
+                }
+                var alternatives=new ArrayList<Suggestion>();
+                var dates=new HashSet<LocalDate>();
+                for(var t:free){
+                    if(!dates.add(t.toLocalDate())) continue;
+                    var fit=schedule.policy().assess(schedule.busy(),t,planned.minutes(),district);
+                    alternatives.add(new Suggestion(t,fit.reason()));
+                    if(!times.contains(t)) times.add(t);
+                    if(alternatives.size()==3) break;
+                }
+                row.put("suggestions",alternatives);
+                for(var t:free){
+                    if(times.size()>=60) break;
+                    if(!times.contains(t)) times.add(t);
+                }
+                row.put("times",times);
+            }catch(IllegalArgumentException unavailable){
+                row.put("times",List.of());
+            }
+        }
+        return new Inbox(rows,hours);
+    }
+    public byte[] photo(long id){
+        return db.query("SELECT photo FROM online_request WHERE id=? AND photo IS NOT NULL",(r,i)->r.getBytes(1),id)
+            .stream().findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+    }
+    @Transactional public Long decide(long id, boolean decline, LocalDateTime selected, BigDecimal price, Long customerChoice){
+        return decide(id,decline,selected,price,customerChoice,0);
+    }
+    @Transactional public Long decide(long id, boolean decline, LocalDateTime selected, BigDecimal price, Long customerChoice,int revision){
+        return decide(id,decline,selected,price,customerChoice,revision,"UNKNOWN");
+    }
+    @Transactional public Long decide(long id, boolean decline, LocalDateTime selected, BigDecimal price,
+                                      Long customerChoice,int revision,String source){
+        lock();
+        var q=db.queryForList("""
+            SELECT q.revision,q.service_id,q.quantity,q.district_id,q.phone,q.customer_name,q.address,d.name AS district
+            FROM online_request q JOIN district d ON d.id=q.district_id
+            WHERE q.id=? AND q.state IN ('WAITING','AWAITING_REPLY')
+            """,id).stream().findFirst()
+            .orElseThrow(()->new IllegalArgumentException("Zgłoszenie zostało już obsłużone. Odśwież listę."));
+        if((int)q.get("revision")!=revision) throw new IllegalArgumentException("Wycena została zmieniona. Sprawdź aktualną kwotę.");
+        if(decline){
+            db.update("UPDATE online_request SET state='DECLINED' WHERE id=?",id);
+            return null;
+        }
+        long service=((Number)q.get("service_id")).longValue();
+        var qty=(BigDecimal)q.get("quantity");
+        var schedule=schedule(hours());
+        var offer=offers(id).get(id);
+        if(offer==null){
+            if(revision!=0 || price==null || price.signum()<0 || price.scale()>2) throw new IllegalArgumentException("Sprawdź wycenę.");
+            var initial=Offer.calculate(schedule.services(),Map.of(service,qty),Map.of());
+            offer=Offer.calculate(schedule.services(),Map.of(service,qty),Map.of(service,price.subtract(initial.lines().get(0).base())));
+        }
+        if(selected==null || !plan(schedule,offer,(Long)q.get("district_id")).free().contains(selected))
+            throw new IllegalArgumentException("Godzina niedostępna. Uzgodnij nowy termin z klientem.");
+        // Zero explicitly selects a new card when several people share a phone.
+        var matches=db.queryForList("SELECT id FROM crm_customer WHERE active AND phone=? ORDER BY id FOR UPDATE",
+            Long.class,q.get("phone"));
+        if(customerChoice==null && !matches.isEmpty())
+            throw new IllegalArgumentException("Wybierz kartotekę klienta lub utwórz nową.");
+        Long customer=customerChoice!=null && customerChoice!=0 ? customerChoice : null;
+        if(customer!=null && !matches.contains(customer))
+            throw new IllegalArgumentException("Kartoteka jest nieaktywna lub numer telefonu się zmienił. Wybierz ponownie.");
+        long booking=records.book(UUID.randomUUID(),selected.toLocalDate(),selected.toLocalTime(),customer,
+            (String)q.get("customer_name"),(String)q.get("phone"),(String)q.get("address"),offer.quantities(),
+            offer.prices(),Map.of(),customer==null?pl.nclean.crm.records.CustomerAcquisitionSource.normalize(source):"UNKNOWN",
+            "","Zgłoszenie online nr "+id+" · "+q.get("district"));
+        db.update("UPDATE booking SET route_district_id=? WHERE id=?",q.get("district_id"),booking);
+        db.update("UPDATE online_request SET state='ACCEPTED',booking_id=? WHERE id=?",booking,id);
+        return booking;
+    }
+}

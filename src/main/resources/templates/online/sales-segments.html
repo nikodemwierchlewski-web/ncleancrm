@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="ranking(title,description,rows)" class="card sales-ranking">
+  <h3 th:text="${title}"></h3>
+  <p th:text="${description}"></p>
+  <ol>
+    <li th:each="r:${rows}">
+      <div>
+        <strong th:text="${r.label}"></strong>
+        <span th:text="${'Wizyty · '+r.visits+' · Klienci · '+r.clients}"></span>
+      </div>
+      <div>
+        <span th:text="${'Przychód · '+(r.revenue==null?'—':#numbers.formatDecimal(r.revenue,1,'WHITESPACE',2,'COMMA')+' zł')}"></span>
+        <strong th:text="${'Po chemii · '+(r.remaining==null?'—':#numbers.formatDecimal(r.remaining,1,'WHITESPACE',2,'COMMA')+' zł')}"></strong>
+      </div>
+      <small th:if="${r.unpriced>0 or r.missing>0 or r.estimated>0}"
+             th:text="${'Bez ceny · '+r.unpriced+' · Brak kosztu chemii · '+r.missing+' · Zużycie wg normy · '+r.estimated}"></small>
+    </li>
+  </ol>
+</section>
+</body></html>

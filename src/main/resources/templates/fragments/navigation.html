@@ -1,1 +1,27 @@
-<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><body><header class="app-header" th:fragment="header(active)"><a class="skip-link" href="#main-content">Przejdź do treści</a><a class="brand" href="/calendar" th:href="@{/calendar}" aria-label="ncLEAN CRM — kalendarz"><span>NCLEAN</span><b>CRM</b></a><nav class="record-nav" aria-label="Główna nawigacja"><a href="/today" th:href="@{/today}" th:attr="aria-current=${active == 'today' ? 'page' : null}">Dzisiaj</a><a href="/calendar" th:href="@{/calendar}" th:attr="aria-current=${active == 'calendar' ? 'page' : null}">Kalendarz</a><a href="/customers" th:href="@{/customers}" th:attr="aria-current=${active == 'customers' ? 'page' : null}">Klienci</a><a href="/more" th:href="@{/more}" th:attr="aria-current=${active != 'today' and active != 'calendar' and active != 'customers' ? 'page' : null}">Więcej</a></nav><div th:replace="~{fragments/ncleanek :: puppet}"></div><a class="global-search" href="/search" th:href="@{/search}" aria-label="Szukaj klienta lub zlecenia">Szukaj</a><form th:action="@{/logout}" method="post"><button class="icon-button" aria-label="Wyloguj" title="Wyloguj"><svg aria-hidden="true"><use href="/icons.svg#logout" th:href="@{/icons.svg#logout}"/></svg></button></form></header></body></html>
+<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><body><header class="app-header" th:fragment="header(active)"><a class="skip-link" href="#main-content">Przejdź do treści</a><a class="brand" href="/calendar" th:href="@{/calendar}" aria-label="ncLEAN CRM — kalendarz"><span>NCLEAN</span><b>CRM</b></a><nav class="record-nav" aria-label="Główna nawigacja"><a href="/today" th:href="@{/today}" th:attr="aria-current=${active == 'today' ? 'page' : null}">Dzisiaj</a><a href="/calendar" th:href="@{/calendar}" th:attr="aria-current=${active == 'calendar' ? 'page' : null}">Kalendarz</a><a href="/customers" th:href="@{/customers}" th:attr="aria-current=${active == 'customers' ? 'page' : null}">Klienci</a><a th:href="@{/dashboard}" th:attr="aria-current=${active == 'finance' ? 'page' : null}">Finanse</a><a href="/more" th:href="@{/more}" th:attr="aria-current=${active != 'finance' and active != 'today' and active != 'calendar' and active != 'customers' ? 'page' : null}">Więcej</a></nav><div th:replace="~{fragments/ncleanek :: puppet}"></div><a class="global-search" href="/search" th:href="@{/search}" aria-label="Szukaj klienta lub zlecenia i otwórz skróty">Szukaj</a><form th:action="@{/logout}" method="post"><button class="icon-button" aria-label="Wyloguj" title="Wyloguj"><svg aria-hidden="true"><use href="/icons.svg#logout" th:href="@{/icons.svg#logout}"/></svg></button></form>
+<template id="quick-template">
+  <dialog class="quick-menu records" aria-labelledby="quick-title">
+    <div class="quick-heading"><h2 id="quick-title">Szukaj i dodawaj</h2>
+      <button type="button" class="icon-button" data-quick-close aria-label="Zamknij skróty">×</button></div>
+    <form method="get" th:action="@{/search}">
+      <label for="quick-query">Klient, telefon lub adres</label>
+      <div class="quick-line"><input id="quick-query" type="search" name="q" minlength="2" maxlength="120" required autofocus enterkeyhint="search">
+      <button class="button primary">Szukaj</button></div>
+    </form>
+    <nav aria-label="Skróty CRM">
+      <a class="button primary" th:href="@{/calendar(add=true)}" data-quick-book>+ Zlecenie</a>
+      <a class="button secondary" th:href="@{/customers}+'#new-customer-card'">+ Klient</a>
+      <a class="button secondary" th:href="@{/costs}+'#new-cost'">+ Wydatek</a>
+      <a class="button secondary" th:href="@{/fuel}+'#purchase-form'">+ Tankowanie</a>
+      <a class="button secondary" th:href="@{/online}">Zgłoszenia</a>
+      <a class="button secondary" th:href="@{/orders(list=true)}">Lista zleceń</a>
+      <a class="button secondary" th:href="@{/settings/services}">Cennik</a>
+      <a class="button secondary" th:href="@{/day-closeout}">Zamknij dzień</a>
+    </nav>
+  </dialog>
+</template></header><nav th:fragment="money(section)" class="money-tabs" aria-label="Finanse">
+<a th:href="@{/dashboard}" th:attr="aria-current=${section=='dashboard' ? 'page' : null}">Wynik</a>
+<a th:href="@{/costs}" th:attr="aria-current=${section=='costs' ? 'page' : null}">Koszty</a>
+<a th:href="@{/fuel}" th:attr="aria-current=${section=='fuel' ? 'page' : null}">Paliwo</a>
+<a th:if="${section != 'costs'}" th:href="@{/costs}+'#new-cost'">+ Wydatek</a>
+</nav></body></html>

@@ -1,0 +1,818 @@
+diff --git a/src/main/java/com/example/Ncleanblogapp/config/CrmOwnerFilter.java b/src/main/java/com/example/Ncleanblogapp/config/CrmOwnerFilter.java
+index e0e7cc9..c42892e 100644
+--- a/src/main/java/com/example/Ncleanblogapp/config/CrmOwnerFilter.java
++++ b/src/main/java/com/example/Ncleanblogapp/config/CrmOwnerFilter.java
+@@ -16,3 +16,3 @@ import org.springframework.web.filter.OncePerRequestFilter;
+
+-// Only the blog editor can borrow the active CRM identity, for this request only.
++// Only configured NClean content routes can borrow the active CRM identity, for this request only.
+ final class CrmOwnerFilter extends OncePerRequestFilter {
+@@ -20,7 +20,9 @@ final class CrmOwnerFilter extends OncePerRequestFilter {
+     private final long ownerId;
++    private final boolean siteEnabled;
+     private final Predicate<String> verify;
+
+-    CrmOwnerFilter(AccountService accounts, long ownerId, Predicate<String> verify) {
++    CrmOwnerFilter(AccountService accounts, long ownerId, boolean siteEnabled, Predicate<String> verify) {
+         this.accounts = accounts;
+         this.ownerId = ownerId;
++        this.siteEnabled = siteEnabled;
+         this.verify = verify;
+@@ -51,3 +53,5 @@ final class CrmOwnerFilter extends OncePerRequestFilter {
+         String path = request.getRequestURI().substring(request.getContextPath().length());
+-        return ownerId <= 0 || !path.matches("/(panel-blog|user/posts/[^/]+|posts/(new|[0-9]+(/(edit|delete))?))")
++        boolean site = siteEnabled && (path.equals("/manage/nclean") || path.startsWith("/manage/nclean/"));
++        boolean blog = path.matches("/(panel-blog|user/posts/[^/]+|posts/(new|[0-9]+(/(edit|delete))?))");
++        return ownerId <= 0 || !(blog || site)
+                 || (current != null && !(current instanceof org.springframework.security.authentication.AnonymousAuthenticationToken));
+@@ -76,3 +80,5 @@ final class CrmOwnerFilter extends OncePerRequestFilter {
+         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+-                owner.get().getEmail(), null, List.of(new SimpleGrantedAuthority("ROLE_CRM_BLOG"))));
++                owner.get().getEmail(), null, siteEnabled
++                    ? List.of(new SimpleGrantedAuthority("ROLE_CRM_BLOG"), new SimpleGrantedAuthority("ROLE_CRM_SITE"))
++                    : List.of(new SimpleGrantedAuthority("ROLE_CRM_BLOG"))));
+         SecurityContextHolder.setContext(context);
+diff --git a/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java b/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
+index f93a52d..97f8654 100644
+--- a/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
++++ b/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
+@@ -9,3 +9,3 @@ import java.util.List;
+
+-import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
++import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+ import org.springframework.context.annotation.Bean;
+@@ -30,2 +30,3 @@ import com.example.Ncleanblogapp.exceptions.CustomCsrfAccessDeniedHandler;
+ @EnableWebSecurity
++@EnableMethodSecurity
+ public class WebSecurityConfig {
+@@ -43,6 +44,13 @@ public class WebSecurityConfig {
+
+-    private static final String[] WHITELIST = {
+-            "/api/posts/*",
+-            "/",
+-            "/sitemap**"
++    private static final String[] PUBLIC_READ = {
++        "/", "/login", "/sitemap.xml", "/robots.txt", "/favicon.ico",
++        "/blog", "/blog/**", "/account/*", "/wroclaw/**", "/api/nclean-posts",
++        "/api/posts", "/api/posts/*", "/css/**", "/js/**", "/image/**", "/images/**",
++        "/favicon/**", "/font/**", "/uploads/**", "/webjars/**"
++    };
++
++    private static final String[] MAIL_API = {
++        "/mail/api/nclean-send-email", "/mail/api/polo-send-email",
++        "/mail/api/polo-user-data-delete", "/mail/api/polo-user-data-delete-confirmation",
++        "/mail/api/polo-user-data-change-request", "/mail/api/polo-user-data-change-auth"
+     };
+@@ -52,5 +60,6 @@ public class WebSecurityConfig {
+             @Value("${nclean.crm.owner-id:0}") long ownerId,
++            @Value("${nclean.crm.site-enabled:false}") boolean siteEnabled,
+             @Value("${nclean.crm.port:8081}") int port) throws Exception {
+         if (ownerId > 0) {
+-            http.addFilterBefore(new CrmOwnerFilter(accounts, ownerId, CrmOwnerFilter.localCrm(port)),
++            http.addFilterBefore(new CrmOwnerFilter(accounts, ownerId, siteEnabled, CrmOwnerFilter.localCrm(port)),
+                     AuthorizationFilter.class);
+@@ -61,73 +70,16 @@ public class WebSecurityConfig {
+         http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
+-        http.authorizeHttpRequests(customizer -> {
+-            customizer.requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll();
+-            customizer.requestMatchers("/").permitAll();
+-            customizer.requestMatchers("/panel-blog", "/user/posts/*", "/posts/**").hasAnyRole("ADMIN", "USER", "CRM_BLOG");
+-            customizer.requestMatchers(WHITELIST).permitAll();
+-            customizer.requestMatchers(HttpMethod.GET,"/blog/**").permitAll(); // Wpis z bloga
+-            customizer.requestMatchers(HttpMethod.GET, "/images/**").permitAll(); // Zdjęcia do wpisu z bloga
+-            customizer.requestMatchers(HttpMethod.GET,"/account/*").permitAll(); // Profil użytkownika który utworzył wpis z bloga
+-            customizer.requestMatchers(HttpMethod.POST, "/posts/*").hasAnyRole("ADMIN", "USER"); // Tworzenie edycja wpisów z bloga dla USERÓW
+-            customizer.requestMatchers(HttpMethod.GET, "/user/*").hasAnyRole("ADMIN","USER"); // Podgląd użytkownika dla USERÓW I ADMINÓW BLOGA            
+-            customizer.requestMatchers(HttpMethod.DELETE, "/posts/*").hasAnyRole("ADMIN","USER"); // Operacja usunięcia wpisu z bloga  dla USEROW I ADMINA BLOGA
+-            customizer.requestMatchers(HttpMethod.GET, "/posts*").hasAnyRole("ADMIN","USER"); // Podgląd wpisów bloga dla USERÓW I ADMINÓW BLOGA
+-            customizer.requestMatchers(HttpMethod.GET,"/profile**").hasAnyRole("USER"); // Wyswietlanie profilu w adminie blog nclean
+-            customizer.requestMatchers(HttpMethod.GET, "/api/posts*").permitAll(); // Pobranie postów bloga dla Nclean
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/nclean-send-email/*").permitAll(); // Wysyłka maila dla nclean formularz
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/polo-send-email/*").permitAll(); // Wysyłka maila dla polo formularz
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/nclean-send-email**").permitAll(); // Wysyłka maila dla nclean formularz
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/polo-send-email**").permitAll(); // Wysyłka maila dla polo formularz
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/polo-user-data-delete**").permitAll(); // Usuwanie danych użytkownika NEWSLETTER Żądanie AuthCode!!
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/polo-user-data-delete-confirmation**").permitAll(); // USUWANIE DANYCH UŻYTKOWNIKA POTWIERDZENIE!!!!!
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/polo-user-data-change-request**").permitAll(); // Zmiana danych użytkownika NEWSLETTER Żądanie AuthCode!!!
+-            customizer.requestMatchers(HttpMethod.POST,"/mail/api/polo-user-data-change-auth**").permitAll(); // ZMIANA DANYCH UŻYTKOWNIKA POTWIERDZENIE!!!
+-            customizer.requestMatchers(HttpMethod.GET,"/export-to-excel").hasAnyRole("USER"); // Utworzenie i pobranie excela dla Usera Nclean
+-            customizer.requestMatchers(HttpMethod.GET,"/export-to-excel-polo").hasAnyRole("USER"); // Utworzenie i pobranie excela dla Usera Polo
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/narco-clients").hasAnyRole("USER"); // PODSTRONA DLA EDYCJI TABLICY NARCO CLIENTS
+-            // customizer.requestMatchers(HttpMethod.POST,"/narko-clients/delete/*").hasAnyRole("ROLE_USER"); // USUWANIE CLIENTÓW Z BAZY NARCO CLIENTS
+-            customizer.requestMatchers(HttpMethod.POST,"/narko-clients/delete/*").hasAnyRole("USER"); // USUWANIE CLIENTÓW Z BAZY NARCO CLIENTS
+-            customizer.requestMatchers(HttpMethod.GET,"/narko-newsletter**").hasAnyRole("USER"); // DODANIE LINKA DO USTAWIANIA NEWSLETTERA
+-            customizer.requestMatchers(HttpMethod.POST,"/narko-newsletter/save").hasAnyRole("USER"); // ZAPISANIE TEXTU NEWSLETTERA
+-            customizer.requestMatchers(HttpMethod.GET,"/narko-mailing").hasRole("ADMIN"); // Wyświetlanie formularzu dla wysyłki email
+-            customizer.requestMatchers(HttpMethod.POST,"/narko-mailing/send**").hasRole("ADMIN"); // Wysyłanie multimaila
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean**").hasAnyRole("USER"); // Wyświetlenie panelu zarządzania NCLEAN
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/new**").hasAnyRole("USER"); // Wyświetlanie formularza nowej Offcanvy NCLEAN
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/edit/**").hasAnyRole("USER"); // Wyświetlanie formularza edycji offcanvy NCLEAN
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/delete/**").hasAnyRole("USER"); // USUWANIE OFFCANVY
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/create**").hasAnyRole("USER"); // ZAPIS TWORZENIA OFFCANVY
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/front-image/update/**").hasAnyRole("USER"); // ZAPIS KAFELEK ZDJ MOBILNE
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/front-image-desktop/update/**").hasAnyRole("USER"); // ZAPIS KAFELEK DESKTOP
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/front-image-alt/update/**").hasAnyRole("USER"); // ZAPIS ALTA DLA ZDJECIA KAFELEK
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/front-button/update/**").hasAnyRole("USER"); // ZAPIS TEKSTU BUTTONA KAFELEK
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/offer-header/update/**").hasAnyRole("USER"); // ZAPIS OFFER HEADER OFFCANVA
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/offcanva-yt/update/**").hasAnyRole("USER"); // ZAPIS YOUTUBE URL OFFCANVA
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/offcanva-desc/update/**").hasAnyRole("USER"); // ZAPIS OPISU USLUGI OFFCANVA
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/offcanva-how/update/**").hasAnyRole("USER"); // ZAPIS JAK CZYSCIMY OFFCANVA
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/offcanva-good/update/**").hasAnyRole("USER"); // ZAPIS DOBRZE WIEDZIEC OFFCANVA
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/offcanva-qa/update/**").hasAnyRole("USER"); // ZAPIS QA OFFCANVA
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/update-images/**").hasAnyRole("USER"); // ZAPIS ZDJEC DO OFFCANVY
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/delete-image/**").hasAnyRole("USER"); // USUWANIE ZDJEC DO OFFCANVY POJEDYNCZO
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/offcanva-price/update/**").hasAnyRole("USER"); // ZAPIS CENNIKA OFFCANVA
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean**").hasAnyRole("USER"); // Większość operacji dla offcanv NCLEAN
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/sites**").hasAnyRole("USER"); // Wyswietlanie podstron nclean
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/sites/new**").hasAnyRole("USER"); // Wyswietlanie formularza tworzenia podstron nclean
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/sites/create**").hasAnyRole("USER"); // TWORZENIE PODSTRONY NCLEAN
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/sites/edit/**").hasAnyRole("USER"); // Formularz edycji podstrony nclean
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/sites/update/**").hasAnyRole("USER"); // Edycja podstrony nclean
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/sites/delete/**").hasAnyRole("USER"); // Usuwanie podstrony nclean
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/homepage/sections**").hasAnyRole("USER"); // Wyswietlanie sekcji CMS nclean
+-            // customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/homepage/section/new**").hasAnyRole("USER"); // Wyswietlanie formularza tworzenia sekcji CMS nclean
+-            // customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/homepage/section/create**").hasAnyRole("USER"); // Tworzenie sekcji CMS nclean
+-            customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/homepage/section/**").hasAnyRole("USER"); // Formularz edycji sekcji CMS nclean
+-            customizer.requestMatchers(HttpMethod.POST,"/manage/nclean/homepage/section/edit/**").hasAnyRole("USER"); // Edycja sekcji CMS nclean
+-            // customizer.requestMatchers(HttpMethod.GET,"/manage/nclean/homepage/section/delete/**").hasAnyRole("USER"); // Usuwanie sekcji CMS nclean
+-            customizer.requestMatchers(HttpMethod.GET,"/wroclaw/**").permitAll(); // Wyswietlanie podstron nclean dla zwyklych uzytkownikow
+-            customizer.requestMatchers(HttpMethod.GET,"/uploads/**").permitAll(); // Zezwolenie na otwieranie zdjęć z Offcanvasów
+-            // customizer.requestMatchers(HttpMethod.POST,"/api/nclean-send-email*").permitAll();
+-            // customizer.requestMatchers(HttpMethod.POST,"/api/polo-send-email*").permitAll();
+-            customizer.requestMatchers(HttpMethod.GET, "/api/nclean-posts**").permitAll(); // Pobranie postów dla nclean
+-            customizer.requestMatchers(HttpMethod.POST,"/send-email").permitAll();
+-            customizer.anyRequest().permitAll();
+-
+-        });
++        http.authorizeHttpRequests(auth -> auth
++            .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
++            .requestMatchers("/error").permitAll()
++            .requestMatchers(HttpMethod.GET, PUBLIC_READ).permitAll()
++            .requestMatchers(HttpMethod.HEAD, PUBLIC_READ).permitAll()
++            .requestMatchers(HttpMethod.POST, MAIL_API).permitAll()
++            .requestMatchers(HttpMethod.POST, "/send-email").permitAll()
++            .requestMatchers("/manage/nclean", "/manage/nclean/**").hasAnyRole("ADMIN","CRM_SITE")
++            .requestMatchers("/manage/**", "/narko-clients/**", "/narko-newsletter", "/narko-newsletter/**",
++                "/narko-mailing", "/narko-mailing/**", "/export-to-excel", "/export-to-excel-polo",
++                "/profile/manage").hasRole("ADMIN")
++            .requestMatchers("/panel-blog", "/user/posts/*", "/posts/**").hasAnyRole("ADMIN","USER","CRM_BLOG")
++            .requestMatchers("/profile", "/user/*", "/user/edit/*", "/posts1/*").hasAnyRole("ADMIN","USER")
++            .anyRequest().denyAll());
+
+@@ -159,3 +111,3 @@ public class WebSecurityConfig {
+             customizer.csrfTokenRepository(csrfTokenRepository());
+-            customizer.ignoringRequestMatchers("/mail/api/polo-send-email**","/mail/api/nclean-send-email**","/mail/api/polo-user-data-delete**","/mail/api/polo-user-data-delete-confirmation**","/mail/api/polo-user-data-change-request**","/mail/api/polo-user-data-change-auth**");
++            customizer.ignoringRequestMatchers(MAIL_API);
+         });
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/NarkoClientsController.java b/src/main/java/com/example/Ncleanblogapp/controllers/NarkoClientsController.java
+index d194fc0..aad2110 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/NarkoClientsController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/NarkoClientsController.java
+@@ -7,4 +7,2 @@ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.security.access.prepost.PreAuthorize;
+-import org.springframework.security.core.Authentication;
+-import org.springframework.security.core.context.SecurityContextHolder;
+ import org.springframework.stereotype.Controller;
+@@ -24,3 +22,2 @@ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+ import org.springframework.web.bind.annotation.RequestParam;
+@@ -39,30 +36,11 @@ public class NarkoClientsController {
+
+-    @GetMapping("/narko-clients/delete/{clientId}")
+-    @PreAuthorize("isAuthenticated()")
+-    public String deleteNarkoClient(@PathVariable("clientId") String id, RedirectAttributes redirectAttributes) {
+-          System.out.println("Received clientId: " + id);
+-          Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+-        System.out.println("Roles: " + authentication.getAuthorities());
+-    
+-    try {
+-        Long clientId = Long.valueOf(id);
+-        System.out.println("Parsed clientId: " + clientId);
+-        
+-        emailNarcoClientsService.deleteEmailClient(clientId);
+-        System.out.println("Client deleted.");
+-        
+-    } catch (NumberFormatException e) {
+-        System.out.println("Invalid clientId format: " + id);
+-    } catch (Exception e) {
+-        System.out.println("Error while deleting client: " + e.getMessage());
++    @PostMapping("/narko-clients/delete/{clientId}")
++    @PreAuthorize("hasRole('ADMIN')")
++    public String deleteNarkoClient(@PathVariable("clientId") Long id) {
++        emailNarcoClientsService.deleteEmailClient(id);
++        return "redirect:/manage/narco-clients";
+     }
+
+-    return "redirect:/manage/narco-clients";
+-    }
+-    
+-
+-
+-    // TODO
+     @GetMapping("/narko-newsletter")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasRole('ADMIN')")
+     public String getNewsletterEmailText(Model model, HttpServletRequest request) {
+@@ -85,3 +63,3 @@ public class NarkoClientsController {
+     @PostMapping("/narko-newsletter/save")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasRole('ADMIN')")
+     public String saveNewsletterBody(@ModelAttribute NewsletterBody newsletterBody, Model model, HttpServletRequest request) {
+@@ -96,3 +74,3 @@ public class NarkoClientsController {
+     @GetMapping("/narko-mailing")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasRole('ADMIN')")
+     public String getMailingForm(Model model ,HttpServletRequest request) {
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/NcleanAdditionalPagesController.java b/src/main/java/com/example/Ncleanblogapp/controllers/NcleanAdditionalPagesController.java
+index 294529a..2a7097c 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/NcleanAdditionalPagesController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/NcleanAdditionalPagesController.java
+@@ -45,3 +45,3 @@ public class NcleanAdditionalPagesController {
+     @GetMapping("/manage/nclean/sites")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String showNcleanAdditionalPages(@RequestParam("page") Optional<Integer> page,@RequestParam("size") Optional<Integer> size, Model model,HttpServletRequest request) {
+@@ -66,3 +66,3 @@ public class NcleanAdditionalPagesController {
+     @GetMapping("/manage/nclean/sites/new")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String showNcleanFormForCreatingAdditionalPage(Model model, HttpServletRequest request) {
+@@ -79,3 +79,3 @@ public class NcleanAdditionalPagesController {
+     @PostMapping("/manage/nclean/sites/create")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String createNcleanAdditionalPage(@Valid @ModelAttribute("ncleanAdditionalPage") NcleanAdditionalPages ncleanAdditionalPage,BindingResult result, HttpServletRequest request,RedirectAttributes redirectAttributes,Model model) {
+@@ -101,3 +101,3 @@ public class NcleanAdditionalPagesController {
+     // @PostMapping("/manage/nclean/sites/create")
+-    // @PreAuthorize("isAuthenticated()")
++    // @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     // public String createNcleanAdditionalPage(@Valid @ModelAttribute("ncleanAdditionalPage") NcleanAdditionalPages ncleanAdditionalPage,BindingResult result, HttpServletRequest request,@RequestParam("fileMobile") MultipartFile mobileImage,@RequestParam("fileDesktop") MultipartFile desktopFile,RedirectAttributes redirectAttributes,Model model) {
+@@ -123,3 +123,3 @@ public class NcleanAdditionalPagesController {
+     @GetMapping("/manage/nclean/sites/edit/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String showFormToEditNcleanAdditionalPage(@PathVariable Long id,Model model, HttpServletRequest request) {
+@@ -134,3 +134,3 @@ public class NcleanAdditionalPagesController {
+     @PostMapping("/manage/nclean/sites/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String updateNcleanAdditionalPage(@PathVariable Long id,@Valid @ModelAttribute("ncleanAdditionalPages") NcleanAdditionalPages ncleanAdditionalPages,BindingResult result, HttpServletRequest request,RedirectAttributes redirectAttributes,Model model) {
+@@ -154,3 +154,3 @@ public class NcleanAdditionalPagesController {
+     // @PostMapping("/manage/nclean/sites/update/{id}")
+-    // @PreAuthorize("isAuthenticated()")
++    // @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     // public String updateNcleanAdditionalPage(@PathVariable Long id,@Valid @ModelAttribute("ncleanAdditionalPages") NcleanAdditionalPages ncleanAdditionalPages,BindingResult result, HttpServletRequest request,@RequestParam("fileMobile") MultipartFile pageMobileImage,@RequestParam("fileDesktop") MultipartFile pageDesktopFile,RedirectAttributes redirectAttributes,Model model) {
+@@ -174,4 +174,4 @@ public class NcleanAdditionalPagesController {
+     // Panel admina: Usuwanie podstrony
+-    @GetMapping("/manage/nclean/sites/delete/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PostMapping("/manage/nclean/sites/delete/{id}")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String deleteNcleanAdditionalPage(@PathVariable Long id) {
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/NcleanHomePageAdmin.java b/src/main/java/com/example/Ncleanblogapp/controllers/NcleanHomePageAdmin.java
+index a6ead49..20200b0 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/NcleanHomePageAdmin.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/NcleanHomePageAdmin.java
+@@ -39,3 +39,3 @@ public class NcleanHomePageAdmin {
+     @GetMapping("/manage/nclean/homepage/sections")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String showNcleanSections(@RequestParam("page") Optional<Integer> page,@RequestParam("size") Optional<Integer> size, Model model,HttpServletRequest request) {
+@@ -59,3 +59,3 @@ public class NcleanHomePageAdmin {
+     // @GetMapping("/manage/nclean/homepage/section/new")
+-    // @PreAuthorize("isAuthenticated()")
++    // @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     // public String showNcleanNewFormSection(@RequestParam String param) {
+@@ -66,3 +66,3 @@ public class NcleanHomePageAdmin {
+     // @PostMapping("/manage/nclean/homepage/section/create")
+-    // @PreAuthorize("isAuthenticated()")
++    // @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     // public String createNcleanNewSection(@RequestBody String entity) {
+@@ -74,3 +74,3 @@ public class NcleanHomePageAdmin {
+     @GetMapping("/manage/nclean/homepage/section/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String showNcleanEditFormSection(@PathVariable Long id,Model model, HttpServletRequest request) {
+@@ -84,3 +84,3 @@ public class NcleanHomePageAdmin {
+     @PostMapping("/manage/nclean/homepage/section/edit/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String updateNcleanHomeSection(@PathVariable Long id, @ModelAttribute("ncleanSection") NcleanHomeMostChoosed ncleanHomeMostChoosed,HttpServletRequest request,Model model) {
+@@ -99,3 +99,3 @@ public class NcleanHomePageAdmin {
+     // @GetMapping("/manage/nclean/homepage/section/delete/{id}")
+-    // @PreAuthorize("isAuthenticated()")
++    // @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     // public String deleteNcleanHomeSection(@RequestParam String param) {
+diff --git a/src/main/java/com/example/Ncleanblogapp/controllers/OfferController.java b/src/main/java/com/example/Ncleanblogapp/controllers/OfferController.java
+index ecb894d..c21893e 100644
+--- a/src/main/java/com/example/Ncleanblogapp/controllers/OfferController.java
++++ b/src/main/java/com/example/Ncleanblogapp/controllers/OfferController.java
+@@ -44,3 +44,3 @@ public class OfferController {
+     @GetMapping("/manage/nclean")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String listOffers(Model model, HttpServletRequest request) {
+@@ -54,3 +54,3 @@ public class OfferController {
+     @GetMapping("/manage/nclean/new")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String showAddOferrForm(Model model, HttpServletRequest request) {
+@@ -64,3 +64,3 @@ public class OfferController {
+     @GetMapping("/manage/nclean/edit/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String showEditForm(@PathVariable Long id, Model model,HttpServletRequest request) {
+@@ -74,4 +74,4 @@ public class OfferController {
+     // Formularz usunięcia całej offcanvy
+-    @GetMapping("/manage/nclean/delete/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PostMapping("/manage/nclean/delete/{id}")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String deleteFullOffer(@PathVariable Long id) {
+@@ -85,3 +85,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/create")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String createOffcanvasOffer(@ModelAttribute("offer") Offer offer,@RequestParam("fileMobile") MultipartFile fileMobile,@RequestParam("fileDesktop") MultipartFile fileDesktop,@RequestParam("imageFiles") MultipartFile[] imageFiles,RedirectAttributes redirectAttributes) {
+@@ -106,3 +106,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/front-image/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveMobileFrontImage(@PathVariable Long id,@RequestParam("file") MultipartFile file) throws IOException {
+@@ -127,3 +127,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/front-image-desktop/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveDesktopFrontImage(@PathVariable Long id,@RequestParam("file") MultipartFile file) throws IOException {
+@@ -148,3 +148,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/front-image-alt/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveFrontImageAlt(@PathVariable Long id,@RequestParam(value = "frontImageAlt",required = true) String frontImageAlt) {
+@@ -160,3 +160,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/front-button/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveFrontButtonText(@PathVariable Long id,@RequestParam(value = "frontTextButton",required = true) String frontTextButton) {
+@@ -174,3 +174,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/offer-header/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveOfferHeader(@PathVariable Long id,@RequestParam(value = "offerHeader",required = true) String offerHeader) {
+@@ -192,3 +192,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/offcanva-yt/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveYoutubeUrl(@PathVariable Long id,@RequestParam String offcanvasYoutubeUrl) {
+@@ -201,3 +201,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/offcanva-desc/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveOfferDescriptionOffcanvas(@PathVariable Long id,@RequestParam(value="offerDescription", required = true) String offerDescription) {
+@@ -213,3 +213,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/offcanva-how/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveHowWeCleanOffcanvas(@PathVariable Long id,@RequestParam(value = "steps", required = false) List<String> steps) {
+@@ -231,3 +231,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/offcanva-good/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveGoodToKnowOffcanvas(@PathVariable Long id,@RequestParam(value = "knows", required = false) List<String> knows) {
+@@ -247,3 +247,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/offcanva-qa/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveQuestionAndAnswersOffcanvas(@PathVariable Long id,@ModelAttribute("offer") Offer formOffer) {
+@@ -269,3 +269,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/update-images/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String addImages(@PathVariable Long id, @RequestParam("imageFiles") MultipartFile[] files) {
+@@ -285,3 +285,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/delete-image/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String deleteImage(@PathVariable Long id,@RequestParam("imagePath") String imagePath) {
+@@ -307,3 +307,3 @@ public class OfferController {
+     @PostMapping("/manage/nclean/offcanva-price/update/{id}")
+-    @PreAuthorize("isAuthenticated()")
++    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+     public String saveOffcanvasPriceTable(@PathVariable Long id,@ModelAttribute("offer") Offer formOffer) {
+diff --git a/src/main/resources/static/js/narco-manage.js b/src/main/resources/static/js/narco-manage.js
+index 68045c9..90b7755 100644
+--- a/src/main/resources/static/js/narco-manage.js
++++ b/src/main/resources/static/js/narco-manage.js
+@@ -10,3 +10,2 @@ document.addEventListener("DOMContentLoaded", function() {
+     let bsNavOffcanvas = new bootstrap.Offcanvas(navOffcanvas);
+-    const deleteButtons = document.querySelectorAll(".delete-button");
+
+@@ -17,10 +16,2 @@ document.addEventListener("DOMContentLoaded", function() {
+     });
+-
+-    deleteButtons.forEach((button) => {
+-        button.addEventListener("click", function() {
+-            const narcoClientId = this.getAttribute("data-id");
+-            document.getElementById("remove-button").href =
+-              "https://nclean.pl/narko-clients/delete/" + narcoClientId;
+-        })
+-    })
+-})
+\ No newline at end of file
++});
+diff --git a/src/main/resources/static/js/nclean-additional-manage.js b/src/main/resources/static/js/nclean-additional-manage.js
+index feaa786..676333f 100644
+--- a/src/main/resources/static/js/nclean-additional-manage.js
++++ b/src/main/resources/static/js/nclean-additional-manage.js
+@@ -10,3 +10,2 @@ document.addEventListener("DOMContentLoaded", function () {
+   let bsNavOffcanvas = new bootstrap.Offcanvas(navOffcanvas);
+-  const deleteButtons = document.querySelectorAll(".delete-button");
+   document.getElementById("openNavOffcanvas").addEventListener("click", function(e) {
+@@ -16,9 +15,2 @@ document.addEventListener("DOMContentLoaded", function () {
+   });
+-  deleteButtons.forEach((button) => {
+-    button.addEventListener("click",function() {
+-        const ncleanAdditionalPageId = this.getAttribute("data-id");
+-        document.getElementById("remove-button").href = "https://nclean.pl/manage/nclean/sites/delete/" + ncleanAdditionalPageId;
+-    });
+-  });
+-
+-});
+\ No newline at end of file
++});
+diff --git a/src/main/resources/static/js/nclean-manage.js b/src/main/resources/static/js/nclean-manage.js
+index a6f27e7..662aae9 100644
+--- a/src/main/resources/static/js/nclean-manage.js
++++ b/src/main/resources/static/js/nclean-manage.js
+@@ -10,3 +10,2 @@ document.addEventListener("DOMContentLoaded", function () {
+   let bsNavOffcanvas = new bootstrap.Offcanvas(navOffcanvas);
+-  const deleteButtons = document.querySelectorAll(".delete-button");
+
+@@ -17,10 +16,2 @@ document.addEventListener("DOMContentLoaded", function () {
+   });
+-
+-  deleteButtons.forEach((button) => {
+-    button.addEventListener("click", function () {
+-      const ncleanOffcanvaId = this.getAttribute("data-id");
+-      document.getElementById("remove-button").href =
+-        "https://nclean.pl/manage/nclean/delete/" + ncleanOffcanvaId;
+-    });
+-  });
+ });
+diff --git a/src/main/resources/templates/fragments/navbar-nclean.html b/src/main/resources/templates/fragments/navbar-nclean.html
+index 1667868..ad13132 100644
+--- a/src/main/resources/templates/fragments/navbar-nclean.html
++++ b/src/main/resources/templates/fragments/navbar-nclean.html
+@@ -47,2 +47,5 @@
+               <li><a class="dropdown-item" href="/posts/new">Dodaj wpis</a></li>
++              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean">Usługi</a></li>
++              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/sites">Podstrony</a></li>
++              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/homepage/sections">Strona główna</a></li>
+               <li><a class="dropdown-item" href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
+@@ -53,6 +56,6 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/nclean/homepage/sections'}">Nclean Sekcje</a>
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/nclean'}"
+@@ -61,3 +64,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/nclean/sites'}"
+@@ -76,3 +79,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/profile/manage'}"
+@@ -81,3 +84,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/narco-clients'}"
+@@ -88,3 +91,3 @@
+               <li></li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/narko-newsletter'}"
+@@ -93,3 +96,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/narko-mailing'}"
+@@ -194,2 +197,5 @@
+               <li><a class="dropdown-item" href="/posts/new">Dodaj wpis</a></li>
++              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean">Usługi</a></li>
++              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/sites">Podstrony</a></li>
++              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/homepage/sections">Strona główna</a></li>
+               <li><a class="dropdown-item" href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
+@@ -200,6 +206,6 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/nclean/homepage/sections'}">Nclean Sekcje</a>
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/nclean'}"
+@@ -208,3 +214,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/nclean/sites'}"
+@@ -223,3 +229,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/profile/manage'}"
+@@ -228,3 +234,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/manage/narco-clients'}"
+@@ -233,3 +239,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/narko-newsletter'}"
+@@ -238,3 +244,3 @@
+               </li>
+-              <li>
++              <li sec:authorize="hasRole('ADMIN')">
+                 <a class="dropdown-item" th:href="@{'/narko-mailing'}"
+diff --git a/src/main/resources/templates/narco-manage.html b/src/main/resources/templates/narco-manage.html
+index 273be7c..4bca12e 100644
+--- a/src/main/resources/templates/narco-manage.html
++++ b/src/main/resources/templates/narco-manage.html
+@@ -66,11 +66,9 @@
+                   <div class="d-flex align-self-center justify-content-evenly">
+-                    <a
+-                      class="link-primary delete-button"
+-                      data-bs-toggle="modal"
+-                      data-bs-target="#exampleModal"
+-                      th:data-id="${emailNarcoClient.id}"
+-                    >
+-                      <i class="bi bi-trash"></i>
+-                    </a>
+-                    <!-- Modal -->
++                    <details class="text-start" sec:authorize="hasRole('ADMIN')">
++                  <summary class="btn btn-outline-danger">Usuń</summary>
++                  <form class="mt-2" method="post" th:action="@{/narko-clients/delete/{id}(id=${emailNarcoClient.id})}">
++                    <p class="mb-2">Usunąć kontakt z newslettera nr <span th:text="${emailNarcoClient.id}"></span>? Tej operacji nie można cofnąć.</p>
++                    <button class="btn btn-danger" type="submit">Tak, usuń</button>
++                  </form>
++                </details>
+                   </div>
+@@ -84,38 +82,2 @@
+
+-    <div
+-      class="modal fade"
+-      id="exampleModal"
+-      tabindex="-1"
+-      aria-labelledby="exampleModalLabel"
+-      aria-hidden="true"
+-    >
+-      <div class="modal-dialog">
+-        <div class="modal-content">
+-          <div class="modal-header">
+-            <h1 class="modal-title fs-5" id="exampleModalLabel">
+-              Potwierdź operację usunięcia Rekordu!
+-            </h1>
+-            <button
+-              type="button"
+-              class="btn-close"
+-              data-bs-dismiss="modal"
+-              aria-label="Close"
+-            ></button>
+-          </div>
+-          <div class="modal-body">
+-            <p>Czy na pewno chcesz usunąć ten Rekord?</p>
+-          </div>
+-          <div class="modal-footer">
+-            <button
+-              type="button"
+-              class="btn btn-secondary"
+-              data-bs-dismiss="modal"
+-            >
+-              Zamknij
+-            </button>
+-            <a class="btn btn-danger" type="submit" id="remove-button">USUŃ</a>
+-          </div>
+-        </div>
+-      </div>
+-    </div>
+     <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
+diff --git a/src/main/resources/templates/nclean-additional-page-admin.html b/src/main/resources/templates/nclean-additional-page-admin.html
+index a45a479..dfeceaa 100644
+--- a/src/main/resources/templates/nclean-additional-page-admin.html
++++ b/src/main/resources/templates/nclean-additional-page-admin.html
+@@ -104,52 +104,9 @@
+                       </a>
+-                      <a
+-                        class="link-primary delete-button"
+-                        data-bs-toggle="modal"
+-                        data-bs-target="#exampleModal"
+-                        th:data-id="${additionalPages.id}"
+-                      >
+-                        <i class="bi bi-trash"></i
+-                      ></a>
+-                      <!-- Modal -->
+-                      <div
+-                        class="modal fade"
+-                        id="exampleModal"
+-                        tabindex="-1"
+-                        aria-labelledby="exampleModalLabel"
+-                        aria-hidden="true"
+-                      >
+-                        <div class="modal-dialog">
+-                          <div class="modal-content">
+-                            <div class="modal-header">
+-                              <h1
+-                                class="modal-title fs-5"
+-                                id="exampleModalLabel"
+-                              >
+-                                Potwierdź operację usunięcia podstrony!
+-                              </h1>
+-                              <button
+-                                type="button"
+-                                class="btn-close"
+-                                data-bs-dismiss="modal"
+-                                aria-label="Close"
+-                              ></button>
+-                            </div>
+-                            <div class="modal-body">
+-                              <p>Czy na pewno chcesz usunąć podstronę?</p>
+-                            </div>
+-                            <div class="modal-footer">
+-                              <button
+-                                type="button"
+-                                class="btn btn-secondary"
+-                                data-bs-dismiss="modal"
+-                              >
+-                                Zamknij
+-                              </button>
+-                              <a class="btn btn-danger" id="remove-button">
+-                                Usuń
+-                              </a>
+-                            </div>
+-                          </div>
+-                        </div>
+-                      </div>
++                      <details class="text-start" sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
++                  <summary class="btn btn-outline-danger">Usuń</summary>
++                  <form class="mt-2" method="post" th:action="@{/manage/nclean/sites/delete/{id}(id=${additionalPages.id})}">
++                    <p class="mb-2">Usunąć podstronę nr <span th:text="${additionalPages.id}"></span>? Tej operacji nie można cofnąć.</p>
++                    <button class="btn btn-danger" type="submit">Tak, usuń</button>
++                  </form>
++                </details>
+                     </div>
+diff --git a/src/main/resources/templates/nclean-manage.html b/src/main/resources/templates/nclean-manage.html
+index f6b11ed..5080d3e 100644
+--- a/src/main/resources/templates/nclean-manage.html
++++ b/src/main/resources/templates/nclean-manage.html
+@@ -96,11 +96,9 @@
+                 </a>
+-                <button
+-                  type="button"
+-                  class="btn btn-danger delete-button"
+-                  data-bs-toggle="modal"
+-                  data-bs-target="#exampleModalDelete"
+-                  th:data-id="${offer.id}"
+-                >
+-                  Usuń
+-                </button>
++                <details class="text-start" sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
++                  <summary class="btn btn-outline-danger">Usuń</summary>
++                  <form class="mt-2" method="post" th:action="@{/manage/nclean/delete/{id}(id=${offer.id})}">
++                    <p class="mb-2">Usunąć ofertę nr <span th:text="${offer.id}"></span>? Tej operacji nie można cofnąć.</p>
++                    <button class="btn btn-danger" type="submit">Tak, usuń</button>
++                  </form>
++                </details>
+               </div>
+@@ -126,40 +124,2 @@
+
+-    <!-- Modal -->
+-    <div
+-      class="modal fade"
+-      id="exampleModalDelete"
+-      tabindex="-1"
+-      aria-labelledby="exampleModalLabel"
+-      aria-hidden="true"
+-    >
+-      <div class="modal-dialog">
+-        <div class="modal-content">
+-          <div class="modal-header">
+-            <h1 class="modal-title fs-5" id="exampleModalLabel">
+-              Potwierdź operację usunięcia Offcanvy!
+-            </h1>
+-            <button
+-              type="button"
+-              class="btn-close"
+-              data-bs-dismiss="modal"
+-              aria-label="Close"
+-            ></button>
+-          </div>
+-          <div class="modal-body">
+-            <p>Czy na pewno chcesz usunąć tą Offcanve?</p>
+-          </div>
+-          <div class="modal-footer">
+-            <button
+-              type="button"
+-              class="btn btn-secondary"
+-              data-bs-dismiss="modal"
+-            >
+-              Zamknij
+-            </button>
+-            <a class="btn btn-danger" id="remove-button"> Usuń </a>
+-          </div>
+-        </div>
+-      </div>
+-    </div>
+-
+     <div
+diff --git a/src/main/resources/templates/user_posts.html b/src/main/resources/templates/user_posts.html
+index 51f53e0..c6b5708 100644
+--- a/src/main/resources/templates/user_posts.html
++++ b/src/main/resources/templates/user_posts.html
+@@ -42,2 +42,7 @@
+       <a class="btn btn-primary" th:href="@{/posts/new}">Dodaj wpis</a>
++      <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
++        <a class="btn btn-secondary" th:href="@{/manage/nclean}">Usługi</a>
++        <a class="btn btn-secondary" th:href="@{/manage/nclean/sites}">Podstrony</a>
++        <a class="btn btn-secondary" th:href="@{/manage/nclean/homepage/sections}">Strona główna</a>
++      </th:block>
+       <a class="btn btn-secondary" th:if="${crmOwner}" href="/crm/more">Wróć do CRM</a>
+diff --git a/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java b/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
+index b74f6ff..a40905a 100644
+--- a/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
++++ b/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
+@@ -21,2 +21,3 @@ import static org.hamcrest.Matchers.containsString;
+ import static org.mockito.Mockito.*;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+@@ -25,4 +26,4 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ @org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(print=org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
+-@WebMvcTest(properties={"nclean.crm.owner-id=7","nclean.crm.calendar=true"})
+-@ContextConfiguration(classes={WebSecurityConfig.class,AccountController.class,PostController.class,HomeController.class})
++@WebMvcTest(properties={"nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
++@ContextConfiguration(classes={WebSecurityConfig.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class})
+ class CrmBridgeTest {
+@@ -32,2 +33,4 @@ class CrmBridgeTest {
+     @MockBean PostService posts;
++    @MockBean NcleanAdditionalPagesService pages;
++    @MockBean NewsletterBodyService newsletter;
+     @MockBean EmailNarcoClientsService clients;
+@@ -124,2 +127,49 @@ class CrmBridgeTest {
+     }
++
++    @Test void removalRequiresAuthorizedPostAndCsrf() throws Exception {
++        var admin=user("owner").roles("ADMIN");
++        for (String path : java.util.List.of("/manage/nclean/delete/7","/manage/nclean/sites/delete/7","/narko-clients/delete/7")) {
++            mvc.perform(get(path).with(admin)).andExpect(status().isMethodNotAllowed());
++            mvc.perform(post(path).with(admin)).andExpect(redirectedUrl("/login?error=sessionExpired"));
++            mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection());
++            mvc.perform(post(path).with(user("editor").roles("USER")).with(csrf())).andExpect(redirectedUrl("/error"));
++            mvc.perform(post(path).with(user("writer").roles("CRM_BLOG")).with(csrf())).andExpect(redirectedUrl("/error"));
++        }
++        verifyNoInteractions(offers,pages,clients);
++        mvc.perform(post("/manage/nclean/delete/7").with(admin).with(csrf())).andExpect(redirectedUrl("/manage/nclean"));
++        mvc.perform(post("/manage/nclean/sites/delete/7").with(admin).with(csrf())).andExpect(redirectedUrl("/manage/nclean/sites"));
++        mvc.perform(post("/narko-clients/delete/7").with(admin).with(csrf())).andExpect(redirectedUrl("/manage/narco-clients"));
++        verify(offers).deleteOffer(7L);
++        verify(pages).deleteNcleanAdditionalPage(7L);
++        verify(clients).deleteEmailClient(7L);
++    }
++
++    @Test void siteSessionIsScopedAndFormsMatchTheirRows() throws Exception {
++        owner();
++        var offer=new Offer();
++        offer.setId(8L);
++        when(offers.getAllOffers()).thenReturn(java.util.List.of(offer));
++        var page=new NcleanAdditionalPages();
++        page.setId(9L);
++        when(pages.getPaginatedList(any())).thenReturn(new PageImpl<>(java.util.List.of(page)));
++        when(sections.getPaginatedList(any())).thenReturn(Page.empty(PageRequest.of(0,5)));
++        var contact=new NarcoEmailClients();
++        contact.setId(10L);
++        when(clients.getAll()).thenReturn(java.util.List.of(contact));
++        mvc.perform(get("/panel-blog").cookie(cookie)).andExpect(content().string(containsString("/manage/nclean/sites")));
++        mvc.perform(get("/manage/nclean").cookie(cookie)).andExpect(status().isOk())
++            .andExpect(content().string(containsString("action=\"/manage/nclean/delete/8\"")))
++            .andExpect(content().string(containsString("name=\"_csrf\"")));
++        mvc.perform(get("/manage/nclean/sites").cookie(cookie)).andExpect(status().isOk())
++            .andExpect(content().string(containsString("action=\"/manage/nclean/sites/delete/9\"")));
++        mvc.perform(get("/manage/nclean/homepage/sections").cookie(cookie)).andExpect(status().isOk());
++        mvc.perform(get("/manage/narco-clients").with(user("owner@example.invalid").roles("ADMIN")))
++            .andExpect(content().string(containsString("action=\"/narko-clients/delete/10\"")));
++        mvc.perform(post("/manage/nclean/delete/8").cookie(cookie).with(csrf())).andExpect(redirectedUrl("/manage/nclean"));
++        verify(offers).deleteOffer(8L);
++        for(String path : java.util.List.of("/manage/narco-clients","/export-to-excel","/narko-mailing","/profile"))
++            mvc.perform(get(path).cookie(cookie)).andExpect(status().is3xxRedirection());
++        mvc.perform(post("/narko-clients/delete/10").cookie(cookie).with(csrf())).andExpect(status().is3xxRedirection());
++        verify(clients,never()).deleteEmailClient(anyLong());
++    }
+ }

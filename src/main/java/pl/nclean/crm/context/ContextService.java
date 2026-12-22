@@ -65,9 +65,78 @@ public class ContextService {
         db.query("SELECT id,day,customer_name,address FROM booking WHERE removed_at IS NULL AND (position(lower(?) in lower(customer_name||' '||address))>0 OR (?<>'' AND position(? in regexp_replace(phone,'[^0-9]','','g'))>0)) ORDER BY day DESC,starts LIMIT 20",r->{result.add(new Result("order",r.getLong("id"),r.getString("customer_name"),r.getDate("day")+" · "+r.getString("address")));},q,phone,phone);return result;
     }
     public List<Map<String,Object>> contacts(long customer){return db.queryForList("SELECT * FROM customer_contact WHERE customer_id=? ORDER BY id DESC LIMIT 30",customer);}
-    public List<Map<String,Object>> callbacks(){return db.queryForList("SELECT c.*,v.last_day FROM crm_customer c JOIN (SELECT customer_id,max(day) last_day FROM booking WHERE removed_at IS NULL AND status='DONE' GROUP BY customer_id) v ON v.customer_id=c.id WHERE c.active=TRUE AND v.last_day<=? AND (c.contact_due IS NULL OR c.contact_due<=?) AND NOT EXISTS(SELECT 1 FROM booking b WHERE b.removed_at IS NULL AND b.customer_id=c.id AND b.status='PLANNED' AND b.day>=?) ORDER BY COALESCE(c.contact_due,v.last_day),c.name",BusinessDates.today().minusMonths(6),BusinessDates.today(),BusinessDates.today());}
-    @Transactional public void contact(long customer,long version,UUID token,LocalDate next,String note){if(next==null||!next.isAfter(BusinessDates.today())||next.getYear()>2100||note==null||note.length()>1000)throw new IllegalArgumentException("Podaj przyszłą datę ponownego kontaktu i notatkę do 1000 znaków.");
-        db.queryForList("SELECT id FROM crm_customer WHERE id=? FOR UPDATE",customer);var replay=db.queryForList("SELECT customer_id FROM customer_contact WHERE request_token=?",token);if(!replay.isEmpty()){if(((Number)replay.get(0).get("customer_id")).longValue()!=customer)throw new IllegalArgumentException("Token należy do innego klienta.");return;}
-        if(db.update("UPDATE crm_customer SET last_contact=?,contact_due=?,version=version+1 WHERE id=? AND version=?",BusinessDates.today(),next,customer,version)!=1)throw new IllegalArgumentException("Klient zmienił się w innym oknie. Odśwież przed zapisem.");db.update("INSERT INTO customer_contact(request_token,customer_id,contacted_on,next_on,note) VALUES (?,?,?,?,?)",token,customer,BusinessDates.today(),next,note.strip());
+    public static final Map<String,String> OUTCOMES=Map.of(
+        "CONTACT","Rozmowa","INTERESTED","Zainteresowanie","NO_ANSWER","Brak odpowiedzi",
+        "DECLINED","Rezygnacja na teraz","SNOOZE","Odłożono przypomnienie",
+        "PAUSE","Wstrzymano kontakt","RESUME","Wznowiono przypomnienia");
+
+    private static final String DUE="""
+        FROM callback_schedule c WHERE c.due<=? AND NOT EXISTS (
+            SELECT 1 FROM booking b WHERE b.customer_id=c.id AND b.status='PLANNED'
+            AND b.removed_at IS NULL AND b.day>=?)
+        """;
+    public List<Map<String,Object>> callbacks(){
+        var today=BusinessDates.today();
+        return db.queryForList("SELECT c.* "+DUE+" ORDER BY c.due,c.name,c.id",today,today);
+    }
+    public List<Map<String,Object>> priorityCallbacks(){
+        var today=BusinessDates.today();
+        var rows=db.queryForList("SELECT c.* "+DUE+" ORDER BY c.due,c.name,c.id LIMIT 3",today,today);
+        for(var row:rows){
+            row.put("token",UUID.randomUUID());
+            row.put("overdue",((java.sql.Date)row.get("due")).toLocalDate().isBefore(today));
+        }
+        return rows;
+    }
+    public int dueCount(){
+        var today=BusinessDates.today();
+        return db.queryForObject("SELECT count(*) "+DUE,Integer.class,today,today);
+    }
+    public List<Map<String,Object>> intervals(){
+        return db.queryForList("""
+            SELECT s.id,s.name,s.callback_months FROM service_definition s
+            JOIN service_category g ON g.id=s.category_id
+            WHERE s.active AND s.removed_at IS NULL AND g.removed_at IS NULL ORDER BY g.name,s.name,s.id
+            """);
+    }
+    @Transactional public void interval(long service,int previous,int months){
+        if(months<1||months>60) throw new IllegalArgumentException("Wybierz od 1 do 60 miesięcy.");
+        if(db.update("""
+            UPDATE service_definition SET callback_months=? WHERE id=? AND callback_months=?
+            AND active AND removed_at IS NULL
+            """,months,service,previous)!=1)
+            throw new IllegalArgumentException("Ustawienia zmieniły się. Odśwież listę.");
+    }
+    @Transactional public void contact(long customer,long version,UUID token,LocalDate next,String note){
+        contact(customer,version,token,next,note,"CONTACT");
+    }
+    @Transactional public void contact(long customer,long version,UUID token,LocalDate next,String note,String outcome){
+        var today=BusinessDates.today();
+        if(!OUTCOMES.containsKey(outcome)||note==null||note.length()>1000||token==null)
+            throw new IllegalArgumentException("Sprawdź wynik kontaktu i długość notatki.");
+        boolean pause=outcome.equals("PAUSE"),resume=outcome.equals("RESUME");
+        if(pause||resume) next=null;
+        else if(next==null||!next.isAfter(today)||next.getYear()>2100)
+            throw new IllegalArgumentException("Wybierz przyszłą datę kontaktu.");
+        db.queryForList("SELECT id FROM crm_customer WHERE id=? FOR UPDATE",customer);
+        var replay=db.queryForList("SELECT customer_id,outcome,next_on FROM customer_contact WHERE request_token=?",token);
+        if(!replay.isEmpty()){
+            var old=replay.get(0);
+            if(!Objects.equals(old.get("customer_id"),customer)||!outcome.equals(old.get("outcome"))
+                ||!Objects.equals(old.get("next_on"),next==null?null:java.sql.Date.valueOf(next)))
+                throw new IllegalArgumentException("Ten formularz już zapisano. Odśwież kartę klienta.");
+            return;
+        }
+        boolean attempted=!pause&&!resume&&!outcome.equals("SNOOZE");
+        if(db.update("""
+            UPDATE crm_customer SET last_contact=CASE WHEN ? THEN ? ELSE last_contact END,
+                contact_due=?,callback_set_on=?,callbacks_paused=?,version=version+1
+            WHERE id=? AND version=? AND active AND callbacks_paused=?
+            """,attempted,today,next,today,pause,customer,version,resume)!=1)
+            throw new IllegalArgumentException("Kartoteka uległa zmianie. Odśwież ją przed zapisem.");
+        db.update("""
+            INSERT INTO customer_contact(request_token,customer_id,contacted_on,next_on,note,outcome)
+            VALUES(?,?,?,?,?,?)
+            """,token,customer,today,next,note.strip(),outcome);
     }
 }

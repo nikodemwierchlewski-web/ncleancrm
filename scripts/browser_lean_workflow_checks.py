@@ -147,7 +147,7 @@ def verify_lean_workflow(page,base,output):
     expect(page.locator('main')).to_contain_text('Zapłacono · 80.00 zł')
     expect(page.locator('#complete-form [name=minutes]')).to_have_value('')
     # Context-sensitive save language, including the undecided case.
-    page.goto(base+'/work/'+ids[4]);f=page.locator('#complete-form');expect(f.get_by_role('button',name='Zapisz status',exact=True)).to_be_visible()
+    page.goto(base+'/work/'+ids[4]);f=page.locator('#complete-form');expect(f.locator('[type=submit]')).to_be_hidden();expect(f.locator('[data-skip]')).to_be_visible()
     f.locator('[name=outcome][value=MOVED]').check();expect(f.get_by_role('button',name='Przełóż zlecenie',exact=True)).to_be_visible()
     f.locator('[name=outcome][value=CANCELLED]').check();expect(f.get_by_role('button',name='Zapisz anulowanie',exact=True)).to_be_visible()
     assert page.request.post(base+'/orders',form={'historical':'true'}).status==403

@@ -22,6 +22,7 @@ class WorkSecurityTest {
  @Autowired MockMvc mvc;
  @MockitoBean ExportQueries exports;
  @MockitoBean WorkService work;
+ @MockitoBean AftercareService aftercare;
  @MockitoBean pl.nclean.crm.records.CompletionDefaults defaults;
  @MockitoBean DayReviewService review;
  @MockitoBean pl.nclean.crm.context.ContextService context;
@@ -31,7 +32,7 @@ class WorkSecurityTest {
  @MockitoBean org.springframework.jdbc.core.JdbcTemplate db;
  @Test void ownerAndCsrfProtectTheWholeWorkday() throws Exception {
   for(String path:new String[]{"/today","/work/1","/customers/1","/export/orders.csv","/export/customers.csv"}){mvc.perform(get(path)).andExpect(status().is3xxRedirection());mvc.perform(get(path).with(user("employee").roles("EMPLOYEE"))).andExpect(status().isForbidden());}
-  for(String path:new String[]{"/work/1/timer","/work/1/complete","/work/1/payments","/work/1/payments/1/reverse"}){mvc.perform(post(path).with(user("owner").roles("OWNER"))).andExpect(status().isForbidden());mvc.perform(post(path).with(user("employee").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());}
+  for(String path:new String[]{"/work/1/aftercare","/work/1/timer","/work/1/complete","/work/1/payments","/work/1/payments/1/reverse"}){mvc.perform(post(path).with(user("owner").roles("OWNER"))).andExpect(status().isForbidden());mvc.perform(post(path).with(user("employee").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());}
  }
  @Test void csvNeutralizesFormulasAndEscapesQuotesAndMultilineCells(){for(String value:new String[]{"=SUM(A1)","+48500000000","  @cmd","-1","\tformula"})assertTrue(ExportController.cell(value).startsWith("\"'"));assertEquals("\"a;\"\"b\"\"\\nc\"".replace("\\n","\n"),ExportController.cell("a;\"b\"\nc"));}
 }

@@ -1,11 +1,106 @@
-<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zamknięcie dnia · ncLEAN</title><link rel="stylesheet" href="/css/crm.css" th:href="@{/css/crm.css}"><link rel="stylesheet" href="/css/records.css" th:href="@{/css/records.css}"><link rel="stylesheet" href="/css/work.css" th:href="@{/css/work.css}"><link rel="stylesheet" href="/css/interface.css" th:href="@{/css/interface.css}"><link rel="stylesheet" href="/css/closeout.css" th:href="@{/css/closeout.css}"><script src="/js/app.js" th:src="@{/js/app.js}" defer></script><script src="/js/interface.js" th:src="@{/js/interface.js}" defer></script><script src="/js/photos.js" th:src="@{/js/photos.js}" defer></script><script src="/js/closeout.js" th:src="@{/js/closeout.js}" defer></script><th:block th:replace="~{fragments/theme :: assets}"></th:block></head><body><header th:replace="~{fragments/navigation :: header('today')}"></header><main class="main records closeout" id="main-content">
-<header class="closeout-heading"><div><h1>Zamknij dzień</h1></div><a class="button secondary" th:href="@{/dashboard(date=${date},mode='actual')}">Wynik dnia →</a></header>
-<form class="closeout-date" action="/day-closeout" th:action="@{/day-closeout}" method="get"><label><span class="sr-only">Dzień pracy</span><input name="date" type="date" min="2000-01-01" max="2100-12-31" required th:value="${date}"></label><button class="button secondary" type="submit">Pokaż</button></form>
-<section class="review-hero" th:classappend="${review.closed ? 'is-closed' : ''}"><span class="hero-orb" aria-hidden="true">✓</span><div><h2 th:text="${review.closed ? 'Dzień sprawdzony ✓' : review.orders.empty ? 'Brak zleceń tego dnia' : review.complete+' z '+review.orders.size()+' zleceń gotowych'}"></h2><p th:if="${review.changed}">Dane zmieniły się po zamknięciu. Sprawdź dzień ponownie.</p><progress th:value="${review.complete}" th:max="${review.orders.empty ? 1 : review.orders.size()}" aria-label="Kompletne zlecenia"></progress></div></section>
-<p class="notice" role="status" th:if="${param.saved != null}">Zapisano. Możesz przejść do następnego zlecenia.</p>
-<div class="closeout-layout"><details class="review-queue"><summary th:text="${'Zlecenia dnia ('+review.orders.size()+') · wybierz wizytę'}"></summary><aside class="review-list" aria-label="Zlecenia dnia"><p th:if="${review.orders.empty}">Brak zleceń tego dnia. Możesz zamknąć pusty dzień.</p><a class="review-row" th:each="o:${review.orders}" th:href="@{/day-closeout(date=${date},order=${o.id})}" th:attr="aria-current=${order != null and order.id == o.id ? 'page' : null},data-incomplete=${!o.complete}"><time th:text="${#strings.substring(o.starts.toString(),0,5)}"></time><div><strong th:text="${o.customer_name}"></strong><small th:text="${o.service_label}"></small><span th:text="${o.complete ? (o.status == 'CANCELLED' ? 'Anulowane · sprawdzone' : 'Dokumentacja gotowa') : 'Brakuje: '+#strings.listJoin(o.missing,', ')}"></span></div><b aria-hidden="true" th:text="${o.complete ? '✓' : '→'}"></b></a><details th:if="${!review.moves.empty}"><summary>Przełożone z tego dnia</summary><p th:each="move:${review.moves}" th:text="${move.customer_name+' → '+move.to_day+' · '+move.reason}"></p></details></aside></details>
-<section class="review-editor" th:if="${order != null}"><div class="editor-heading"><h2 th:text="${order.customer_name}"></h2><a class="text-link" th:href="@{/work/{id}(id=${order.id})}">Szczegóły zlecenia →</a></div><p class="field-help" th:text="${order.address}"></p><p class="visit-note" th:if="${!#strings.isEmpty(order.work_note)}"><strong>Ustalenia / notatka historyczna: </strong><span th:text="${order.work_note}"></span></p>
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zamknięcie dnia · ncLEAN</title>
+<link rel="stylesheet" href="/css/crm.css" th:href="@{/css/crm.css}">
+<link rel="stylesheet" href="/css/records.css" th:href="@{/css/records.css}">
+<link rel="stylesheet" href="/css/work.css" th:href="@{/css/work.css}">
+<link rel="stylesheet" href="/css/interface.css" th:href="@{/css/interface.css}">
+<link rel="stylesheet" href="/css/closeout.css" th:href="@{/css/closeout.css}">
+<script src="/js/app.js" th:src="@{/js/app.js}" defer></script>
+<script src="/js/interface.js" th:src="@{/js/interface.js}" defer></script>
+<script src="/js/photos.js" th:src="@{/js/photos.js}" defer></script>
+<script src="/js/closeout.js" th:src="@{/js/closeout.js}" defer></script>
+<th:block th:replace="~{fragments/theme :: assets}"></th:block></head>
+<body>
+<header th:replace="~{fragments/navigation :: header('today')}"></header>
+<main class="main records closeout" id="main-content">
+<header class="closeout-heading">
+<div>
+<p class="eyebrow">ROZLICZENIE</p>
+<h1>Zamknij dzień</h1></div>
+<a class="button secondary" th:href="@{/dashboard(date=${date},mode='actual')}">Wynik dnia →</a></header>
+<form class="closeout-date" action="/day-closeout" th:action="@{/day-closeout}" method="get">
+<label>
+<span class="sr-only">Dzień pracy</span>
+<input name="date" type="date" min="2000-01-01" max="2100-12-31" required th:value="${date}"></label>
+<button class="button secondary" type="submit">Pokaż</button></form>
+<section class="review-hero" th:classappend="${review.closed ? 'is-closed' : ''}">
+<span class="hero-orb" aria-hidden="true">✓</span>
+<div>
+<h2 th:text="${review.closed ? 'Dzień sprawdzony ✓' : review.orders.empty ? 'Brak zleceń tego dnia' : review.complete+' z '+review.orders.size()+' zleceń gotowych'}"></h2>
+<p th:if="${review.changed}">Dane zmieniły się po zamknięciu. Sprawdź dzień ponownie.</p>
+<progress th:value="${review.complete}" th:max="${review.orders.empty ? 1 : review.orders.size()}" aria-label="Kompletne zlecenia"></progress></div></section>
+<p class="notice" role="status" th:if="${param.saved != null}">Zmiany zapisane.</p>
+<nav class="mini-actions" aria-label="Skróty rozliczenia">
+<a href="#day-finish" th:if="${firstIncompleteOrder == null}">Podsumowanie dnia ↓</a>
+<a href="#current-review" th:if="${order != null}">Wybrana wizyta ↓</a>
+<button class="button secondary" th:if="${firstIncompleteOrder != null}" type="button" id="only-missing" aria-pressed="false">Pokaż braki</button></nav>
+<div class="closeout-layout">
+<details class="review-queue">
+<summary th:text="${'Zlecenia dnia ('+review.orders.size()+') · wybierz wizytę'}"></summary>
+<aside class="review-list" aria-label="Zlecenia dnia">
+<p th:if="${review.orders.empty}">Brak zleceń tego dnia. Możesz zamknąć pusty dzień.</p>
+<a class="review-row" th:each="o:${review.orders}" th:href="@{/day-closeout(date=${date},order=${o.id})}" th:attr="aria-current=${order != null and order.id == o.id ? 'page' : null},data-incomplete=${!o.complete}">
+<time th:text="${#strings.substring(o.starts.toString(),0,5)}"></time>
+<div>
+<strong th:text="${o.customer_name}"></strong>
+<small th:text="${o.service_label}"></small>
+<span th:text="${o.complete ? (o.status == 'CANCELLED' ? 'Anulowane · sprawdzone' : 'Dokumentacja gotowa') : 'Brakuje: '+#strings.listJoin(o.missing,', ')}"></span></div>
+<b aria-hidden="true" th:text="${o.complete ? '✓' : '→'}"></b></a>
+<details th:if="${!review.moves.empty}">
+<summary>Przełożone z tego dnia</summary>
+<p th:each="move:${review.moves}" th:text="${move.customer_name+' → '+move.to_day+' · '+move.reason}"></p></details></aside></details>
+<section id="current-review" class="review-editor" th:if="${order != null}">
+<div class="editor-heading">
+<h2 th:text="${order.customer_name}"></h2>
+<a class="text-link" th:href="@{/work/{id}(id=${order.id})}">Szczegóły zlecenia →</a></div>
+<p class="field-help" th:text="${order.address}"></p>
+<p class="visit-note" th:if="${!#strings.isEmpty(order.work_note)}">
+<strong>Ustalenia / notatka historyczna: </strong>
+<span th:text="${order.work_note}"></span></p>
+<p class="missing-summary" th:each="row:${review.orders}" th:if="${row.id == order.id and !row.complete}" th:text="${'Do uzupełnienia · '+#strings.listJoin(row.missing,', ')}"></p>
+<details th:if="${visitResult != null}">
+<summary>Wynik tej wizyty</summary>
+<th:block th:replace="~{work/result :: result}"></th:block></details>
 <form th:replace="~{work/completion-form :: form}"></form>
-<p class="field-help" th:if="${!#strings.isEmpty(order.photo_before_exception)}" th:text="${'Zapisany wyjątek — zdjęcie przed: '+order.photo_before_exception}"></p><p class="field-help" th:if="${!#strings.isEmpty(order.photo_after_exception)}" th:text="${'Zapisany wyjątek — zdjęcie po: '+order.photo_after_exception}"></p><div class="review-photo-section"><section th:replace="~{context/photos :: photos}"></section></div></section></div>
-<section class="day-finish"><div><h2 th:text="${review.closed ? 'Wszystko zapisane' : 'Gotowe na dziś?'}"></h2><p th:if="${review.closed}">Dane możesz poprawić w dowolnej chwili.</p><p class="closeout-missing" th:if="${firstIncompleteOrder != null}"><strong th:text="${'Do zamknięcia dnia brakuje: '+#strings.listJoin(firstIncompleteOrder.missing,', ')}"></strong><br><a class="text-link" th:href="@{/day-closeout(date=${date},order=${firstIncompleteOrder.id})}+'#complete-form'" th:text="${'Uzupełnij: '+firstIncompleteOrder.customer_name+' →'}"></a></p></div><form class="day-review-form" th:action="@{/day-closeout/close}" method="post"><input name="date" type="hidden" th:value="${date}"><input name="fingerprint" type="hidden" th:value="${review.fingerprint}"><p role="alert" class="review-error"></p><button class="button primary" type="submit" th:disabled="${review.closed or date.isAfter(today)}" th:text="${review.closed ? 'Dzień zamknięty ✓' : 'Zamknij dzień'}"></button></form></section>
-<div class="closeout-finances"><div><small>Przychód z wykonanych usług</small><strong th:text="${summary.revenue+' zł'}"></strong></div><div><small>Po znanych kosztach</small><strong th:text="${summary.remaining+' zł'}"></strong></div><p th:if="${!summary.financialComplete()}">Wynik niepełny — brakuje cen lub kosztów.</p><a class="text-link" th:href="@{/fuel(date=${date})}">Licznik, agregat i tankowania →</a><a class="text-link" th:href="@{/dashboard(date=${date},mode='actual')}">Pełne podsumowanie →</a></div></main></body></html>
+<p class="field-help" th:if="${!#strings.isEmpty(order.photo_before_exception)}" th:text="${'Zapisany wyjątek — zdjęcie przed: '+order.photo_before_exception}"></p>
+<p class="field-help" th:if="${!#strings.isEmpty(order.photo_after_exception)}" th:text="${'Zapisany wyjątek — zdjęcie po: '+order.photo_after_exception}"></p>
+<div class="review-photo-section">
+<section th:replace="~{context/photos :: photos}"></section></div></section></div>
+<section id="day-finish" class="day-finish">
+<div>
+<h2 th:text="${review.closed ? 'Wszystko zapisane' : 'Gotowe na dziś?'}"></h2>
+<p th:if="${review.closed}">Dane możesz poprawić w dowolnej chwili.</p>
+<p class="closeout-missing" th:if="${firstIncompleteOrder != null}">
+<strong th:text="${'Do zamknięcia dnia brakuje: '+#strings.listJoin(firstIncompleteOrder.missing,', ')}"></strong>
+<br>
+<a class="text-link" th:href="${order != null and order.id == firstIncompleteOrder.id} ? '#complete-form' : @{/day-closeout(date=${date},order=${firstIncompleteOrder.id})}+'#complete-form'" th:text="${'Uzupełnij: '+firstIncompleteOrder.customer_name+' →'}"></a></p></div>
+<form class="day-review-form" th:action="@{/day-closeout/close}" method="post">
+<input name="date" type="hidden" th:value="${date}">
+<input name="fingerprint" type="hidden" th:value="${review.fingerprint}">
+<p role="alert" class="review-error"></p>
+<button class="button primary" type="submit" th:disabled="${review.closed or date.isAfter(today) or firstIncompleteOrder != null}" th:text="${review.closed ? 'Dzień zamknięty ✓' : 'Zamknij dzień'}"></button></form></section>
+<div class="closeout-finances">
+<div>
+<small>Przychód z wykonanych usług</small>
+<strong th:text="${summary.revenue+' zł'}"></strong></div>
+<div>
+<small>Koszty razem</small>
+<strong th:text="${summary.costs+' zł'}"></strong></div>
+<div>
+<small>Po znanych kosztach</small>
+<strong th:text="${summary.remaining+' zł'}"></strong></div>
+<details>
+<summary>Rozbicie kosztów dnia</summary>
+<p th:text="${'Chemia · '+summary.chemistry+' zł'}"></p>
+<p th:if="${summary.estimatedChemistry > 0}" th:text="${'Zlecenia z szacunkiem chemii · '+summary.estimatedChemistry}"></p>
+<p th:if="${summary.missingChemistry > 0}" th:text="${'Niepełne koszty chemii · '+summary.missingChemistry}"></p>
+<p th:text="${'Paliwo · '+summary.fuel+' zł'}"></p>
+<p th:text="${'Pozostałe koszty · '+summary.costs.subtract(summary.chemistry).subtract(summary.fuel)+' zł'}"></p></details>
+<p th:if="${!summary.financialComplete()}">Wynik finansowy niepełny. Sprawdź niepotwierdzone ceny i brakujące koszty.</p>
+<a class="text-link" th:href="@{/fuel(date=${date})}+'#purchase-form'">+ Tankowanie</a>
+<a class="text-link" th:href="@{/costs(spent=${date})}+'#new-cost'">+ Wydatek</a>
+<a class="text-link" th:href="@{/dashboard(date=${date},mode='actual')}">Pełne podsumowanie →</a></div></main></body></html>

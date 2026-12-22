@@ -15,14 +15,17 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfiguration {
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, @Value("${crm.online.public:false}") boolean publicForm) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
+                .requestMatchers("/rezerwacja","/rezerwacja/kalendarz").access((principal, context) ->
+                    new org.springframework.security.authorization.AuthorizationDecision(publicForm ||
+                        principal.get().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_OWNER"))))
                 .requestMatchers("/login","/css/**","/js/**","/font/**","/pixel/**","/icons.svg","/error","/manifest.webmanifest","/sw.js","/offline.html","/pwa/icon-192.png","/pwa/icon-512.png").permitAll()
                 .anyRequest().hasRole("OWNER"))
             .headers(headers -> headers
                 .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"))
                 .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
-            .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/calendar", true).permitAll())
+            .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/today", false).permitAll())
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("NCLEAN_CRM_SESSION"))
             .csrf(Customizer.withDefaults())
             .build();

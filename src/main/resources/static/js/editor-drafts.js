@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const dirty=new Set();
- const changed=form=>{if(form&&!['/login','/logout'].includes(Nclean.path(Nclean.formTarget(form).url)))dirty.add(form);};
+ const changed=form=>{if(form && form.getAttribute('method')?.toLowerCase()==='post' && !['/login','/logout'].includes(Nclean.path(Nclean.formTarget(form).url)))dirty.add(form);};
  document.addEventListener('input',e=>changed(e.target.form));
  document.addEventListener('change',e=>changed(e.target.form));
  const saved=form=>{dirty.delete(form);form?.dispatchEvent(new Event('nclean:form-saved',{bubbles:true}));};

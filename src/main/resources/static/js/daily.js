@@ -8,6 +8,25 @@
   const iso = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   let selected = main.dataset.selected;
   const openers = new WeakMap();
+  const orderDrafts = new Map();
+  let openOrder;
+  function showOrder(id) {
+    const content = $('#order-content');
+    if (id !== openOrder) {
+      if (openOrder && [...content.querySelectorAll('form')].some(f=>window.NcleanDrafts?.isDirty(f))) {
+        orderDrafts.set(openOrder,[...content.childNodes]);
+      }
+      const cached=orderDrafts.get(id);
+      content.replaceChildren(...(cached || [$('#order-'+id).content.cloneNode(true)]));
+      orderDrafts.delete(id);
+      openOrder=id;
+    }
+    if (window.NcleanDrafts?.isDirty(content.querySelector('.order-update'))) {
+      const error=content.querySelector('.order-update .save-error');
+      if(!error.textContent)error.textContent='Przywrócono niezapisane zmiany w tej karcie.';
+    }
+    open($('#order-editor'));
+  }
   const cellFor = day => cells.find(cell => cell.dataset.calendarDay === day);
 
   const compact=matchMedia('(max-width:900px)'),agenda=$('#day-agenda'),sheet=$('#agenda-sheet');let returnToAgenda=false;
@@ -21,8 +40,13 @@
   }
   function select(day, updateUrl = true) {
     const previous=selected;selected = day;
+    main.dataset.selected = day;
     const cell = cellFor(day);
-    for (const item of cells) item.classList.toggle('is-selected', item === cell);
+    for (const item of cells) {
+      item.classList.toggle('is-selected', item === cell);
+      item.querySelector('.day-select').setAttribute('aria-pressed',String(item===cell));
+    }
+    $('#open-day').href = Nclean.url('/today?date=' + day);
     const label = cell.dataset.dateLabel;
     $('#agenda-title').textContent = label;
     $('#selected-date-label').textContent = parse(day).toLocaleDateString('pl-PL', {day: 'numeric', month: 'long'});
@@ -30,8 +54,13 @@
     $('#agenda-orders').replaceChildren();
     for (const order of cell.querySelectorAll('.booking-chip')) {
       const copy = order.cloneNode(true);
+      const visit = document.createElement('a');
+      visit.href = Nclean.url('/work/' + order.dataset.order);
+      visit.className = 'visit-direct';
+      visit.textContent = 'Otwórz wizytę →';
+      visit.setAttribute('aria-label','Otwórz wizytę ' + [...order.children].map(node=>node.textContent.trim()).join(' '));
       copy.classList.remove('extra-booking');
-      $('#agenda-orders').append(copy);
+      $('#agenda-orders').append(copy, visit);
     }
     if (!$('#agenda-orders').children.length) {
       const empty = document.createElement('p');
@@ -49,6 +78,8 @@
       const url = new URL(location.href);
       url.searchParams.set('day', day);
       url.searchParams.delete('saved');
+      url.searchParams.delete('add');
+      url.searchParams.delete('start');
       history.replaceState(null, '', url);
       document.dispatchEvent(new CustomEvent('crm:day',{detail:{day,previous}}));
     }
@@ -60,6 +91,15 @@
     }
     select(day);
     showAgenda();
+  }
+  for (const step of agenda.querySelectorAll('[data-offset]')) {
+    step.addEventListener('click', () => {
+      const next = parse(selected);
+      next.setDate(next.getDate() + Number(step.dataset.offset));
+      const key = iso(next);
+      if (cellFor(key)) select(key);
+      else location.href = Nclean.url('/calendar?day=' + key + '#agenda');
+    });
   }
   function showAreas() {
     const assigned = new Set([...cellFor(selected).querySelectorAll('[data-assigned-area-id]')].map(node => node.dataset.assignedAreaId));
@@ -84,21 +124,43 @@
     if (day) { choose(day.dataset.selectDay || day.dataset.weekDay); return; }
     const order = event.target.closest('[data-order]');
     if (order) {
-      $('#order-content').replaceChildren($(`#order-${order.dataset.order}`).content.cloneNode(true));
-      open($('#order-editor'));
+      const sourceDay=order.closest('[data-calendar-day]')?.dataset.calendarDay;
+      if(sourceDay && sourceDay!==selected)select(sourceDay);
+      showOrder(order.dataset.order);
       return;
     }
     const cell = event.target.closest('[data-calendar-day]');
     if (cell) { choose(cell.dataset.calendarDay); return; }
     if (event.target.closest('.add-booking,[data-add-booking]')) {
-      $('#booking-form [name=day]').value = selected;$('#booking-form').dispatchEvent(new CustomEvent('booking:day'));
+      const booking = $('#booking-form');
+      const day = booking.elements.day;
+      const status = $('#customer-search-status');
+      if (status.querySelector('[data-use-day]')) status.replaceChildren();
+      if (!window.NcleanDrafts?.isDirty(booking)) { day.value = selected; booking.dispatchEvent(new CustomEvent('booking:day')); }
+      else if (day.value !== selected) {
+        status.textContent = 'Zachowano wpisany termin. ';
+        const change = document.createElement('button');
+        change.type='button';
+        change.dataset.useDay='';
+        change.className='button secondary';
+        change.textContent='Użyj daty ' + selected;
+        change.onclick=()=>{
+          day.value=selected;
+          day.dispatchEvent(new Event('input',{bubbles:true}));
+          status.replaceChildren();
+        };
+        status.append(change);
+      }
       open($('#booking-editor'));
       return;
     }
-    if (event.target.closest('[data-close]')) event.target.closest('dialog').close();
+    if (event.target.closest('.daily-dialog [data-close]')) event.target.closest('dialog').close();
   });
-  for (const dialog of document.querySelectorAll('dialog')) {
-    dialog.addEventListener('close', () => {if(dialog===sheet)restoreAgenda();else if(returnToAgenda&&compact.matches){returnToAgenda=false;showAgenda(true);return;}openers.get(dialog)?.focus({preventScroll:true});});
+  for (const dialog of document.querySelectorAll('.daily-dialog')) {
+    dialog.addEventListener('close', () => {if(dialog===sheet){
+      restoreAgenda();
+      if(location.hash==='#agenda' && !returnToAgenda)history.replaceState(history.state,'',location.pathname+location.search);
+    }else if(returnToAgenda&&compact.matches){returnToAgenda=false;showAgenda(true);return;}openers.get(dialog)?.focus({preventScroll:true});});
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
       const box = dialog.getBoundingClientRect();
@@ -123,8 +185,25 @@
   window.visualViewport?.addEventListener('resize', updateHeight);
   updateHeight();
   select(selected, false);
+  if (location.hash === '#agenda' && !new URLSearchParams(location.search).has('add')) showAgenda();
+  window.addEventListener('hashchange',()=>{if(location.hash==='#agenda')showAgenda();});
   if(main.dataset.areaErrors==='true')showAreas();
   if(new URLSearchParams(location.search).get('saved')&&!new URLSearchParams(location.search).has('add'))showAgenda();
-  if(new URLSearchParams(location.search).get('add')==='true'){ $('#booking-form [name=day]').value=selected;$('#booking-form').dispatchEvent(new CustomEvent('booking:day'));open($('#booking-editor')); }
+  if(new URLSearchParams(location.search).get('add')==='true'){
+    $('#booking-form [name=day]').value=selected;
+    $('#booking-form').dispatchEvent(new CustomEvent('booking:day'));
+    open($('#booking-editor'));
+    const start=new URLSearchParams(location.search).get('start');
+    if(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(start)){
+      const field=$('#booking-form [name=starts]');
+      field.value=start;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    // Reopening the calendar from history should not start a second blank order.
+    const url=new URL(location.href);
+    url.searchParams.delete('add');
+    url.searchParams.delete('start');
+    history.replaceState(history.state,'',url);
+  }
   if ($('#calendar-status').textContent) setTimeout(() => { $('#calendar-status').textContent = ''; }, 4000);
 })();

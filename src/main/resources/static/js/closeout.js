@@ -1,4 +1,6 @@
 (() => {
+  const unsetModes = form => [...form.querySelectorAll('[data-chem-mode][data-unset=true]')]
+    .filter(field=>field.value==='KEEP');
   const update = () => {
     const form=document.querySelector('#complete-form.day-review-form');
     if(!form)return;
@@ -7,9 +9,18 @@
       const active=section.dataset.outcome===outcome;section.hidden=!active;
       section.querySelectorAll('input,select,textarea').forEach(input=>input.disabled=!active);
     });
+    const zero=form.querySelector('[data-zero-missing]');
+    if(zero)zero.hidden=outcome!=='DONE'||unsetModes(form).length===0;
     const reason=form.querySelector('[data-reason]');reason.hidden=!['MOVED','CANCELLED'].includes(outcome);reason.querySelector('input').disabled=reason.hidden;
     form.querySelector('[name=final_total]').required=outcome==='DONE';
     const save=form.querySelector('[type=submit]');
+    save.hidden=outcome==='UNKNOWN';
+    if (form.dataset.outcome !== outcome) {
+      form.querySelector('.review-error').replaceChildren();
+      form.dataset.outcome=outcome;
+    }
+    const skip=form.querySelector('[data-skip]');
+    if(skip)skip.hidden=outcome!=='UNKNOWN';
     if(save&&!form.dataset.saving)save.textContent=({DONE:'Potwierdź wykonanie i kwotę',MOVED:'Przełóż zlecenie',CANCELLED:'Zapisz anulowanie',UNKNOWN:'Zapisz status'})[outcome]||'Zapisz status';
     form.querySelectorAll('[name=new_day],[name=new_starts]').forEach(input=>input.required=outcome==='MOVED');
     form.querySelectorAll('[data-chem-mode]').forEach(select=>{
@@ -19,6 +30,24 @@
   };
   const form=document.querySelector('#complete-form');
   if(form){
+    form.querySelector('[data-zero-missing]')?.addEventListener('click',()=>{
+      const modes=unsetModes(form);
+      for(const field of modes)field.value='ZERO';
+      modes[0]?.dispatchEvent(new Event('change',{bubbles:true}));
+      modes[0]?.focus();
+    });
+    const note=form.elements.note;
+    const none=form.elements.no_notes;
+    if(note && none){
+      note.addEventListener('input',()=>{if(note.value.trim())none.checked=false;});
+      none.addEventListener('change',()=>{
+        if(none.checked && note.value.trim()){
+          none.checked=false;
+          form.querySelector('.review-error').textContent='Usuń wpisaną uwagę, aby zaznaczyć „Bez uwag”.';
+          note.focus();
+        }
+      });
+    }
     const allocations=form.querySelector('.allocation-fields');
     if(allocations){
       const warning=document.createElement('div');warning.className='allocation-warning';warning.hidden=true;warning.setAttribute('role','alert');
@@ -56,10 +85,15 @@
   });
   document.addEventListener('submit',async event=>{
     const form=event.target;if(!form.matches('.day-review-form'))return;event.preventDefault();if(form.dataset.saving)return;
+    if(form.querySelector('[name=outcome]:checked')?.value==='UNKNOWN')return;
     const button=form.querySelector('[type=submit]'),error=form.querySelector('.review-error');
     form.dataset.saving='true';button.disabled=true;form.setAttribute('aria-busy','true');error.textContent='Zapisywanie…';
     try{const response=await fetch(form.getAttribute('action'),{method:'POST',body:new URLSearchParams(new FormData(form)),headers:{Accept:'application/json'}});let result;
       try{result=await response.json();}catch{throw Error('Sprawdź połączenie i zalogowanie. Wpisane dane pozostają tutaj.');}
+      if(!response.ok && result.suggestedStart){
+        window.showSlotSuggestion(form,error,result);
+        return;
+      }
       if(!response.ok)throw Error(result.message||'Nie udało się zapisać. Spróbuj ponownie.');
       window.NcleanDrafts?.saved(form);
       if(result.url){window.NcleanMotion?.confirmed({kind:result.motion||'updated',id:result.id},true);location.assign(Nclean.url(result.url));}else error.textContent='Zapis demonstracyjny. Dane nie trafiły do bazy.';

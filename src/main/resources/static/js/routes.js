@@ -17,5 +17,6 @@
     return {url:new URL(url(form.getAttribute('action')||current),current).href,
       method:(form.getAttribute('method')||'GET').toUpperCase(),id:form.getAttribute('id')||''};
   }
-  window.Nclean = Object.freeze({base, url, path, formTarget});
+  const searchText = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ł','l');
+  window.Nclean = Object.freeze({base, url, path, formTarget, searchText});
 })();

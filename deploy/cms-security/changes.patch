@@ -1,0 +1,132 @@
+--- a/src/main/resources/templates/mailing-form.html
++++ b/src/main/resources/templates/mailing-form.html
+@@ -7,2 +7,4 @@
+     <head>
++    <meta name="csrf-token" th:content="${_csrf.token}">
++    <meta name="csrf-header" th:content="${_csrf.headerName}">
+     <meta charset="utf-8" />
+@@ -128,4 +130,6 @@
+         fetch("/narko-mailing/send", {
++          redirect: "error",
+           method: "POST",
+           headers: {
++            [document.querySelector('meta[name=csrf-header]').content]: document.querySelector('meta[name=csrf-token]').content,
+             "Content-Type": "application/json",
+@@ -144,3 +148,3 @@
+           .catch((err) => {
+-            console.log(err);
++            negativeAnswer.style.display = "block";
+           });
+--- a/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
++++ b/src/test/java/com/example/Ncleanblogapp/CrmBridgeTest.java
+@@ -96,2 +96,30 @@
+     }
++
++    @Test void throttleContactWithoutSendingMail() throws Exception {
++        for(int i=0;i<5;i++)
++            mvc.perform(post("/send-email").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
++                .andExpect(redirectedUrl("/#Kontakt"));
++        mvc.perform(post("/send-email").header("X-Forwarded-For","192.0.2.3"))
++            .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After","60"));
++        verify(mail,times(5)).sendEmail(any());
++    }
++
++    @Test void bulkMailRequiresAdminAndCsrf() throws Exception {
++        var admin=org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN");
++        var csrf=org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf();
++        mvc.perform(post("/narko-mailing/send").with(admin)).andExpect(redirectedUrl("/login?error=sessionExpired"));
++        mvc.perform(post("/narko-mailing/send").with(csrf)).andExpect(status().is3xxRedirection());
++        mvc.perform(post("/narko-mailing/send").with(csrf)
++            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("editor").roles("USER")))
++            .andExpect(redirectedUrl("/error"));
++        verifyNoInteractions(mail);
++    }
++
++    @Test void uploadsStayInsideImageDirectory() {
++        var service = new FileService();
++        for(String name : new String[]{"../outside.png","sub/image.jpg","page.html","test.svg"}) {
++            var file=new org.springframework.mock.web.MockMultipartFile("image",name,"image/png",new byte[]{1});
++            Assertions.assertThrows(RuntimeException.class,()->service.save(file));
++        }
++    }
+ }
+--- a/src/main/java/com/example/Ncleanblogapp/services/FileService.java
++++ b/src/main/java/com/example/Ncleanblogapp/services/FileService.java
+@@ -23,2 +23,19 @@
+
++    private Path local(String name) {
++        if (name == null || name.isBlank() || name.contains("/") || name.contains("\\")
++                || name.equals(".") || name.equals("..") || name.contains(":")
++                || Files.isSymbolicLink(root.resolve(name))) {
++            throw new IllegalArgumentException("Niepoprawna nazwa pliku.");
++        }
++        return root.resolve(name);
++    }
++
++    private void store(MultipartFile file, String name) throws IOException {
++        if (!name.toLowerCase(java.util.Locale.ROOT).matches(".+\\.(png|jpe?g|gif|webp|avif)"))
++            throw new IllegalArgumentException("Wybierz obraz PNG, JPEG, GIF, WebP lub AVIF.");
++        try (var stream = file.getInputStream()) {
++            Files.copy(stream, local(name));
++        }
++    }
++
+     public void init() {
+@@ -33,3 +50,3 @@
+         try {
+-            Files.copy(file.getInputStream(), this.root.resolve(file.getOriginalFilename()));
++            store(file, file.getOriginalFilename());
+         } catch (Exception ex) {
+@@ -43,6 +60,6 @@
+         try {
+-            Path file = root.resolve(filename);
++            Path file = local(filename);
+             Resource resource = new UrlResource(file.toUri());
+
+-            if (resource.exists() || resource.isReadable()) {
++            if (Files.isRegularFile(file) && resource.isReadable()) {
+                 return resource;
+@@ -63,11 +80,6 @@
+     public void deleteFiles(String fileName) throws IOException{
+-        Files.walk(root).filter(file -> file.toFile().getName().equals(fileName))
+-        .forEach(file -> {
+-            try {
+-                Files.delete(file);
+-                System.out.println("Deleted file: " + file.getFileName());
+-            } catch(IOException e) {
+-            System.err.println("Error deleting file: " + file.getFileName() + ", " + e.getMessage());
+-            }
+-        });
++        if (fileName != null && !fileName.isBlank()) {
++            Path file = local(fileName.startsWith("/uploads/") ? fileName.substring(9) : fileName);
++            if (Files.isRegularFile(file)) Files.deleteIfExists(file);
++        }
+     }
+@@ -91,3 +103,3 @@
+             String fileName = baseName + "_" + shortId + extension;
+-            Files.copy(file.getInputStream(), this.root.resolve(fileName));
++            store(file, fileName);
+             return "/uploads/" + fileName; // Zwracamy ścieżkę do pliku
+@@ -110,3 +122,3 @@
+                 try {
+-                    Files.copy(file.getInputStream(), this.root.resolve(fileName));
++                    store(file, fileName);
+                     fileNames.add("/uploads/" + fileName); // Ściezka którą zapiszemy w imgRel
+--- a/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
++++ b/src/main/java/com/example/Ncleanblogapp/config/WebSecurityConfig.java
+@@ -58,2 +58,3 @@
+
++        http.addFilterBefore(new ContactLimitFilter(), org.springframework.security.web.csrf.CsrfFilter.class);
+         http.cors(Customizer.withDefaults());
+@@ -89,4 +90,4 @@
+             customizer.requestMatchers(HttpMethod.POST,"/narko-newsletter/save").hasAnyRole("USER"); // ZAPISANIE TEXTU NEWSLETTERA
+-            customizer.requestMatchers(HttpMethod.GET,"/narko-mailing").hasAnyRole("USER"); // Wyświetlanie formularzu dla wysyłki email
+-            customizer.requestMatchers(HttpMethod.POST,"/narko-mailing/send**").permitAll(); // Wysyłanie multimaila
++            customizer.requestMatchers(HttpMethod.GET,"/narko-mailing").hasRole("ADMIN"); // Wyświetlanie formularzu dla wysyłki email
++            customizer.requestMatchers(HttpMethod.POST,"/narko-mailing/send**").hasRole("ADMIN"); // Wysyłanie multimaila
+             customizer.requestMatchers(HttpMethod.GET,"/manage/nclean**").hasAnyRole("USER"); // Wyświetlenie panelu zarządzania NCLEAN
+@@ -158,3 +159,3 @@
+             customizer.csrfTokenRepository(csrfTokenRepository());
+-            customizer.ignoringRequestMatchers("/mail/api/polo-send-email**","/mail/api/nclean-send-email**","/narko-mailing/send**","/mail/api/polo-user-data-delete**","/mail/api/polo-user-data-delete-confirmation**","/mail/api/polo-user-data-change-request**","/mail/api/polo-user-data-change-auth**");
++            customizer.ignoringRequestMatchers("/mail/api/polo-send-email**","/mail/api/nclean-send-email**","/mail/api/polo-user-data-delete**","/mail/api/polo-user-data-delete-confirmation**","/mail/api/polo-user-data-change-request**","/mail/api/polo-user-data-change-auth**");
+         });

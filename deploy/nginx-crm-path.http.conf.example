@@ -3,3 +3,10 @@
 # Application URL-prefix fixes are still required; this is not a deployment approval.
 log_format nclean_crm_path '$remote_addr $request_method $uri $status $request_time';
 limit_req_zone $binary_remote_addr zone=nclean_crm_path_login:10m rate=5r/m;
+# A blank key skips counting GET requests against the upload budget.
+map $request_method $nc_booking_write_key {
+    default "";
+    POST $binary_remote_addr;
+}
+limit_req_zone $nc_booking_write_key zone=nc_booking_writes:10m rate=4r/m;
+limit_req_zone $binary_remote_addr zone=nc_calendar_reads:10m rate=30r/m;

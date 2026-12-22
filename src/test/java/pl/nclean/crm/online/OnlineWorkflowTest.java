@@ -1,0 +1,126 @@
+package pl.nclean.crm.online;
+
+import java.time.*;
+import java.util.*;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import pl.nclean.crm.security.SecurityConfiguration;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(OnlineController.class)
+@Import(SecurityConfiguration.class)
+@TestPropertySource(properties={"crm.admin.username=test-owner","crm.admin.password-hash=$2a$12$....................................................."})
+class OnlineWorkflowTest {
+    @MockitoBean OnlineService online;
+    @MockitoBean pl.nclean.crm.calendar.CalendarService calendar;
+    @MockitoBean pl.nclean.crm.fuel.ReceiptService photos;
+    @Autowired MockMvc mvc;
+    private final LocalDateTime time=LocalDateTime.of(2028,4,1,13,30);
+    @Test void ownerCanQuoteContactOnceWithCsrf() throws Exception {
+        var id=UUID.randomUUID();
+        var url="/online/contact/"+id+"/quote";
+        var lead=new OnlineService.Inquiry(id,Instant.now(),"Ada","600000001",
+            "ada@example.invalid","Meble","Cena <b>test</b>","WAITING",0);
+        when(online.contactDraft(id)).thenReturn(new OnlineService.ContactDraft(lead,
+            List.of(Map.of("name","Ada","address","Test 9")),1L));
+        when(calendar.districts()).thenReturn(List.of(new pl.nclean.crm.calendar.CalendarService.District(1,"Krzyki","",true)));
+        when(online.services()).thenReturn(List.of(Map.of("id",1L,"price",BigDecimal.TEN,"name","Kanapa","unit","szt")));
+        mvc.perform(get(url).with(user("a").roles("EMPLOYEE"))).andExpect(status().isForbidden());
+        mvc.perform(get(url).with(user("a").roles("OWNER"))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("action=\""+url+"\"")))
+            .andExpect(content().string(containsString("data-use-address=\"Test 9\"")))
+            .andExpect(content().string(containsString("Cena &lt;b&gt;test&lt;/b&gt;")));
+        mvc.perform(post(url).with(user("a").roles("OWNER"))).andExpect(status().isForbidden());
+        when(online.convert(id,0,lead.phone(),"Test 9",1L,Map.of(1L,BigDecimal.ONE),Map.of(),Map.of(1L,BigDecimal.TEN))).thenReturn(32L);
+        mvc.perform(post(url).with(user("a").roles("OWNER")).with(csrf())
+            .param("revision","0").param("area","1").param("address","Test 9").param("phone",lead.phone())
+            .param("amount_1","1").param("base_1","10")).andExpect(redirectedUrl("/online#request-32"));
+    }
+
+    @Test void ownerCanIdentifySharedPhoneAndChangeState() throws Exception {
+        var row=new HashMap<String,Object>();
+        row.putAll(Map.of("state","AWAITING_REPLY","id",7,"customer_name","Anna","phone","+48600000000",
+            "district","Krzyki","service","Kanapa","quantity",1,"unit","szt","address","Test","price",150));
+        row.put("revision",1);
+        row.put("offer",new Offer(List.of(new Offer.Line(1,"Kanapa","szt",BigDecimal.ONE,BigDecimal.TEN,BigDecimal.TEN))));
+        row.put("requested",null);
+        row.put("illustrated",false);
+        row.put("times",List.of(time));
+        row.put("suggestions",List.of(new OnlineService.Suggestion(time,"Wolny dzień")));
+        row.put("checkArea","Fabryczna");
+        row.put("candidates",List.of(Map.of("name","Ania","address","Test","id",33)));
+        var policy=new VisitRouting(20,5,10,0,Set.of("1_2"));
+        when(online.routing()).thenReturn(policy);
+        when(online.pairs(policy)).thenReturn(List.of(new VisitRouting.Pair(1,2,"A ↔ B",true)));
+        when(online.inbox()).thenReturn(new OnlineService.Inbox(List.of(row),List.of()));
+        mvc.perform(get("/online").with(user("a").roles("OWNER"))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-route-time=\"2028-04-01T13:30\"")))
+            .andExpect(content().string(containsString("Adres sugeruje obszar Fabryczna")))
+            .andExpect(content().string(containsString("35 min między wizytami")))
+            .andExpect(content().string(containsString("Kopiuj wycenę")))
+            .andExpect(content().string(containsString("Przywróć do nowych")))
+            .andExpect(content().string(containsString("Ania · Test · #33")));
+        mvc.perform(post("/online/7/reply").with(user("a").roles("OWNER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/online/7/reply").with(user("a").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/online/7/reply").param("awaiting","false").with(user("a").roles("OWNER")).with(csrf()))
+            .andExpect(redirectedUrl("/online"));
+        verify(online).awaiting(7,false);
+    }
+
+    @Test void validationKeepsRequestedTimeOrInquiry() throws Exception {
+        when(calendar.districts()).thenReturn(List.of(new pl.nclean.crm.calendar.CalendarService.District(2,"Krzyki","",true)));
+        when(online.plan(1,BigDecimal.ONE,2)).thenReturn(new OnlineService.Plan(30,List.of(
+            new OnlineService.Slot(time.minusHours(1),true),new OnlineService.Slot(time,true))));
+        doThrow(new IllegalArgumentException("Telefon")).when(online).submit(any(),anyString(),anyString(),
+            anyString(),anyLong(),anyLong(),any(),any(),any());
+        for(String slot:List.of("ask",time.toString())){
+            mvc.perform(multipart("/rezerwacja").with(user("a").roles("OWNER")).with(csrf())
+                .param("token",UUID.randomUUID().toString()).param("slot",slot).param("service","1")
+                .param("area","2").param("qty","1").param("name","Anna").param("address","Test").param("phone","123"))
+                .andExpect(content().string(containsString("data-names=\"krzyki|"))).andExpect(status().isOk()).andExpect(model().attribute("suggestion",slot.equals("ask")?org.hamcrest.Matchers.nullValue():org.hamcrest.Matchers.is(time)));
+        }
+    }
+
+    @Test void ownerEditorAndPublicExtras() throws Exception {
+        Map<String,Object> item=Map.of("id",1L,"price",BigDecimal.TEN,"name","Kanapa","unit","szt");
+        when(online.editor(7)).thenReturn(new OnlineService.Editor("Anna",1,List.of(item)));
+        mvc.perform(get("/online/7/quote").with(user("a").roles("OWNER")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("change_1")));
+        mvc.perform(post("/online/7/quote").with(user("a").roles("OWNER")).with(csrf())
+            .param("revision","1").param("base_1","10").param("amount_1","2").param("change_1","-1,50"))
+            .andExpect(redirectedUrl("/online#request-7"));
+        verify(online).saveOffer(7,1,Map.of(1L,new BigDecimal("2")),Map.of(1L,new BigDecimal("-1.50")),Map.of(1L,BigDecimal.TEN));
+        when(online.services()).thenReturn(List.of(item));
+        when(online.plan(2,BigDecimal.ONE,3,Map.of(1L,BigDecimal.TEN))).thenReturn(new OnlineService.Plan(60,List.of()));
+        mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","2").param("area","3").param("extra_1","10"))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("60 min")));
+    }
+
+    @Test void calendarIsPrivateByDefault() throws Exception {
+        mvc.perform(get("/rezerwacja/kalendarz")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/rezerwacja")).andExpect(status().is3xxRedirection());
+        verifyNoInteractions(online);
+    }
+
+    @Test void contactsArePrivateAndCsrfProtected() throws Exception {
+        var id=UUID.randomUUID();
+        var url="/online/contact/"+id;
+        mvc.perform(get("/online").param("archive","true")).andExpect(status().is3xxRedirection());
+        mvc.perform(post(url).with(user("a").roles("OWNER"))).andExpect(status().isForbidden());
+        mvc.perform(post(url).with(user("a").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
+        verifyNoInteractions(online);
+        mvc.perform(post(url).param("state","CLOSED").param("revision","0")
+            .with(user("a").roles("OWNER")).with(csrf())).andExpect(flash().attributeExists("error"));
+        verify(online).contactState(id,0,"CLOSED");
+    }
+}
