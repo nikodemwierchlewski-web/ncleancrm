@@ -30,6 +30,7 @@ public class SitemapController {
     public Sitemapxml generateSitemap() {
         List<SitemapUrl> urls = new ArrayList<>();
         urls.add(new SitemapUrl(SITE, null));
+        urls.add(new SitemapUrl(SITE + "cennik", null));
         urls.add(new SitemapUrl(SITE + "blog", null));
         postService.getPagesForSitemap().forEach(item ->
             urls.add(new SitemapUrl(SITE + "blog/" + encode(item.getHtmlUrl()), item.getLastModified())));

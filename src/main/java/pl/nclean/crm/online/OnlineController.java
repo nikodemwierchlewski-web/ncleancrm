@@ -129,10 +129,16 @@ public class OnlineController {
             var lead=draft.lead();
             model.addAttribute("draft",draft);
             model.addAttribute("areas",calendar.districts());
-            // The asked service goes first, the rest of the price list stays below.
-            var services=new ArrayList<>(online.services());
-            services.sort(Comparator.comparing(s->!draft.suited().contains(s.get("id"))));
-            long suited=services.stream().filter(s->draft.suited().contains(s.get("id"))).count();
+            // The ticked services go first with their quantities, then the asked one. The rest of the price list stays below.
+            var services=new ArrayList<Map<String,Object>>();
+            for(var item:online.services()){
+                var service=new LinkedHashMap<>(item);
+                if(draft.amounts().containsKey(item.get("id"))) service.put("qty",draft.amounts().get(item.get("id")));
+                services.add(service);
+            }
+            java.util.function.Predicate<Map<String,Object>> asked=s->s.containsKey("qty") || draft.suited().contains(s.get("id"));
+            services.sort(Comparator.comparing((Map<String,Object> s)->!s.containsKey("qty")).thenComparing(s->!asked.test(s)));
+            long suited=services.stream().filter(asked).count();
             model.addAttribute("suited",suited);
             model.addAttribute("editor",new OnlineService.Editor(lead.name(),lead.revision(),services));
             model.addAttribute("id",id);

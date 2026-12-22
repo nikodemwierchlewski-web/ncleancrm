@@ -1,0 +1,104 @@
+/* CONTACT NCLEAN */
+.contactMain {
+  color: white;
+  font-size: var(--main-font-size-descriptions);
+  margin-bottom: 2rem;
+}
+.contactColsMain {
+  padding-top: 5rem;
+  gap: 20px;
+  padding-left: 0;
+  padding-right: 0;
+}
+.contactFirstCol {
+  font-family: var(--font-family-main);
+  text-align: left;
+  flex: 0.1;
+}
+.contactFormHeader {
+  font-size: var(--main-font-size-header);
+  font-weight: 700;
+  text-shadow: var(--main-text-shadow);
+  color: var(--main-grey-color);
+  word-break: break-all;
+}
+.contactFormDescription {
+  font-size: var(--main-font-size-descriptions);
+  text-shadow: var(--main-text-shadow);
+  text-decoration: none;
+  color: var(--main-grey-color);
+}
+.contactForm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  align-content: stretch;
+  flex-basis: 90%;
+}
+.formDiv {
+  margin-top: 0.6rem;
+  margin-bottom: 0.6rem;
+  flex-basis: 100%;
+  text-align: center;
+}
+.checkboxLabel {
+  margin-top: 0.6rem;
+}
+
+.incorrrectValue {
+  font-family: var(--font-family-main);
+  font-size: 16px;
+  border: 3px dotted red;
+  border-top: none;
+}
+@media screen and (min-width: 576px) {
+  .contactColsMain {
+    padding-top: 5rem;
+    gap: 20px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+@media screen and (min-width: 769px) {
+  .contactFirstCol {
+    font-family: var(--font-family-main);
+    text-align: left;
+    flex: 0.5;
+  }
+  .contactSecCol {
+    flex: 0.5;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    align-self: stretch;
+    padding-top: 21px;
+  }
+  .contactFormHeader {
+    font-size: 3.5rem !important;
+    word-break: keep-all;
+    font-weight: 700;
+  }
+}
+@media screen and (min-width: 992px) {
+  .contactFormHeader {
+    font-size: 5rem !important;
+  }
+}
+@media screen and (max-width: 767px) {
+  .contactColsMain {
+    padding-top: 2rem;
+  }
+  .contactFormHeader {
+    word-break: normal;
+  }
+}
+.formPrivacy {
+  color: white;
+  font-size: 0.9375rem;
+  text-align: center;
+  a {
+    color: white;
+    text-decoration: underline;
+  }
+}

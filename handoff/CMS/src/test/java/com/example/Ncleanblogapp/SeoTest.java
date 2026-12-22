@@ -93,7 +93,8 @@ class SeoTest {
         String xml=mvc.perform(get("/sitemap.xml")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(xml.contains("<loc>https://nclean.pl/blog/pranie-naro%C5%BCnika</loc>"),xml);
         assertTrue(xml.contains("<loc>https://nclean.pl/wroclaw/Polerowanie-reflektorow-wroclaw</loc>"),xml);
-        assertEquals(4,xml.split("<loc>").length-1);
+        assertTrue(xml.contains("<loc>https://nclean.pl/cennik</loc>"),xml);
+        assertEquals(5,xml.split("<loc>").length-1);
         assertEquals(1,xml.split("<lastmod>").length-1);
         assertFalse(xml.contains("#"));
     }
@@ -241,6 +242,42 @@ class SeoTest {
         when(pages.exists("pranie-dywanow-i-wykladzin-wroclaw")).thenReturn(true);
         mvc.perform(get("/uslugi/praniedywanow")).andExpect(status().isMovedPermanently())
             .andExpect(header().string("Location","/wroclaw/pranie-dywanow-i-wykladzin-wroclaw"));
+    }
+
+    static String card(String name,String note,String badge) {
+        return "<div><h3>"+name+"</h3><p>"+note+"</p><div>"+badge+"</div></div>";
+    }
+
+    @Test void priceListComesFromServicePages() throws Exception {
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        String empty=mvc.perform(get("/cennik")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(empty.contains("class=\"contactForm\"") && !empty.contains("data-nazwa"));
+        assertTrue(mvc.perform(get("/")).andReturn().getResponse().getContentAsString().contains("content=\"Pranie kanap, narożników"));
+
+        var furniture=page("pranie-tapicerki-meblowej-wroclaw","Meble | NCLEAN");
+        furniture.setPageBody("<div class=\"nclean-facts\"><div><span>Kanapa</span><strong>od 120 zł</strong></div><div><span>Dojazd</span><strong>gratis</strong></div></div>"
+            +"<div class=\"nclean-price-grid\"><div><div><div><h3>Narożnik <b>duży</b></h3><p>Powyżej 4,5 m.</p></div><div class=\"nclean-price-badge\">Od 1&nbsp;160 zł</div></div></div>"
+            +card("Skóra \"X\"","Opis","Indywidualnie")+card("Ochrona","","W cenie")+"<div><p>Bez nazwy</p></div></div>");
+        var carpets=page("pranie-dywanow-i-wykladzin-wroclaw","Dywany | NCLEAN");
+        carpets.setPageBody("<div class=\"nclean-price-grid\">"+card("Dywan","","Od 20 zł/m²")+card("Lampy","","200–300 zł")+card("Listwa","","Od 12,50zł/szt.")+"</div>");
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
+        when(pages.getAdditionalPageByDocumentUrl("pranie-dywanow-i-wykladzin-wroclaw")).thenReturn(carpets);
+        assertEquals("[1160 szt. true, null szt. true, null szt. false]",ServicePages.priceList(furniture.getPageBody()).stream().map(p->p.from()+" "+p.unit()+" "+p.canPick()).toList().toString());
+        assertEquals("[20 m² true, 200 szt. true, 12.50 szt. true]",ServicePages.priceList(carpets.getPageBody()).stream().map(p->p.from()+" "+p.unit()+" "+p.canPick()).toList().toString());
+
+        String html=mvc.perform(get("/cennik")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("data-nazwa=\"Narożnik duży\" data-od=\"1160\" data-jednostka=\"szt.\""),html);
+        assertTrue(html.contains("data-nazwa=\"Skóra &quot;X&quot;\" data-jednostka=\"szt.\""),html);
+        assertTrue(html.contains(">Ochrona</h3>") && !html.contains("data-nazwa=\"Ochrona\""));
+        assertTrue(html.indexOf("data-usluga=\"Pranie tapicerki meblowej\"")<html.indexOf("data-usluga=\"Pranie dywanów i wykładzin\""));
+        assertTrue(html.contains("<link rel=\"canonical\" href=\"https://nclean.pl/cennik\""));
+        assertTrue(html.contains("content=\"Cennik NCLEAN: kanapa od 120 zł. Wrocław"),html);
+        assertEquals("Cennik",graph(html).get(0).get("itemListElement").get(1).get("name").asText());
+        assertTrue(html.replaceAll("(?s).*<title>(.*?)</title>.*","$1").length()<=60);
+        String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(home.contains("dojazd gratis: kanapa od 120 zł. Pierzemy też auta") && home.contains("href=\"/cennik\""));
+        mvc.perform(get("/cennik/")).andExpect(status().isMovedPermanently()).andExpect(header().string("Location","/cennik"));
     }
 
     @Test void mattressPageIsServiceAndLinksWaitForIt() throws Exception {

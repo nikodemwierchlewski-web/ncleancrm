@@ -37,7 +37,7 @@ public class SeoFilter extends OncePerRequestFilter {
 
     private static final Set<String> OLD_CARPETS = Set.of("/uslugi/pranie-dywanow", "/uslugi/praniedywanow");
 
-    private static final Pattern TRAILING_SLASH = Pattern.compile("^(/(?:blog|wroclaw|uslugi)(?:/.*?)?)/+$");
+    private static final Pattern TRAILING_SLASH = Pattern.compile("^(/(?:blog|wroclaw|uslugi|cennik)(?:/.*?)?)/+$");
     private static final Pattern NOT_FOR_SEARCH = Pattern.compile("^/(?:login|account|profile|manage|panel-blog)(?:/.*)?$");
 
     private final NcleanAdditionalPagesService pages;

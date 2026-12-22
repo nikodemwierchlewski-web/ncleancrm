@@ -63,7 +63,7 @@
     const link = event.target.closest?.('a[href]');
     if (!link || link.origin !== location.origin || link.hasAttribute('download')) return;
     const samePage = link.pathname === location.pathname && link.search === location.search;
-    if (samePage || !/^\/($|blog(\/|$)|wroclaw\/|polityka-prywatnosci$|crm\/rezerwacja$)/.test(link.pathname)) return;
+    if (samePage || !/^\/($|blog(\/|$)|wroclaw\/|polityka-prywatnosci$|cennik$|crm\/rezerwacja$)/.test(link.pathname)) return;
     const original = link.getAttribute('href');
     const target = new URL(link.href);
     target.searchParams.set('_z', origin);

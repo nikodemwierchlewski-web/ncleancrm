@@ -72,6 +72,46 @@ public final class ServicePages {
             .filter(price -> price.amount().contains("zł")).toList();
     }
 
+    /** Ceny z kafelków w jednym zdaniu, np. „kanapa od 120 zł, fotel od 70 zł”. */
+    public static String priceSentence(List<Price> prices) {
+        return prices.stream().map(p -> p.name().toLowerCase(Locale.ROOT) + " " + p.amount()).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    /** Pozycja cennika. Kwota from wchodzi do sumy. Bez kwoty pozycja jest do wyceny albo już w cenie. */
+    public record PriceItem(String name, String note, String amount, java.math.BigDecimal from, String unit) {
+        public boolean canPick() { return from != null || !amount.toLowerCase(Locale.ROOT).contains("w cenie"); }
+    }
+    public record PriceSection(ServicePage service, List<PriceItem> items) { }
+
+    /** Kolejność na stronie /cennik. Materace są w cenniku mebli. */
+    public static final List<ServicePage> PRICE_LIST = List.of(FURNITURE, CARS, CARPETS, HEADLIGHTS);
+    private static final String NUMBER = "\\d[\\d ]*(?:,\\d{1,2})?";
+    private static final java.util.regex.Pattern AMOUNT = java.util.regex.Pattern.compile("(" + NUMBER + ")(?: ?[–-] ?" + NUMBER + ")? ?zł");
+
+    /** Cały cennik ze strony usługi, z kart w .nclean-price-grid. Zmiana ceny w panelu zmienia też /cennik. */
+    public static List<PriceItem> priceList(String body) {
+        if (body == null) return List.of();
+        List<PriceItem> items = new ArrayList<>();
+        for (var card : org.jsoup.Jsoup.parseBodyFragment(body).select(".nclean-price-grid > *")) {
+            var name = card.selectFirst("h3");
+            var note = card.selectFirst("p");
+            var badge = card.selectFirst(".nclean-price-badge");
+            if (badge == null) badge = card.lastElementChild();
+            if (name == null || badge == null || badge == name || badge == note || badge.text().isBlank()) continue;
+            String amount = badge.text().replace('\u00a0', ' ').strip();
+            var found = AMOUNT.matcher(amount);
+            var from = found.find() ? new java.math.BigDecimal(found.group(1).replace(" ", "").replace(',', '.')) : null;
+            items.add(new PriceItem(name.text(), note == null ? "" : note.text(), amount, from,
+                amount.contains("m²") || amount.contains("mkw") ? "m²" : "szt."));
+        }
+        return items;
+    }
+
+    public static String priceListTrail() {
+        return json(List.of(map("@type", "BreadcrumbList", "itemListElement",
+            List.of(crumb(1, "NCLEAN", SITE + "/"), crumb(2, "Cennik", SITE + "/cennik")))));
+    }
+
     /** Miejsce zaraz za wstępem strony albo jej koniec. */
     public static int introEnd(String body) {
         int intro = body.indexOf("nclean-hero-inner");

@@ -271,8 +271,12 @@ public class OnlineService {
                 row.origin().channel(),row.origin().landing()}).toList());
     }
 
-    /** areaFromPage: the district comes from the first opened page, not from the customer's words. */
-    public record ContactDraft(Inquiry lead,List<Map<String,Object>> matches,Long area,boolean areaFromPage,Set<Long> suited) {}
+    /**
+     * areaFromPage: the district comes from the first opened page, not from the customer's words.
+     * amounts and unmatched: the list the customer ticked in the price list on the website.
+     */
+    public record ContactDraft(Inquiry lead,List<Map<String,Object>> matches,Long area,boolean areaFromPage,Set<Long> suited,
+                               Map<Long,BigDecimal> amounts,List<String> unmatched) {}
 
     public ContactDraft contactDraft(UUID id){
         var lead=openContact(id);
@@ -288,7 +292,12 @@ public class OnlineService {
         String landing=lead.origin().landing();
         boolean fromPage=area==null && landing!=null && landing.startsWith("/wroclaw/");
         if(fromPage) area=WroclawAreas.match(landing,options).map(WroclawAreas.Area::id).orElse(null);
-        return new ContactDraft(lead,matches,area,fromPage && area!=null,suited(lead.offer()));
+        var ids=new HashMap<String,Long>();
+        for(var service:services()) ids.put((String)service.get("name"),(Long)service.get("id"));
+        var picked=PickedServices.read(lead.message(),ids.keySet());
+        var amounts=new LinkedHashMap<Long,BigDecimal>();
+        picked.amounts().forEach((name,quantity)->amounts.put(ids.get(name),quantity));
+        return new ContactDraft(lead,matches,area,fromPage && area!=null,suited(lead.offer()),amounts,picked.unmatched());
     }
 
     /** Services that fit the one chosen on the website, compared by word stems with the service and its category. */

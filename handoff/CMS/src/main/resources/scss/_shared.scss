@@ -146,6 +146,15 @@ a {
   .navbar-brand {
     font-size: var(--main-font-size-header) !important;
   }
+  .navbar-collapse .nav-link {
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+}
+@media screen and (min-width: 1200px) {
+  .navbar-collapse .nav-link {
+    font-size: 1.125rem;
+  }
 }
 
 /* END NCLEAN NAVBAR */

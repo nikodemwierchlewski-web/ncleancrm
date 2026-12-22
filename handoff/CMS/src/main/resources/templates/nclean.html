@@ -47,6 +47,7 @@
     <link rel="canonical" href="https://nclean.pl/" />
     <meta
       name="description"
+      th:attr="content=${homeDescription} ?: _"
       content="Pranie kanap, narożników, materacy i tapicerki samochodowej we Wrocławiu i okolicach. Dojeżdżamy do klienta. Polerujemy też reflektory. Poproś o wycenę."
     />
     <meta
@@ -107,6 +108,7 @@
           <div class="col-4 col-xl-2 mainBorder reveal right"></div>
         </div>
         <div th:replace="~{fragments/nclean-offer-box.html :: offerOffcanvas(${offers})}"></div>
+        <a class="priceListLink" th:href="@{/cennik}">Policz kilka rzeczy naraz: cały cennik</a>
       </section>
       <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
       <div th:if="${!pricesShown and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>

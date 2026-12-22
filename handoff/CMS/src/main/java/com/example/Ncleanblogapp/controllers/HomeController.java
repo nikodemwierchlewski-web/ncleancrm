@@ -89,6 +89,29 @@ public class HomeController {
         return "polityka-prywatnosci";
     }
 
+    // Cały cennik w jednym miejscu. Ceny pochodzą ze stron usług, tutaj się ich nie wpisuje.
+    @GetMapping("/cennik")
+    public String getPriceList(Model model, HttpServletRequest request) {
+        var sections = new ArrayList<ServicePages.PriceSection>();
+        String examples = "";
+        for (var service : ServicePages.PRICE_LIST) {
+            var page = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(service.slug());
+            if (page == null) continue;
+            if (service == ServicePages.FURNITURE) examples = ServicePages.priceSentence(ServicePages.prices(page.getPageBody()));
+            var items = ServicePages.priceList(page.getPageBody());
+            if (!items.isEmpty()) sections.add(new ServicePages.PriceSection(service, items));
+        }
+        if (!model.containsAttribute("ncleanEmail")) model.addAttribute("ncleanEmail", new NcleanEmail());
+        model.addAttribute("formServices", SERVICES.values());
+        model.addAttribute("serviceNames", SERVICES);
+        model.addAttribute("priceSections", sections);
+        model.addAttribute("priceDescription", "Cennik NCLEAN" + (examples.isEmpty() ? "" : ": " + examples)
+            + ". Wrocław i okolice, dojazd gratis. Zaznacz, co czyścimy, i poproś o wycenę.");
+        model.addAttribute("structuredData", ServicePages.priceListTrail());
+        model.addAttribute("loggedUser", request.getUserPrincipal());
+        return "cennik";
+    }
+
     // Nclean Homepage
     @GetMapping("/")
     public String getHomePage(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) throws IOException {
@@ -133,6 +156,10 @@ public class HomeController {
             if (page != null) cards.put(service.offer(), new ServicePages.Card(service, ServicePages.prices(page.getPageBody())));
         }
         model.addAttribute("serviceCards", cards);
+        var furniture = cards.get(ServicePages.FURNITURE.offer());
+        String examples = furniture == null ? "" : ServicePages.priceSentence(furniture.prices());
+        if (!examples.isEmpty()) model.addAttribute("homeDescription",
+            "Pranie tapicerki we Wrocławiu, dojazd gratis: " + examples + ". Pierzemy też auta i dywany. Poproś o wycenę.");
         model.addAttribute("pricesShown", cards.values().stream().anyMatch(card -> !card.prices().isEmpty()));
         model.addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS));
         model.addAttribute("loggedUser", loggedUser);

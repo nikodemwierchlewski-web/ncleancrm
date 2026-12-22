@@ -8,6 +8,7 @@ Kod wyjścia 0 oznacza, że wszystko się zgadza.
 """
 from concurrent.futures import ThreadPoolExecutor
 import html
+from html.parser import HTMLParser
 import http.client
 import json
 from pathlib import Path
@@ -54,6 +55,31 @@ def get(url):
     return 0, {}, b''
 
 
+class PriceNames(HTMLParser):
+    """Nazwy z kart cennika (.nclean-price-grid) przygotowanej strony usługi."""
+    def __init__(self, text):
+        super().__init__()
+        self.names, self.depth, self.reading = [], 0, False
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'div' and (self.depth or 'nclean-price-grid' in (dict(attrs).get('class') or '')):
+            self.depth += 1
+        if tag == 'h3' and self.depth:
+            self.reading = True
+            self.names.append('')
+
+    def handle_endtag(self, tag):
+        if tag == 'div' and self.depth:
+            self.depth -= 1
+        if tag == 'h3':
+            self.reading = False
+
+    def handle_data(self, data):
+        if self.reading:
+            self.names[-1] += data
+
+
 def first(pattern, text):
     found = re.search(pattern, text, re.S | re.I)
     return html.unescape(found[1]).strip() if found else ''
@@ -72,7 +98,7 @@ def check(base, with_content):
     wanted.update({'/blog/' + post['url']: {'title': post['after']['html_title'] + ' | NCLEAN'} for post in posts})
     phrases = json.loads((CONTENT.parent / 'zamiany.json').read_text(encoding='utf-8'))
     districts = ['/wroclaw/' + url for url in phrases['pages']]
-    paths = ['/', '/blog'] + (list(wanted) if with_content else []) + districts
+    paths = ['/', '/cennik', '/blog'] + (list(wanted) if with_content else []) + districts
     images = {}
     with ThreadPoolExecutor(4) as pool:
         pages = dict(zip(paths, pool.map(lambda path: get(base + path), paths)))
@@ -112,6 +138,13 @@ def check(base, with_content):
         report('Google czeka na zgodę', not early, ', '.join(early[:3]))
         policy = get(base + '/polityka-prywatnosci')
         report('polityka prywatności', policy[0] == 200 and b'id="cookies"' in policy[2], f'kod {policy[0]}')
+        price_list = html.unescape(pages['/cennik'][2].decode('utf-8', 'replace'))
+        # Cennik powstaje sam ze stron usług. Każda ich pozycja musi się w nim znaleźć.
+        items = [name for page in prepared if page['url'] != 'pranie-materacy-wroclaw'
+                 for name in PriceNames((CONTENT.parent / (page['url'] + '.html')).read_text(encoding='utf-8')).names]
+        missing = [name for name in items if f'>{name}</h3>' not in price_list]
+        report('cennik ma ceny i formularz', 'data-od="' in price_list and 'class="contactForm"' in price_list and 'href="/cennik"' in home)
+        report(f'cennik zgodny ze stronami usług ({len(items)})', not with_content or (items and not missing), ', '.join(missing[:5]))
         cut = [path for path, page in pages.items() if not page[2].rstrip().endswith(b'</html>')]
         report('strony wczytują się do końca', not cut, ', '.join(cut[:3]))
         report('bez obietnic o koronawirusie', not with_content or not re.search('koron|sars', home, re.I))
