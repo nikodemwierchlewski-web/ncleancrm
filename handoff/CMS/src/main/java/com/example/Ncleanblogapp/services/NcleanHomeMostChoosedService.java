@@ -60,7 +60,8 @@ public class NcleanHomeMostChoosedService {
     @Transactional(rollbackOn = Exception.class)
     public void updateNcleanHomeSection(Long id,NcleanHomeMostChoosed ncleanHomeMostChoosed){
         NcleanHomeMostChoosed sectionToUpdate = ncleanHomeMostChoosedRepository.findById(id).orElseThrow(() -> new RuntimeException("Nie znaleziono sekcji!"));
-        sectionToUpdate.setSectionBody(ncleanHomeMostChoosed.getSectionBody());
+        String body = ncleanHomeMostChoosed.getSectionBody();
+        sectionToUpdate.setSectionBody(body == null ? null : body.replace("\r\n", "\n"));
         ncleanHomeMostChoosedRepository.save(sectionToUpdate);
     }
 }

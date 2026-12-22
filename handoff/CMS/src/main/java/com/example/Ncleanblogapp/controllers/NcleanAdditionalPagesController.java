@@ -16,20 +16,21 @@ import org.springframework.validation.BindingResult;
 
 import com.example.Ncleanblogapp.models.NcleanAdditionalPages;
 import com.example.Ncleanblogapp.services.FileService;
+import com.example.Ncleanblogapp.services.FormRejected;
 import com.example.Ncleanblogapp.services.NcleanAdditionalPagesService;
 import com.example.Ncleanblogapp.services.ServicePages;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 
 
 
@@ -77,50 +78,28 @@ public class NcleanAdditionalPagesController {
         return "nclean-additional-page-new";
     }
 
-    // Panel admina: Tworzenie nowej podstrony
-    // Nowe
+    // Numer podstrony bierze się z adresu, a nie z formularza.
+    @InitBinder({"ncleanAdditionalPage", "ncleanAdditionalPages"})
+    void onlyFormFields(WebDataBinder binder) {
+        binder.setAllowedFields("documentTitle", "documentDescription", "documentKeywords", "documentUrl", "pageBody", "showLinkInFooter");
+    }
+
+    // Panel admina: Tworzenie nowej podstrony. Po błędzie wpisany tekst zostaje na ekranie.
     @PostMapping("/manage/nclean/sites/create")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
     public String createNcleanAdditionalPage(@Valid @ModelAttribute("ncleanAdditionalPage") NcleanAdditionalPages ncleanAdditionalPage,BindingResult result, HttpServletRequest request,RedirectAttributes redirectAttributes,Model model) {
-       Principal loggedUser = request.getUserPrincipal();
-        if(result.hasErrors()){
-            model.addAttribute("loggedUser", loggedUser);
-            return "nclean-additional-page-new";
+        try {
+            if (!result.hasErrors()) {
+                ncleanAdditionalPagesService.createNewNcleanAdditionalPage(ncleanAdditionalPage);
+                redirectAttributes.addFlashAttribute("success", "Podstrona została dodana.");
+                return "redirect:/manage/nclean/sites";
+            }
+        } catch (FormRejected rejected) {
+            model.addAttribute("error", rejected.getMessage());
         }
-      
-        try{
-            ncleanAdditionalPagesService.createNewNcleanAdditionalPage(ncleanAdditionalPage);
-            redirectAttributes.addFlashAttribute("success", "Podstrona została utworzona pomyślnie!");
-        } catch(Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Wystąpił błąd: "+ e.getMessage());
-            model.addAttribute("error", e.getMessage());
-            model.addAttribute("ncleanAdditionalPage", ncleanAdditionalPage);
-            return "redirect:/manage/nclean/sites/new";
-        }
-        return "redirect:/manage/nclean/sites";
+        model.addAttribute("loggedUser", request.getUserPrincipal());
+        return "nclean-additional-page-new";
     }
-
-    // STARE
-    // @PostMapping("/manage/nclean/sites/create")
-    // @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    // public String createNcleanAdditionalPage(@Valid @ModelAttribute("ncleanAdditionalPage") NcleanAdditionalPages ncleanAdditionalPage,BindingResult result, HttpServletRequest request,@RequestParam("fileMobile") MultipartFile mobileImage,@RequestParam("fileDesktop") MultipartFile desktopFile,RedirectAttributes redirectAttributes,Model model) {
-    //    Principal loggedUser = request.getUserPrincipal();
-    //     if(result.hasErrors()){
-    //         model.addAttribute("loggedUser", loggedUser);
-    //         return "nclean-additional-page-new";
-    //     }
-      
-    //     try{
-    //         ncleanAdditionalPagesService.createNcleanAdditionalPage(ncleanAdditionalPage, mobileImage, desktopFile);
-    //     redirectAttributes.addFlashAttribute("success", "Podstrona została utworzona pomyślnie!");
-    //     } catch(Exception e) {
-    //         redirectAttributes.addFlashAttribute("error", "Wystąpił błąd: "+ e.getMessage());
-    //         model.addAttribute("error", e.getMessage());
-    //         model.addAttribute("ncleanAdditionalPage", ncleanAdditionalPage);
-    //         return "redirect:/manage/nclean/sites/new";
-    //     }
-    //     return "redirect:/manage/nclean/sites";
-    // }
 
     // Panel admina: Wyświetlanie formularza edycji podstrony
     @GetMapping("/manage/nclean/sites/edit/{id}")
@@ -132,48 +111,24 @@ public class NcleanAdditionalPagesController {
         return "nclean-additional-page-edit";
     }
 
-    // Panel admina: Edytowanie podstrony
-    // NOWY UPDATE
+    // Panel admina: Edytowanie podstrony. Po błędzie wpisany tekst zostaje na ekranie.
     @PostMapping("/manage/nclean/sites/update/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
     public String updateNcleanAdditionalPage(@PathVariable Long id,@Valid @ModelAttribute("ncleanAdditionalPages") NcleanAdditionalPages ncleanAdditionalPages,BindingResult result, HttpServletRequest request,RedirectAttributes redirectAttributes,Model model) {
-      Principal loggedUser = request.getUserPrincipal();
-      if(result.hasErrors()){
-        model.addAttribute("loggedUser", loggedUser);
+        try {
+            if (!result.hasErrors()) {
+                ncleanAdditionalPagesService.newUpdateNcleanAdditionalPage(id, ncleanAdditionalPages);
+                redirectAttributes.addFlashAttribute("success", "Podstrona została zapisana.");
+                return "redirect:/manage/nclean/sites";
+            }
+        } catch (FormRejected rejected) {
+            model.addAttribute("error", rejected.getMessage());
+        }
+        ncleanAdditionalPages.setId(id);
+        model.addAttribute("loggedUser", request.getUserPrincipal());
         return "nclean-additional-page-edit";
-      }
-        try{
-        ncleanAdditionalPagesService.newUpdateNcleanAdditionalPage(id, ncleanAdditionalPages);
-        redirectAttributes.addFlashAttribute("success", "Podstrona została zaktualizowana!");
-       } catch(Exception e) {
-        redirectAttributes.addFlashAttribute("error", "Wystąpił błąd: "+e.getMessage());
-        model.addAttribute("error", e.getMessage());
-        model.addAttribute("ncleanAdditionalPages", ncleanAdditionalPages);
-        return "redirect:/manage/nclean/sites/edit/" + id;
-       }
-       return "redirect:/manage/nclean/sites";
     }
-    // STARY UPDATE
-    // @PostMapping("/manage/nclean/sites/update/{id}")
-    // @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    // public String updateNcleanAdditionalPage(@PathVariable Long id,@Valid @ModelAttribute("ncleanAdditionalPages") NcleanAdditionalPages ncleanAdditionalPages,BindingResult result, HttpServletRequest request,@RequestParam("fileMobile") MultipartFile pageMobileImage,@RequestParam("fileDesktop") MultipartFile pageDesktopFile,RedirectAttributes redirectAttributes,Model model) {
-    //   Principal loggedUser = request.getUserPrincipal();
-    //   if(result.hasErrors()){
-    //     model.addAttribute("loggedUser", loggedUser);
-    //     return "nclean-additional-page-edit";
-    //   }
-    //     try{
-    //     ncleanAdditionalPagesService.updateNcleanAdditionalPage(id, ncleanAdditionalPages, pageMobileImage, pageDesktopFile);;
-    //     redirectAttributes.addFlashAttribute("success", "Podstrona została zaktualizowana!");
-    //    } catch(Exception e) {
-    //     redirectAttributes.addFlashAttribute("error", "Wystąpił błąd: "+e.getMessage());
-    //     model.addAttribute("error", e.getMessage());
-    //     model.addAttribute("ncleanAdditionalPages", ncleanAdditionalPages);
-    //     return "redirect:/manage/nclean/sites/edit/" + id;
-    //    }
-    //    return "redirect:/manage/nclean/sites";
-    // }
-    
+
     // Panel admina: Usuwanie podstrony
     @PostMapping("/manage/nclean/sites/delete/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
@@ -212,8 +167,4 @@ public class NcleanAdditionalPagesController {
         model.addAttribute("loggedUser", loggedUser);
         return "nclean-additional-page";
     }
-    
-    
-    
-    
 }

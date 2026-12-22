@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(print=org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
-@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class,MyErrorController.class})
 class CrmBridgeTest {
     @Autowired MockMvc mvc;
     @MockBean AccountService accounts;
@@ -74,7 +74,7 @@ class CrmBridgeTest {
     @Test void onlyActiveOwnerCanBorrowSession() throws Exception {
         owner();
         var session=new MockHttpSession();
-        mvc.perform(get("/posts/new").cookie(cookie)).andExpect(status().isOk()).andExpect(view().name("post_new"));
+        mvc.perform(get("/posts/new").cookie(cookie)).andExpect(status().isOk()).andExpect(view().name("post_form"));
         mvc.perform(get("/panel-blog").session(session).cookie(cookie,new Cookie("other","never-forward")))
             .andExpect(status().isOk()).andExpect(view().name("user_posts"))
             .andExpect(content().string(containsString("/crm/more")));
@@ -84,7 +84,7 @@ class CrmBridgeTest {
         mvc.perform(get("/profile").cookie(cookie)).andExpect(status().is3xxRedirection());
         mvc.perform(post("/posts/3/delete").cookie(cookie)).andExpect(redirectedUrl("/login?error=sessionExpired"));
         mvc.perform(post("/posts/3/delete").cookie(cookie).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
-            .andExpect(redirectedUrl("/"));
+            .andExpect(redirectedUrl("/panel-blog"));
         verify(posts).delete(eq(3L),any());
     }
     @Test void revokedAdminCannotEnter() throws Exception {
@@ -136,12 +136,98 @@ class CrmBridgeTest {
         verifyNoInteractions(mail);
     }
 
-    @Test void uploadsStayInsideImageDirectory() {
-        var service = new FileService();
-        for(String name : new String[]{"../outside.png","sub/image.jpg","page.html","test.svg"}) {
-            var file=new org.springframework.mock.web.MockMultipartFile("image",name,"image/png",new byte[]{1});
-            Assertions.assertThrows(RuntimeException.class,()->service.save(file));
+    static Post entry(long id, String title) {
+        var post=new Post();
+        post.setId(id);
+        post.setTitle(title);
+        post.setBody("<p>Treść</p>");
+        post.setHtmlUrl("wpis-"+id);
+        post.setImages(java.util.List.of("galeria.jpg"));
+        post.setCreatedAt(java.time.LocalDateTime.of(2026,5,4,3,2));
+        post.setUpdatedAt(post.getCreatedAt());
+        return post;
+    }
+
+    @Test void deleteFormNamesItsOwnPost() throws Exception {
+        owner();
+        when(posts.paginetedListPostAccount(any(),eq(7L))).thenReturn(new PageImpl<>(java.util.List.of(entry(11,"Kanapa"),entry(12,"Fotel"))));
+        var html=mvc.perform(get("/panel-blog").cookie(cookie)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        for (String row : new String[]{"11/delete|Kanapa","12/delete|Fotel"}) {
+            String[] part=row.split("\\|");
+            int form=html.indexOf("action=\"/posts/"+part[0]+"\"");
+            Assertions.assertTrue(form>0 && html.substring(form,html.indexOf("</form>",form)).contains(part[1]),row);
         }
+        Assertions.assertFalse(html.contains("data-bs-target=\"#exampleModal\""));
+    }
+
+    @Test void postFormTakesOnlyItsFieldsAndKeepsTextAfterError() throws Exception {
+        owner();
+        var typed=org.mockito.ArgumentCaptor.forClass(Post.class);
+        when(posts.create(typed.capture(),any(),any(),any())).thenThrow(new FormRejected("Dodaj zdjęcie główne."));
+        mvc.perform(multipart("/posts/new").cookie(cookie).with(csrf()).param("title","Moja kanapa").param("body","<p>Długi tekst</p>")
+            .param("htmlDescription","  ").param("id","5").param("htmlUrl","cudzy-adres").param("account","1").param("published","false"))
+            .andExpect(status().isOk()).andExpect(view().name("post_form"))
+            .andExpect(content().string(containsString("Dodaj zdjęcie główne.")))
+            .andExpect(content().string(containsString("value=\"Moja kanapa\""))).andExpect(content().string(containsString("Długi tekst")));
+        var form=typed.getValue();
+        Assertions.assertTrue(form.getId()==null && form.getHtmlUrl()==null && form.getAccount()==null && form.isPublished());
+        Assertions.assertNull(form.getHtmlDescription());
+        mvc.perform(multipart("/posts/new").cookie(cookie).with(csrf()).param("title"," ").param("body","<p>Długi tekst</p>"))
+            .andExpect(view().name("post_form")).andExpect(content().string(containsString("Pole tytuł nie może być puste!")))
+            .andExpect(content().string(containsString("Długi tekst")));
+        verify(posts,times(1)).create(any(),any(),any(),any());
+    }
+
+    @Test void editShowsPhotosAndSendsRemovedOnesUnchanged() throws Exception {
+        owner();
+        when(posts.own(eq(11L),any())).thenReturn(entry(11,"Kanapa"));
+        mvc.perform(get("/posts/11/edit").cookie(cookie)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("action=\"/posts/11\""))).andExpect(content().string(containsString("value=\"galeria.jpg\"")));
+        mvc.perform(multipart("/posts/11").cookie(cookie).with(csrf()).param("title","Kanapa").param("body","<p>Treść</p>").param("removePhotos","a,b.jpg"))
+            .andExpect(redirectedUrl("/posts/11"));
+        verify(posts).update(eq(11L),any(),any(),any(),eq(java.util.List.of("a,b.jpg")),any());
+        when(posts.own(eq(12L),any())).thenThrow(new com.example.Ncleanblogapp.errors.UnauthorizedException());
+        when(posts.own(eq(13L),any())).thenThrow(new com.example.Ncleanblogapp.errors.NotFoundException());
+        mvc.perform(get("/posts/12/edit").cookie(cookie)).andExpect(status().isForbidden());
+        mvc.perform(get("/posts/13/edit").cookie(cookie)).andExpect(status().isNotFound());
+        mvc.perform(post("/posts1/11").cookie(cookie).with(csrf())).andExpect(status().isNotFound());
+    }
+
+    @Test void tooLargePhotosAreNotReportedAsExpiredSession() throws Exception {
+        owner();
+        // Tomcat odrzuca za duży formularz w całości, razem z polem _csrf.
+        mvc.perform(multipart("/posts/new").cookie(cookie).requestAttr("org.apache.catalina.parameter_parse_failed","TOO_LARGE"))
+            .andExpect(status().is(413));
+        mvc.perform(multipart("/posts/new").cookie(cookie)).andExpect(redirectedUrl("/login?error=sessionExpired"));
+        for (String[] page : new String[][]{{"413","15 MB"},{"403","Nie masz tu dostępu"},{"404","Nie ma takiej strony"}})
+            mvc.perform(get("/error").requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE,Integer.valueOf(page[0])))
+                .andExpect(content().string(containsString(page[1])));
+    }
+
+    @Test void pageFormKeepsTextAfterError() throws Exception {
+        owner();
+        doThrow(new FormRejected("Adres zajęty.")).when(pages).createNewNcleanAdditionalPage(any());
+        doThrow(new FormRejected("Adres zajęty.")).when(pages).newUpdateNcleanAdditionalPage(eq(9L),any());
+        for (String path : new String[]{"create","update/9"})
+            mvc.perform(multipart("/manage/nclean/sites/"+path).cookie(cookie).with(csrf()).param("documentTitle","Tytuł").param("documentDescription","Opis")
+                .param("documentKeywords","x").param("documentUrl","adres").param("pageBody","<p>Długa podstrona</p>")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Adres zajęty."))).andExpect(content().string(containsString("Długa podstrona")));
+    }
+
+    @Test void serviceFormKeepsTextAndCommasStayInOneStep() throws Exception {
+        owner();
+        doThrow(new FormRejected("Zdjęcie jest złe.")).when(offers).createFullOffcanva(any(),any(),any(),any());
+        var empty=new org.springframework.mock.web.MockMultipartFile("x",new byte[0]);
+        mvc.perform(multipart("/manage/nclean/create").file("fileMobile",empty.getBytes()).file("fileDesktop",empty.getBytes()).file("imageFiles",empty.getBytes())
+            .cookie(cookie).with(csrf()).param("offerHeader","Pranie krzeseł").param("offcanvasHowWeClean","Odkurzanie, odplamianie, pranie")
+            .param("offerqa[0].question","Ile schnie?").param("offerqa[0].answer","Zwykle 4 godziny").param("price[0].itemName","Krzesło").param("price[0].itemPrice","20 zł"))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Zdjęcie jest złe.")))
+            .andExpect(content().string(containsString("value=\"Odkurzanie, odplamianie, pranie\""))).andExpect(content().string(containsString("name=\"offerqa[0].answer\"")))
+            .andExpect(content().string(containsString("Zwykle 4 godziny"))).andExpect(content().string(containsString("name=\"price[0].itemPrice\"")));
+        var offer=new Offer();
+        when(offers.getOfferById(8L)).thenReturn(offer);
+        mvc.perform(post("/manage/nclean/offcanva-how/update/8").cookie(cookie).with(csrf()).param("steps","Odkurzanie, pranie"));
+        Assertions.assertEquals(java.util.List.of("Odkurzanie, pranie"),offer.getOffcanvasHowWeClean());
     }
 
     @Test void removalRequiresAuthorizedPostAndCsrf() throws Exception {

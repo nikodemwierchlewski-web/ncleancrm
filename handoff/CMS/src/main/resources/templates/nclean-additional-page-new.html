@@ -76,7 +76,7 @@
             aria-label="Close"
           ></button>
         </div>
-        <form
+        <form data-panel
           th:action="@{/manage/nclean/sites/create}"
           th:object="${ncleanAdditionalPage}"
           method="POST"
@@ -97,13 +97,14 @@
                     th:field="*{documentTitle}"
                     id="documentTitle"
                     name="documentTitle"
+                    maxlength="255"
+                    required
                     placeholder="Pranie tapicerki meblowej Wrocław krzyki NCLEAN"
                   />
                 </div>
                 <div class="d-flex flex-column form-column">
                   <label for="documentUrl" class="form-label"
-                    >Preferowany adres URL podstrony (SEO):
-                    https://nclean.pl/wroclaw/URL</label
+                    >Adres podstrony po https://nclean.pl/wroclaw/</label
                   >
                   <input
                     type="text"
@@ -111,7 +112,9 @@
                     th:field="*{documentUrl}"
                     id="documentUrl"
                     name="documentUrl"
-                    placeholder="Promocja-Nclean-Wroclaw-Krzyki"
+                    maxlength="255"
+                    required
+                    placeholder="pranie-tapicerki-fabryczna"
                   />
                 </div>
                 <div class="d-flex flex-column form-column">
@@ -123,6 +126,8 @@
                     class="form-control"
                     id="documentDescription"
                     name="documentDescription"
+                    maxlength="255"
+                    required
                     th:field="*{documentDescription}"
                     placeholder="Profesjonalne pranie tapicerki samochodowej wykonane przez NCLEAN we Wrocławiu. Zdjęcie przedstawia fotel samochodowy przed i po czyszczeniu – usunięcie zabrudzeń, osadów oraz przywrócenie naturalnego koloru tapicerki. Mobilne czyszczenie wnętrza."
                     style="height: 100px"
@@ -137,6 +142,8 @@
                     class="form-control"
                     id="documentKeywords"
                     name="documentKeywords"
+                    maxlength="255"
+                    required
                     th:field="*{documentKeywords}"
                     placeholder="Czyszczenie tapicerki,Czyszczenie Tapicerki Wrocław,Tanie usługi sprzątające Wrocław"
                     style="height: 100px"
@@ -158,25 +165,14 @@
             </div>
             <div class="col-12 d-flex flex-column offer-box mt-2 mb-2">
               <label for="pageBody" class="form-label"
-                >Treść strony (body) *TINYMCE</label
+                >Treść strony</label
               >
-              <textarea
+              <textarea class="editor"
                 id="pageBody"
                 name="pageBody"
                 th:field="*{pageBody}"
                 style="height: 450px; width: 100%"
               ></textarea>
-              <script>
-                tinymce.init({
-                  selector: "#pageBody",
-                  plugins: "link lists media code emoticons",
-                  toolbar:
-                    "alignleft aligncenter alignright alignjustify | formatselect | bullist numlist | outdent indent | link code | emoticons",
-                  toolbar_mode: "floating",
-                  paste_as_text: true,
-                  entity_encoding: "raw",
-                });
-              </script>
             </div>
           </div>
           <div class="d-flex mt-2 mb-5">
@@ -191,5 +187,6 @@
       th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
     ></div>
     <script th:src="@{/js/navbar.js}"></script>
+    <script th:src="@{/js/panel.js}"></script>
   </body>
 </html>

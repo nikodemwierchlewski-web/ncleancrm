@@ -10,8 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 
@@ -148,11 +146,7 @@ public class AccountController {
         if (optionalAccount.isPresent()) {
             Account exisitingAccount = optionalAccount.get();
             if (exisitingAccount.getEmail().equals(loggedUser.getName())) {
-                if (account.getEmail().length() == 0) {
-                    System.out.println("There is empty");
-                } else {
-                    exisitingAccount.setEmail(account.getEmail());
-                }
+                if (account.getEmail() != null && !account.getEmail().isBlank()) exisitingAccount.setEmail(account.getEmail());
                 exisitingAccount.setFirstName(account.getFirstName());
                 exisitingAccount.setLastName(account.getLastName());
                 exisitingAccount.setAccountBio(account.getAccountBio());
@@ -211,8 +205,6 @@ public class AccountController {
     @GetMapping("/manage/narco-clients")
     @PreAuthorize("isAuthenticated()")
     public String getNarcoClients(Model model, HttpServletRequest request) {
-          Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        System.out.println("Roles: " + authentication.getAuthorities());
         Principal loggedUser = request.getUserPrincipal();
         Optional<Account> optionalAccount = accountService.findByEmail(loggedUser.getName());
         if (optionalAccount.isPresent()) {

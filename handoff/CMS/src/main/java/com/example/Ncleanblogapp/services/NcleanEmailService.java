@@ -20,6 +20,8 @@ import com.example.Ncleanblogapp.models.NewsletterBody;
 import com.example.Ncleanblogapp.models.PoloNarcoMail;
 
 import jakarta.mail.MessagingException;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 
 
@@ -46,6 +48,12 @@ public class NcleanEmailService {
     @Value("${nclean.alert-email:}")
     private String alertMail = "";
 
+    @Value("${nclean.contact-email}")
+    private String contactMail;
+
+    @Value("${nclean.crm.contacts:false}")
+    private boolean crmContacts;
+
     private final com.google.common.cache.Cache<String,Boolean> warned = com.google.common.cache.CacheBuilder.newBuilder()
         .expireAfterWrite(java.time.Duration.ofHours(1)).maximumSize(1000).build();
 
@@ -62,22 +70,34 @@ public class NcleanEmailService {
         return SOURCES.containsKey(parts[0]) ? "\n\nSkąd przyszło: " + SOURCES.get(parts[0]) + ", pierwsza strona: " + parts[1] : "";
     }
 
-        @Async
-        public void sendEmail(NcleanEmail mailStructure){
-        String setToMail = "nicodetailingwroclaw@gmail.com";
-        String subjectMail = "Otrzymałeś wiadomość od swojego nowego Pana!";
-        SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
-        simpleMailMessage.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
-        simpleMailMessage.setSubject(subjectMail);
-        simpleMailMessage.setText("Czołem niewolniku! \n\n"+ "Twój nowy Pan "+mailStructure.getName() +" napisał wiadomość \n\n" +"Adres Email: "+mailStructure.getEmail()+"\n\nNumer telefonu: "+mailStructure.getTelephone()+"\n\nRodzaj oferty: "+mailStructure.getOffer()+"\n\nWiadomość: "+mailStructure.getMessage()+source(mailStructure.cleanOrigin())+"\n\nZbierz dupę w troki i szybciutko zacznij pucować lampę!!\n\n" + "Pozdrawiamy,\nTwój jedyny i niepowtarzalny\nZespół FishWeB");
-        simpleMailMessage.setTo(setToMail);
+    /** Zapytanie z formularza. „Odpowiedz” w poczcie pisze od razu do klienta. */
+    @Async
+    public void sendEmail(NcleanEmail form){
+        String offer = oneLine(form.getOffer());
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom("\"nclean.pl\" <" + fromMail + ">");
+        message.setTo(contactMail);
+        message.setSubject("Nowe zapytanie: " + (offer.isEmpty() ? "" : offer + ", ") + oneLine(form.getName()));
+        message.setText("Imię: " + oneLine(form.getName()) + "\nTelefon: " + oneLine(form.getTelephone()) + "\nE-mail: " + oneLine(form.getEmail())
+            + (offer.isEmpty() ? "" : "\nUsługa: " + offer) + "\n\n" + form.getMessage().strip() + source(form.cleanOrigin())
+            + (crmContacts ? "\n\nZapytanie czeka też w CRM: https://nclean.pl/crm/online" : ""));
+        try {
+            new InternetAddress(form.getEmail().strip(), true);
+            message.setReplyTo(form.getEmail().strip());
+        } catch (AddressException unusual) {
+            // Bez adresu do odpowiedzi wiadomość i tak musi dojść.
+        }
 
         EmailClients emailClients = new EmailClients();
-        emailClients.setName(mailStructure.getName());
-        emailClients.setEmail(mailStructure.getEmail());
-        emailClients.setTelephone(mailStructure.getTelephone());
+        emailClients.setName(form.getName());
+        emailClients.setEmail(form.getEmail());
+        emailClients.setTelephone(form.getTelephone());
         emailClientsService.save(emailClients);
-        mailSender.send(simpleMailMessage);
+        mailSender.send(message);
+    }
+
+    private static String oneLine(String text) {
+        return text == null ? "" : text.replaceAll("\\s+", " ").strip();
     }
 
         @Async

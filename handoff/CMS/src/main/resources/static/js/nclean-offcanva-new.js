@@ -1,5 +1,6 @@
-let qaIndex = 0;
-let priceIndex = 0;
+// Po błędzie formularz wraca z wpisanymi wierszami, więc nowe dostają kolejne numery.
+let qaIndex = document.querySelectorAll("#qa-container .qa-row").length;
+let priceIndex = document.querySelectorAll("#price-container .price-row").length;
 let currentImages = [];
 let currentIndexImage = 0;
 
@@ -14,7 +15,7 @@ function addStepsField(){
     const container = document.getElementById("steps-container");
     const div = document.createElement("div");
     div.className = "input-group mb-2";
-    div.innerHTML = `<input type="text" name="offcanvasHowWeClean"  class="form-control" placeholder="Nowy krok...">
+    div.innerHTML = `<input type="text" name="offcanvasHowWeClean" class="form-control" maxlength="255" placeholder="Nowy krok...">
           <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">Usuń</button>
     `;
     container.appendChild(div);
@@ -23,7 +24,7 @@ function addStepsKnowField(){
     const container = document.getElementById("stepsKnow-container");
     const div = document.createElement("div");
     div.className = "input-group mb-2";
-    div.innerHTML = `<input type="text" name="offcanvasGoodToKnow" class="form-control" placeholder="Nowy krok...">
+    div.innerHTML = `<input type="text" name="offcanvasGoodToKnow" class="form-control" maxlength="255" placeholder="Nowy krok...">
           <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">Usuń</button>
     `;
     container.appendChild(div);
@@ -34,10 +35,10 @@ function addQaFields(){
     div.className = "qa-row border p-2 mb-2 rounded";
     div.innerHTML = `
           <div class="mb-1">
-              <input type="text" name="offerqa[${qaIndex}].question" class="form-control" placeholder="Pytanie">
+              <input type="text" name="offerqa[${qaIndex}].question" class="form-control" maxlength="255" placeholder="Pytanie">
           </div>
           <div class="mb-1">
-              <textarea name="offerqa[${qaIndex}].answer" class="form-control" placeholder="Odpowiedź"></textarea>
+              <textarea name="offerqa[${qaIndex}].answer" class="form-control" maxlength="255" placeholder="Odpowiedź"></textarea>
           </div>
           <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">Usuń parę</button>
     `;
@@ -50,10 +51,10 @@ function addPriceFields(){
     div.className = "price-row row g-2 mb-2 align-items-center";
     div.innerHTML = `
         <div class="col-7">
-            <input type="text" name="price[${priceIndex}].itemName" class="form-control" placeholder="Nazwa usługi">
+            <input type="text" name="price[${priceIndex}].itemName" class="form-control" maxlength="255" placeholder="Nazwa usługi">
         </div>
         <div class="col-3">
-            <input type="text" name="price[${priceIndex}].itemPrice" class="form-control" placeholder="Cena">
+            <input type="text" name="price[${priceIndex}].itemPrice" class="form-control" maxlength="255" placeholder="Cena">
         </div>
         <div class="col-2">
             <button type="button" class="btn btn-danger w-100" onclick="this.closest('.price-row').remove()">Usuń</button>

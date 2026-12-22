@@ -1,12 +1,10 @@
 package com.example.Ncleanblogapp.services;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import javax.management.RuntimeErrorException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,23 +22,9 @@ public class OfferService {
     @Autowired
     private OfferRepository offerRepository;
     @Autowired
-    private FileService fileService;
+    private PanelPhotos photos;
 
-    @Transactional
-    public void createOfferWithImages(Offer offer, MultipartFile[] imageFiles) {
-        // Zapisujemy pliki fizycznie i odbieramy listę ścieżek
-        List<String> uploadedPaths = fileService.saveMultiple(imageFiles);
-
-        // Dodajemy ściezki do pola imgRel
-        if(offer.getImgRel() == null) {
-            offer.setImgRel(new ArrayList<>());
-        }
-        offer.getImgRel().addAll(uploadedPaths);
-
-        // Zapisujemy ofertę w bazie
-        offerRepository.save(offer);
-    }
-// Pobranie wszystkich ofert z bazy (do wyświetlenia na stronie)
+    // Pobranie wszystkich ofert z bazy (do wyświetlenia na stronie)
     public List<Offer> getAllOffers() {
         return offerRepository.findAllByOrderByIdAsc();
     }
@@ -56,85 +40,83 @@ public class OfferService {
     } 
 
     // Usunięcie oferty
+    @Transactional
     public void deleteOffer(Long id){
-        Offer offerToDelete = offerRepository.findById(id).orElseThrow(() -> new RuntimeException("Nie znaleziono oferty!"));
-        if(offerToDelete.getFrontImageMobile() != null && !offerToDelete.getFrontImageMobile().isEmpty()){
-            String oldPath = offerToDelete.getFrontImageMobile();
-            try {
-                String filePathToDelete = oldPath.replace("/uploads/", "");
-                fileService.deleteFiles(filePathToDelete);
-            } catch (IOException e) {
-                System.out.println("Nie udało sie usunąc pliku mobilnego OfferOffcanva: " + oldPath);
-            }
-        }
-        if(offerToDelete.getFrontImageDesktop() != null && !offerToDelete.getFrontImageDesktop().isEmpty()){
-            String oldPath = offerToDelete.getFrontImageDesktop();
-            try {
-                String filePathToDelete = oldPath.replace("/uploads/", "");
-                fileService.deleteFiles(filePathToDelete);
-            } catch (IOException e) {
-                System.out.println("Nie udało sie usunąc pliku desktopowego OfferOffcanva: " + oldPath);
-            }
-        }
-if (offerToDelete.getImgRel() != null && !offerToDelete.getImgRel().isEmpty()) {
-    for (String path : offerToDelete.getImgRel()) {
-        if (path == null || path.isEmpty()) continue; 
-
-        try {
-            String fileName = path.substring(path.lastIndexOf("/") + 1);
-            fileService.deleteFiles(fileName);
-        } catch (Exception e) {
-            System.err.println("Błąd podczas usuwania pliku: " + path + " | " + e.getMessage());
-        }
-    }
-}
-
+        Offer offerToDelete = getOfferById(id);
+        photos.release(offerToDelete.getFrontImageMobile());
+        photos.release(offerToDelete.getFrontImageDesktop());
+        if (offerToDelete.getImgRel() != null) offerToDelete.getImgRel().forEach(photos::release);
         offerRepository.delete(offerToDelete);
     }
 
     // Tworzenie całościowej offcanvy
     @Transactional(rollbackOn = Exception.class)
-    public void createFullOffcanva(Offer offer, MultipartFile fileMobile,MultipartFile fileDesktop,MultipartFile[] galleryFiles){
-        // Kolekcja do przechowywania ścieżek nowo utworzonych plików. Przyda sie jeśli będziemy musieli je usunąć po błędzie z db
-        List<String> uploadedFiles = new ArrayList<>();
+    public void createFullOffcanva(Offer offer, MultipartFile fileMobile, MultipartFile fileDesktop, MultipartFile[] galleryFiles){
+        offer.setOffcanvasOption(freeOption(offer.getOfferHeader()));
+        if (chosen(fileMobile)) offer.setFrontImageMobile(photos.addPath(fileMobile));
+        if (chosen(fileDesktop)) offer.setFrontImageDesktop(photos.addPath(fileDesktop));
+        offer.setImgRel(savedPaths(galleryFiles));
+        // Zapisujemy offcanvasHeader -> takie jak wpisał
+        offer.setOffcanvasHeader(offer.getOfferHeader());
+        offer.setOffcanvasYoutubeUrl(extractYoutubeId(offer.getOffcanvasYoutubeUrl()));
+        cleanOfferData(offer);
+        offerRepository.save(offer);
+    }
 
-        try {
-            // 1. Zapis plików (na tym etapie pliki lądują na dysku)
-            if (!fileMobile.isEmpty()){
-                String path = fileService.saveSingle(fileMobile);
-                offer.setFrontImageMobile(path);
-                uploadedFiles.add(path);
-            }
-            if(!fileDesktop.isEmpty()){
-                String path = fileService.saveSingle(fileDesktop);
-                offer.setFrontImageDesktop(path);
-                uploadedFiles.add(path);
-            }
-            if(galleryFiles != null && galleryFiles.length > 0 && !galleryFiles[0].isEmpty()) {
-                List<String> paths = fileService.saveMultiple(galleryFiles);
-                offer.setImgRel(paths);
-                uploadedFiles.addAll(paths);
-            }
-            offer.setOfferHeader(offer.getOfferHeader());
-            // 2. Zapisujemy offcanvasOption zmniejszone i treamowane
-            String offcanvasOption = offer.getOfferHeader().toLowerCase().trim().replaceAll("\\s+", "-");
-            offer.setOffcanvasOption(offcanvasOption);
-            // 3. Zapisujemy offcanvasHeader -> takie jak wpisał
-            offer.setOffcanvasHeader(offer.getOfferHeader());
-            String videoUrl = extractYoutubeId(offer.getOffcanvasYoutubeUrl());
-            offer.setOffcanvasYoutubeUrl(videoUrl);
-            cleanOfferData(offer);
-            offerRepository.save(offer);
-        } catch (Exception e) {
-            // Reczne wycofywanie zmian na dysku. Spring nie potrafi sam usuwac plikow przy rollbacku, musimy to zrobic sami
-            for (String path : uploadedFiles){
-                try{
-                    fileService.deleteFiles(path.replace("/uploads/", ""));
-                } catch (IOException ignored){}
-            }
-            // Rzucamy wyjątek dalej aby Spring wiedział że ma zrobić rollback w db
-            throw new RuntimeException("Błąd podczas tworzenia offcanvas. Zmiany zostały wycofane.",e);
-        }
+    /** Zmienia nazwę. Identyfikator zostaje, bo po nim strona usługi znajduje swój kafelek, zdjęcia i film. */
+    @Transactional
+    public void rename(Long id, String header) {
+        if (header == null || header.isBlank()) throw new FormRejected("Wpisz nazwę usługi.");
+        Offer offer = getOfferById(id);
+        offer.setOfferHeader(header);
+        offer.setOffcanvasHeader(header);
+        if (offer.getOffcanvasOption() == null || offer.getOffcanvasOption().isBlank()) offer.setOffcanvasOption(freeOption(header));
+        offerRepository.save(offer);
+    }
+
+    /** Identyfikator kafelka z nazwy: małe litery, cyfry i myślniki. Dwa takie same otwierałyby jedno okno. */
+    private String freeOption(String header) {
+        String option = header == null ? "" : header.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
+        if (option.isEmpty()) throw new FormRejected("Wpisz nazwę usługi.");
+        if (offerRepository.existsByOffcanvasOption(option)) throw new FormRejected("Usługa o tej nazwie już jest. Wpisz inną.");
+        return option;
+    }
+
+    /** Zmienia zdjęcie w kafelku. Stare zostaje, dopóki nowe się nie zapisze. */
+    @Transactional
+    public void replaceFrontImage(Long id, MultipartFile file, boolean desktop) {
+        if (!chosen(file)) throw new FormRejected("Najpierw wybierz zdjęcie.");
+        Offer offer = getOfferById(id);
+        String path = photos.addPath(file);
+        photos.release(desktop ? offer.getFrontImageDesktop() : offer.getFrontImageMobile());
+        if (desktop) offer.setFrontImageDesktop(path);
+        else offer.setFrontImageMobile(path);
+        offerRepository.save(offer);
+    }
+
+    /** Dokłada zdjęcia do realizacji: wszystkie wybrane albo żadne. */
+    @Transactional
+    public void addImages(Long id, MultipartFile[] files) {
+        Offer offer = getOfferById(id);
+        offer.getImgRel().addAll(savedPaths(files));
+        offerRepository.save(offer);
+    }
+
+    @Transactional
+    public void removeImage(Long id, String path) {
+        Offer offer = getOfferById(id);
+        if (offer.getImgRel().remove(path)) photos.release(path);
+        offerRepository.save(offer);
+    }
+
+    private static boolean chosen(MultipartFile file) {
+        return file != null && !file.isEmpty();
+    }
+
+    private List<String> savedPaths(MultipartFile[] files) {
+        List<String> paths = new ArrayList<>();
+        if (files != null) for (MultipartFile file : files) if (chosen(file)) paths.add(photos.addPath(file));
+        return paths;
     }
 
 /**

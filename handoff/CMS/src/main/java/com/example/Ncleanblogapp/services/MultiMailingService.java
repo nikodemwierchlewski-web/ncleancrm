@@ -7,6 +7,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
@@ -22,6 +24,7 @@ import jakarta.mail.internet.MimeMessage;
 
 @Service
 public class MultiMailingService {
+    private static final Logger log = LoggerFactory.getLogger(MultiMailingService.class);
 
     @Autowired
     private JavaMailSender javaMailSender;
@@ -121,11 +124,10 @@ public class MultiMailingService {
             helper.setText(multiMailingBody.getMailBody(), true);
 
             javaMailSender.send(message);
-            System.out.println("Wysłano batch: " + addresses);
-        } catch (MessagingException e) {
-            System.err.println("Błąd wysyłki: " + e.getMessage());
-        } catch (MailException e){
-            System.out.print(e);
+            log.info("Wysłano paczkę: {} odbiorców", addresses.size());
+        } catch (MessagingException | MailException e) {
+            // Treść błędu potrafi zawierać adresy odbiorców.
+            log.error("Nie wysłano paczki: {} odbiorców, {}", addresses.size(), e.getClass().getSimpleName());
         }
 
         return "blabla";

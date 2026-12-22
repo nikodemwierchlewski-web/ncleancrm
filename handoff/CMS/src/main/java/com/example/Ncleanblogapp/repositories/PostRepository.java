@@ -23,6 +23,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     Optional<Post> findByHtmlUrl(String htmlUrl);
 
+    boolean existsByHtmlUrl(String htmlUrl);
+
     List<Post> findByTitleContaining(String title);
 
     List<Post> findByCreatedAt(LocalDateTime createdAt);

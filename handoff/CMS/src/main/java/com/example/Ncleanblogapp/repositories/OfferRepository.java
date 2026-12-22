@@ -8,4 +8,5 @@ import com.example.Ncleanblogapp.models.Offer;
 
 public interface OfferRepository extends JpaRepository<Offer,Long> {
     List<Offer> findAllByOrderByIdAsc();
+    boolean existsByOffcanvasOption(String offcanvasOption);
 }

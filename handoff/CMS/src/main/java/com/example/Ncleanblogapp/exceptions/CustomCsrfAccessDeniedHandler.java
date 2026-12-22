@@ -14,7 +14,10 @@ public class CustomCsrfAccessDeniedHandler implements AccessDeniedHandler {
     
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,AccessDeniedException accessDeniedException) throws IOException {
-        if (accessDeniedException instanceof InvalidCsrfTokenException || accessDeniedException instanceof MissingCsrfTokenException) {
+        // Za duży formularz ze zdjęciami dociera bez żadnego pola, więc wygląda jak wygasła sesja.
+        if (request.getAttribute("org.apache.catalina.parameter_parse_failed") != null) {
+            response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+        } else if (accessDeniedException instanceof InvalidCsrfTokenException || accessDeniedException instanceof MissingCsrfTokenException) {
             response.sendRedirect(request.getContextPath() + "/login?error=sessionExpired");
         } else {
             response.sendRedirect(request.getContextPath() + "/error");

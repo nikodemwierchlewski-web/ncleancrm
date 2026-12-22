@@ -1,42 +1,40 @@
 package com.example.Ncleanblogapp.controllers;
 
-
-import java.io.IOException;
 import java.security.Principal;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
+import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.example.Ncleanblogapp.errors.NotFoundException;
 import com.example.Ncleanblogapp.errors.UnauthorizedException;
 import com.example.Ncleanblogapp.models.Account;
 import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.services.AccountService;
 import com.example.Ncleanblogapp.services.FileService;
+import com.example.Ncleanblogapp.services.FormRejected;
 import com.example.Ncleanblogapp.services.PostService;
 import com.example.Ncleanblogapp.services.ServicePages;
 
-import org.springframework.web.bind.annotation.PostMapping;
-
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 // Controller for showing declared post by the user in the web browser!
 @Controller
-@RequiredArgsConstructor
-@Slf4j
 public class PostController {
 
     @Autowired
@@ -57,7 +55,6 @@ public class PostController {
         Principal principal = request.getUserPrincipal();
         if (optionalPost.isPresent()) {
             Post post = optionalPost.get();
-        //    System.out.println(post.getAccount().getEmail());
             model.addAttribute("post", post);
             model.addAttribute("structuredData", ServicePages.post(post));
             var service = ServicePages.related(post);
@@ -86,7 +83,6 @@ public class PostController {
         Principal principal = request.getUserPrincipal();
         if (optionalPost.isPresent()) {
             Post post = optionalPost.get();
-          //  System.out.println(post.getAccount().getEmail());
             model.addAttribute("post", post);
             model.addAttribute("loggedUser", principal);
             model.addAttribute("postBody", ServicePages.postBody(post.getBody()));
@@ -97,320 +93,88 @@ public class PostController {
         }
     }
 
-        // Stary post update bez serwis!
-
-    @PostMapping("/posts/{id}")
-    @PreAuthorize("isAuthenticated()")
-    public String updatePost(@PathVariable Long id, @Valid Post post, BindingResult result,
-            @RequestParam("file") MultipartFile file,@RequestParam("galleryFiles") MultipartFile[] galleryFiles, Model model, HttpServletRequest request) throws IOException {
-        Optional<Post> optionalPost = postService.getById(id);
-        Principal loggedUser = request.getUserPrincipal();
-        if (result.hasErrors()) {
-            model.addAttribute("loggedUser", loggedUser);
-            return "post_edit";
-        }
-        if (optionalPost.isPresent()) {
-            Post existingPost = optionalPost.get();
-            if (existingPost.getAccount().getEmail().equals(loggedUser.getName())) {
-            //    System.out.println("Im owner of this post");
-                existingPost.setTitle(post.getTitle());
-                existingPost.setBody(post.getBody());
-                List<String> messages = new ArrayList<>();
-                List<String> oldMessages = new ArrayList<>(existingPost.getImages());
-                 if(!file.getOriginalFilename().equals(existingPost.getImageFilePath()) && !file.isEmpty()){
-                        fileService.deleteFiles(existingPost.getImageFilePath());
-                try {
-                    fileService.save(file);
-                   
-                    existingPost.setImageFilePath(file.getOriginalFilename());
-                    // fileService.deleteFiles(existingPost.getImageFilePath());
-                } catch (Exception e) {
-                    log.error("Error processing file: {}", file.getOriginalFilename());
-                }
-                }
-
-                // try {
-                //     fileService.save(file);
-                   
-                //     existingPost.setImageFilePath(file.getOriginalFilename());
-                //     // fileService.deleteFiles(existingPost.getImageFilePath());
-                // } catch (Exception e) {
-                //     log.error("Error processing file: {}", file.getOriginalFilename());
-                // }
-                
-
-            //     if(!Arrays.asList(galleryFiles).equals(oldMessages) && galleryFiles.length != 0){
-            //         existingPost.getImages().stream().forEach(oldFile -> {
-            //             try {
-            //                 fileService.deleteFiles(oldFile);
-
-            //             } catch (IOException e) {
-                           
-            //                 e.printStackTrace();
-            //             }
-            //         });
-            //     Arrays.asList(galleryFiles).stream().forEach(galleryFile -> {
-            //     try {
-            //         fileService.save(galleryFile);
-            //         messages.add(galleryFile.getOriginalFilename());
-            //     } catch (Exception e) {
-            //         // messages.add(galleryFile.getOriginalFilename() + " <Failed> - " +
-            //         //         e.getMessage());
-            //         System.out.println(e.getMessage());
-            //     }
-            // });
-            // }
-                
-            // existingPost.setImages(messages);
-            ArrayList<String> filesToDelete = new ArrayList<>();
-
-            // boolean isEmptyFiles = Arrays.asList(galleryFiles).stream().allMatch(abc -> abc.isEmpty());
-            System.out.println(Arrays.asList(galleryFiles).size());
-            // if(Arrays.asList(galleryFiles).size() > 1){
-            //     for(int i = 0; i < oldMessages.size(); i++){
-            //         String oldFile = oldMessages.get(i);
-            //         if(i < Arrays.asList(galleryFiles).size()){
-            //             String newFile = Arrays.asList(galleryFiles).get(i).getOriginalFilename();
-            //             if(!oldFile.equals(newFile)){
-            //                 if(!oldMessages.contains(oldFile)){
-            //                     filesToDelete.add(oldFile);
-            //                 }
-            //                 oldMessages.set(i, newFile);
-
-            //             }
-
-            //         } else {
-            //             filesToDelete.add(oldFile);
-            //         }
-            //     }
-            //     if(Arrays.asList(galleryFiles).size() < oldMessages.size()){
-            //         oldMessages.subList(Arrays.asList(galleryFiles).size(), oldMessages.size()).clear();
-            //     }
-
-            //     // Arrays.asList(filesToDelete).forEach(fileToDelete -> {
-            //     //     try{
-            //     //         fileService.deleteFiles(fileToDelete);
-            //     //     } catch(IOException e){
-            //     //         e.printStackTrace();
-            //     //     }
-            //     // });
-            //     for (String fileToDelete : filesToDelete) {
-            //         try {
-            //             fileService.deleteFiles(fileToDelete);
-            //         } catch (IOException e) {
-            //             e.printStackTrace();
-            //         }
-            //     }
-            //     Arrays.asList(galleryFiles).stream().forEach(galleryFile -> {
-            //         try{
-            //             fileService.save(galleryFile);
-            //             messages.add(galleryFile.getOriginalFilename());
-            //         } catch (Exception e){
-            //             System.out.println(e.getMessage());
-            //         }
-            //     });
-            //     existingPost.setImages(messages);
-            // }
-            // Sprawdź, czy istnieją jakieś nowe pliki do porównania
-    if (galleryFiles.length > 1) {
-        for (int i = 0; i < oldMessages.size(); i++) {
-        String oldFile = oldMessages.get(i);
-        
-        // Jeśli index jest w granicach galleryFiles
-        if (i < galleryFiles.length) {
-            String newFile = galleryFiles[i].getOriginalFilename();
-            
-            // Jeśli stare i nowe pliki różnią się
-            if (!oldFile.equals(newFile)) {
-                if (!Arrays.asList(galleryFiles).stream()
-                            .map(MultipartFile::getOriginalFilename)
-                            .collect(Collectors.toList())
-                            .contains(oldFile)) {
-                    filesToDelete.add(oldFile);
-                }
-                oldMessages.set(i, newFile);
-            }
-        } else {
-            // Jeśli nie ma odpowiadającego nowego pliku, stary plik zostaje do usunięcia
-            filesToDelete.add(oldFile);
-        }
-    }
-    
-    // Usuń nadmiarowe stare pliki
-    if (galleryFiles.length < oldMessages.size()) {
-        oldMessages.subList(galleryFiles.length, oldMessages.size()).clear();
-    }
-    
-    // Usuń pliki
-    for (String fileToDelete : filesToDelete) {
-        try {
-            fileService.deleteFiles(fileToDelete);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+    // Numer, adres, autor i data wpisu nigdy nie pochodzą z formularza.
+    @InitBinder("post")
+    void onlyFormFields(WebDataBinder binder) {
+        binder.setAllowedFields("title", "body", "htmlTitle", "htmlDescription", "imageAlt", "postTag");
+        binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
     }
 
-    // Zapisz nowe pliki
-    for (MultipartFile galleryFile : galleryFiles) {
-        try {
-            fileService.save(galleryFile);
-            messages.add(galleryFile.getOriginalFilename());
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
-        }
-    }
-
-    existingPost.setImages(messages);
-}
-            Arrays.asList(galleryFiles).stream().forEach(fid -> {System.out.println(fid.isEmpty());});
-            System.out.println(messages);
-            System.out.println(filesToDelete);
-            System.out.println(oldMessages);
-                postService.save(existingPost);
-            } else {
-                return "unauthorized";
-            }
-        }
-        return "redirect:/posts/" + post.getId();
-    }
-    // Nowy post update z serwisem!
-    @PostMapping("/posts1/{id}")
-    @PreAuthorize("isAuthenticated()")
-    public String postWithServiceUpdate(@PathVariable Long id, @Valid Post post, BindingResult result,
-            @RequestParam("file") MultipartFile file, Model model, HttpServletRequest request) {
-        Principal loggedUser = request.getUserPrincipal();
-        if(result.hasErrors()){
-            model.addAttribute("loggedUser", loggedUser);
-            return "post_edit";
-        }
-        
-        try{
-            fileService.save(file);
-            post.setImageFilePath(file.getOriginalFilename());
-            postService.updatePost(id, post, loggedUser);
-             return "redirect:/posts/" + post.getId();
-        } catch(UnauthorizedException e){
-            return "unauthorized";
-        } catch (NotFoundException e){
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
-    }
-    
-
-    @GetMapping("/posts/{id}/edit")
-    @PreAuthorize("isAuthenticated()")
-    public String getPostForEdit(@PathVariable Long id, Model model, HttpServletRequest request) {
-
-        // find post by id
-        Optional<Post> optionalPost = postService.getById(id);
-        Principal loggedUser = request.getUserPrincipal();
-        // if post exist put it in model
-        if (optionalPost.isPresent()) {
-            Post post = optionalPost.get();
-            if (post.getAccount().getEmail().equals(loggedUser.getName())) {
-                model.addAttribute("post", post);
-                model.addAttribute("loggedUser", loggedUser);
-                return "post_edit";
-            } else {
-                return "unauthorized";
-            }
-
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
-    }
-
-    @PostMapping("/posts/{id}/delete")
-    @PreAuthorize("isAuthenticated()")
-    public String deletePost(@PathVariable Long id, HttpServletRequest request) throws IOException {
-        Principal loggedUser = request.getUserPrincipal();
-        if(loggedUser == null) {
-            throw new RuntimeException("Operacja jest możliwa tylko dla zalogowanego użytkownika!");
-        }
-        try{
-            postService.delete(id, loggedUser);
-            return "redirect:/";
-        } catch (UnauthorizedException e){
-            return "unauthorized";
-        } catch (NotFoundException e){
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
+    // Dawna nazwa pliku z przecinkiem to nadal jeden plik, a nie dwa.
+    @InitBinder("removePhotos")
+    void keepCommas(WebDataBinder binder) {
+        binder.registerCustomEditor(List.class, new CustomCollectionEditor(List.class));
     }
 
     @GetMapping("/posts/new")
     @PreAuthorize("isAuthenticated()")
     public String createNewPost(HttpServletRequest request, Model model) {
-        Principal principal = request.getUserPrincipal();
-        Post post = new Post();
-        model.addAttribute("post", post);
-        model.addAttribute("loggedUser", principal);
-        return "post_new";
-
+        model.addAttribute("post", new Post());
+        return form(model, request, null, null);
     }
 
-
-    // EXPERIMENT
-    // Handle POST REquest from template post_new.html
     @PostMapping("/posts/new")
     @PreAuthorize("isAuthenticated()")
-    public String createNewPost(@Valid @ModelAttribute Post post, BindingResult result,
-            @RequestParam("file") MultipartFile file,
-            Principal principal, @RequestParam("galleryFiles") MultipartFile[] galleryFiles, HttpServletRequest request,
-            Model model) {
-        Principal loggedUser = request.getUserPrincipal();
-
-        if (result.hasFieldErrors()) {
-            System.out.println("MAM PRZEJEBANE");
-            log.error("result error: {}", result.getAllErrors());
-            model.addAttribute("loggedUser", loggedUser);
-            return "post_new";
-        }
+    public String createNewPost(@Valid @ModelAttribute("post") Post post, BindingResult result,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @RequestParam(value = "galleryFiles", required = false) MultipartFile[] galleryFiles,
+            Model model, HttpServletRequest request, RedirectAttributes redirect) {
+        String error = null;
         try {
-            String authUsername = "anonymousUser";
-            // NEW
-            List<String> messages = new ArrayList<>();
-
-            //
-            if (principal != null) {
-                authUsername = principal.getName();
+            if (!result.hasErrors()) {
+                Account author = accountService.findByEmail(request.getUserPrincipal().getName()).orElseThrow(UnauthorizedException::new);
+                Post saved = postService.create(post, file, galleryFiles, author);
+                redirect.addFlashAttribute("success", "Wpis opublikowany.");
+                return "redirect:/posts/" + saved.getId();
             }
-
-            Account account = accountService.findByEmail(authUsername)
-                    .orElseThrow(() -> new IllegalArgumentException("Account not found"));
-
-            fileService.save(file);
-            post.setImageFilePath(file.getOriginalFilename());
-  
-                
-            
-            Arrays.asList(galleryFiles).stream().forEach(galleryFile -> {
-                try {
-                    fileService.save(galleryFile);
-                    messages.add(galleryFile.getOriginalFilename());
-                } catch (Exception e) {
-                    // messages.add(galleryFile.getOriginalFilename() + " <Failed> - " +
-                    //         e.getMessage());
-                    System.out.println(e.getMessage());
-                }
-            });
-            post.setImages(messages);
-  
-            System.out.println(messages);
-            String beforeUncoding = post.getHtmlTitle();
-            // remove whitespace in beforeUncoding and replace that with -
-            String afterUncoding = beforeUncoding.replaceAll("\\s+", "-").toLowerCase();
-            post.setHtmlUrl(afterUncoding);
-            post.setAccount(account);
-            postService.save(post);
-
-        } catch (Exception e) {
-            log.error("Error processing file: {}", file.getOriginalFilename());
-            log.error("ERROR PROCESS", e.getStackTrace());
+        } catch (FormRejected rejected) {
+            error = rejected.getMessage();
         }
-        return "redirect:/";
+        return form(model, request, null, error);
     }
 
+    @GetMapping("/posts/{id}/edit")
+    @PreAuthorize("isAuthenticated()")
+    public String getPostForEdit(@PathVariable Long id, Model model, HttpServletRequest request) {
+        Post current = postService.own(id, request.getUserPrincipal());
+        model.addAttribute("post", current);
+        return form(model, request, current, null);
+    }
 
+    @PostMapping("/posts/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public String updatePost(@PathVariable Long id, @Valid @ModelAttribute("post") Post post, BindingResult result,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @RequestParam(value = "galleryFiles", required = false) MultipartFile[] galleryFiles,
+            @RequestParam(value = "removePhotos", required = false) List<String> removePhotos,
+            Model model, HttpServletRequest request, RedirectAttributes redirect) {
+        Post current = postService.own(id, request.getUserPrincipal());
+        String error = null;
+        try {
+            if (!result.hasErrors()) {
+                postService.update(id, post, file, galleryFiles, removePhotos, request.getUserPrincipal());
+                redirect.addFlashAttribute("success", "Zmiany zapisane.");
+                return "redirect:/posts/" + id;
+            }
+        } catch (FormRejected rejected) {
+            error = rejected.getMessage();
+        }
+        return form(model, request, current, error);
+    }
+
+    /** Ten sam formularz dla nowego i zmienianego wpisu. Po błędzie wpisany tekst zostaje na ekranie. */
+    private static String form(Model model, HttpServletRequest request, Post current, String error) {
+        model.addAttribute("current", current);
+        model.addAttribute("error", error);
+        model.addAttribute("loggedUser", request.getUserPrincipal());
+        return "post_form";
+    }
+
+    @PostMapping("/posts/{id}/delete")
+    @PreAuthorize("isAuthenticated()")
+    public String deletePost(@PathVariable Long id, HttpServletRequest request, RedirectAttributes redirect) {
+        postService.delete(id, request.getUserPrincipal());
+        redirect.addFlashAttribute("success", "Wpis usunięty.");
+        return "redirect:/panel-blog";
+    }
 }
-
-

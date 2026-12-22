@@ -55,6 +55,7 @@
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
     <div class="container nclean-manage-form-main">
       <h2>Zarządzanie Usługami Nclean</h2>
+      <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <div
         class="d-flex justify-content-evenly align-items-center wrapperOffcanvas"
         th:if="${offers != null and !offers.empty}"

@@ -9,7 +9,8 @@ Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokumen
 2. Zapisz obecny obraz lub JAR strony, jej zmienne, konfigurację proxy i numer wersji CRM. Bez tego nie ma do czego wrócić.
 3. Strona trzyma zdjęcia w `./uploads` względem katalogu startowego. W Dockerze jest to `/app/uploads`. Sprawdź, że to trwały katalog lub wolumen. Inaczej nowy kontener wystartuje bez zdjęć.
 4. Proxy musi wysyłać do strony `X-Forwarded-Proto` i prawdziwy adres gościa w `X-Forwarded-For`. Strona ufa im tylko z sieci prywatnej. Bez tego limity i blokada logowania działają wspólnie dla wszystkich gości.
-5. Ustaw na stronie zmienną `CMS_ALERT_EMAIL` z prywatnym adresem właściciela. Tam trafią ostrzeżenia o zablokowanym logowaniu. Adresu nie wpisuj do repozytorium.
+   Musi też przepuścić zdjęcia z telefonu. W nginx dodaj `client_max_body_size 80m;` dla `/posts` i `/manage`. Domyślny 1 MB odrzuca je, zanim dotrą do strony.
+5. Ustaw na stronie zmienną `CMS_ALERT_EMAIL` z prywatnym adresem właściciela. Tam trafią ostrzeżenia o zablokowanym logowaniu. Adresu nie wpisuj do repozytorium. `CMS_CONTACT_EMAIL` jest potrzebne tylko wtedy, gdy zapytania mają iść na inny adres niż dotąd.
 6. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam.
 7. Zrób i odtwórz obie kopie na próbę:
 

@@ -54,7 +54,7 @@ public class WebSecurityConfig {
 
     // Tylko te adresy prowadzą gościa do logowania. Każdy inny nieznany adres to zwykłe 404.
     private static final Pattern PANEL = Pattern.compile(
-        "^/(?:manage|narko-clients|narko-newsletter|narko-mailing|export-to-excel|export-to-excel-polo|profile|panel-blog|user|posts|posts1)(?:/.*)?$");
+        "^/(?:manage|narko-clients|narko-newsletter|narko-mailing|export-to-excel|export-to-excel-polo|profile|panel-blog|user|posts)(?:/.*)?$");
 
     private static final String[] MAIL_API = {
         "/mail/api/nclean-send-email", "/mail/api/polo-send-email",
@@ -88,7 +88,7 @@ public class WebSecurityConfig {
                 "/narko-mailing", "/narko-mailing/**", "/export-to-excel", "/export-to-excel-polo",
                 "/profile/manage").hasRole("ADMIN")
             .requestMatchers("/panel-blog", "/user/posts/*", "/posts/**").hasAnyRole("ADMIN","USER","CRM_BLOG")
-            .requestMatchers("/profile", "/user/*", "/user/edit/*", "/posts1/*").hasAnyRole("ADMIN","USER")
+            .requestMatchers("/profile", "/user/*", "/user/edit/*").hasAnyRole("ADMIN","USER")
             .anyRequest().denyAll());
 
         http.formLogin(customizer -> {

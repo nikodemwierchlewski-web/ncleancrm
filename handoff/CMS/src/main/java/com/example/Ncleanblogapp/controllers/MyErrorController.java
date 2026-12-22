@@ -29,6 +29,9 @@ public String handleError(HttpServletRequest request, Model model) {
         else if(statusCode == HttpStatus.FORBIDDEN.value()) {
             return "unauthorized";
         }
+        else if(statusCode == HttpStatus.PAYLOAD_TOO_LARGE.value()) {
+            return "413";
+        }
     }
   
     return "error";

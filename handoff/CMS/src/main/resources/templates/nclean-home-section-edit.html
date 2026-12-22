@@ -76,7 +76,7 @@
             aria-label="Close"
           ></button>
         </div>
-        <form
+        <form data-panel
           th:action="@{/manage/nclean/homepage/section/edit/{id}(id=${ncleanSection.id})}"
           th:object="${ncleanSection}"
           method="POST"
@@ -85,30 +85,19 @@
           <div class="row main-edit-row mt-2 mb-5">
             <div class="col-12 d-flex flex-column offer-box mt-2 mb-2">
               <label for="sectionBody" class="form-label"
-                >Treść sekcji (body) *TINYMCE</label
+                >Treść sekcji</label
               >
-              <textarea
+              <textarea class="editor"
                 id="sectionBody"
                 name="sectionBody"
                 th:field="*{sectionBody}"
                 style="height: 450px; width: 100%"
               ></textarea>
-              <script>
-                tinymce.init({
-                  selector: "#sectionBody",
-                  plugins: "link lists media code emoticons",
-                  toolbar:
-                    "alignleft aligncenter alignright alignjustify | formatselect | bullist numlist | outdent indent | link code | emoticons",
-                  toolbar_mode: "floating",
-                  paste_as_text: true,
-                  entity_encoding: "raw",
-                });
-              </script>
             </div>
           </div>
           <div class="d-flex mt-2 mb-5">
             <button class="btn btn-primary w-100" type="submit">
-              Utwórz sekcje!
+              Zapisz sekcję
             </button>
           </div>
         </form>
@@ -118,5 +107,6 @@
       th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
     ></div>
     <script th:src="@{/js/navbar.js}"></script>
+    <script th:src="@{/js/panel.js}"></script>
   </body>
 </html>

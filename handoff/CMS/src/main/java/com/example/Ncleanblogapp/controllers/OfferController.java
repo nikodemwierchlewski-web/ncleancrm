@@ -1,33 +1,33 @@
 package com.example.Ncleanblogapp.controllers;
 
-import java.io.IOException;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.example.Ncleanblogapp.models.Offer;
 import com.example.Ncleanblogapp.models.OfferQa;
 import com.example.Ncleanblogapp.models.PriceItem;
-import com.example.Ncleanblogapp.services.FileService;
+import com.example.Ncleanblogapp.services.FormRejected;
 import com.example.Ncleanblogapp.services.OfferService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 
 
 
@@ -37,8 +37,6 @@ public class OfferController {
     
     @Autowired
     private OfferService offerService;
-    @Autowired
-    private FileService fileService;
 
     // Zarządzanie offcanvami w panelu admina
     @GetMapping("/manage/nclean")
@@ -81,22 +79,30 @@ public class OfferController {
     }
     
 
-    // Zapis danych offcanva formularz
+    // Numer usługi bierze się z adresu, a nie z formularza.
+    @InitBinder("offer")
+    void noForeignFields(WebDataBinder binder) {
+        binder.setDisallowedFields("id", "frontImageMobile", "frontImageDesktop", "imgRel*", "offcanvasOption", "offcanvasHeader");
+    }
+
+    // Jeden krok z przecinkami to nadal jeden krok, a nie kilka.
+    @InitBinder
+    void keepCommas(WebDataBinder binder) {
+        binder.registerCustomEditor(List.class, new CustomCollectionEditor(List.class));
+    }
+
+    // Zapis nowej usługi. Po błędzie wpisany tekst zostaje na ekranie.
     @PostMapping("/manage/nclean/create")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String createOffcanvasOffer(@ModelAttribute("offer") Offer offer,@RequestParam("fileMobile") MultipartFile fileMobile,@RequestParam("fileDesktop") MultipartFile fileDesktop,@RequestParam("imageFiles") MultipartFile[] imageFiles,RedirectAttributes redirectAttributes) {
-        // Dzięki JPA/Hibernate, Spring automatycznie powiąże pola
-        // w tym listy imgRel oraz price, jeśli nazwy pól w HTML się zgadzają.
-        // offerService.saveOffer(offer);
-        // offerService.createOfferWithImages(offer, imageFiles);
-        // return "redirect:/nclean/manage";
-        try{
+    public String createOffcanvasOffer(@ModelAttribute("offer") Offer offer,@RequestParam("fileMobile") MultipartFile fileMobile,@RequestParam("fileDesktop") MultipartFile fileDesktop,@RequestParam("imageFiles") MultipartFile[] imageFiles,RedirectAttributes redirectAttributes,Model model,HttpServletRequest request) {
+        try {
             offerService.createFullOffcanva(offer, fileMobile, fileDesktop, imageFiles);
-            redirectAttributes.addFlashAttribute("success","Oferta została utworzona pomyślnie!");
-        } catch(Exception e){
-            redirectAttributes.addFlashAttribute("error","Wystąpił błąd: "+e.getMessage());
-            return "redirect:/manage/nclean/new";
+        } catch (FormRejected rejected) {
+            model.addAttribute("error", rejected.getMessage() + " Zdjęcia wybierz jeszcze raz.");
+            model.addAttribute("loggedUser", request.getUserPrincipal());
+            return "nclean-manage-new";
         }
+        redirectAttributes.addFlashAttribute("success", "Usługa została dodana.");
         return "redirect:/manage/nclean";
     }
 
@@ -105,42 +111,24 @@ public class OfferController {
     // Zapis Kafelek Zdjęcie Mobilne
     @PostMapping("/manage/nclean/front-image/update/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String saveMobileFrontImage(@PathVariable Long id,@RequestParam("file") MultipartFile file) throws IOException {
-        Offer offer = offerService.getOfferById(id);
-
-        // Usuwamy stare zdjęcie z dysku
-        if (offer.getFrontImageMobile() != null) {
-            // Wyciągamy samą nazwę pliku ze ścieżki
-            String oldFileName = offer.getFrontImageMobile().replace("/uploads/", "");
-            fileService.deleteFiles(oldFileName);
-        }
-
-        // Zapis nowego zdjęcia
-        String newPath = fileService.saveSingle(file);
-        offer.setFrontImageMobile(newPath);
-        offerService.saveOffer(offer);
-        
-        return "redirect:/manage/nclean/edit/" + id;
+    public String saveMobileFrontImage(@PathVariable Long id,@RequestParam("file") MultipartFile file,RedirectAttributes redirectAttributes) {
+        return change(id, redirectAttributes, "Zdjęcie zmienione.", () -> offerService.replaceFrontImage(id, file, false));
     }
 
     // Zapis Kafelek Zdjęcie Desktopowe
     @PostMapping("/manage/nclean/front-image-desktop/update/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String saveDesktopFrontImage(@PathVariable Long id,@RequestParam("file") MultipartFile file) throws IOException {
-        Offer offer = offerService.getOfferById(id);
+    public String saveDesktopFrontImage(@PathVariable Long id,@RequestParam("file") MultipartFile file,RedirectAttributes redirectAttributes) {
+        return change(id, redirectAttributes, "Zdjęcie zmienione.", () -> offerService.replaceFrontImage(id, file, true));
+    }
 
-        // Usuwamy stare zdjęcie
-        if (offer.getFrontImageDesktop() != null) {
-            String oldFileName = offer.getFrontImageDesktop().replace("/uploads/","");
-            fileService.deleteFiles(oldFileName);
+    private static String change(Long id, RedirectAttributes redirectAttributes, String done, Runnable work) {
+        try {
+            work.run();
+            redirectAttributes.addFlashAttribute("success", done);
+        } catch (FormRejected rejected) {
+            redirectAttributes.addFlashAttribute("error", rejected.getMessage());
         }
-
-        // Zapis nowego
-        String newPath = fileService.saveSingle(file);
-        offer.setFrontImageDesktop(newPath);
-
-        offerService.saveOffer(offer);
-        
         return "redirect:/manage/nclean/edit/" + id;
     }
 
@@ -167,25 +155,11 @@ public class OfferController {
         return "redirect:/manage/nclean/edit/" + id;
     }
     
-    // Zapis OffcanvasHeader
-    // 1. offerHeader -> Nagłówek Seo dla kafelka
-    // 2. offcanvasOption -> Potrzebujemy id dla Buttona i offcanvy dla otwierania
-    // 3. offcanvasHeader -> Potrzebujemy Headera dla offcanvaHeadera
+    // Zapis nazwy usługi w kafelku i nad opisem
     @PostMapping("/manage/nclean/offer-header/update/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String saveOfferHeader(@PathVariable Long id,@RequestParam(value = "offerHeader",required = true) String offerHeader) {
-        Offer offer = offerService.getOfferById(id);
-        // Nikuś wpisuje PRANIE TAPICERKI MOBILNEJ
-        // 1. Zapisujemy offerHeader dla kafelka tak jak sobie to wpisał bo tekst h2 ma byc taki sam czytelny
-        offer.setOfferHeader(offerHeader);
-        // 2. Zapisujemy offcanvasOption zmniejszone i treamowane
-        String offcanvasOption = offerHeader.toLowerCase().trim().replaceAll("\\s+", "-");
-        offer.setOffcanvasOption(offcanvasOption);
-        // 3. Zapisujemy offcanvasHeader -> takie jak wpisał
-        offer.setOffcanvasHeader(offerHeader);
-        offerService.saveOffer(offer);
-        
-        return "redirect:/manage/nclean/edit/" + id;
+    public String saveOfferHeader(@PathVariable Long id,@RequestParam(value = "offerHeader",required = true) String offerHeader,RedirectAttributes redirectAttributes) {
+        return change(id, redirectAttributes, "Nazwa zmieniona.", () -> offerService.rename(id, offerHeader));
     }
 
     // Zapis filmiku Youtube
@@ -268,39 +242,15 @@ public class OfferController {
     // Zapis zdjęć do offcanvy
     @PostMapping("/manage/nclean/update-images/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String addImages(@PathVariable Long id, @RequestParam("imageFiles") MultipartFile[] files) {
-        Offer offer = offerService.getOfferById(id);
-        // Filtrujemy aby nie przetwarzac pustyvh pól
-        if (files != null && files.length > 0 && !files[0].isEmpty()){
-            List<String> newPaths = fileService.saveMultiple(files);
-            offer.getImgRel().addAll(newPaths);
-            offerService.saveOffer(offer);
-        }
-
-        
-        return "redirect:/manage/nclean/edit/" + id;
+    public String addImages(@PathVariable Long id, @RequestParam("imageFiles") MultipartFile[] files, RedirectAttributes redirectAttributes) {
+        return change(id, redirectAttributes, "Zdjęcia dodane.", () -> offerService.addImages(id, files));
     }
 
     // Usuwanie zdjęć offcanvy pojedyńczo
     @PostMapping("/manage/nclean/delete-image/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String deleteImage(@PathVariable Long id,@RequestParam("imagePath") String imagePath) {
-        Offer offer = offerService.getOfferById(id);
-        // Usuwamy sciezke z listy w bazie
-        offer.getImgRel().remove(imagePath);
-        offerService.saveOffer(offer);
-
-        // Usuwamy plik fizycznie z dysku
-        String fileName = imagePath.replace("/uploads/", "");
-        try {
-            fileService.deleteFiles(fileName);
-        } catch (IOException e) {
-            // Logowanie błędu jeśli plik nie istnieje
-
-            throw new RuntimeException("Podany plik nie istnieje! Kasuje path z bazy");
-        }
-        
-        return "redirect:/manage/nclean/edit/" + id;
+    public String deleteImage(@PathVariable Long id,@RequestParam("imagePath") String imagePath,RedirectAttributes redirectAttributes) {
+        return change(id, redirectAttributes, "Zdjęcie usunięte.", () -> offerService.removeImage(id, imagePath));
     }
 
     // Zapis cennika offcanvas
@@ -319,11 +269,4 @@ public class OfferController {
         
         return "redirect:/manage/nclean/edit/" + id;
     }
-    
-    
-    
-    
-    
-    
-    
 }

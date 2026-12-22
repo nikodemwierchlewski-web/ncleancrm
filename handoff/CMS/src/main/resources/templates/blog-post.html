@@ -62,6 +62,7 @@
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
     <div class="container blog-post-container">
+      <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <main>
         <div class="blog-post-layout">
           <div class="blog-post-head">
@@ -72,7 +73,7 @@
                 th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}"
                 decoding="async"
                 fetchpriority="high"
-                th:attr="alt=${post.imageAlt}"
+                th:alt="${post.imageAlt ?: post.title}"
               />
               <div class="card-body p-1-9">
                 <div class="mb-4">
@@ -191,7 +192,7 @@
                           class="imgModalGallery"
                           width="150"
                           height="150"
-                          th:attr="alt=${post.imageAlt}"
+                          th:alt="${post.imageAlt ?: post.title}"
                         />
                       </div>
                     </div>

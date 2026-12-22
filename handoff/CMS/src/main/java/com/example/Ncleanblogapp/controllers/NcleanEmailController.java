@@ -62,10 +62,6 @@ public class NcleanEmailController {
 
     @PostMapping("/api/polo-send-email")
     public ResponseEntity<Map<String, String>> sendNarcoEmail(@RequestBody @Valid PoloNarcoMail narcoEmailClients, BindingResult bindingResult) throws MessagingException {
-        
-        // if(bindingResult.hasErrors()){
-        //     return ResponseEntity.badRequest().body("SPIERDALAJ ĆPUNIE!");
-        // }
         if(bindingResult.hasErrors()){
             Map<String,String> errorResponse = new HashMap<>();
             errorResponse.put("message",String.valueOf(bindingResult.getFieldError().getDefaultMessage()));
@@ -84,9 +80,6 @@ public class NcleanEmailController {
     @PostMapping("/api/polo-user-data-delete")
     public ResponseEntity<Map<String, String>>deleteUserData(@RequestBody @Valid PoloNarcoDataDelete poloNarcoDataDelete, BindingResult bindingResult) {
 
-        // if(bindingResult.hasErrors()){
-        //     return ResponseEntity.badRequest().body("SPIERDALAJ ĆPUNIE!");
-        // }
         // narcoEmailRemoveRequestService.processDeleteRequest(poloNarcoDataDelete.getEmail());
         // return ResponseEntity.ok().body("Usunięto dane");
             if (bindingResult.hasErrors()) {

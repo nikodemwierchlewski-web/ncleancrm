@@ -1,7 +1,5 @@
 package com.example.Ncleanblogapp.services;
 
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -12,7 +10,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.example.Ncleanblogapp.dto.NcleanAdditionalPagesDto;
 import com.example.Ncleanblogapp.models.NcleanAdditionalPages;
@@ -26,7 +23,7 @@ public class NcleanAdditionalPagesService {
     @Autowired
     private  NcleanAdditionalPagesRepository ncleanAdditionalPagesRepository;
     @Autowired
-    private FileService fileService;
+    private PanelPhotos photos;
 
     public Page<NcleanAdditionalPages> getPaginatedList(Pageable page){
         int pageSize = page.getPageSize();
@@ -47,141 +44,48 @@ public class NcleanAdditionalPagesService {
 
     // Tworzenie podstrony
     @Transactional(rollbackOn = Exception.class)
-    public void createNcleanAdditionalPage(NcleanAdditionalPages ncleanAdditionalPages,MultipartFile pageImageMobile,MultipartFile pageImageDesktop){
-        List<String> uploadedFiles = new ArrayList<>();
-        if(ncleanAdditionalPagesRepository.existsByDocumentUrl(ncleanAdditionalPages.getDocumentUrl())){
-            throw new RuntimeException("URL już istnieje!");
-        }
-        try{
-            if(!pageImageMobile.isEmpty()) {
-                String path = fileService.saveSingle(pageImageMobile);
-                ncleanAdditionalPages.setPageMobileImage(path);
-                uploadedFiles.add(path);
-            }
-            if(!pageImageDesktop.isEmpty()) {
-                String path = fileService.saveSingle(pageImageDesktop);
-                ncleanAdditionalPages.setPageDesktopImage(path);
-                uploadedFiles.add(path);
-            }
-
-            String buttonAction = "tel:"+ncleanAdditionalPages.getPageButtonNumber();
-            ncleanAdditionalPages.setPageButtonNumber(buttonAction);
-            ncleanAdditionalPagesRepository.save(ncleanAdditionalPages);
-        } catch (Exception e) {
-            for(String path : uploadedFiles){
-                try{
-                    fileService.deleteFiles(path.replace("/uploads/", ""));
-                } catch (IOException ignored){}
-            }
-            throw new RuntimeException("Błąd podczas tworzenia podstrony!",e);
-        }
+    public void createNewNcleanAdditionalPage(NcleanAdditionalPages form){
+        String url = Slug.of(form.getDocumentUrl(), 100);
+        if (url.isEmpty()) throw new FormRejected("Wpisz adres podstrony, np. pranie-tapicerki-fabryczna.");
+        if (ncleanAdditionalPagesRepository.existsByDocumentUrl(url))
+            throw new FormRejected("Adres „" + url + "” ma już inna podstrona. Wpisz inny.");
+        requireBody(form.getPageBody());
+        var page = new NcleanAdditionalPages();
+        page.setDocumentUrl(url);
+        copy(form, page);
+        ncleanAdditionalPagesRepository.save(page);
     }
 
-    // Nowe Tworzenie podstrony
-    @Transactional(rollbackOn = Exception.class)
-    public void createNewNcleanAdditionalPage(NcleanAdditionalPages ncleanAdditionalPages){
-        if(ncleanAdditionalPagesRepository.existsByDocumentUrl(ncleanAdditionalPages.getDocumentUrl())){
-            throw new RuntimeException("URL już istnieje!");
-        }
-
-        try{
-            ncleanAdditionalPages.setPageButtonNumber(null);
-            ncleanAdditionalPages.setPageButtonText(null);
-            ncleanAdditionalPages.setPageDesktopImage(null);
-            ncleanAdditionalPages.setPageMobileImage(null);
-            ncleanAdditionalPages.setPageImageAlt(null);
-            ncleanAdditionalPages.setPageTags(null);
-            ncleanAdditionalPagesRepository.save(ncleanAdditionalPages);
-        } catch (Exception e){
-            throw new RuntimeException("Błąd podczas tworzenia podstrony!",e);
-        }
-    }
     // Aktualizowanie podstrony
     @Transactional(rollbackOn = Exception.class)
-    public void updateNcleanAdditionalPage(Long id, NcleanAdditionalPages ncleanAdditionalPages,MultipartFile pageMobileImage,MultipartFile pageDesktopImage){
-        boolean urlExists = ncleanAdditionalPagesRepository.existsByDocumentUrlAndIdNot(ncleanAdditionalPages.getDocumentUrl(), id);
-        if(urlExists){
-            throw new RuntimeException("Podany URL '" + ncleanAdditionalPages.getDocumentUrl() + "' jest już zajęty przez inną podstronę!");
+    public void newUpdateNcleanAdditionalPage(Long id, NcleanAdditionalPages form){
+        NcleanAdditionalPages page = getAdditionalPageById(id);
+        // Adres znany z Google zostaje co do znaku, dopóki nikt go świadomie nie zmieni.
+        if (!page.getDocumentUrl().equals(form.getDocumentUrl())) {
+            String url = Slug.of(form.getDocumentUrl(), 100);
+            if (url.isEmpty()) throw new FormRejected("Wpisz adres podstrony, np. pranie-tapicerki-fabryczna.");
+            if (ncleanAdditionalPagesRepository.existsByDocumentUrlAndIdNot(url, id))
+                throw new FormRejected("Adres „" + url + "” ma już inna podstrona. Wpisz inny.");
+            page.setDocumentUrl(url);
         }
-        List<String> uploadedFiles = new ArrayList<>();
-        NcleanAdditionalPages ncleanAdditionalPageToUpdate = ncleanAdditionalPagesRepository.findById(id).orElseThrow(() -> new RuntimeException("Nie znaleziono podstrony do edycji!"));
-        try{
-            ncleanAdditionalPageToUpdate.setDocumentTitle(ncleanAdditionalPages.getDocumentTitle());
-            ncleanAdditionalPageToUpdate.setDocumentDescription(ncleanAdditionalPages.getDocumentDescription());
-            ncleanAdditionalPageToUpdate.setDocumentUrl(ncleanAdditionalPages.getDocumentUrl());
-            ncleanAdditionalPageToUpdate.setDocumentKeywords(ncleanAdditionalPages.getDocumentKeywords());
-            ncleanAdditionalPageToUpdate.setPageTitle(ncleanAdditionalPages.getPageTitle());
-            if(pageMobileImage != null && !pageMobileImage.isEmpty()){
-                String newPath = fileService.saveSingle(pageMobileImage);
-                String oldPath = ncleanAdditionalPageToUpdate.getPageMobileImage();
-
-                ncleanAdditionalPageToUpdate.setPageMobileImage(newPath);
-                uploadedFiles.add(newPath);
-                if(oldPath != null && !oldPath.isEmpty()){
-                    try{
-                        String fileNameToDelete = oldPath.replace("/uploads/", "");
-                        fileService.deleteFiles(fileNameToDelete);
-                    } catch (IOException e) {
-                        System.out.println("Nie udało sie usunąć starego pliku Mobilnego AdditionalPages: " + oldPath);
-                    }
-                }
-            }
-            if(pageDesktopImage != null && !pageDesktopImage.isEmpty()){
-                String newPath = fileService.saveSingle(pageDesktopImage);
-                String oldPath = ncleanAdditionalPageToUpdate.getPageDesktopImage();
-                ncleanAdditionalPageToUpdate.setPageDesktopImage(newPath);
-                uploadedFiles.add(newPath);
-                if(oldPath != null && !oldPath.isEmpty()){
-                    try {
-                        String fileNameToDelete = oldPath.replace("/uploads/", "");
-                        fileService.deleteFiles(fileNameToDelete);
-
-                    } catch (IOException e) {
-                        System.out.println("Nie udało się usunąć starego pliku Desktop AdditionalPages: " + oldPath);
-                    }
-                }
-            }
-            ncleanAdditionalPageToUpdate.setPageImageAlt(ncleanAdditionalPages.getPageImageAlt());
-            ncleanAdditionalPageToUpdate.setPageBody(ncleanAdditionalPages.getPageBody());
-            ncleanAdditionalPageToUpdate.setPageButtonText(ncleanAdditionalPages.getPageButtonText());
-            String buttonUrl = "tel:"+ncleanAdditionalPages.getPageButtonNumber();
-            ncleanAdditionalPageToUpdate.setPageButtonNumber(buttonUrl);
-            ncleanAdditionalPageToUpdate.setPageTags(ncleanAdditionalPages.getPageTags());
-            ncleanAdditionalPageToUpdate.setShowLinkInFooter(ncleanAdditionalPages.isShowLinkInFooter());
-            ncleanAdditionalPagesRepository.save(ncleanAdditionalPageToUpdate);
-
-        } catch (Exception e) {
-            for (String path : uploadedFiles){
-                try{
-                    fileService.deleteFiles(path.replace("/uploads/", ""));
-                } catch (IOException ignored){}
-            }
-            throw new RuntimeException("Błąd podczas aktualizacji podstrony. Zmiany zostały wycofane.",e);
-        }
+        requireBody(form.getPageBody());
+        copy(form, page);
+        ncleanAdditionalPagesRepository.save(page);
     }
 
-    // Nowa aktualizacja podstrony
-    @Transactional(rollbackOn = Exception.class)
-    public void newUpdateNcleanAdditionalPage(Long id,NcleanAdditionalPages ncleanAdditionalPages){
-        boolean urlExists = ncleanAdditionalPagesRepository.existsByDocumentUrlAndIdNot(ncleanAdditionalPages.getDocumentUrl(), id);
-        if(urlExists){
-            throw new RuntimeException("Podany URL '" + ncleanAdditionalPages.getDocumentUrl() + "' jest już zajęty przez inną podstronę!");
-        }
-        NcleanAdditionalPages ncleanAdditionalPageToUpdate = ncleanAdditionalPagesRepository.findById(id).orElseThrow(() -> new RuntimeException("Nie znaleziono podstrony do edycji!"));
-
-        try{
-            ncleanAdditionalPageToUpdate.setDocumentTitle(ncleanAdditionalPages.getDocumentTitle());
-            ncleanAdditionalPageToUpdate.setDocumentDescription(ncleanAdditionalPages.getDocumentDescription());
-            ncleanAdditionalPageToUpdate.setDocumentUrl(ncleanAdditionalPages.getDocumentUrl());
-            ncleanAdditionalPageToUpdate.setDocumentKeywords(ncleanAdditionalPages.getDocumentKeywords());
-            ncleanAdditionalPageToUpdate.setPageTitle(ncleanAdditionalPages.getPageTitle());
-            ncleanAdditionalPageToUpdate.setShowLinkInFooter(ncleanAdditionalPages.isShowLinkInFooter());
-            ncleanAdditionalPagesRepository.save(ncleanAdditionalPageToUpdate);
-
-        } catch (Exception e){
-            throw new RuntimeException("Błąd podczas aktualizacji podstrony. Zmiany zostały wycofane: ", e);
-        }
+    private static void requireBody(String body) {
+        if (body == null || body.isBlank()) throw new FormRejected("Treść podstrony jest pusta. Niczego nie zapisano.");
     }
+
+    private static void copy(NcleanAdditionalPages form, NcleanAdditionalPages page) {
+        page.setDocumentTitle(form.getDocumentTitle());
+        page.setDocumentDescription(form.getDocumentDescription());
+        page.setDocumentKeywords(form.getDocumentKeywords());
+        // Przeglądarka wysyła końce wierszy jako \r\n. W bazie zostaje jeden zapis.
+        page.setPageBody(form.getPageBody().replace("\r\n", "\n"));
+        page.setShowLinkInFooter(form.isShowLinkInFooter());
+    }
+
     // Pobranie jednej podstrony po id
     public NcleanAdditionalPages getAdditionalPageById(Long id){
         return ncleanAdditionalPagesRepository.findById(id).orElseThrow(() -> new RuntimeException("Nie znaleziono danej podstrony!"));
@@ -198,28 +102,10 @@ public class NcleanAdditionalPagesService {
     // Usuwanie podstrony
     @Transactional(rollbackOn = Exception.class)
     public void deleteNcleanAdditionalPage(Long id){
-        NcleanAdditionalPages additionalPages = ncleanAdditionalPagesRepository.findById(id).orElseThrow(() -> new RuntimeException("Podstrona nie została znaleziona!"));
-        if(additionalPages.getPageMobileImage() != null && !additionalPages.getPageMobileImage().isEmpty()) {
-            String oldPath = additionalPages.getPageMobileImage();
-            try{
-                String filePathToDelete = oldPath.replace("/uploads/", "");
-                fileService.deleteFiles(filePathToDelete);
-            } catch (IOException e) {
-                System.out.println("Nie udało sie usunąc pliku mobilnego AdditionalPages: " + oldPath);
-            }
-
-        }
-        if(additionalPages.getPageDesktopImage() != null && !additionalPages.getPageDesktopImage().isEmpty()) {
-            String oldPath = additionalPages.getPageDesktopImage();
-            try {
-                String filePathToDelete = oldPath.replace("/uploads/", "");
-                fileService.deleteFiles(filePathToDelete);
-            } catch (IOException e){
-                System.out.println("Nie udało sie usunąć pliku desktopowego AdditionalPages: " + oldPath);
-            }
-        }
-        ncleanAdditionalPagesRepository.delete(additionalPages);
-
+        NcleanAdditionalPages page = getAdditionalPageById(id);
+        photos.release(page.getPageMobileImage());
+        photos.release(page.getPageDesktopImage());
+        ncleanAdditionalPagesRepository.delete(page);
     }
 
     public List<NcleanAdditionalPagesDto> getPagesForSitemap() {

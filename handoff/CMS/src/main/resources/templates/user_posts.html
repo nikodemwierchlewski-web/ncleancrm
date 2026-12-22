@@ -37,7 +37,8 @@
 <body style="display:flex;flex-direction:column;align-items:center">
   <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
   <div class="container user_posts_container">
-    <h1 class="user_posts_header">Twoje posty</h1>
+    <h1 class="user_posts_header">Twoje wpisy</h1>
+    <div th:replace="~{fragments/panel.html :: alerts}"></div>
     <nav aria-label="Narzędzia bloga">
       <a class="btn btn-primary" th:href="@{/posts/new}">Dodaj wpis</a>
       <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
@@ -75,31 +76,14 @@
                   <a class="link-primary" th:href="@{'/posts/' + ${post.id} + '/edit'}">
                     <i class="bi bi-pencil-square"></i>
                   </a>
-                  <a class="link-primary" data-bs-toggle="modal" data-bs-target="#exampleModal">
-                    <i class="bi bi-trash"></i></a>
-                  <!-- Modal -->
-                  <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
-                    aria-hidden="true">
-                    <div class="modal-dialog">
-                      <div class="modal-content">
-                        <div class="modal-header">
-                          <h1 class="modal-title fs-5" id="exampleModalLabel">
-                            Potwierdź operację usunięcia wpisu!
-                          </h1>
-                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                          <p>Czy na pewno chcesz usunąć ten post?</p>
-                        </div>
-                        <div class="modal-footer">
-                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                            Zamknij
-                          </button>
-                          <form method="post" th:action="@{'/posts/' + ${post.id} + '/delete'}"><button type="submit" class="btn btn-danger">Usuń</button></form>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <!-- Każdy wpis ma własne potwierdzenie, więc kosz nie usunie innego. -->
+                  <details class="text-start">
+                    <summary class="btn btn-outline-danger">Usuń</summary>
+                    <form class="mt-2" method="post" th:action="@{/posts/{id}/delete(id=${post.id})}">
+                      <p class="mb-2">Usunąć wpis „<span th:text="${post.title}">tytuł</span>”? Tej operacji nie można cofnąć.</p>
+                      <button class="btn btn-danger" type="submit">Tak, usuń</button>
+                    </form>
+                  </details>
                 </div>
               </td>
             </tr>

@@ -54,42 +54,16 @@
     <div class="container-fluid nclean-manage-form-main">
       <div class="nclean-manage-form-header">
         <div class="container">
-          <p>Edytujesz: Pranie tapicerki meblowej</p>
+          <p>Edytujesz: <span th:text="${offer.offerHeader}">usługa</span></p>
         </div>
       </div>
       <div class="container mt-2 mb-2">
+        <div th:replace="~{fragments/panel.html :: alerts}"></div>
         <ol>
-          <li>W panelu edycji wszystkie operacje są pojedyńcze!!!!</li>
-          <li>
-            W panelu kafelka podczas edycji zdjęć najpierw wybierasz plik w
-            pierwszym inpucie i po jego wyborze musisz to zatwierdzić
-            przyciskiem "Zapisz!"
-          </li>
-          <li>
-            W panelu Offcanva "Pełny link do filmiku YouTube" masz wkleić cały
-            link z playera Youtube, który uzyskujesz po wejściu na youtubie w
-            dany filmik i wybraniu opcji "Udostępnij"
-          </li>
-          <li>
-            W panelach złożonych takich jak dobrze wiedzieć czy pytania i
-            odpowiedzi lub cennik po naciśnięciu przycisków "Usuń" lub "Dodaj
-            nowy" zatwierdzasz te zmiany naciśnięciem przycisku "Zapisz"
-          </li>
-          <li>
-            W panelu rozsuwanym Realizacje pod każdym zdjęciem posiadasz
-            przycisk "Usuń" i jest to jedyne miejsce gdzie jego naciśnięcie
-            zaskutkuje natychmiastowym usunięciem tego JEDNEGO zdjęcia
-          </li>
-          <li>
-            W panelu rozsuwanym Realizacje po naciśnięciu inputu od wyboru
-            zdjęcia również musisz go zatwierdzić klikając przycisk "Zapisz!"
-          </li>
-          <li style="color: red; font-weight: 700">
-            MASZ KATEGORYCZNY ZAKAZ DODAWANIA JAKIEGOŚ GÓWNA Z CHATU GPT,
-            PIERDOLONYCH EMOTEK, I KAŻDEGO INNEGO KURESTWA HTMLOWEGO KTÓRE
-            WYBIERZESZ Z CHUJWIELANDII!!! WE WSZYSTKIE TE POLA WPISUJESZ SAM
-            TEKST
-          </li>
+          <li>Każda część ma własny przycisk „Zapisz!”. Zapisz ją, zanim przejdziesz do następnej.</li>
+          <li>Link do filmu skopiuj z YouTube: „Udostępnij”, potem „Kopiuj”.</li>
+          <li>„Usuń” pod zdjęciem w realizacjach działa od razu.</li>
+          <li>W pola wpisuj zwykły tekst, bez kodu HTML.</li>
         </ol>
         <h2>Panel Kafelka</h2>
         <div class="row main-edit-row">
@@ -100,7 +74,7 @@
               th:src="${offer.frontImageMobile}"
               class="img-thumbnail rounded mb-2"
             />
-            <form
+            <form data-panel
               th:action="@{/manage/nclean/front-image/update/{id}(id=${offer.id})}"
               enctype="multipart/form-data"
               method="POST"
@@ -117,6 +91,7 @@
                   type="file"
                   id="file"
                   name="file"
+                  accept="image/jpeg,image/png,image/webp"
                   required
                 />
                 <button class="btn btn-primary" type="submit">Zapisz!</button>
@@ -130,7 +105,7 @@
               th:src="${offer.frontImageDesktop}"
               class="img-thumbnail rounded mb-2"
             />
-            <form
+            <form data-panel
               th:action="@{/manage/nclean/front-image-desktop/update/{id}(id=${offer.id})}"
               enctype="multipart/form-data"
               method="POST"
@@ -147,6 +122,7 @@
                   type="file"
                   id="file"
                   name="file"
+                  accept="image/jpeg,image/png,image/webp"
                   required
                 />
                 <button class="btn btn-primary" type="submit">Zapisz!</button>
@@ -169,7 +145,8 @@
                   class="form-control"
                   id="frontImageAlt"
                   name="frontImageAlt"
-                  th:value="${offer.frontImageAlt}"
+                  maxlength="255"
+                  th:text="${offer.frontImageAlt}"
                   placeholder="Zdjęcie reprezentujące usługę prania tapicerki mobilnej firmy Nclean"
                   style="height: 100px"
                 ></textarea>
@@ -190,6 +167,7 @@
                   class="form-control"
                   id="frontTextButton"
                   name="frontTextButton"
+                  maxlength="255"
                   th:value="${offer.frontTextButton}"
                   placeholder="ZOBACZ SZCZEGÓŁY I CENNIK"
                 />
@@ -219,6 +197,7 @@
                     class="form-control"
                     id="offerHeader"
                     name="offerHeader"
+                    maxlength="255"
                     th:value="${offer.offerHeader}"
                     placeholder="Pranie tapicerki meblowej"
                   />
@@ -238,6 +217,8 @@
                     class="form-control"
                     id="offcanvasYoutubeUrl"
                     name="offcanvasYoutubeUrl"
+                    maxlength="255"
+                    th:value="${offer.offcanvasYoutubeUrl}"
                     placeholder="Wklej dowolny link (np. https://www.youtube.com/watch?v=...)"
                   />
                   <div
@@ -290,6 +271,7 @@
                   <input
                     type="text"
                     name="steps"
+                    maxlength="255"
                     th:value="${step}"
                     class="form-control"
                   />
@@ -308,6 +290,7 @@
                   <input
                     type="text"
                     name="steps"
+                    maxlength="255"
                     class="form-control"
                     placeholder="Np. Odkurzanie..."
                   />
@@ -348,6 +331,7 @@
                   <input
                     type="text"
                     name="knows"
+                    maxlength="255"
                     th:value="${know}"
                     class="form-control"
                   />
@@ -366,6 +350,7 @@
                   <input
                     type="text"
                     name="knows"
+                    maxlength="255"
                     class="form-control"
                     placeholder="Np. Odkurzanie..."
                   />
@@ -411,6 +396,7 @@
                   <input
                     type="text"
                     th:name="|offerqa[${iter.index}].question|"
+                    maxlength="255"
                     th:value="${item.question}"
                     class="form-control"
                     placeholder="Pytanie"
@@ -419,6 +405,7 @@
                 <div class="mb-1">
                   <textarea
                     th:name="|offerqa[${iter.index}].answer|"
+                    maxlength="255"
                     class="form-control"
                     placeholder="Odpowiedź"
                     th:text="${item.answer}"
@@ -472,7 +459,7 @@
           </div>
         </div>
         <div class="card p-3 shadow-sm mb-5">
-          <form
+          <form data-panel
             th:action="@{/manage/nclean/update-images/{id}(id=${offer.id})}"
             method="POST"
             enctype="multipart/form-data"
@@ -486,7 +473,7 @@
                 type="file"
                 name="imageFiles"
                 id="formFile"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 multiple
               />
               <button class="btn btn-primary" type="submit">
@@ -514,6 +501,7 @@
                   <input
                     type="text"
                     th:name="|price[${iter.index}].itemName|"
+                    maxlength="255"
                     th:value="${pItem.itemName}"
                     class="form-control"
                     placeholder="Nazwa usługi (np. Fotel)"
@@ -523,6 +511,7 @@
                   <input
                     type="text"
                     th:name="|price[${iter.index}].itemPrice|"
+                    maxlength="255"
                     th:value="${pItem.itemPrice}"
                     class="form-control"
                     placeholder="Cena (np. od 70zł)"
@@ -783,7 +772,7 @@ function addStepField() {
     const div = document.createElement("div");
     div.className = "input-group mb-2";
     div.innerHTML = `
-    <input type="text" name="steps"  class="form-control" placeholder="Nowy krok...">
+    <input type="text" name="steps" class="form-control" maxlength="255" placeholder="Nowy krok...">
     <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">Usuń</button>`;
     container.appendChild(div);
 };
@@ -792,7 +781,7 @@ function addStepKnowField() {
     const div = document.createElement("div");
     div.className = "input-group mb-2";
     div.innerHTML = `
-    <input type="text" name="knows" class="form-control" placeholder="Nowy krok...">
+    <input type="text" name="knows" class="form-control" maxlength="255" placeholder="Nowy krok...">
     <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">Usuń</button>`;
     container.appendChild(div);
 };
@@ -803,10 +792,10 @@ function addQaField() {
     div.className = "qa-row border p-2 mb-2 rounded";
     div.innerHTML = `
     <div class="mb-1">
-        <input type="text" name="offerqa[${qaIndex}].question" class="form-control" placeholder="Pytanie">
+        <input type="text" name="offerqa[${qaIndex}].question" class="form-control" maxlength="255" placeholder="Pytanie">
     </div>
     <div class="mb-1">
-        <textarea name="offerqa[${qaIndex}].answer" class="form-control" placeholder="Odpowiedź"></textarea>
+        <textarea name="offerqa[${qaIndex}].answer" class="form-control" maxlength="255" placeholder="Odpowiedź"></textarea>
     </div>
     <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">Usuń parę</button>`;
     container.appendChild(div);
@@ -819,10 +808,10 @@ function addPriceField() {
     div.className = "price-row row g-2 mb-2 align-items-center";
     div.innerHTML = `
     <div class="col-7">
-        <input type="text" name="price[${priceIndex}].itemName" class="form-control" placeholder="Nazwa usługi">
+        <input type="text" name="price[${priceIndex}].itemName" class="form-control" maxlength="255" placeholder="Nazwa usługi">
     </div>
     <div class="col-3">
-        <input type="text" name="price[${priceIndex}].itemPrice" class="form-control" placeholder="Cena">
+        <input type="text" name="price[${priceIndex}].itemPrice" class="form-control" maxlength="255" placeholder="Cena">
     </div>
     <div class="col-2">
         <button type="button" class="btn btn-danger w-100" onclick="this.closest('.price-row').remove()">Usuń</button>
@@ -977,9 +966,8 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
 })
-      
-      
       /*]]>*/
     </script>
+    <script th:src="@{/js/panel.js}"></script>
   </body>
 </html>

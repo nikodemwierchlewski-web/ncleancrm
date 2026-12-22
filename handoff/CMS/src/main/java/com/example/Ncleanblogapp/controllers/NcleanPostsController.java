@@ -63,8 +63,6 @@ public class NcleanPostsController {
                     ncleanPostsDtoResponse.setPostsDto(postsDto);
 
                     ncleanPostsDtoResponse.setTotalCountOfPost(postRepository.findAll().size());
-                    System.out.println(postsDto.get(0).getBody());
-                    System.out.println(postsDto.get(1).getBody());
                     return ResponseEntity.ok(ncleanPostsDtoResponse);
 
                 } catch (Exception e) {

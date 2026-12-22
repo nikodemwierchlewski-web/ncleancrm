@@ -1,0 +1,14 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+  <div th:fragment="alerts" th:if="${success != null or error != null}">
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}">Zapisano</div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}">Błąd</div>
+  </div>
+
+  <div class="mb-3" th:fragment="field(name, label, hint, needed)">
+    <label class="form-label" th:for="${name}" th:text="${label}">Pole</label>
+    <input class="form-control" type="text" maxlength="255" th:field="*{__${name}__}" th:required="${needed}" />
+    <div class="form-text" th:text="${hint}">Podpowiedź</div>
+    <div class="alert alert-warning" th:if="${#fields.hasErrors('__${name}__')}" th:errors="*{__${name}__}"></div>
+  </div>
+</html>
