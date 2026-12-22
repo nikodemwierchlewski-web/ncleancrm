@@ -3,7 +3,7 @@ package pl.nclean.crm.security;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -14,12 +14,16 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfiguration {
+    private static final String PHONE_CLICK="/rezerwacja/telefon";
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, @Value("${crm.online.public:false}") boolean publicForm) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/rezerwacja","/rezerwacja/kalendarz").access((principal, context) ->
                     new org.springframework.security.authorization.AuthorizationDecision(publicForm ||
                         principal.get().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_OWNER"))))
+                // Anonymous counter without personal data, works also before the public calendar opens.
+                .requestMatchers(HttpMethod.POST,PHONE_CLICK).permitAll()
                 .requestMatchers("/login","/css/**","/js/**","/font/**","/pixel/**","/icons.svg","/error","/manifest.webmanifest","/sw.js","/offline.html","/pwa/icon-192.png","/pwa/icon-512.png").permitAll()
                 .anyRequest().hasRole("OWNER"))
             .headers(headers -> headers
@@ -29,7 +33,7 @@ public class SecurityConfiguration {
                 .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
             .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/today", false).permitAll())
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("NCLEAN_CRM_SESSION"))
-            .csrf(Customizer.withDefaults())
+            .csrf(csrf -> csrf.ignoringRequestMatchers(PHONE_CLICK))
             .build();
     }
 

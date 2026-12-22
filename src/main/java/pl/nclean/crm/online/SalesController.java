@@ -11,7 +11,10 @@ import pl.nclean.crm.shared.BusinessDates;
 public class SalesController {
     private final SalesReport sales;
     private final SalesBreakdown breakdown;
-    public SalesController(SalesReport sales,SalesBreakdown breakdown){this.sales=sales;this.breakdown=breakdown;}
+    private final PhoneClicks phones;
+    public SalesController(SalesReport sales,SalesBreakdown breakdown,PhoneClicks phones){
+        this.sales=sales;this.breakdown=breakdown;this.phones=phones;
+    }
     @GetMapping("/online/results")
     String results(@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate to,Model model){
         var today=BusinessDates.today();
@@ -23,6 +26,7 @@ public class SalesController {
         try{
             var report=sales.results(from,to);
             model.addAttribute("completed",breakdown.completed(from,to));
+            model.addAttribute("phones",phones.report(from,to));
             model.addAttribute("total",report.total());
             model.addAttribute("leads",report);
         }catch(IllegalArgumentException ex){

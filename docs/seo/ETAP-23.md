@@ -30,4 +30,4 @@ Kod strony głównej zmalał z ok. 990 KB do ok. 130 KB. Wcześniej każde zdję
 
 ## Po publikacji
 
-Sprawdzić w GTM reguły oparte na kliknięciach kafelków usług: cztery z nich to teraz zwykłe linki, a nie przyciski okna.
+Cztery kafelki usług to teraz zwykłe linki, a nie przyciski okna. W GTM nie ma reguł, które by od nich zależały (sprawdzone w etapie 26).

@@ -21,8 +21,9 @@ public class OnlineController {
     private final OnlineService online;
     private final CalendarService calendar;
     private final ReceiptService photos;
-    public OnlineController(OnlineService online,CalendarService calendar,ReceiptService photos){
-        this.online=online; this.calendar=calendar; this.photos=photos;
+    private final PhoneClicks phones;
+    public OnlineController(OnlineService online,CalendarService calendar,ReceiptService photos,PhoneClicks phones){
+        this.online=online; this.calendar=calendar; this.photos=photos; this.phones=phones;
     }
     @org.springframework.beans.factory.annotation.Value("${crm.online.public:false}")
     private boolean publicForm;
@@ -103,6 +104,13 @@ public class OnlineController {
             m.addAttribute("draft",Map.of("name",name,"phone",phone,"address",Objects.toString(address,"")));
             return form(service,area,qty,params,m);
         }
+    }
+    @PostMapping("/rezerwacja/telefon")
+    ResponseEntity<Void> phoneClick(@RequestParam(name="_z",required=false) String origin,
+                                    @RequestHeader(name="Sec-Fetch-Site",required=false) String site,HttpServletRequest request){
+        // Other websites and the owner checking their own page do not count.
+        if((site==null || site.equals("same-origin")) && !request.isUserInRole("OWNER")) phones.add(Origin.parse(origin));
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
     private Map<Long,BigDecimal> values(Map<String,String> params,String prefix){
         var result=new LinkedHashMap<Long,BigDecimal>();

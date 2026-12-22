@@ -43,6 +43,14 @@
 <details th:replace="~{online/sales-segments :: leads('Usługa','Usługa wybrana przez klienta w zapytaniu.',${leads.services},false)}"></details>
 <details th:replace="~{online/sales-segments :: leads('Formularz','Zapytanie z formularza liczymy raz, również po przekazaniu do wyceny.',${leads.forms},false)}"></details>
 </th:block>
+<details th:if="${phones.total > 0}" class="card sales-ranking" open>
+<summary><strong th:text="${'Kliknięcia numeru · '+phones.total}"></strong></summary>
+<p>Tyle razy ktoś dotknął numeru na nclean.pl. To nie jest liczba rozmów. Kto przepisał numer ręcznie, nie jest policzony.</p>
+<h3 class="quote-rest">Skąd przyszli</h3>
+<ol><li th:each="r:${phones.channels}"><strong th:text="${r.label+' · '+r.clicks}"></strong></li></ol>
+<h3 class="quote-rest">Strona wejścia</h3>
+<ol><li th:each="r:${phones.landings}"><strong th:text="${r.label+' · '+r.clicks}"></strong></li></ol>
+</details>
 <section id="completed-sales">
 <h2>Wykonane wizyty ze wszystkich kanałów</h2>
 <p>Tu zakres dat dotyczy dnia wykonania usługi. To te same pieniądze liczone inaczej, więc nie dodawaj ich do przychodu ze zgłoszeń online.</p>

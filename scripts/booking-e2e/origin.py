@@ -70,6 +70,23 @@ def contact(browser):
     print('PASS source survives links and reload without cookies or browser storage')
 
 
+def phone(browser):
+    c = context(browser)
+    p = c.new_page()
+    sent = []
+    p.on('request', lambda r: sent.append(r.post_data) if r.url.endswith('/rezerwacja/telefon') else None)
+    p.goto(base + '/blog?gclid=test')
+    p.locator('.navPhone').first.click()
+    p.locator('.navPhone').first.click()
+    p.wait_for_timeout(300)
+    p.reload()
+    p.locator('.navPhone').first.click()
+    p.wait_for_timeout(300)
+    assert sent == ['_z=GOOGLE_ADS%7E%2Fblog'], sent
+    c.close()
+    print('PASS phone click counts once per page')
+
+
 def calendar(browser):
     c = context(browser)
     p = c.new_page()
@@ -122,8 +139,9 @@ def owner(browser):
     row = first.locator('li', has_text='Reklama Google').inner_text()
     assert re.search(r'Zgłoszenia · 1 · Przyjęte · 1 \(100,0%\)', row), row
     p.locator('details.sales-ranking summary', has_text='Strona wejścia').click()
-    assert p.locator('details.sales-ranking li', has_text='/blog').is_visible()
+    assert p.locator('details.sales-ranking li', has_text='/blog').first.is_visible()
     assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert 'Kliknięcia numeru · 1' in p.locator('main').inner_text()
     if os.getenv('SHOT'):
         p.screenshot(path=os.environ['SHOT'], full_page=True)
     p.goto(base + '/crm/customers')
@@ -138,6 +156,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'])
     website(b)
     contact(b)
+    phone(b)
     calendar(b)
     owner(b)
     b.close()

@@ -1,3 +1,10 @@
+// Dotknięcie numeru telefonu, bez danych klienta, najwyżej raz na otwartą stronę.
+document.addEventListener('click', event => {
+  if (!event.target.closest?.('a[href^="tel:"]') || history.state?.ncleanCalled) return;
+  history.replaceState({ ...history.state, ncleanCalled: true }, '');
+  const origin = document.querySelector('[name=_z]')?.value || 'UNKNOWN~';
+  navigator.sendBeacon?.('/crm/rezerwacja/telefon', new URLSearchParams({ _z: origin }));
+});
 (() => {
   const form = document.querySelector('#terminy');
   if (!form) return;

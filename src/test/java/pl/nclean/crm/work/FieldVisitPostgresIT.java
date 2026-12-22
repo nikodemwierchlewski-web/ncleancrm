@@ -348,6 +348,39 @@ class FieldVisitPostgresIT {
             .andExpect(content().string(containsString("Bez zgłoszenia online")));
     }
 
+    @Autowired pl.nclean.crm.online.PhoneClicks phones;
+
+    @Test void phoneClicksAreAnonymousDailySumsWithLimits() throws Exception {
+        db.update("DELETE FROM phone_click");
+        var today=BusinessDates.today();
+        String url="/rezerwacja/telefon";
+        for(int i=0;i<2;i++) mvc.perform(post(url).param("_z","GOOGLE_ADS~/wroclaw/pranie-tapicerki-krzyki")
+            .header("Sec-Fetch-Site","same-origin")).andExpect(status().isNoContent());
+        mvc.perform(post(url).param("_z","<script>")).andExpect(status().isNoContent());
+        mvc.perform(post(url)).andExpect(status().isNoContent());
+        // Other websites and the owner do not count.
+        mvc.perform(post(url).param("_z","DIRECT~/").header("Sec-Fetch-Site","cross-site")).andExpect(status().isNoContent());
+        mvc.perform(post(url).param("_z","DIRECT~/").with(user("owner").roles("OWNER"))).andExpect(status().isNoContent());
+        mvc.perform(get(url)).andExpect(status().is3xxRedirection());
+        var report=phones.report(today,today);
+        assertEquals(4,report.total());
+        assertEquals(Map.of("Reklama Google",2L,"Nieustalone",2L),report.channels().stream()
+            .collect(java.util.stream.Collectors.toMap(r->r.label(),r->r.clicks())));
+        assertEquals("/wroclaw/pranie-tapicerki-krzyki",report.landings().get(0).label());
+        assertEquals(0,phones.report(today.minusDays(9),today.minusDays(1)).total());
+        mvc.perform(get("/online/results").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Kliknięcia numeru · 4")))
+            .andExpect(content().string(containsString("Reklama Google · 2")));
+        // Invented pages and endless clicks cannot grow the table or the sum.
+        db.update("INSERT INTO phone_click SELECT ?,'DIRECT','/'||n,1 FROM generate_series(1,300) n",today);
+        db.update("UPDATE phone_click SET clicks=500 WHERE channel='GOOGLE_ADS'");
+        for(var origin:List.of("DIRECT~/nowa","DIRECT~/inna","GOOGLE_ADS~/wroclaw/pranie-tapicerki-krzyki"))
+            mvc.perform(post(url).param("_z",origin)).andExpect(status().isNoContent());
+        assertEquals(304,db.queryForObject("SELECT count(*) FROM phone_click",Integer.class));
+        assertEquals(500,db.queryForObject("SELECT max(clicks) FROM phone_click",Integer.class));
+        db.update("DELETE FROM phone_click");
+    }
+
     @Test void onlineSalesCountWholeRequestsAndConfirmedRevenueOnly() throws Exception {
         var day=BusinessDates.today().minusDays(7);
         var owner=user("owner").roles("OWNER");

@@ -26,6 +26,12 @@ location = /crm/rezerwacja/kalendarz {
     limit_req_status 429;
     include /etc/nginx/snippets/nclean-crm-path-proxy.conf;
 }
+location = /crm/rezerwacja/telefon {
+    access_log /var/log/nginx/nclean-crm-access.log nclean_crm_path;
+    limit_req zone=nc_calendar_reads burst=10 nodelay;
+    limit_req_status 429;
+    include /etc/nginx/snippets/nclean-crm-path-proxy.conf;
+}
 location ^~ /crm/ {
     access_log /var/log/nginx/nclean-crm-access.log nclean_crm_path;
     include /etc/nginx/snippets/nclean-crm-path-proxy.conf;

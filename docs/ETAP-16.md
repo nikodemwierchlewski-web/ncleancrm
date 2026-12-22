@@ -38,7 +38,7 @@ Błędne lub brakujące źródło zapisuje się jako „Nieustalone”. Nigdy ni
 ## Ograniczenia
 
 - Mapy bez oznaczonego linku w wizytówce wyglądają jak zwykła wyszukiwarka Google.
-- Telefon nie niesie źródła. Przy ręcznym dodawaniu zlecenia trzeba je wybrać.
+- Telefon nie niesie źródła. Od etapu 26 raport pokazuje kliknięcia numeru, ale nie łączy ich z klientem. Przy ręcznym dodawaniu zlecenia trzeba je wybrać.
 - Facebook nie rozróżnia tu postów i reklam.
 - Wyszukiwarka bloga, wpisanie adresu ręcznie lub nowa wizyta następnego dnia zaczynają rozpoznawanie od nowa. Zapytania sprzed wdrożenia zostają jako „Nieustalone”.
 - Raport nie zna kosztu reklam ani słów kluczowych.

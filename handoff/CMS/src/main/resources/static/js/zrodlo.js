@@ -1,7 +1,8 @@
 /*
  * Skąd przyszedł odwiedzający i którą stronę otworzył najpierw.
  * Bez cookies i bez zapisu w przeglądarce: informacja przechodzi w klikniętym linku
- * jako parametr _z, od razu znika z paska adresu i trafia tylko do wysłanego formularza.
+ * jako parametr _z, od razu znika z paska adresu i trafia tylko do wysłanego formularza
+ * oraz do dziennej sumy kliknięć w numer telefonu.
  */
 (() => {
   'use strict';
@@ -41,7 +42,19 @@
     const found = channel();
     if (found) origin = found + '~' + location.pathname;
   }
-  if (!origin || !FORMAT.test(origin)) return;
+  const known = FORMAT.test(origin || '');
+
+  // Zdarzenia dla Google Tag Managera, bez danych klienta.
+  const report = event => (window.dataLayer = window.dataLayer || []).push({ event });
+  if (document.querySelector('[data-zapytanie-wyslane]')) report('nclean_zapytanie');
+  document.addEventListener('click', event => {
+    if (!event.target.closest?.('a[href^="tel:"]') || history.state?.ncleanCalled) return;
+    // Najwyżej raz na otwartą stronę, także po odświeżeniu.
+    history.replaceState({ ...history.state, ncleanCalled: true }, '');
+    report('nclean_telefon');
+    navigator.sendBeacon?.('/crm/rezerwacja/telefon', new URLSearchParams({ _z: known ? origin : 'UNKNOWN~' }));
+  });
+  if (!known) return;
 
   const field = document.querySelector('form.contactForm [name=origin]');
   if (field) field.value = origin;

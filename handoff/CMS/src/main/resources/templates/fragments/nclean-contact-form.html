@@ -13,7 +13,7 @@
       >
     </div>
     <div class="d-flex flex-column align-items-stretch contactSecCol">
-      <p th:if="${contactSaved}" role="status">Dziękujemy za zapytanie. Skontaktujemy się w sprawie wyceny.</p>
+      <p th:if="${contactSaved}" role="status" data-zapytanie-wyslane>Dziękujemy za zapytanie. Skontaktujemy się w sprawie wyceny.</p>
       <p th:if="${contactError}" role="alert" th:text="${contactError}"></p>
       <form
         class="contactForm"

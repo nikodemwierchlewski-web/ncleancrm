@@ -10,6 +10,10 @@ Obie konwersje dzielą liczbę przyjętych lub wykonanych zleceń przez wszystki
 
 Licznik oczekujących wycen wymaga statusu „Czekam na odpowiedź” i zapisanych pozycji bieżącej wyceny. CRM nie sprawdza, czy klient odczytał wiadomość lub odpowiedział poza systemem. Zamknięte zapytania bez zlecenia pozostają w mianowniku.
 
+## Kliknięcia numeru telefonu
+
+Liczba dotknięć numeru na nclean.pl według źródła i strony wejścia. To nie jest liczba rozmów i nie wlicza się do zgłoszeń ani odsetków. Opis w `ETAP-26.md`.
+
 ## Wykonane wizyty
 
 Druga część ujmuje wszystkie nieusunięte wykonane wizyty według dnia usługi, także wpisane ręcznie i historyczne. Tej sumy nie dodawaj do przychodu z pierwszej części. Ta sama wizyta może wystąpić w obu częściach.

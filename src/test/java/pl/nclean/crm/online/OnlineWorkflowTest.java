@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties={"crm.admin.username=test-owner","crm.admin.password-hash=$2a$12$....................................................."})
 class OnlineWorkflowTest {
     @MockitoBean OnlineService online;
+    @MockitoBean PhoneClicks phones;
     @MockitoBean pl.nclean.crm.calendar.CalendarService calendar;
     @MockitoBean pl.nclean.crm.fuel.ReceiptService photos;
     @Autowired MockMvc mvc;
