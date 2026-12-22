@@ -17,7 +17,7 @@ Ludzie szukają cen prania tapicerki we Wrocławiu, a ceny były rozłożone na 
 ## Co się zmieniło w CRM
 
 - **Wycena zapytania wypełnia ilości z listy klienta** i pokazuje te usługi na górze. Ceny są z cennika CRM.
-- Rzeczy, których nie da się dopasować na pewno, są w zdaniu „Dodaj ręcznie”. Na przykład materac, bo strona nie mówi, czy z jednej, czy z obu stron.
+- Rzeczy, których nie da się dopasować na pewno, są w zdaniu „Dodaj ręcznie”. Na przykład materac, bo strona nie mówi, czy z jednej, czy z obu stron, albo skóra z wyceną indywidualną.
 - Pary nazw „strona i CRM” są w `PickedServices.java`. Test pilnuje, że nazwy ze strony istnieją. Usługa wyłączona lub przemianowana w CRM trafia do „Dodaj ręcznie”.
 
 ## Wgranie

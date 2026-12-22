@@ -774,7 +774,7 @@ class CalendarPostgresIT {
     }
 
 
-    private static final int LATEST = 38;
+    private static final int LATEST = 39;
     private static List<String> migrations() {
         return java.util.stream.IntStream.rangeClosed(1, LATEST).mapToObj(String::valueOf).toList();
     }

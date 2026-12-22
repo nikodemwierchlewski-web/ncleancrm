@@ -104,8 +104,9 @@ class DistrictQuotePostgresIT {
 
     @Test void askedServiceAndDistrictPagePrepareTheQuote(){
         scenario(()->{
-            assertEquals(Set.of("Bagażnik","Całe wnętrze samochodu","Fotel samochodowy","Komplet siedzeń"),suited("Pranie tapicerki samochodowej"));
-            assertEquals(5,suited("Pranie tapicerki meblowej").size());
+            assertEquals(Set.of("Bagażnik","Całe wnętrze samochodu","Dywanik samochodowy","Fotel samochodowy","Komplet siedzeń",
+                "Tylna kanapa auta","Wykładzina podłogowa auta"),suited("Pranie tapicerki samochodowej"));
+            assertEquals(7,suited("Pranie tapicerki meblowej").size());
             assertEquals(Set.of("Narożnik"),suited("Pranie narożnika"));
             assertEquals(Set.of("Pranie dywanu","Pranie wykładziny"),suited("Pranie dywanów i wykładzin"));
             assertEquals(Set.of("Sprzątanie biura","Sprzątanie mieszkania / domu"),suited("Sprzątanie mieszkań i biur"));
@@ -126,10 +127,10 @@ class DistrictQuotePostgresIT {
             var names=new HashMap<String,Long>();
             online.services().forEach(s->names.put((String)s.get("name"),(Long)s.get("id")));
             PickedServices.SERVICES.values().forEach(match->assertTrue(names.containsKey(match.service()),match.service()));
-            var page=draft("Pranie tapicerki meblowej","Z cennika:\r\n• Narożnik duży × 1\r\n• Poduszka tapicerowana × 3\r\n• Pranie dywanu z krótkim włosiem × 3,68 m²\r\n"
+            var page=draft("Pranie tapicerki meblowej","Z cennika:\r\n• Narożnik duży × 1\r\n• Czyszczenie skóry × 3\r\n• Pranie dywanu z krótkim włosiem × 3,68 m²\r\n"
                 +"Razem od 263,60 zł, cena orientacyjna.\r\nDzielnica: Pierwszy","/cennik");
             assertEquals(Map.of(names.get("Narożnik"),new BigDecimal("1"),names.get("Pranie dywanu"),new BigDecimal("3.68")),page.amounts());
-            assertEquals(List.of("Poduszka tapicerowana × 3"),page.unmatched());
+            assertEquals(List.of("Czyszczenie skóry × 3"),page.unmatched());
             assertEquals(area,page.area());
             db.update("UPDATE service_definition SET active=false WHERE name='Narożnik'");
             assertEquals(List.of("Narożnik duży × 1"),draft("","• Narożnik duży × 1","/cennik").unmatched());

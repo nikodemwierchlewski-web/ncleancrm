@@ -14,9 +14,9 @@ class PickedServicesTest {
 
     @Test void sameServiceIsAddedUpAndASetCountsItsPieces(){
         var picked=PickedServices.read("Z cennika:\n• Narożnik mały × 1\n• Narożnik duży × 2\n• Pranie fotela samochodowego × 1\n"
-            +"• Pranie dwóch przednich foteli × 1\n• Pranie tylnej kanapy × 1\nRazem od 640 zł, cena orientacyjna.\n",ALL);
+            +"• Pranie dwóch przednich foteli × 1\n• Materac jednostronnie / dwustronnie × 1\nRazem od 640 zł, cena orientacyjna.\n",ALL);
         assertEquals(Map.of("Narożnik",new BigDecimal("3"),"Fotel samochodowy",new BigDecimal("3")),picked.amounts());
-        assertEquals(List.of("Pranie tylnej kanapy × 1"),picked.unmatched());
+        assertEquals(List.of("Materac jednostronnie / dwustronnie × 1"),picked.unmatched());
     }
 
     @ParameterizedTest @NullSource
