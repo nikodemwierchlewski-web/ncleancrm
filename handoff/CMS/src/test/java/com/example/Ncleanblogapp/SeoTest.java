@@ -102,6 +102,7 @@ class SeoTest {
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
         when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(home.contains("href=\"/wroclaw/pranie-tapicerki-samochodowej-wroclaw\""));
         assertTrue(home.contains("<link rel=\"canonical\" href=\"https://nclean.pl/\""));
         String title=home.replaceAll("(?s).*<title>(.*?)</title>.*","$1").trim();
         assertTrue(title.length()<=60 && title.contains("Wrocław"),title);
