@@ -19,7 +19,7 @@ function renderSlide() {
     if (currentImages.length > 0) {
         content.innerHTML = `<img src="${currentImages[currentImageIndex]}"
                  class="d-block w-100 animate__animated animate__fadeIn"
-                 style="max-height: 80vh; object-fit: contain;">`;
+                 alt="Zdjęcie realizacji NCLEAN" style="max-height: 80vh; object-fit: contain;">`;
         numberText.innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
     }
 };
@@ -31,7 +31,7 @@ function changeSlide(direction) {
 };
 function fillImagesArray() {
     const images = document.querySelectorAll(".gallery-thumb-wrapper img");
-    currentImages = Array.from(images).map((img) => img.src);
+    currentImages = Array.from(images).map((img) => img.dataset.full || img.src);
 };
 document.addEventListener("DOMContentLoaded", function () {
   let navOffcanvas = document.getElementById("offcanvasExample");

@@ -1,8 +1,6 @@
     <div class="home_sorting_link" th:fragment="sortingpost(field,label)">
         <p class="home_sorting_text">Sortuj po: </p>
-        <a th:href="@{'/?' + ${keyword!=null && keyword!=''? 'keyword=' + keyword + '&' : ''}
-                + 'page=' + ${currentPage} + '&size=' + ${pageSize}
-                + ${sortField!=null ? '&sort=' + field + ',' + (sortField == field ? reverseSortDirection : sortDirection) : ''}}">
+        <a th:href="@{'/blog?page=' + ${currentPage} + '&size=' + ${pageSize} + '&sort=' + ${field + ',' + (sortField == field ? reverseSortDirection : sortDirection)} + ${keyword != null ? '&keyword=' + #uris.escapeQueryParam(keyword) : ''}}">
     [[${label}]] </a>
   <span th:if="${sortField == field}"
     th:class="${sortDirection == 'asc' ? 'bi bi-arrow-up' : 'bi bi-arrow-down'}"></span>

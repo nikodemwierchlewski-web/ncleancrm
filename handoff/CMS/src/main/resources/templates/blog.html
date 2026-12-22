@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
       rel="preload"
-      th:href="@{/css/bootstrap-icons.min.css}"
+      th:href="@{/css/nclean-icons.css}"
       as="style"
       onload="
         this.onload = null;
@@ -18,21 +18,16 @@
       "
     />
     <noscript
-      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
+      ><link rel="stylesheet" th:href="@{/css/nclean-icons.css}"
     /></noscript>
     <link
       rel="preload"
-      th:href="@{/font/Montserrat-VariableFont_wght.ttf}"
+      th:href="@{/font/montserrat-400.woff2}"
       as="font"
-      type="truetype"
+      type="font/woff2"
       crossorigin
     />
 
-    <script
-      src="https://code.jquery.com/jquery-3.7.1.min.js"
-      integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
-      crossorigin="anonymous"
-    ></script>
 <link
   rel="preload"
   th:href="@{/css/blog-4.css}"
@@ -62,6 +57,7 @@
 
     <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
     <title>Nclean Blog - Pranie tapicerek meblowych oraz samochodowych.</title>
+    <meta name="robots" content="noindex, follow" th:if="${keyword != null}" />
     <link rel="canonical" th:href="${keyword == null and currentPage != null and currentPage > 1} ? 'https://nclean.pl/blog?page=' + ${currentPage} : 'https://nclean.pl/blog'" />
     <meta
       name="description"
@@ -73,11 +69,6 @@
 
   <body>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <h1 class="semanticHeader">
-      Witamy w serwisie Nclean blog! Pranie tapicerki samochodowej, meblowej,
-      polerowanie reflektorów, sprzątanie mieszkań i biur, tu znajdziesz
-      informacje na temat wszystkich tych tematów. Wrocław i okolice.
-    </h1>
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
 
     <div class="container home-blog-container">
@@ -87,7 +78,9 @@
       >
         <div class="d-flex">
           <img
-            th:src="@{'/image/ncleanblog1200.webp'}"
+            th:src="@{'/image/ncleanblog500.webp'}"
+            width="500"
+            height="500"
             decoding="async"
             fetchpriority="high"
             class="img-fluid"
@@ -97,14 +90,12 @@
         <div class="d-flex flex-column" style="align-self: center">
           <a
             class="btn main_button mb-2"
-            href="https://nclean.pl/"
-            alt="Witryna firmowa Nclean"
-            >Zamów <strong>sprzątanie</strong> na naszej stronie</a
+            th:href="@{'/#Kontakt'}"
+            >Poproś o <strong>wycenę</strong></a
           >
           <a
             class="btn main_button mb-2"
             href="tel:+48696857244"
-            alt="Zadzwoń do Nclean i umów się na sprzątanie"
             >Zadzwoń i <strong>umów się</strong> na usługę</a
           >
         </div>
@@ -112,7 +103,7 @@
       <div
         class="d-flex justify-content-center align-self-center home_searching_container"
       >
-        <form class="home_searching_form" th:action="@{/}" id="searchForm">
+        <form class="home_searching_form" th:action="@{/blog}" method="get" id="searchForm">
           <div class="d-flex justify-content-between home_searching_box">
             <div class="mt-3 mb-3" style="width: 100%">
               <div class="form-floating" style="gap: 10px">
@@ -120,22 +111,22 @@
                   type="search"
                   class="form-control"
                   id="keyword"
+                  name="keyword"
+                  th:value="${keyword}"
                   placeholder="Tytuł"
                 />
                 <label for="keyword">Wyszukaj po słowach w nagłówku</label>
               </div>
             </div>
             <div class="input-group mt-3 mb-3" style="gap: 10px">
-              <label class="input-group-text" for="inputGroupSelect01"
+              <label class="input-group-text" for="pageSize"
                 >Liczba postów na stronie:</label
               >
               <select
                 class="form-select"
-                aria-label="Default select example"
                 form="searchForm"
                 name="size"
-                th:value="${pageSize}"
-                onchange="changePageSize()"
+                onchange="this.form.submit()"
                 id="pageSize"
               >
                 <option
@@ -154,7 +145,7 @@
               <button type="submit" class="btn btn_sort_search">
                 Wyszukaj
               </button>
-              <button id="btnClear" class="btn btn_sort_clean">Wyczyść</button>
+              <a class="btn btn_sort_clean" th:href="@{/blog}">Wyczyść</a>
             </div>
           </div>
         </form>
@@ -163,16 +154,13 @@
       <div class="d-flex home_sorting_container">
         <div
           class="col-auto home_sorting_link"
-          th:replace="~{fragments/sorting.html :: sortingpost('id',Kolejności)}"
+          th:if="${sortField != null}"
+          th:replace="~{fragments/sorting.html :: sortingpost('id','daty')}"
         ></div>
       </div>
       <main>
-        <h1 class="semanticHeader">
-          Aktualności w firmie Nclean! Pranie tapicerki samochodowej, meblowej,
-          polerowanie reflektorów, sprzątanie mieszkań i biur. Wrocław i
-          okolice!
-        </h1>
-        <p class="text-center home_header">NAJNOWSZE <strong>WPISY</strong></p>
+        <h1 class="text-center home_header" th:if="${keyword == null}">BLOG NCLEAN: <strong>PORADY I REALIZACJE</strong></h1>
+        <h1 class="text-center home_header" th:if="${keyword != null}">WYNIKI: <strong th:text="${keyword}">szukane</strong></h1>
         <div
           class="col-2 mx-auto"
           style="
@@ -198,11 +186,10 @@
                         th:href="@{'/blog/' + ${post.htmlUrl}}"
                       >
                         <img
-                          class="img-fluid bsb-scale bsb-hover-scale-up"
+                          class="img-fluid bsb-scale bsb-hover-scale-up postPhoto"
                           decoding="async"
                           loading="lazy"
-                          th:src="@{'/images/' + ${post.imageFilePath}}"
-                          src="/image/37.webp"
+                          th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}"
                           alt="Zdjęcie wpisu blogowego firmy Nclean"
                         />
                       </a>
@@ -371,21 +358,6 @@
     <div
       th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
     ></div>
-    <script type="text/javascript">
-      $(document).ready(function () {
-        // ...
-
-        $("#btnClear").on("click", function (e) {
-          e.preventDefault();
-          $("#keyword").text("");
-          window.location = "[[@{/}]]";
-        });
-      });
-
-      function changePageSize() {
-        $("#searchForm").submit();
-      }
-    </script>
     <script th:src="@{/js/navbar.js}"></script>
   </body>
 </html>

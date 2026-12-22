@@ -114,7 +114,6 @@ public class HomeController {
         String offer = ((NcleanEmail) model.getAttribute("ncleanEmail")).getOffer();
         if (offer != null && SERVICES.containsValue(offer)) model.addAttribute("chosenService", offer);
         model.addAttribute("loggedUser", loggedUser);
-        System.out.println("Liczba slajdów: " + slides.size());
         model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.business());
         model.addAttribute("calendarEnabled", calendarEnabled);
         return "nclean";
@@ -125,13 +124,16 @@ public class HomeController {
     @GetMapping("/blog")
         public String getPagningSorting(Model model, @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "6") int size,
-            @RequestParam(defaultValue = "id,asc") String[] sort, HttpServletRequest request) {
+            @RequestParam(defaultValue = "id,desc") String[] sort, HttpServletRequest request) {
         try {
             Principal loggedUser = request.getUserPrincipal();
             List<Post> posts = new ArrayList<Post>();
 
-            String sortField = sort[0];
-            String sortDirection = sort[1];
+            String sortField = "title".equals(sort[0]) ? "title" : "id";
+            String sortDirection = sort.length > 1 && "asc".equals(sort[1]) ? "asc" : "desc";
+            page = Math.max(page, 1);
+            size = Math.min(Math.max(size, 1), 24);
+            if (keyword != null && keyword.isBlank()) keyword = null;
             Direction direction = sortDirection.equals("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
             Order order = new Order(direction, sortField);
 
@@ -168,27 +170,6 @@ public class HomeController {
             model.addAttribute("message", e.getMessage());
         }
         return "blog";
-    }
-
-    // WYSZUKIWARKA
-    @GetMapping("/blog/posts")
-    public String posts(Model model, @RequestParam(name = "search", required = false) String search,
-            @RequestParam(name = "body", required = false) String body) {
-
-        if (body != null) {
-            List<Post> posts = postService.findByBody(body);
-            model.addAttribute("posts", posts);
-        } else {
-            if (search != null) {
-                List<Post> posts = postService.findByTitleCont(search);
-                model.addAttribute("posts", posts);
-            } else {
-                List<Post> posts = postService.getAll();
-                model.addAttribute("posts", posts);
-            }
-
-        }
-        return "posts";
     }
 
     @PostMapping("/send-email")

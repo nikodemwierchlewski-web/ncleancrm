@@ -18,6 +18,7 @@
   font-weight: 400;
   margin-bottom: 0;
   margin-top: 3rem;
+  line-height: 1.5;
   font-family: var(--font-family-main);
   color: var(--main-grey-color);
   text-shadow: var(--main-text-shadow);
@@ -197,6 +198,7 @@
 .whatAreWeDoingPhoto {
   width: 100%;
   height: auto;
+  aspect-ratio: auto 4 / 3;
 }
 .whatAreWeDoingButton {
   text-align: center;
@@ -951,6 +953,7 @@ img.hoverShadow {
 }
 .companyImgOne {
   width: 80%;
+  height: auto;
   position: relative;
   top: 5%;
   right: 15%;
@@ -958,6 +961,7 @@ img.hoverShadow {
 }
 .companyImgTwo {
   width: 50%;
+  height: auto;
   position: absolute;
   top: 85%;
   left: 45%;
@@ -1022,6 +1026,7 @@ img.hoverShadow {
 }
 .companyImgOne {
   width: 80%;
+  height: auto;
   position: relative;
   top: 5%;
   right: 1%;
@@ -1029,6 +1034,7 @@ img.hoverShadow {
 }
 .companyImgTwo {
   width: 50%;
+  height: auto;
   position: absolute;
   top: 85%;
   left: 45%;
@@ -1159,4 +1165,62 @@ img.hoverShadow {
 .offerPageLink a,
 .footer-seo a {
   text-decoration: underline;
+}
+
+/* Pierwszy ekran */
+.homeTitle {
+  text-align: center;
+  font-size: var(--main-font-size-header);
+  font-weight: 700;
+  font-family: var(--font-family-main);
+  color: var(--main-white-color);
+  text-shadow: var(--main-text-shadow);
+}
+.buttonQuote {
+  background-color: #0f5796;
+  color: var(--main-white-color);
+}
+.buttonQuote:hover {
+  background-color: var(--main-black-color);
+}
+
+.errorPage {
+  max-width: 40rem;
+  padding-top: 4rem;
+  padding-bottom: 6rem;
+  .buttonMainSectionOne {
+    margin-top: 1rem;
+  }
+}
+
+/* Animacje wjazdu z boku nie mogą poszerzać strony */
+main {
+  overflow-x: clip;
+}
+
+/* Stała szerokość kolumn ze zdjęciami. Bez niej tekst przełamywał się dopiero po wczytaniu zdjęć. */
+.customersSecCol {
+  flex: 0 0 52.9%;
+}
+.companySecCol {
+  flex: 0 0 44.5%;
+}
+.customerFirstCol,
+.companyFirstCol {
+  min-width: 0;
+}
+@media (min-width: 992px) {
+  .customersSecCol {
+    flex-basis: 45.4%;
+  }
+}
+@media (min-width: 1200px) {
+  .customersSecCol {
+    flex-basis: 41.1%;
+  }
+}
+@media (min-width: 1400px) {
+  .customersSecCol {
+    flex-basis: 37.6%;
+  }
 }

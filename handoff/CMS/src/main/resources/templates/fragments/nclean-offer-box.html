@@ -20,7 +20,7 @@
               />
               <img
                 decoding="async"
-                fetchpriority="high"
+                loading="lazy"
                 th:src="${offer.frontImageDesktop}"
                 th:alt="${offer.frontImageAlt}"
                 class="rounded mx-auto d-block whatAreWeDoingPhoto"
@@ -31,7 +31,6 @@
             <div class="d-flex justify-content-center">
               <a
                 class="whatAreWeDoingButton btn btn-primary"
-                id="whatAreWeDoingButton"
                 data-bs-toggle="offcanvas"
                 type="button"
                 th:data-bs-target="'#' + ${offer.offcanvasOption}"
@@ -57,18 +56,17 @@
         data-bs-scroll="true"
         data-bs-backdrop="false"
         th:id="${offer.offcanvasOption}"
-        th:attr="aria-labelledby=${offer.offcanvasOption}"
+        th:attr="aria-labelledby='tytul-' + ${offer.offcanvasOption}"
       >
         <div class="offcanvas-header headerOfferOfcanvas">
           <h5
             class="offcanvas-title"
-            th:id="${offer.offcanvasOption}"
+            th:id="'tytul-' + ${offer.offcanvasOption}"
             th:text="${offer.offcanvasHeader}"
           >
             OffcanvasTitle
           </h5>
           <button
-            id="offerOffcanvasClose"
             type="button"
             class="btn-close"
             data-bs-dismiss="offcanvas"
@@ -113,7 +111,7 @@
               </div>
               <div
                 class="accordion offcanvasOfferAccordion"
-                id="accordionOffcanvas"
+                th:id="'accordionOffcanvas-' + ${offer.offcanvasOption}"
               >
                 <div class="accordion-item offcanvasOfferAccordionItem">
                   <h2 class="accordion-header">
@@ -131,7 +129,7 @@
                   <div
                     th:id="'collapseOne-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
-                    data-bs-parent="#accordionOffcanvas"
+                    th:data-bs-parent="'#accordionOffcanvas-' + ${offer.offcanvasOption}"
                   >
                     <div class="accordion-body">
                       <div class="firstAccordionRow">
@@ -180,7 +178,7 @@
                   <div
                     th:id="'collapseTwo-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
-                    data-bs-parent="#accordionOffcanvas"
+                    th:data-bs-parent="'#accordionOffcanvas-' + ${offer.offcanvasOption}"
                   >
                     <div class="accordion-body">
                       <div class="qa-item" th:each="qaItem : ${offer.offerqa}">
@@ -214,7 +212,7 @@
                   <div
                     th:id="'collapseThree-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
-                    data-bs-parent="#accordionOffcanvas"
+                    th:data-bs-parent="'#accordionOffcanvas-' + ${offer.offcanvasOption}"
                   >
                     <div class="accordion-body">
                       <div class="row">
@@ -227,7 +225,7 @@
                             style="cursor: pointer"
                             th:onclick="openModalWithImage([[${iterStat.index}]], [[${offer.imgRel}]])">
                             <img
-                              th:src="${imgUrl}"
+                              th:src="${#strings.replace(imgUrl, '/uploads/', '/uploads/mini/320/')}"
                               decoding="async"
                               loading="lazy"
                               class="imgModalGallery"
@@ -255,7 +253,7 @@
                       data-bs-toggle="collapse"
                       th:data-bs-target="'#collapseFour-' + ${offer.offcanvasOption}"
                       aria-expanded="false"
-                      aria-controls="'collapseFour-' + ${offer.offcanvasOption}"
+                      th:aria-controls="'collapseFour-' + ${offer.offcanvasOption}"
                     >
                       CENNIK
                     </button>
@@ -263,7 +261,7 @@
                   <div
                     th:id="'collapseFour-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
-                    data-bs-parent="#accordionOffcanvas"
+                    th:data-bs-parent="'#accordionOffcanvas-' + ${offer.offcanvasOption}"
                   >
                     <div class="accordion-body">
                       <div class="table-responsive-sm offerPriceTable">

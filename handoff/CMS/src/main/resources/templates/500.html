@@ -1,21 +1,2 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-  <head th:replace="~{fragments :: html_head(Nie-znaleziono)}"> </head>
-  <body>
-    <div
-      class="container-fluid d-flex flex-column justify-content-center align-self-center align-items-center unauthorized"
-    >
-      <h1 class="unathorized_message">Ups... Serwer napotkał błąd krytyczny!</h1>
-      <div class="d-flex mt-3 mb-3">
-        <img
-          th:src="@{/image/fishweb_logotyp.svg}"
-          class="unauthorized_image"
-          alt="FishWeB logo"
-        />
-      </div>
-      <a class="unathorized_link" th:href="@{/}">Powrót...</a>
-    </div>
-
-    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
-  </body>
-</html>
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/error-page.html :: page('Coś poszło nie tak', 'Spróbuj ponownie za chwilę albo zadzwoń: 696 857 244.')}"></html>

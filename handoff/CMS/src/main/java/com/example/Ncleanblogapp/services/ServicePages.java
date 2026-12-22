@@ -39,6 +39,18 @@ public final class ServicePages {
         return null;
     }
 
+    /** Tytuł wpisu jest jedynym H1. Nagłówki H1 z treści schodzą o poziom niżej, puste znikają. */
+    public static String postBody(String body) {
+        if (body == null) return "";
+        var document = org.jsoup.Jsoup.parseBodyFragment(body);
+        document.outputSettings().prettyPrint(false);
+        for (var heading : document.select("h1")) {
+            if (heading.text().isBlank() && heading.select("img,video,iframe").isEmpty()) heading.remove();
+            else heading.tagName("h2");
+        }
+        return document.body().html();
+    }
+
     public static String business() {
         Map<String, Object> data = map("@type", "LocalBusiness", "@id", BUSINESS, "name", "NCLEAN",
             "description", "Mobilne pranie tapicerki meblowej i samochodowej, dywanów i wykładzin oraz polerowanie reflektorów z dojazdem do klienta.",

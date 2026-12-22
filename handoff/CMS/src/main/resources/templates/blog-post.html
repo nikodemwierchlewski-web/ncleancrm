@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
       rel="preload"
-      th:href="@{/css/bootstrap-icons.min.css}"
+      th:href="@{/css/nclean-icons.css}"
       as="style"
       onload="
         this.onload = null;
@@ -18,13 +18,13 @@
       "
     />
     <noscript
-      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
+      ><link rel="stylesheet" th:href="@{/css/nclean-icons.css}"
     /></noscript>
     <link
       rel="preload"
-      th:href="@{/font/Montserrat-VariableFont_wght.ttf}"
+      th:href="@{/font/montserrat-400.woff2}"
       as="font"
-      type="truetype"
+      type="font/woff2"
       crossorigin
     />
     <link
@@ -66,7 +66,9 @@
           <div class="col-md-7 col-lg-4 mb-5 mb-lg-0 wow fadeIn">
             <div class="card border-0 shadow">
               <img
-                th:src="@{'/images/' + ${post.imageFilePath}}"
+                class="blog-post-photo"
+                th:if="${post.imageFilePath != null}"
+                th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}"
                 decoding="async"
                 fetchpriority="high"
                 th:attr="alt=${post.imageAlt}"
@@ -100,8 +102,8 @@
                     </a>
                     <span
                       class="text-primary"
-                      th:text="${#temporals.format(post.createdAt, 'dd-MM-yyyy HH:mm')}"
-                      >08-02-2026 00:28</span
+                      th:text="${#temporals.format(post.createdAt, 'dd-MM-yyyy')}"
+                      >08-02-2026</span
                     >
                   </div>
                 </div>
@@ -152,7 +154,7 @@
                   </li>
                   <li>
                     <a
-                      href="https://www.google.com/maps/place/NicoDetailing+-+pranie+tapicerki,+polerowanie+reflektorów,+czyszczenie+samochodu/@51.0752071,17.0031156,15z/data=!4m5!3m4!1s0x0:0x674197298b2c8d2f!8m2!3d51.0752071!4d17.0031156"
+                      href="https://www.google.com/maps?cid=7440394264077176111"
                       class="rounded-3"
                       aria-label="Zobacz jak dojechać do Nclean"
                       ><i class="bi bi-geo-alt-fill"></i
@@ -176,7 +178,8 @@
                         th:onclick="|openModalWithImage(${iterStat.index})|"
                       >
                         <img
-                          th:src="@{'/uploads/' + ${image}}"
+                          th:src="@{'/uploads/mini/320/' + ${image}}"
+                          th:data-full="@{'/uploads/' + ${image}}"
                           decoding="async"
                           loading="lazy"
                           class="imgModalGallery"
@@ -194,16 +197,9 @@
                     <span class="text-primary">Brak zdjęć</span>
                   </div>
                 </div>
-                <div class="mt-4 mb-4">
-                  <ul class="social-icon-style2 ps-0">
-                    <li class="blog-li-sideheader">Tagi:</li>
-                    <li class="blog-li-sideheader">
-                      <h4>
-                        Pranie tapicerki samochodowej Wrocław, czyszczenie
-                        brudnego fotela, pranie ekstrakcyjne
-                      </h4>
-                    </li>
-                  </ul>
+                <div class="mt-4 mb-4" th:unless="${#strings.isEmpty(post.postTag)}">
+                  <p class="blog-li-sideheader">Tagi:</p>
+                  <p class="blog-li-sideheader" th:text="${post.postTag}">Pranie tapicerki</p>
                 </div>
               </div>
             </div>
@@ -211,7 +207,7 @@
           <div class="col-lg-8">
             <div class="ps-lg-1-6 ps-xl-5">
               <div>
-                <p class="posts_paragraf_body" th:utext="${post.body}"></p>
+                <div class="posts_paragraf_body" th:utext="${postBody}"></div>
                 <aside class="blog-service" th:if="${service != null}">
                   <p>Potrzebujesz tej usługi we Wrocławiu?</p>
                   <a class="btn btn-primary" th:href="@{'/?usluga=' + ${service.key()} + '#Kontakt'}">Poproś o wycenę</a>
@@ -228,7 +224,7 @@
       class="modal fade"
       id="myModal"
       tabindex="-1"
-      aria-labelledby="myModal"
+      aria-label="Galeria zdjęć"
       aria-hidden="true"
     >
       <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -265,6 +261,7 @@
     <div
       class="modal fade"
       id="exampleModalDelete"
+      sec:authorize="isAuthenticated()"
       tabindex="-1"
       aria-labelledby="exampleModalLabel"
       aria-hidden="true"

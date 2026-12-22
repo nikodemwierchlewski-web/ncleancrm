@@ -14,10 +14,10 @@
                     th:href="@{'/blog/' + ${post.htmlUrl}}"
                   >
                     <img
-                      class="img-fluid bsb-scale bsb-hover-scale-up"
+                      class="img-fluid bsb-scale bsb-hover-scale-up postPhoto"
                       decoding="async"
                       loading="lazy"
-                      th:src="@{'/uploads/' + ${post.imageFilePath}}"
+                      th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}"
                       alt="Zdjęcie wpisu blogowego firmy Nclean"
                     />
                   </a>

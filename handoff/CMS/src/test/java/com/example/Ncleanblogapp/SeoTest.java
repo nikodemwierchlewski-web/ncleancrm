@@ -186,6 +186,53 @@ class SeoTest {
             .andExpect(header().string("Location","/wroclaw/pranie-dywanow-i-wykladzin-wroclaw"));
     }
 
+    @Test void blogSearchAndPagesStayOnBlog() throws Exception {
+        var post=new Post();
+        var author=new Account();
+        author.setFirstName("Test");
+        author.setEmail("t@example.invalid");
+        post.setAccount(author);
+        post.setHtmlUrl("wpis");
+        post.setTitle("Wpis");
+        post.setBody("x");
+        post.setCreatedAt(java.time.LocalDateTime.of(2026,1,2,3,4));
+        post.setUpdatedAt(post.getCreatedAt());
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class)))
+            .thenAnswer(call->new org.springframework.data.domain.PageImpl<>(List.of(post),call.getArgument(0),20));
+        String html=mvc.perform(get("/blog").param("page","0").param("sort","haslo")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("/blog?page=2&amp;size=6&amp;sort=id,desc"));
+        assertFalse(html.contains("href=\"/?page"));
+        assertTrue(html.contains("action=\"/blog\""));
+        assertEquals(1,html.split("<h1",-1).length-1);
+        when(repository.findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.eq("a&b"),org.mockito.ArgumentMatchers.any(Pageable.class)))
+            .thenAnswer(call->new org.springframework.data.domain.PageImpl<>(List.of(post),call.getArgument(1),20));
+        String found=mvc.perform(get("/blog").param("keyword","a&b")).andReturn().getResponse().getContentAsString();
+        assertTrue(found.contains("&amp;keyword=a%26b"));
+        assertTrue(found.contains("noindex, follow"));
+    }
+
+    @Test void postHasOneHeadingAndNoOwnerControls() throws Exception {
+        var post=new Post();
+        var author=new Account();
+        author.setFirstName("Test");
+        author.setEmail("t@example.invalid");
+        post.setAccount(author);
+        post.setHtmlUrl("wpis");
+        post.setTitle("Tytuł");
+        post.setBody("<h1> </h1><h1 class=\"a\">Treść</h1><p>Tekst</p>");
+        post.setPostTag("Pranie narożnika");
+        post.setImages(List.of("a.jpg"));
+        post.setCreatedAt(java.time.LocalDateTime.of(2026,1,2,3,4));
+        post.setUpdatedAt(post.getCreatedAt());
+        when(posts.getByHtmlUrl("wpis")).thenReturn(Optional.of(post));
+        String html=mvc.perform(get("/blog/wpis")).andReturn().getResponse().getContentAsString();
+        assertEquals(1,html.split("<h1",-1).length-1);
+        assertTrue(html.contains("<h2 class=\"a\">Treść</h2><p>Tekst</p>"));
+        assertTrue(html.contains("Pranie narożnika"));
+        assertTrue(html.contains("/uploads/mini/320/a.jpg"));
+        assertFalse(html.contains("exampleModalDelete"));
+    }
+
     static String chosen(String html) {
         var match=java.util.regex.Pattern.compile("<input[^>]*id=\"chosenService\"[^>]*>").matcher(html);
         return match.find()?match.group():"";

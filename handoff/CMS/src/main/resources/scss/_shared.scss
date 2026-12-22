@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Montserrat";
-  src: url("../font/Montserrat-VariableFont_wght.ttf") format("truetype");
+  src: url("../font/montserrat-400.woff2") format("woff2");
   font-display: swap;
   font-weight: normal;
   font-style: normal;
@@ -223,3 +223,72 @@ a {
 }
 
 /* END FOOTER NCLEAN */
+
+/* Szybki kontakt w nagłówku */
+.navQuick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.navPhone,
+.navQuote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 5px;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.navPhone {
+  min-width: 44px;
+  gap: 0.4rem;
+  color: var(--main-white-color) !important;
+}
+.navQuote {
+  padding: 0 0.75rem;
+  font-weight: 700;
+  background-color: var(--main-white-color);
+  color: #0f5796 !important;
+}
+.navPhone span,
+.navQuote span:not(.navShort) {
+  display: none;
+}
+@media (max-width: 359px) {
+  .navQuick {
+    gap: 0.25rem;
+  }
+  .navQuick .navQuote {
+    padding: 0 0.5rem;
+  }
+  .navQuick .navbar-toggler {
+    padding: 0.25rem 0.4rem;
+  }
+  .navbar .navbar-brand {
+    margin-right: 0;
+  }
+}
+@media (min-width: 992px) {
+  .navQuick {
+    order: 2;
+    margin-left: 1rem;
+  }
+  .navQuote span:not(.navShort) {
+    display: inline;
+  }
+  .navQuote .navShort {
+    display: none;
+  }
+}
+@media (min-width: 1200px) {
+  .navPhone span {
+    display: inline;
+  }
+}
+
+/* Miejsce na zdjęcie przed wczytaniem, żeby strona nie skakała */
+.postPhoto {
+  width: 100%;
+  aspect-ratio: auto 1 / 1;
+}

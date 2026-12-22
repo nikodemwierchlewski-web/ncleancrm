@@ -3,7 +3,6 @@ package com.example.Ncleanblogapp.controllers;
 
 import java.io.IOException;
 import java.security.Principal;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -54,12 +53,12 @@ public class PostController {
         Principal principal = request.getUserPrincipal();
         if (optionalPost.isPresent()) {
             Post post = optionalPost.get();
-            post.getCreatedAt().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"));
         //    System.out.println(post.getAccount().getEmail());
             model.addAttribute("post", post);
             model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.post(post));
             model.addAttribute("service", com.example.Ncleanblogapp.services.ServicePages.related(post));
             model.addAttribute("loggedUser", principal);
+            model.addAttribute("postBody", com.example.Ncleanblogapp.services.ServicePages.postBody(post.getBody()));
             return "blog-post";
         } else {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
@@ -74,10 +73,10 @@ public class PostController {
         Principal principal = request.getUserPrincipal();
         if (optionalPost.isPresent()) {
             Post post = optionalPost.get();
-            post.getCreatedAt().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"));
           //  System.out.println(post.getAccount().getEmail());
             model.addAttribute("post", post);
             model.addAttribute("loggedUser", principal);
+            model.addAttribute("postBody", com.example.Ncleanblogapp.services.ServicePages.postBody(post.getBody()));
             return "blog-post";
         } else {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);

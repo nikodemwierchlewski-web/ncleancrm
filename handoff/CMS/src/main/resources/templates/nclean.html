@@ -10,8 +10,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="preload" th:href="@{/css/swiper-bundle.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" th:href="@{/css/swiper-bundle.min.css}"></noscript>
-    <link rel="preload" th:href="@{/css/bootstrap-icons.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"></noscript>
+    <link rel="preload" th:href="@{/css/nclean-icons.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" th:href="@{/css/nclean-icons.css}"></noscript>
     <link
   rel="preload"
   th:href="@{/css/blog-4.css}"
@@ -21,7 +21,7 @@
 <noscript>
   <link rel="stylesheet" th:href="@{/css/blog-4.css}" />
 </noscript>
-    <link rel="preload" th:href="@{/font/Montserrat-VariableFont_wght.ttf}" as="font" type="truetype" crossorigin>
+    <link rel="preload" th:href="@{/font/montserrat-400.woff2}" as="font" type="font/woff2" crossorigin>
     <link
       rel="apple-touch-icon"
       sizes="180x180"
@@ -60,7 +60,6 @@
 
   <body>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <h1 class="semanticHeader">Pranie tapicerki Wrocław</h1>
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
 
     <main>
@@ -70,10 +69,13 @@
           decoding="async"
           fetchpriority="high"
           class="img-fluid"
-          alt="Nclean Company logo"
+          width="400"
+          height="400"
+          alt="NCLEAN, mobilne pranie tapicerki we Wrocławiu"
         />
         <div class="d-flex flex-column home_buttons_div">
           <div>
+            <h1 class="homeTitle">Pranie tapicerki Wrocław</h1>
             <p class="home_company_paragraf">
               Mobilne pranie tapicerki meblowej, samochodowej oraz czyszczenie
               dywanów we Wrocławiu.
@@ -83,6 +85,7 @@
               meblom oraz wnętrzu auta. Usługę realizujemy z dojazdem do klienta.
             </p>
           </div>
+          <a class="d-flex buttonMainSectionOne buttonQuote justify-content-center align-items-center" href="#Kontakt">Poproś o wycenę</a>
           <a
             class="d-flex buttonMainSectionOne justify-content-center align-items-center"
             href="tel:+48696857244"
@@ -94,11 +97,10 @@
       </div>
       <p th:if="${not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></p>
       <section id="ONas">
-        <h3 class="semanticHeader">Czym sie zajmujemy?</h3>
         <div class="container aboutUs">
-            <p class="mainHeading reveal">
+            <h2 class="mainHeading reveal">
               CZYM SIĘ <span class="spanMainHeading">ZAJMUJEMY?</span>
-            </p>
+            </h2>
             <div class="col-4 col-xl-2 mainBorder reveal left"></div>
           <p class="whatAreWeDoing">
             Potrzebujesz zadbać o czystość w Twoim otoczeniu? My zadbamy o to
@@ -112,20 +114,18 @@
       </section>
       <section id="Uslugi">
         <div class="container">
-          <h3 class="semanticHeader">Nasze usługi</h3>
-            <p class="mainHeading reveal">
+            <h2 class="mainHeading reveal">
               NASZE <span class="spanMainHeading">USŁUGI</span>
-            </p>
+            </h2>
             <div class="col-4 col-xl-2 mainBorder reveal right"></div>
         </div>
         <div th:replace="~{fragments/nclean-offer-box.html :: offerOffcanvas(${offers})}"></div>
       </section>
       <section id="DlaczegoMy">
-        <h3 class="semanticHeader">Dlaczego my?</h3>
         <div class="container whyWe">
-            <p class="mainHeading reveal">
+            <h2 class="mainHeading reveal">
               DLACZEGO <span class="spanMainHeading">MY?</span>
-            </p>
+            </h2>
             <div class="col-4 col-xl-2 mainBorder reveal left"></div>
           <div class="d-flex justify-content-center align-self-center">
             <div class="row d-flex justify-content-evenly align-items-center">
@@ -137,44 +137,40 @@
         </div>
       </section>
       <section id="Opinie">
-        <h3 class="semanticHeader">Co mówią o nas nasi klienci?</h3>
         <div class="container speakCustomer">
-            <p class="mainHeading reveal">
+            <h2 class="mainHeading reveal">
               CO MÓWIĄ O NAS <span class="spanMainHeading">NASI KLIENCI</span>
-            </p>
+            </h2>
             <div class="col-4 col-lg-4 mainBorder reveal right"></div>
-          <div th:replace="~{fragments/nclean-opinion-carousel.html :: opinionCarousel(${opinionSlides})}">OpinionBOX WRAPPERY</p>
+          <div th:replace="~{fragments/nclean-opinion-carousel.html :: opinionCarousel(${opinionSlides})}"></div>
         </div>
       </section>
       <section id="Aktualnosci">
-        <h3 class="semanticHeader">Dowiedz się więcej o naszych usługach!</h3>
         <div class="container aboutUs">
-            <p class="mainHeading reveal">
+            <h2 class="mainHeading reveal">
               DOWIEDZ SIĘ <span class="spanMainHeading"
               >WIĘCEJ O NASZYCH USŁUGACH</span>
-            </p>
+            </h2>
             <div class="col-4 col-lg-2 mainBorder reveal left"></div>
           <div th:replace="~{fragments/nclean-posts-carousel.html :: nclean-news(${posts})}"></div>
         </div>
       </section>
-      <section id="OfertaIndywidualna">
-        <h3 class="semanticHeader">Nclean Oferta Indywidualna</h3>
+      <section>
         <div class="container indOffer">
-            <p class="mainHeading reveal">
+            <h2 class="mainHeading reveal">
               OFERTA <span class="spanMainHeading">INDYWIDUALNA</span>
-            </p>
+            </h2>
             <div class="col-4 col-lg-2 mainBorder reveal right"></div>
           <div
             th:replace="~{fragments/nclean-customer-offer.html :: nclean_customer}"
           ></div>
         </div>
       </section>
-      <section id="OfertaDlaFirm">
-        <h3 class="semanticHeader">Nclean Oferta Dla Firm</h3>
+      <section>
         <div class="container indOffer">
-            <p class="mainHeading reveal">
+            <h2 class="mainHeading reveal">
               OFERTA DLA <span class="spanMainHeading">FIRM</span>
-            </p>
+            </h2>
             <div class="col-4 col-lg-2 mainBorder reveal left"></div>
           <div
             th:replace="~{fragments/nclean-company-offer.html :: nclean_company}"
@@ -182,22 +178,6 @@
         </div>
       </section>
       <section id="Kontakt">
-        <h3 class="semanticHeader">Kontakt</h3>
-        <article style="display: none">
-          <h5 class="semanticHeader">
-            Numer telefonu nclean: +48573379778. Adres email:
-            nicodetailingwroclaw@gmail.com
-          </h5>
-        </article>
-        <article style="display: none">
-          <h5 class="semanticHeader">
-            Profil facebook: https://www.facebook.com/nicodetaiiing Profil
-            instagram:
-            https://www.instagram.com/nicodetailingwroclaw/?fbclid=IwAR0vxBzsta8pdcSq4sKkDzuqMKaIBCA6ICV0xRJcJ265QsJyy-ggnt_zZwQ
-            Wizytówka google:
-            https://www.google.com/maps/place/NCLEAN+-+pranie+tapicerki+meblowej,+polerowanie+reflektor%C3%B3w,+pranie+tapicerki+samochodowej/@51.1074338,17.1394843,15z/data=!4m2!3m1!1s0x0:0x674197298b2c8d2f?sa=X&ved=2ahUKEwj_7f7WiO-CAxX8GxAIHeztCpcQ_BJ6BAhVEAA
-          </h5>
-        </article>
         <div
           th:replace="~{fragments/nclean-contact-form.html :: nclean_contact}"
         ></div>
@@ -213,7 +193,7 @@
       class="modal fade"
       id="myModal"
       tabindex="-1"
-      aria-labelledby="myModal"
+      aria-label="Galeria zdjęć"
       aria-hidden="true"
     >
       <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -247,6 +227,7 @@
         </div>
       </div>
     </div>
+<script defer th:src="@{/js/swiper-12.2.0.bundle.min.js}"></script>
 <script type="text/javascript">
   let currentImages = [];
   let currentImageIndex = 0;
@@ -287,7 +268,7 @@ function openModalWithImage(index, imagesArray) {
       content.innerHTML = `
             <img src="${currentImages[currentImageIndex]}"
                  class="d-block w-100 animate__animated animate__fadeIn"
-                 style="max-height: 80vh; object-fit: contain;">
+                 alt="Zdjęcie realizacji NCLEAN" style="max-height: 80vh; object-fit: contain;">
         `;
       numberText.innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
 
@@ -315,7 +296,7 @@ function openModalWithImage(index, imagesArray) {
       const timeOut = setTimeout(closeOfferOffcanvas,500);
   }
   function closeOfferOffcanvas() {
-      let offerOffcanvasClose = document.querySelectorAll('#offerOffcanvasClose');
+      let offerOffcanvasClose = document.querySelectorAll('.offerOffcanvas.show .btn-close');
       offerOffcanvasClose.forEach(button => {
         button.click();
       })
@@ -339,7 +320,6 @@ function openModalWithImage(index, imagesArray) {
               const currentSrc = iframe.getAttribute('src');
               const realSrc = iframe.getAttribute('data-src');
               if (!currentSrc || currentSrc === 'about:blank' || currentSrc === 'null') {
-            console.log("Ładuję YouTube:", realSrc);
             
             if (realSrc) {
                 iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
@@ -377,7 +357,6 @@ function openModalWithImage(index, imagesArray) {
         if (!rawHash) return; // Teraz return przerywa tylko tę funkcję, a nie cały skrypt
 
         const hash = decodeURIComponent(rawHash);
-        console.log("Próba otwarcia z URL:", hash);
 
         const selector = `[data-bs-target="${hash}"], [href="${hash}"]`;
         const triggerButton = document.querySelector(selector);

@@ -1,15 +1,11 @@
 <a th:fragment="paging(pageNum, label, tooltip)" class="page-link"
-  th:href="@{'/?' + ${keyword!=null && keyword!=''? 'keyword=' + keyword + '&' : ''}
-                           + 'page=' + ${pageNum} + '&size=' + ${pageSize}
-                           + ${sortField!=null ? '&sort=' + sortField + ',' + sortDirection : ''}}"
+  th:href="@{'/blog?page=' + ${pageNum} + '&size=' + ${pageSize} + '&sort=' + ${sortField + ',' + sortDirection} + ${keyword != null ? '&keyword=' + #uris.escapeQueryParam(keyword) : ''}}"
   th:title="${tooltip}" rel="tooltip">
   [[${label}]]
 </a>
 
 <th scope="col" th:fragment="sorting(field, label)">
-  <a th:href="@{'/?' + ${keyword!=null && keyword!=''? 'keyword=' + keyword + '&' : ''}
-                + 'page=' + ${currentPage} + '&size=' + ${pageSize}
-                + ${sortField!=null ? '&sort=' + field + ',' + (sortField == field ? reverseSortDirection : sortDirection) : ''}}">
+  <a th:href="@{'/blog?page=' + ${currentPage} + '&size=' + ${pageSize} + '&sort=' + ${field + ',' + (sortField == field ? reverseSortDirection : sortDirection)} + ${keyword != null ? '&keyword=' + #uris.escapeQueryParam(keyword) : ''}}">
     [[${label}]] </a>
   <span th:if="${sortField == field}"
     th:class="${sortDirection == 'asc' ? 'fas fa-arrow-down-short-wide' : 'fas fa-arrow-down-wide-short'}"></span>

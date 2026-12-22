@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, text)">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" th:href="@{/css/nclean-icons.css}" />
+    <link rel="stylesheet" th:href="@{/css/nclean.css}" />
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/nclean-favicon-32x32.png}" />
+    <title th:text="${title} + ' | NCLEAN'">NCLEAN</title>
+  </head>
+  <body>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <main class="container errorPage">
+      <h1 class="homeTitle" th:text="${title}">Błąd</h1>
+      <p class="home_company_paragraf" th:text="${text}">Opis</p>
+      <a class="d-flex buttonMainSectionOne buttonQuote justify-content-center align-items-center" th:href="@{'/#Kontakt'}">Poproś o wycenę</a>
+      <a class="d-flex buttonMainSectionOne justify-content-center align-items-center" th:href="@{/}">Strona główna</a>
+    </main>
+    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
+    <script defer th:src="@{/js/navbar.js}"></script>
+  </body>
+</html>
