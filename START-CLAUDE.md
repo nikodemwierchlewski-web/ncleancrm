@@ -4,7 +4,7 @@ Zacznij od audytu aktualnego GitHuba. Pracuj w repozytorium nikodemwierchlewski-
 
 ## Stan po etapie 11
 
-Gałąź `claude/etap-11`, start z `ad72583`. Audyt scalenia i etap 11 opisuje `docs/audit/ETAP-11.md`. Najbliższa migracja to V36. Następny krok to etap 12. Potrzebne są świeże dane z Google Search Console i Planera słów kluczowych.
+Gałąź `claude/etap-11`, start z `ad72583`. Audyt scalenia i etap 11 opisuje `docs/audit/ETAP-11.md`. Najbliższa migracja to V36. Etap 12 wykonany, plan i mapa przekierowań są w `docs/seo/ETAP-12.md`. Następny krok to etap 13a w `handoff/CMS`.
 
 ## Punkt startu
 
