@@ -62,11 +62,11 @@ SELECT kind,customer_id,received_before,created_at FROM data_erasure ORDER BY id
 
 CRM nie usuwa niczego sam. Właściciel robi to w Ustawieniach, „Dane klientów”, albo na dole kartoteki.
 
-Propozycja okresów, do decyzji właściciela i sprawdzenia z księgową lub prawnikiem:
+Okres dla starych zapytań ustalił właściciel. Pozostałe to propozycje, do jego decyzji i sprawdzenia z księgową lub prawnikiem:
 
 | Dane | Okres |
 | --- | --- |
-| Zamknięte zapytania i odrzucone rezerwacje ze zdjęciami | 12 miesięcy |
+| Zamknięte zapytania i odrzucone rezerwacje ze zdjęciami | 12 miesięcy, ustalone |
 | Kartoteki i zdjęcia z wizyt | Do prośby klienta lub 3 lata po ostatniej wizycie |
 | Kopie baz | 30 dni codziennych i 12 miesięcznych |
 | Logi proxy | 30 dni |
