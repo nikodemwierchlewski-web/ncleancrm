@@ -64,7 +64,7 @@ public class FileService {
             if (Files.isRegularFile(file) && resource.isReadable()) {
                 return resource;
             } else {
-                throw new RuntimeException("Could not read the file!");
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
             }
         } catch (MalformedURLException mex) {
             throw new RuntimeException("Error: " + mex.getMessage());

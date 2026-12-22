@@ -53,6 +53,7 @@
     />
     <meta name="keywords" th:attr="content=${post.postTag}" />
     <meta name="author" content="FishWeb" />
+    <script type="application/ld+json" th:if="${structuredData != null}" th:utext="${structuredData}"></script>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
   </head>
 
@@ -211,6 +212,11 @@
             <div class="ps-lg-1-6 ps-xl-5">
               <div>
                 <p class="posts_paragraf_body" th:utext="${post.body}"></p>
+                <aside class="blog-service" th:if="${service != null}">
+                  <p>Potrzebujesz tej usługi we Wrocławiu?</p>
+                  <a class="btn btn-primary" th:href="@{'/?usluga=' + ${service.key()} + '#Kontakt'}">Poproś o wycenę</a>
+                  <a th:href="@{${service.path()}}" th:text="${service.name() + ' Wrocław: ceny i opis'}">Strona usługi</a>
+                </aside>
               </div>
             </div>
           </div>

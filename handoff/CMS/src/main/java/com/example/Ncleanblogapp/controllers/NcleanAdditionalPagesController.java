@@ -186,6 +186,7 @@ public class NcleanAdditionalPagesController {
         NcleanAdditionalPages searchedPage = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(documentUrl);
         if (searchedPage == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         model.addAttribute("ncleanAdditionalPages", searchedPage);
+        model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.page(searchedPage));
         model.addAttribute("loggedUser", loggedUser);
         return "nclean-additional-page";
     }

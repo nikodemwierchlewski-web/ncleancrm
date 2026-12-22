@@ -108,7 +108,7 @@ class SeoTest {
         mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")));
     }
 
-    @ParameterizedTest @CsvSource({"kanapa,Pranie kanapy","naroznik,Pranie narożnika","fotele,Pranie foteli i krzeseł","materac,Pranie materaca","meble,Pranie tapicerki meblowej"})
+    @ParameterizedTest @CsvSource({"kanapa,Pranie kanapy","naroznik,Pranie narożnika","fotele,Pranie foteli i krzeseł","materac,Pranie materaca","meble,Pranie tapicerki meblowej","auta,Pranie tapicerki samochodowej","reflektory,Polerowanie reflektorów","dywany,Pranie dywanów i wykładzin"})
     void chosenServiceIsMarkedInForm(String key,String label) throws Exception {
         when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
@@ -125,6 +125,65 @@ class SeoTest {
         assertTrue(chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()).contains("checked"));
         form.setOffer("Oferta dla firm");
         assertEquals("",chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()));
+    }
+
+    static com.fasterxml.jackson.databind.JsonNode graph(String html) throws Exception {
+        var match=java.util.regex.Pattern.compile("(?s)<script type=\"application/ld\\+json\">(.*?)</script>").matcher(html);
+        assertTrue(match.find());
+        return new com.fasterxml.jackson.databind.ObjectMapper().readTree(match.group(1)).get("@graph");
+    }
+
+    static NcleanAdditionalPages page(String url,String title) {
+        var page=new NcleanAdditionalPages();
+        page.setDocumentUrl(url);
+        page.setDocumentTitle(title);
+        page.setPageBody("<h1>x</h1>");
+        return page;
+    }
+
+    @Test void homeDescribesBusinessWithoutRatings() throws Exception {
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        var data=graph(mvc.perform(get("/")).andReturn().getResponse().getContentAsString()).get(0);
+        assertEquals("LocalBusiness",data.get("@type").asText());
+        assertEquals("+48696857244",data.get("telephone").asText());
+        assertFalse(data.has("aggregateRating"));
+    }
+
+    @Test void servicePagesAndDistrictsHaveBreadcrumbs() throws Exception {
+        when(pages.getAdditionalPageByDocumentUrl("Polerowanie-reflektorow-wroclaw")).thenReturn(page("Polerowanie-reflektorow-wroclaw","Polerowanie | NCLEAN"));
+        var service=graph(mvc.perform(get("/wroclaw/Polerowanie-reflektorow-wroclaw")).andReturn().getResponse().getContentAsString());
+        assertEquals("Polerowanie reflektorów Wrocław",service.get(0).get("name").asText());
+        assertEquals(2,service.get(1).get("itemListElement").size());
+        when(pages.getAdditionalPageByDocumentUrl("gaj")).thenReturn(page("gaj","Pranie Gaj </script><b> – Kanapy | NCLEAN"));
+        var district=graph(mvc.perform(get("/wroclaw/gaj")).andReturn().getResponse().getContentAsString());
+        assertEquals(3,district.get(0).get("itemListElement").size());
+        assertEquals("Pranie Gaj </script><b>",district.get(0).get("itemListElement").get(2).get("name").asText());
+    }
+
+    @ParameterizedTest @CsvSource({"polerowanie-lamp-krzyki,Renault,reflektory","pranie-tapicerki-nie-zawsze,Pranie foteli samochodowych,auta","pranie-narożnika,Po dzieciach,meble"})
+    void postsLeadToTheirService(String url,String title,String key) throws Exception {
+        var post=new Post();
+        var author=new Account();
+        author.setFirstName("Test");
+        author.setEmail("t@example.invalid");
+        post.setAccount(author);
+        post.setHtmlUrl(url);
+        post.setTitle(title);
+        post.setBody("x");
+        post.setImages(List.of());
+        post.setCreatedAt(java.time.LocalDateTime.of(2026,1,2,3,4));
+        post.setUpdatedAt(post.getCreatedAt());
+        when(posts.getByHtmlUrl(url)).thenReturn(Optional.of(post));
+        String html=mvc.perform(get("/blog/{url}",url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("href=\"/?usluga="+key+"#Kontakt\""));
+        assertEquals("2026-01-02",graph(html).get(0).get("datePublished").asText());
+    }
+
+    @Test void oldCarpetAddressMovesPermanentlyOncePageExists() throws Exception {
+        when(pages.exists("pranie-dywanow-i-wykladzin-wroclaw")).thenReturn(true);
+        mvc.perform(get("/uslugi/praniedywanow")).andExpect(status().isMovedPermanently())
+            .andExpect(header().string("Location","/wroclaw/pranie-dywanow-i-wykladzin-wroclaw"));
     }
 
     static String chosen(String html) {

@@ -283,3 +283,17 @@ img.hoverShadow {
   background: var(--main-turkusowy-color);
 }
 /* END NCLEAN PROFILE PAGE */
+
+/* Powiązana usługa pod wpisem */
+.blog-service {
+  margin: 2rem 0;
+  padding: 1.25rem;
+  border: 2px solid currentColor;
+  border-radius: 1rem;
+}
+.blog-service a:not(.btn) {
+  display: inline-block;
+  padding: 0.75rem 0;
+  margin-left: 0.75rem;
+  text-decoration: underline;
+}

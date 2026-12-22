@@ -42,6 +42,12 @@
             <p class="offerPageLink" th:if="${offer.offcanvasOption == 'pranie-tapicerki-meblowej'}">
               <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">Pranie kanap i narożników: ceny i opis</a>
             </p>
+            <p class="offerPageLink" th:if="${offer.offcanvasOption == 'polerowanie-reflektorów'}">
+              <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerowanie reflektorów i lamp: ceny i opis</a>
+            </p>
+            <p class="offerPageLink" th:if="${carpetsPage and offer.offcanvasOption == 'pranie-dywanów-i-wykładzin'}">
+              <a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">Pranie dywanów i wykładzin: ceny i opis</a>
+            </p>
           </div>
         </article>
       </div>

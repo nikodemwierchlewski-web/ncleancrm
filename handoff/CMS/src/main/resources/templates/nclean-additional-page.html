@@ -34,6 +34,7 @@
     <link rel="canonical" th:href="@{https://nclean.pl/wroclaw/{documentUrl}(documentUrl=${ncleanAdditionalPages.documentUrl})}"/>
     <meta name="keywords" th:attr="content=${ncleanAdditionalPages.documentKeywords}"/>
     <meta name="author" content="FishWeb" />
+    <script type="application/ld+json" th:if="${structuredData != null}" th:utext="${structuredData}"></script>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
   </head>
   <body>

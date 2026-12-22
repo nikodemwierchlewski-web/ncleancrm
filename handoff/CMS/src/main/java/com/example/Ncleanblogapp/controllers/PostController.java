@@ -57,6 +57,8 @@ public class PostController {
             post.getCreatedAt().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"));
         //    System.out.println(post.getAccount().getEmail());
             model.addAttribute("post", post);
+            model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.post(post));
+            model.addAttribute("service", com.example.Ncleanblogapp.services.ServicePages.related(post));
             model.addAttribute("loggedUser", principal);
             return "blog-post";
         } else {

@@ -11,11 +11,11 @@
         Wykonujemy <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}"><strong>pranie tapicerki meblowej</strong></a>,
         <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy}"><strong>pranie kanap</strong></a>,
         <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-naroznika}"><strong>pranie narożników</strong></a>,
-        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca}"><strong>pranie materacy</strong></a>, <strong>pranie dywanów</strong>,
-        <strong>czyszczenie wykładzin</strong>,
+        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca}"><strong>pranie materacy</strong></a>, <a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}" th:if="${carpetsPage}"><strong>pranie dywanów</strong></a><th:block th:unless="${carpetsPage}"><strong>pranie dywanów</strong></th:block>,
+        <a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}" th:if="${carpetsPage}"><strong>czyszczenie wykładzin</strong></a><th:block th:unless="${carpetsPage}"><strong>czyszczenie wykładzin</strong></th:block>,
         <strong>pranie tapicerki samochodowej</strong>,
         <strong>czyszczenie wnętrza auta</strong> oraz
-        <strong>polerowanie reflektorów</strong> z dojazdem do klienta.
+        <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}"><strong>polerowanie reflektorów</strong></a> z dojazdem do klienta.
       </p>
       <h3>Obsługiwane lokalizacje</h3>
       <p>

@@ -5,8 +5,8 @@ Zmiany nie zostały opublikowane. Adres `/wroclaw/pranie-tapicerki-meblowej-wroc
 ## W kodzie CMS
 
 - Karty na wszystkich podstronach `/wroclaw/` układają się w kolumny. Wcześniej brakowało ich stylów.
-- Link `/?usluga=kanapa#Kontakt` zaznacza usługę w formularzu. Usługa trafia do CRM w polu oferty. Dozwolone wartości: `meble`, `kanapa`, `naroznik`, `fotele`, `materac`. Inne są pomijane.
-- Strona główna prowadzi do strony mebli z kafelka usługi, opisu na dole i stopki. Linki do samochodów i reflektorów są celowo bez zmian, żeby chronić pozycje i móc zmierzyć efekt.
+- Link `/?usluga=kanapa#Kontakt` zaznacza usługę w formularzu. Usługa trafia do CRM w polu oferty. Dozwolone wartości: `meble`, `kanapa`, `naroznik`, `fotele`, `materac`. Kolejne dodał etap 14. Inne są pomijane.
+- Strona główna prowadzi do strony mebli z kafelka usługi, opisu na dole i stopki. Linki do samochodów są celowo bez zmian, żeby chronić pozycje i móc zmierzyć efekt.
 - Usunięty ukryty nagłówek ze słowami kluczowymi. Poprawiony link do Instagrama w menu na telefonie.
 
 ## Treść z panelu

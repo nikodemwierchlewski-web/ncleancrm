@@ -15,6 +15,12 @@ public class FooterLinksAdvice {
     @Autowired
     private NcleanAdditionalPagesService ncleanAdditionalPagesService;
 
+    // Linki do strony dywanów pojawiają się dopiero, gdy strona istnieje w panelu.
+    @ModelAttribute("carpetsPage")
+    public boolean carpetsPage() {
+        return ncleanAdditionalPagesService.exists(com.example.Ncleanblogapp.services.ServicePages.CARPETS.slug());
+    }
+
     @ModelAttribute("footerLinks")
     public List<NcleanAdditionalPagesDto> getFooterLinks() {
         // Ta metoda wykona się tylko dla kontrolerów zwracających widoki (HTML)

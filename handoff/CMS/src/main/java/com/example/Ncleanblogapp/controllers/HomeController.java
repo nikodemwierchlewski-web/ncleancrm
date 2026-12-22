@@ -69,7 +69,10 @@ public class HomeController {
         "kanapa", "Pranie kanapy",
         "naroznik", "Pranie narożnika",
         "fotele", "Pranie foteli i krzeseł",
-        "materac", "Pranie materaca");
+        "materac", "Pranie materaca",
+        "auta", "Pranie tapicerki samochodowej",
+        "reflektory", "Polerowanie reflektorów",
+        "dywany", "Pranie dywanów i wykładzin");
 
     // Nclean Homepage
     @GetMapping("/")
@@ -112,6 +115,7 @@ public class HomeController {
         if (offer != null && SERVICES.containsValue(offer)) model.addAttribute("chosenService", offer);
         model.addAttribute("loggedUser", loggedUser);
         System.out.println("Liczba slajdów: " + slides.size());
+        model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.business());
         model.addAttribute("calendarEnabled", calendarEnabled);
         return "nclean";
     }

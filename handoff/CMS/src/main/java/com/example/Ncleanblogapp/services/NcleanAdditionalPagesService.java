@@ -187,6 +187,10 @@ public class NcleanAdditionalPagesService {
         return ncleanAdditionalPagesRepository.findById(id).orElseThrow(() -> new RuntimeException("Nie znaleziono danej podstrony!"));
     }
     // Pobranie podstrony po documentUrl
+    public boolean exists(String documentUrl) {
+        return ncleanAdditionalPagesRepository.existsByDocumentUrl(documentUrl);
+    }
+
     public NcleanAdditionalPages getAdditionalPageByDocumentUrl(String documentUrl){
         return ncleanAdditionalPagesRepository.getAdditionalPageByDocumentUrl(documentUrl);
     }
