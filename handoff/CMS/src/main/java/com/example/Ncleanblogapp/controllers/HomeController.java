@@ -1,4 +1,5 @@
 package com.example.Ncleanblogapp.controllers;
+import com.example.Ncleanblogapp.services.ServicePages;
 import java.io.IOException;
 import java.security.Principal;
 import java.util.ArrayList;
@@ -66,16 +67,22 @@ public class HomeController {
     @org.springframework.beans.factory.annotation.Value("${nclean.crm.calendar:false}")
     private boolean calendarEnabled;
 
-    // Usługa wybrana na podstronie, np. /?usluga=kanapa#Kontakt
-    private static final java.util.Map<String, String> SERVICES = java.util.Map.of(
-        "meble", "Pranie tapicerki meblowej",
-        "kanapa", "Pranie kanapy",
-        "naroznik", "Pranie narożnika",
-        "fotele", "Pranie foteli i krzeseł",
-        "materac", "Pranie materaca",
-        "auta", "Pranie tapicerki samochodowej",
-        "reflektory", "Polerowanie reflektorów",
-        "dywany", "Pranie dywanów i wykładzin");
+    // Usługi w formularzu. Podstrony wybierają je kluczem, np. /?usluga=kanapa#Kontakt
+    private static final java.util.Map<String, String> SERVICES = new java.util.LinkedHashMap<>();
+    static {
+        SERVICES.put("kanapa", "Pranie kanapy");
+        SERVICES.put("naroznik", "Pranie narożnika");
+        SERVICES.put("materac", "Pranie materaca");
+        SERVICES.put("fotele", "Pranie foteli i krzeseł");
+        SERVICES.put("meble", "Pranie tapicerki meblowej");
+        SERVICES.put("auta", "Pranie tapicerki samochodowej");
+        SERVICES.put("reflektory", "Polerowanie reflektorów");
+        SERVICES.put("dywany", "Pranie dywanów i wykładzin");
+        SERVICES.put("sprzatanie", "Sprzątanie mieszkań i biur");
+        SERVICES.put("ozonowanie", "Ozonowanie");
+        SERVICES.put("firma", "Oferta dla firm");
+        SERVICES.put("inne", "Inne zapytanie");
+    }
 
     // Nclean Homepage
     @GetMapping("/")
@@ -113,11 +120,18 @@ public class HomeController {
             if (usluga != null) email.setOffer(SERVICES.get(usluga));
             model.addAttribute("ncleanEmail", email);
         }
-        // Po błędzie formularza wybrana usługa zostaje zaznaczona.
-        String offer = ((NcleanEmail) model.getAttribute("ncleanEmail")).getOffer();
-        if (offer != null && SERVICES.containsValue(offer)) model.addAttribute("chosenService", offer);
+        model.addAttribute("formServices", SERVICES.values());
+        // Usługi, które mają własną stronę, prowadzą z kafelka prosto do niej.
+        var cards = new java.util.HashMap<String, ServicePages.Card>();
+        for (var service : ServicePages.all()) {
+            var page = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(service.slug());
+            if (page != null) cards.put(service.offer(), new ServicePages.Card(service, ServicePages.prices(page.getPageBody())));
+        }
+        model.addAttribute("serviceCards", cards);
+        model.addAttribute("pricesShown", cards.values().stream().anyMatch(card -> !card.prices().isEmpty()));
+        model.addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS));
         model.addAttribute("loggedUser", loggedUser);
-        model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.business());
+        model.addAttribute("structuredData", ServicePages.business());
         model.addAttribute("calendarEnabled", calendarEnabled);
         return "nclean";
     }
@@ -132,7 +146,7 @@ public class HomeController {
             Principal loggedUser = request.getUserPrincipal();
             List<Post> posts = new ArrayList<Post>();
 
-            model.addAttribute("services", com.example.Ncleanblogapp.services.ServicePages.all().stream()
+            model.addAttribute("services", ServicePages.all().stream()
                 .filter(service -> ncleanAdditionalPagesService.exists(service.slug())).toList());
             String sortField = "title".equals(sort[0]) ? "title" : "id";
             String sortDirection = sort.length > 1 && "asc".equals(sort[1]) ? "asc" : "desc";

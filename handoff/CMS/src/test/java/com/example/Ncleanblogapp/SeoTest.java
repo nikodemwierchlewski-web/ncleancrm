@@ -133,7 +133,7 @@ class SeoTest {
         when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
         String input=chosen(mvc.perform(get("/").param("usluga",key)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertTrue(input.contains("value=\""+label+"\"") && input.contains("checked"),input);
+        assertTrue(input.contains("value=\""+label+"\""),input);
     }
 
     @Test void unknownServiceIsIgnoredAndChoiceSurvivesFormError() throws Exception {
@@ -142,8 +142,8 @@ class SeoTest {
         assertEquals("",chosen(mvc.perform(get("/").param("usluga","<script>")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()));
         var form=new NcleanEmail();
         form.setOffer("Pranie kanapy");
-        assertTrue(chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()).contains("checked"));
-        form.setOffer("Oferta dla firm");
+        assertTrue(chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()).contains("Pranie kanapy"));
+        form.setOffer("Nieznana usługa");
         assertEquals("",chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()));
     }
 
@@ -274,7 +274,78 @@ class SeoTest {
     }
 
     static String chosen(String html) {
-        var match=java.util.regex.Pattern.compile("<input[^>]*id=\"chosenService\"[^>]*>").matcher(html);
+        var match=java.util.regex.Pattern.compile("<option[^>]*selected[^>]*>").matcher(html);
         return match.find()?match.group():"";
+    }
+
+    static Offer offer(String option,String header) {
+        var offer=new Offer();
+        offer.setOffcanvasOption(option);
+        offer.setOfferHeader(header);
+        offer.setOffcanvasHeader(header);
+        offer.setOfferDescription("Opis "+header);
+        offer.setFrontImageMobile("/uploads/m.webp");
+        offer.setFrontImageDesktop("/uploads/d.webp");
+        offer.setImgRel(java.util.stream.IntStream.range(0,10).mapToObj(i->"/uploads/z"+i+".jpg").collect(java.util.stream.Collectors.toList()));
+        return offer;
+    }
+
+    @Test void homeWithPostsAndServicesIsCompleteAndShowsPricesFromServicePages() throws Exception {
+        var post=new Post();
+        post.setId(1L);
+        post.setTitle("Wpis próbny");
+        post.setBody("<p>Treść wpisu</p>");
+        post.setHtmlUrl("wpis");
+        post.setHtmlDescription("Zajawka z panelu");
+        post.setImageFilePath("wpis.jpg");
+        post.setImageAlt("Fotel po praniu");
+        post.setCreatedAt(java.time.LocalDateTime.now());
+        post.setUpdatedAt(java.time.LocalDateTime.now());
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(post)));
+        var section=new NcleanHomeMostChoosed();
+        section.setSectionBody("<p>Sekcja z panelu</p>");
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(section);
+        when(offers.getAllOffers()).thenReturn(java.util.List.of(offer("pranie-tapicerki-meblowej","PRANIE TAPICERKI MEBLOWEJ"),offer("ozonowanie","OZONOWANIE")));
+
+        // Bez strony usługi zostaje okno z panelu i sekcja z panelu.
+        String before=mvc.perform(get("/")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(before.strip().endsWith("</html>") && before.contains("Sekcja z panelu") && before.contains("Opis PRANIE TAPICERKI MEBLOWEJ"));
+
+        var furniture=page("pranie-tapicerki-meblowej-wroclaw","Meble");
+        furniture.setPageBody("<div class=\"nclean-facts\"><a><span>Kanapa</span> <strong>od 120 zł</strong></a></div>");
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
+        String home=mvc.perform(get("/")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(home.strip().endsWith("</html>"),"Strona główna urywa się");
+        assertTrue(home.contains("alt=\"Fotel po praniu\"") && home.contains("Zajawka z panelu"));
+        assertTrue(home.contains("Kanapa <strong>od 120 zł</strong>"));
+        assertTrue(home.contains("data-offer=\"pranie-tapicerki-meblowej\""));
+        assertFalse(home.contains("Sekcja z panelu") || home.contains("Opis PRANIE TAPICERKI MEBLOWEJ"));
+        assertTrue(home.contains("Opis OZONOWANIE") && home.contains("id=\"ozonowanie\""));
+        assertEquals(1,home.split("/uploads/mini/320/z0.jpg",-1).length-1);
+        assertEquals(1,home.split("<h1",-1).length-1);
+    }
+
+    @Test void servicePageShowsExistingPhotosFromPanel() throws Exception {
+        var furniture=page("pranie-tapicerki-meblowej-wroclaw","Meble");
+        furniture.setPageBody("<h1>x</h1><section><h2>Efekt przed i po – kanapa</h2></section><p id=\"dalej\">Dalej</p>");
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
+        var offer=offer("pranie-tapicerki-meblowej","MEBLE");
+        offer.setOffcanvasYoutubeUrl("abc123");
+        when(offers.getAllOffers()).thenReturn(java.util.List.of(offer));
+        assertFalse(mvc.perform(get(FURNITURE)).andReturn().getResponse().getContentAsString().contains("id=\"realizacje\""));
+        when(files.has(org.mockito.ArgumentMatchers.anyString())).thenAnswer(call->!call.getArgument(0).equals("z3.jpg"));
+        String html=mvc.perform(get(FURNITURE)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.indexOf("Efekt przed i po")<html.indexOf("id=\"realizacje\"") && html.indexOf("id=\"realizacje\"")<html.indexOf("id=\"dalej\""));
+        assertFalse(html.contains("z3.jpg"));
+        assertTrue(html.contains("Pokaż wszystkie zdjęcia (9)") && html.contains("https://www.youtube.com/watch?v=abc123"));
+        assertTrue(html.contains("alt=\"Pranie tapicerki meblowej, realizacja 1\""));
+        assertEquals(9,html.split("/uploads/mini/320/",-1).length-1);
+        // Bez sekcji ze zdjęciami galeria trafia na koniec, a strona wczytuje się cała.
+        furniture.setPageBody("<h1>x</h1><p id=\"dalej\">Dalej</p>");
+        html=mvc.perform(get(FURNITURE)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.indexOf("id=\"dalej\"")<html.indexOf("id=\"realizacje\"") && html.strip().endsWith("</html>"));
+        var district=page("pranie-tapicerki-gaj","Gaj");
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-gaj")).thenReturn(district);
+        assertTrue(mvc.perform(get("/wroclaw/pranie-tapicerki-gaj")).andReturn().getResponse().getContentAsString().strip().endsWith("</html>"));
     }
 }

@@ -4,47 +4,24 @@
 >
   <div class="d-flex flex-column">
     <section class="footer-seo">
-      <h2>Mobilne pranie tapicerki Wrocław i okolice</h2>
+      <h2>Pranie tapicerki we Wrocławiu i okolicach</h2>
       <p>
-        <strong>NCLEAN</strong> oferuje
-        <strong>mobilne pranie tapicerki we Wrocławiu i okolicach</strong>.
-        Wykonujemy <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}"><strong>pranie tapicerki meblowej</strong></a>,
-        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy}"><strong>pranie kanap</strong></a>,
-        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-naroznika}"><strong>pranie narożników</strong></a>,
-        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca}"><strong>pranie materacy</strong></a>, <a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}" th:if="${carpetsPage}"><strong>pranie dywanów</strong></a><th:block th:unless="${carpetsPage}"><strong>pranie dywanów</strong></th:block>,
-        <a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}" th:if="${carpetsPage}"><strong>czyszczenie wykładzin</strong></a><th:block th:unless="${carpetsPage}"><strong>czyszczenie wykładzin</strong></th:block>,
-        <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}"><strong>pranie tapicerki samochodowej</strong></a>,
-        <strong>czyszczenie wnętrza auta</strong> oraz
-        <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}"><strong>polerowanie reflektorów</strong></a>. Dojazd do klienta gratis.
+        Pierzemy <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy}">kanapy</a>,
+        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-naroznika}">narożniki</a>,
+        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca}">materace</a>,
+        <th:block th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">dywany i wykładziny</a></th:block><th:block th:unless="${carpetsPage}">dywany i wykładziny</th:block>
+        oraz <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">tapicerkę samochodową</a>.
+        <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerujemy też reflektory</a>.
       </p>
-      <h3>Obsługiwane lokalizacje</h3>
+      <h3>Gdzie dojeżdżamy</h3>
       <p>
-        Działamy na terenie <strong>Wrocławia</strong>, w dzielnicach takich jak
-        <strong>Krzyki</strong>, <strong>Fabryczna</strong>,
-        <strong>Psie Pole</strong>, <strong>Śródmieście</strong>,
-        <strong>Stare Miasto</strong>, <strong>Jagodno</strong>,
-        <strong>Ołtaszyn</strong>, <strong>Gaj</strong>, <strong>Huby</strong>,
-        <strong>Leśnica</strong>, <strong>Nowy Dwór</strong> i
-        <strong>Maślice</strong>, a także w okolicach Wrocławia:
-        <strong>Bielany Wrocławskie</strong>, <strong>Kobierzyce</strong>,
-        <strong>Smolec</strong>, <strong>Długołęka</strong>,
-        <strong>Kiełczów</strong>, <strong>Siechnice</strong>,
-        <strong>Żórawina</strong>, <strong>Wysoka</strong>,
-        <strong>Iwiny</strong> i <strong>Kąty Wrocławskie</strong>.
+        <strong>Wrocław:</strong> Krzyki, Fabryczna, Psie Pole, Śródmieście, Stare Miasto, Jagodno,
+        Ołtaszyn, Gaj, Huby, Leśnica, Nowy Dwór, Maślice i pozostałe osiedla.
+        <a th:if="${districtsPage}" th:href="@{/wroclaw/pranie-tapicerki-dzielnice-wroclawia}">Zobacz swoją dzielnicę</a>
       </p>
       <p>
-        Klienci trafiają do nas najczęściej przez frazy takie jak
-        <strong>pranie tapicerki Wrocław</strong>,
-        <strong>pranie kanapy Wrocław</strong>,
-        <strong>pranie narożnika Wrocław</strong>,
-        <strong>pranie materaca Wrocław</strong>,
-        <strong>pranie tapicerki samochodowej Wrocław</strong> oraz
-        <strong>polerowanie reflektorów Wrocław</strong>.
-      </p>
-      <p>
-        Jeśli interesuje Cię
-        <strong>pranie tapicerki meblowej lub samochodowej we Wrocławiu</strong
-        >, skontaktuj się z nami i umów dogodny termin realizacji.
+        <strong>Okolice:</strong> Bielany Wrocławskie, Kobierzyce, Smolec, Długołęka, Kiełczów,
+        Siechnice, Żórawina, Wysoka, Iwiny i Kąty Wrocławskie.
       </p>
     </section>
   </div>

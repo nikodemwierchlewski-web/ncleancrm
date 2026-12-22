@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <div class="cleaningCards" th:fragment="cleaning">
+      <article id="OfertaIndywidualna">
+        <img th:src="@{'/image/custOfferOne.webp'}" alt="" decoding="async" loading="lazy" width="1620" height="1080" />
+        <h3>Dla domu</h3>
+        <ul>
+          <li>sprzątanie mieszkań i domów</li>
+          <li>sprzątanie po remoncie</li>
+          <li>mycie okien</li>
+          <li>ozonowanie pomieszczeń</li>
+        </ul>
+        <a class="buttonQuote" th:href="@{/(usluga='sprzatanie')} + '#Kontakt'" aria-label="Poproś o wycenę sprzątania domu">Poproś o wycenę</a>
+      </article>
+      <article id="OfertaDlaFirm">
+        <img th:src="@{'/image/companyOne.webp'}" alt="" decoding="async" loading="lazy" width="1620" height="1080" />
+        <h3>Dla firm</h3>
+        <ul>
+          <li>cykliczne sprzątanie biur</li>
+          <li>pranie wykładzin w salach konferencyjnych i przedszkolach</li>
+          <li>czyszczenie floty samochodów</li>
+          <li>sprzątanie po remoncie</li>
+        </ul>
+        <a class="buttonQuote" th:href="@{/(usluga='firma')} + '#Kontakt'" aria-label="Poproś o wycenę dla firmy">Poproś o wycenę</a>
+      </article>
+    </div>
+  </body>
+</html>

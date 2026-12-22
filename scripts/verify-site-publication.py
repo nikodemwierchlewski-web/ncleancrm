@@ -43,11 +43,16 @@ rows.append("INSERT INTO account(is_enabled,id,email,first_name) VALUES (true,1,
 for post in json.loads((CONTENT / 'posts.json').read_text(encoding='utf-8')):
     before = post['before']
     body = '<h1>Wpis</h1>' + ''.join(f'<div>{old}</div>' for old, _ in post['replace'])
-    rows.append('INSERT INTO post(published,account_id,created_at,updated_at,images,html_url,title,html_title,html_description,body) '
-                f"VALUES (true,1,now(),now(),ARRAY['brak.jpg'],$t${post['url']}$t$,$t${before['title']}$t$,$t${before['html_title']}$t$,$t${before['html_description']}$t$,$t${body}$t$);")
+    rows.append('INSERT INTO post(published,account_id,created_at,updated_at,images,image_file_path,html_url,title,html_title,html_description,body) '
+                f"VALUES (true,1,now(),now(),ARRAY['brak.jpg'],'wpis.jpg',$t${post['url']}$t$,$t${before['title']}$t$,$t${before['html_title']}$t$,$t${before['html_description']}$t$,$t${body}$t$);")
+# Usługi z panelu: cztery z własną stroną i jedna otwierana w oknie.
+for number, option in enumerate(('pranie-tapicerki-meblowej', 'czyszczenie-samochodów', 'polerowanie-reflektorów', 'pranie-dywanów-i-wykładzin', 'ozonowanie'), 1):
+    rows.append('INSERT INTO offer(id,front_image_mobile,front_image_desktop,front_image_alt,offer_header,offcanvas_header,offcanvas_option,offer_description) '
+                f"VALUES ({number},'/uploads/wpis.jpg','/uploads/wpis.jpg','Usługa','USŁUGA','USŁUGA','{option}','Opis');")
+    rows.append(f"INSERT INTO offer_img_rel(offer_id,img_rel) VALUES ({number},'/uploads/wpis.jpg');")
 sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
-for name in {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:
+for name in {'wpis.jpg'} | {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:
     (uploads / name).write_bytes(b'test')
 
 with tempfile.TemporaryDirectory() as folder:

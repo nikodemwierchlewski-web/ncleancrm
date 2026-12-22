@@ -14,13 +14,13 @@
     {
         "id": 3,
         "imgSrc": "ichome.webp",
-        "header": "KOMPLEKSOWA OCHRONA",
+        "header": "KOMPLEKSOWA OFERTA",
         "description": "Nasz szeroki wybór usług jest odpowiednio dostosowany do indywidualnych potrzeb."
     },
     {
         "id": 4,
         "imgSrc": "icsamochod.webp",
         "header": "DOJAZD GRATIS",
-        "description": "W obrębie miasta dojeżdżamy za darmo. Nie musisz się martwić o dodatkowe koszta."
+        "description": "W obrębie miasta dojeżdżamy za darmo. Nie musisz się martwić o dodatkowe koszty."
     }
 ]

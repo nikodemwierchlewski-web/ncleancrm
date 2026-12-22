@@ -5,15 +5,13 @@
   >
     <div
       th:each="offer : ${offers}"
+      th:with="card=${serviceCards[offer.offcanvasOption]}"
       class="d-flex justify-content-center align-items-center adC"
     >
       <div class="img-thumbnail wrapperWhatWeDoing">
         <article>
-          <h2 class="semanticHeader" th:text="${offer.offerHeader}">
-            Nagłówek dla SEO FRONT
-          </h2>
           <div class="reveal">
-            <picture>
+            <a th:href="${card == null ? '#' + offer.offcanvasOption : card.service().path()}" th:data-bs-toggle="${card == null ? 'offcanvas' : null}" th:data-bs-target="${card == null ? '#' + offer.offcanvasOption : null}" th:role="${card == null ? 'button' : null}" tabindex="-1" aria-hidden="true"><picture>
               <source
                 media="(width <= 900px)"
                 th:srcset="${offer.frontImageMobile}"
@@ -25,35 +23,38 @@
                 th:alt="${offer.frontImageAlt}"
                 class="rounded mx-auto d-block whatAreWeDoingPhoto"
               />
-            </picture>
+            </picture></a>
           </div>
           <div class="reveal up">
+            <h3 class="offerName" th:text="${card != null ? card.service().name() : #strings.capitalize(#strings.toLowerCase(offer.offerHeader))}">Usługa</h3>
+            <ul class="offerPrices" th:if="${card != null and !card.prices().isEmpty()}">
+              <li th:each="price, i : ${card.prices()}" th:if="${i.index lt 2}">[[${price.name()}]] <strong th:text="${price.amount()}">od 0 zł</strong></li>
+            </ul>
             <div class="d-flex justify-content-center">
               <a
+                th:if="${card != null}"
+                class="whatAreWeDoingButton btn btn-primary"
+                th:href="@{${card.service().path()}}"
+                th:data-offer="${offer.offcanvasOption}"
+                th:attr="aria-label=|${card.service().name()}: ceny i opis|"
+                >Ceny i opis</a
+              >
+              <a
+                th:unless="${card != null}"
                 class="whatAreWeDoingButton btn btn-primary"
                 data-bs-toggle="offcanvas"
-                type="button"
+                role="button"
+                th:href="'#' + ${offer.offcanvasOption}"
                 th:data-bs-target="'#' + ${offer.offcanvasOption}"
-                th:text="${offer.frontTextButton}"
                 th:attr="aria-controls=${offer.offcanvasOption}"
-              ></a>
+                >Szczegóły</a
+              >
             </div>
-            <p class="offerPageLink" th:if="${offer.offcanvasOption == 'pranie-tapicerki-meblowej'}">
-              <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">Pranie kanap i narożników: ceny i opis</a>
-            </p>
-            <p class="offerPageLink" th:if="${offer.offcanvasOption == 'czyszczenie-samochodów'}">
-              <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">Pranie tapicerki samochodowej: ceny i opis</a>
-            </p>
-            <p class="offerPageLink" th:if="${offer.offcanvasOption == 'polerowanie-reflektorów'}">
-              <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerowanie reflektorów i lamp: ceny i opis</a>
-            </p>
-            <p class="offerPageLink" th:if="${carpetsPage and offer.offcanvasOption == 'pranie-dywanów-i-wykładzin'}">
-              <a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">Pranie dywanów i wykładzin: ceny i opis</a>
-            </p>
           </div>
         </article>
       </div>
       <div
+        th:if="${card == null}"
         class="offcanvas offcanvas-start offerOffcanvas"
         tabindex="-1"
         data-bs-scroll="true"
@@ -62,18 +63,18 @@
         th:attr="aria-labelledby='tytul-' + ${offer.offcanvasOption}"
       >
         <div class="offcanvas-header headerOfferOfcanvas">
-          <h5
-            class="offcanvas-title"
+          <h3
+            class="offcanvas-title h5"
             th:id="'tytul-' + ${offer.offcanvasOption}"
             th:text="${offer.offcanvasHeader}"
           >
             OffcanvasTitle
-          </h5>
+          </h3>
           <button
             type="button"
             class="btn-close"
             data-bs-dismiss="offcanvas"
-            aria-label="Close"
+            aria-label="Zamknij"
           ></button>
         </div>
         <div class="offcanvas-body">
@@ -98,13 +99,6 @@
                   </p>
                 </div>
               </div>
-              <div th:unless="${offer.offcanvasYoutubeUrl != null and !offer.offcanvasYoutubeUrl.isEmpty()}">
-                <div class="iframeTextDiv">
-                  <p class="iframeTextDescription">
-                    BRAK FILMU Z USŁUGI
-                  </p>
-                </div>
-              </div>
             </div>
             <div class="col-12 col-lg-6 offcanvasAccordion">
               <div class="offcanvasOfferDescription">
@@ -117,7 +111,7 @@
                 th:id="'accordionOffcanvas-' + ${offer.offcanvasOption}"
               >
                 <div class="accordion-item offcanvasOfferAccordionItem">
-                  <h2 class="accordion-header">
+                  <h4 class="accordion-header">
                     <button
                       class="accordion-button collapsed"
                       type="button"
@@ -128,7 +122,7 @@
                     >
                       JAK PRZEBIEGA CZYSZCZENIE?
                     </button>
-                  </h2>
+                  </h4>
                   <div
                     th:id="'collapseOne-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
@@ -166,7 +160,7 @@
                   </div>
                 </div>
                 <div class="accordion-item offcanvasOfferAccordionItem">
-                  <h2 class="accordion-header">
+                  <h4 class="accordion-header">
                     <button
                       class="accordion-button collapsed"
                       type="button"
@@ -177,7 +171,7 @@
                     >
                       PYTANIA I ODPOWIEDZI
                     </button>
-                  </h2>
+                  </h4>
                   <div
                     th:id="'collapseTwo-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
@@ -199,8 +193,8 @@
                     </div>
                   </div>
                 </div>
-                <div class="accordion-item offcanvasOfferAccordionItem">
-                  <h2 class="accordion-header">
+                <div class="accordion-item offcanvasOfferAccordionItem" th:unless="${#lists.isEmpty(offer.imgRel)}">
+                  <h4 class="accordion-header">
                     <button
                       class="accordion-button collapsed"
                       type="button"
@@ -211,7 +205,7 @@
                     >
                       REALIZACJE
                     </button>
-                  </h2>
+                  </h4>
                   <div
                     th:id="'collapseThree-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
@@ -226,7 +220,7 @@
                           <div
                             class="gallery-thumb-wrapper"
                             style="cursor: pointer"
-                            th:onclick="openModalWithImage([[${iterStat.index}]], [[${offer.imgRel}]])">
+                            onclick="openGallery(this)">
                             <img
                               th:src="${#strings.replace(imgUrl, '/uploads/', '/uploads/mini/320/')}"
                               decoding="async"
@@ -238,18 +232,12 @@
                             />
                           </div>
                         </div>
-                        <p
-                          th:if="${#lists.isEmpty(offer.imgRel)}"
-                          class="text-center"
-                        >
-                          BRAK ZDJĘĆ
-                        </p>
                       </div>
                     </div>
                   </div>
                 </div>
                 <div class="accordion-item offcanvasOfferAccordionItem">
-                  <h2 class="accordion-header">
+                  <h4 class="accordion-header">
                     <button
                       class="accordion-button collapsed"
                       type="button"
@@ -260,7 +248,7 @@
                     >
                       CENNIK
                     </button>
-                  </h2>
+                  </h4>
                   <div
                     th:id="'collapseFour-' + ${offer.offcanvasOption}"
                     class="accordion-collapse collapse"
@@ -305,7 +293,7 @@
   </div>
   <div th:unless="${offers != null and !offers.empty}">
     <p class="post-none-warning text-center mt-3">
-      Aktualanie brak usług. Zapraszamy wkrótce!
+      Aktualnie brak usług. Zapraszamy wkrótce!
     </p>
   </div>
 </div>

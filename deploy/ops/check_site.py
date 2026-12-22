@@ -106,9 +106,11 @@ def check(base, with_content):
                     images.setdefault(address, path)
 
         home = pages['/'][2].decode('utf-8', 'replace')
+        cut = [path for path, page in pages.items() if not page[2].rstrip().endswith(b'</html>')]
+        report('strony wczytują się do końca', not cut, ', '.join(cut[:3]))
         report('formularz wyceny na stronie głównej', 'id="Kontakt"' in home and 'name="_csrf"' in home)
         chosen = get(base + '/?usluga=auta')[2].decode('utf-8', 'replace')
-        report('przycisk wyceny zaznacza usługę', 'id="chosenService"' in chosen)
+        report('przycisk wyceny zaznacza usługę', re.search(r'<option[^>]*value="Pranie tapicerki samochodowej"[^>]*selected', chosen) is not None)
         report('strona główna prowadzi do strony samochodowej', 'href="/wroclaw/pranie-tapicerki-samochodowej-wroclaw"' in home)
 
         code, _, body = get(base + '/sitemap.xml')

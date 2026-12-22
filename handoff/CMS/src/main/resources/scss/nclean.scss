@@ -51,11 +51,11 @@
 
 #Home {
   scroll-margin-top: var(--scroll-margin-top-mobile);
-  margin-bottom: 8rem;
+  margin-bottom: 4rem;
 }
 #ONas {
   scroll-margin-top: var(--scroll-margin-top-mobile);
-  margin-bottom: 8rem;
+  margin-bottom: 4rem;
 }
 .five-star-container {
   gap: 0.5rem;
@@ -65,17 +65,11 @@
 }
 #Uslugi {
   scroll-margin-top: var(--scroll-margin-top-mobile);
-  margin-bottom: 8rem;
-}
-#OfertaIndywidualna {
-  margin-bottom: 8rem;
-}
-#OfertaDlaFirm {
-  margin-bottom: 8rem;
+  margin-bottom: 4rem;
 }
 #Kontakt {
   scroll-margin-top: var(--scroll-margin-top-mobile);
-  margin-bottom: 8rem;
+  margin-bottom: 4rem;
 }
 @media screen and (min-width: 996px) {
   #Home {
@@ -833,214 +827,6 @@ img.hoverShadow {
 }
 /* END OPINION CAROUSEL NCLEAN */
 
-/* CUSTOMER OFFERS NCLEAN */
-#OfertaIndywidualna {
-  scroll-margin-top: var(--scroll-margin-top-mobile);
-}
-.customerFirstCol {
-  text-align: left;
-  font-family: var(--font-family-main);
-}
-@media screen and (min-width: 769px) {
-  .customerFirstCol {
-    flex: 95%;
-  }
-}
-.customerOfferDesc {
-  font-family: var(--font-family-main);
-  color: var(--main-grey-color);
-  text-shadow: var(--main-text-shadow);
-}
-.customersSpan {
-  font-weight: 700;
-}
-.customerOfferDescH {
-  font-family: var(--font-family-main);
-  font-weight: 700;
-  color: var(--main-grey-color);
-  text-shadow: var(--main-text-shadow);
-}
-.customerOfferLi {
-  color: var(--main-grey-color);
-  text-shadow: var(--main-text-shadow);
-}
-.customerOfferButton {
-  margin-top: 2rem;
-  margin-bottom: 2rem;
-  background-color: #1874c2;
-  color: var(--main-grey-color);
-  box-shadow: var(--main-box-shadow);
-  text-decoration: none;
-  height: 100px;
-  width: 250px;
-  font-family: var(--font-family-main);
-  font-size: 1.5rem;
-  border: 2px solid white;
-  border-radius: 15%;
-  text-align: center;
-}
-.customerOfferButton:hover {
-  background: white;
-  color: #1874c2;
-  border: 5px solid #1874c2;
-}
-@media screen and (min-width: 300px) {
-  .customersSecCol {
-    display: none;
-  }
-}
-@media screen and (min-width: 769px) {
-  .customersSecCol {
-    display: block;
-  }
-}
-@media screen and (min-width: 996px) {
-  #OfertaIndywidualna {
-    scroll-margin-top: var(--scroll-margin-top-desktop);
-  }
-}
-.fragmentClass {
-  width: 0;
-  display: none;
-}
-
-@media screen and (min-width: 770px) {
-  .fragmentClass {
-    width: 59%;
-    display: block;
-  }
-}
-
-.customerOfferImgContainer {
-  position: relative;
-  display: block;
-  top: 0;
-  right: 10%;
-}
-.customerImgOne {
-  width: 75%;
-  height: auto;
-  position: absolute;
-  top: 15%;
-  left: 15%;
-  border: 10px solid white;
-}
-.customerImgTwo {
-  width: 75%;
-  position: absolute;
-  top: 75%;
-  left: 35%;
-  height: auto;
-  border: 10px solid white;
-}
-.customerImgThree {
-  width: 50%;
-  position: relative;
-  top: 0%;
-  left: 64%;
-  height: auto;
-  border: 10px solid white;
-}
-
-/* COMPANY OFFERS NCLEAN */
-#OfertaDlaFirm {
-  scroll-margin-top: var(--scroll-margin-top-mobile);
-}
-.companyOfferImgContainer {
-  position: relative;
-  top: 0;
-  left: 0;
-}
-.companyImgOne {
-  width: 80%;
-  height: auto;
-  position: relative;
-  top: 5%;
-  right: 15%;
-  border: 10px solid white;
-}
-.companyImgTwo {
-  width: 50%;
-  height: auto;
-  position: absolute;
-  top: 85%;
-  left: 45%;
-  border: 10px solid white;
-}
-.companyFirstCol {
-  font-family: var(--font-family-main);
-  text-align: left;
-  color: var(--main-grey-color);
-  text-shadow: var(--main-text-shadow);
-}
-.companyOfferDescH {
-  font-weight: 700;
-  color: var(--main-grey-color);
-  text-shadow: var(--main-text-shadow);
-}
-.companySpan {
-  font-weight: 700;
-}
-.companyOfferButton {
-  background-color: #1874c2;
-  color: var(--main-grey-color);
-  box-shadow: var(--main-box-shadow);
-  text-decoration: none;
-  height: 100px;
-  width: 250px;
-  font-family: var(--font-family-main);
-  font-size: 1.5rem;
-  border: 2px solid white;
-  margin-top: 2rem;
-  margin-bottom: 2rem;
-  border-radius: 15%;
-  text-align: center;
-}
-.companyOfferButton:hover {
-  background: white;
-  color: #1874c2;
-  border: 5px solid #1874c2;
-}
-@media screen and (min-width: 996px) {
-  #OfertaDlaFirm {
-    scroll-margin-top: var(--scroll-margin-top-desktop);
-  }
-}
-
-.fragmentClass {
-  width: 0;
-  display: none;
-}
-
-@media screen and (min-width: 770px) {
-  .fragmentClass {
-    width: 100%;
-    display: block;
-  }
-}
-
-.companyOfferImgContainer {
-  position: relative;
-  top: 0;
-  left: 0;
-}
-.companyImgOne {
-  width: 80%;
-  height: auto;
-  position: relative;
-  top: 5%;
-  right: 1%;
-  border: 10px solid white;
-}
-.companyImgTwo {
-  width: 50%;
-  height: auto;
-  position: absolute;
-  top: 85%;
-  left: 45%;
-  border: 10px solid white;
-}
-
 /* CONTACT NCLEAN */
 .contactMain {
   color: white;
@@ -1070,9 +856,6 @@ img.hoverShadow {
   text-shadow: var(--main-text-shadow);
   text-decoration: none;
   color: var(--main-grey-color);
-}
-.checkbox-contact-label {
-  padding-top: 20px;
 }
 .contactForm {
   display: flex;
@@ -1154,15 +937,6 @@ img.hoverShadow {
 }
 
 /* Linki do strony usługi */
-.offerPageLink {
-  text-align: center;
-  margin: 0;
-}
-.offerPageLink a {
-  display: inline-block;
-  padding: 0.75rem 0;
-}
-.offerPageLink a,
 .footer-seo a {
   text-decoration: underline;
 }
@@ -1198,33 +972,6 @@ main {
   overflow-x: clip;
 }
 
-/* Stała szerokość kolumn ze zdjęciami. Bez niej tekst przełamywał się dopiero po wczytaniu zdjęć. */
-.customersSecCol {
-  flex: 0 0 52.9%;
-}
-.companySecCol {
-  flex: 0 0 44.5%;
-}
-.customerFirstCol,
-.companyFirstCol {
-  min-width: 0;
-}
-@media (min-width: 992px) {
-  .customersSecCol {
-    flex-basis: 45.4%;
-  }
-}
-@media (min-width: 1200px) {
-  .customersSecCol {
-    flex-basis: 41.1%;
-  }
-}
-@media (min-width: 1400px) {
-  .customersSecCol {
-    flex-basis: 37.6%;
-  }
-}
-
 /* Telefon: mniej pustego miejsca, opinie i zalety mieszczą się na jednym ekranie. */
 .reviewsDescriptionLink {
   color: #14609f;
@@ -1239,8 +986,6 @@ main {
   #Home,
   #ONas,
   #Uslugi,
-  #OfertaIndywidualna,
-  #OfertaDlaFirm,
   #Kontakt {
     margin-bottom: 4rem;
   }
@@ -1280,5 +1025,162 @@ main {
   #opinionCarousel .carousel-control-prev-icon,
   #opinionCarousel .carousel-control-next-icon {
     filter: brightness(0) invert(1);
+  }
+}
+
+/* Strzałki na zdjęciu, nie na tekście wpisu */
+.mySwiper .swiper-button-prev,
+.mySwiper .swiper-button-next {
+  background: #146088;
+  border-radius: 50%;
+  color: #fff;
+  height: 44px;
+  top: 8rem;
+  width: 44px;
+  &::after {
+    font-size: 1.1rem;
+  }
+}
+
+/* STRONA GŁÓWNA: usługi z cenami, kroki, sprzątanie */
+.mainSectionOne {
+  margin-top: 2rem;
+}
+.offerName {
+  font-family: var(--font-family-main);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0.75rem 0 0.5rem;
+  text-align: center;
+}
+.offerPrices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  strong {
+    white-space: nowrap;
+  }
+}
+.whatAreWeDoingButton,
+.whatAreWeDoingButton:hover {
+  background-color: #146088;
+  border-color: #146088;
+  color: #fff;
+  width: 100%;
+}
+.wrapperOffcanvas {
+  align-items: stretch !important;
+}
+.wrapperOffcanvas .adC {
+  align-items: stretch !important;
+  height: auto;
+}
+.wrapperWhatWeDoing article {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.wrapperWhatWeDoing .reveal.up {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.wrapperWhatWeDoing .reveal.up > div {
+  margin-top: auto;
+}
+.homeSteps,
+.cleaningCards {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 4rem;
+  padding: 0;
+  @media (min-width: 768px) {
+    gap: 1.5rem;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+.homeSteps li,
+.cleaningCards article {
+  background: var(--main-grey-color);
+  border-radius: 1rem;
+  color: var(--main-black-color);
+  font-family: var(--font-family-main);
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+.homeSteps {
+  counter-reset: krok;
+  list-style: none;
+  li {
+    column-gap: 1rem;
+    counter-increment: krok;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 1.25rem;
+  }
+  li::before {
+    color: #146088;
+    content: counter(krok);
+    font-size: 2.5rem;
+    font-weight: 700;
+    grid-row: span 2;
+    line-height: 1;
+  }
+  p {
+    margin: 0;
+  }
+}
+.cleaningCards article {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  padding-bottom: 1.25rem;
+  scroll-margin-top: var(--scroll-margin-top-desktop);
+  img {
+    aspect-ratio: 5 / 2;
+    height: auto;
+    object-fit: cover;
+    width: 100%;
+  }
+  h3 {
+    margin: 1.25rem 1.25rem 0.5rem;
+  }
+  ul {
+    margin: 0 1.25rem 1rem;
+    padding-left: 1.25rem;
+  }
+  a {
+    border-radius: 5px;
+    font-weight: 700;
+    margin: auto 1.25rem 0;
+    padding: 0.8rem;
+    text-align: center;
+    text-decoration: none;
+  }
+}
+@media screen and (max-width: 767px) {
+  .mainSectionOne {
+    margin-top: 1rem;
+  }
+  .mainSectionOne img {
+    min-width: 0;
+    width: 200px;
+  }
+  .mainHeading {
+    margin-top: 2rem;
+  }
+  .mainBorder {
+    margin-bottom: 1.5rem;
+  }
+  .contactColsMain {
+    padding-top: 2rem;
+  }
+  .contactFormHeader {
+    word-break: normal;
   }
 }

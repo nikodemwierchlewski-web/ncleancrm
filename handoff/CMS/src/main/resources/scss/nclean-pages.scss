@@ -157,3 +157,60 @@
   font-weight: 700;
   padding: 0.7rem 0;
 }
+
+/* Realizacje z panelu usług */
+.nclean-gallery-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 45%), 1fr));
+  margin-bottom: 0.5rem;
+  img {
+    aspect-ratio: 1;
+    border-radius: 0.75rem;
+    display: block;
+    height: auto;
+    object-fit: cover;
+    width: 100%;
+  }
+}
+.nclean-gallery {
+  summary {
+    cursor: pointer;
+    font-weight: 900;
+    padding: 0.75rem 0;
+  }
+  dialog {
+    background: #111;
+    border: 0;
+    border-radius: 1rem;
+    color: #fff;
+    margin: auto;
+    max-width: min(60rem, 96vw);
+    padding: 0.5rem;
+    &::backdrop {
+      background: rgba(0, 0, 0, 0.8);
+    }
+    img {
+      display: block;
+      margin: auto;
+      max-height: 78vh;
+      max-width: 100%;
+    }
+    div {
+      align-items: center;
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      padding-top: 0.5rem;
+    }
+    button {
+      background: #333;
+      border: 0;
+      border-radius: 0.5rem;
+      color: #fff;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 1rem;
+    }
+  }
+}

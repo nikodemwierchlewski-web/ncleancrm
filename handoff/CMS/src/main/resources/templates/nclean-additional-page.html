@@ -43,11 +43,12 @@
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
       <main class="container-fluid nclean-additional-main pt-4 pb-4">
         <div class="nclean-additional-body-container pb-5">
-          <div th:if="${districtPrices == null}" th:utext="${ncleanAdditionalPages.pageBody}">Ciało podstrony</div>
-          <div th:unless="${districtPrices == null}">
-            <th:block th:utext="${#strings.substring(ncleanAdditionalPages.pageBody, 0, introEnd)}">Wstęp</th:block>
-            <section th:replace="~{fragments/nclean-district-prices.html :: prices(${districtPrices})}"></section>
-            <th:block th:utext="${#strings.substring(ncleanAdditionalPages.pageBody, introEnd)}">Dalsza treść</th:block>
+          <div th:if="${insertAt == null}" th:utext="${ncleanAdditionalPages.pageBody}">Ciało podstrony</div>
+          <div th:unless="${insertAt == null}">
+            <th:block th:utext="${ncleanAdditionalPages.pageBody.substring(0, insertAt)}">Wstęp</th:block>
+            <th:block th:if="${districtPrices != null}"><section th:replace="~{fragments/nclean-district-prices.html :: prices(${districtPrices})}"></section></th:block>
+            <th:block th:if="${gallery != null}"><section th:replace="~{fragments/nclean-gallery.html :: gallery(${service.name()}, ${gallery}, ${video})}"></section></th:block>
+            <th:block th:utext="${ncleanAdditionalPages.pageBody.substring(insertAt)}">Dalsza treść</th:block>
           </div>
         </div>
       </main>

@@ -13,20 +13,22 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Główne strony usług i dane strukturalne dla wyszukiwarek. Bez ocen i cen, bo te zmieniają się w panelu. */
 public final class ServicePages {
-    public record ServicePage(String key, String slug, String name) {
+    public record ServicePage(String key, String slug, String name, String offer) {
         public String path() { return "/wroclaw/" + slug; }
     }
+    /** Usługa na stronie głównej: link do jej strony i ceny. */
+    public record Card(ServicePage service, List<Price> prices) { }
     public record Price(String name, String amount) { }
 
-    public static final ServicePage FURNITURE = new ServicePage("meble", "pranie-tapicerki-meblowej-wroclaw", "Pranie tapicerki meblowej");
-    public static final ServicePage CARS = new ServicePage("auta", "pranie-tapicerki-samochodowej-wroclaw", "Pranie tapicerki samochodowej");
-    public static final ServicePage HEADLIGHTS = new ServicePage("reflektory", "Polerowanie-reflektorow-wroclaw", "Polerowanie reflektorów");
-    public static final ServicePage CARPETS = new ServicePage("dywany", "pranie-dywanow-i-wykladzin-wroclaw", "Pranie dywanów i wykładzin");
+    public static final ServicePage FURNITURE = new ServicePage("meble", "pranie-tapicerki-meblowej-wroclaw", "Pranie tapicerki meblowej", "pranie-tapicerki-meblowej");
+    public static final ServicePage CARS = new ServicePage("auta", "pranie-tapicerki-samochodowej-wroclaw", "Pranie tapicerki samochodowej", "czyszczenie-samochodów");
+    public static final ServicePage HEADLIGHTS = new ServicePage("reflektory", "Polerowanie-reflektorow-wroclaw", "Polerowanie reflektorów", "polerowanie-reflektorów");
+    public static final ServicePage CARPETS = new ServicePage("dywany", "pranie-dywanow-i-wykladzin-wroclaw", "Pranie dywanów i wykładzin", "pranie-dywanów-i-wykładzin");
     private static final List<ServicePage> ALL = List.of(FURNITURE, CARS, HEADLIGHTS, CARPETS);
 
     private static final String SITE = "https://nclean.pl";
     private static final String BUSINESS = SITE + "/#firma";
-    private static final String DISTRICTS = "pranie-tapicerki-dzielnice-wroclawia";
+    public static final String DISTRICTS = "pranie-tapicerki-dzielnice-wroclawia";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private ServicePages() { }
@@ -72,6 +74,13 @@ public final class ServicePages {
     public static int introEnd(String body) {
         int intro = body.indexOf("nclean-hero-inner");
         int end = intro < 0 ? -1 : body.indexOf("</section>", intro);
+        return end < 0 ? body.length() : end + "</section>".length();
+    }
+
+    /** Miejsce za sekcją „Efekt przed i po” albo koniec strony. */
+    public static int galleryAt(String body) {
+        int effect = body.indexOf("Efekt przed i po");
+        int end = effect < 0 ? -1 : body.indexOf("</section>", effect);
         return end < 0 ? body.length() : end + "</section>".length();
     }
 

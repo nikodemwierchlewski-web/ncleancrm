@@ -26,6 +26,10 @@ public class PostDto {
     private String imageFilePath;
     private String htmlUrl;
     private List<String> images;
+    @jakarta.persistence.Transient
+    private String imageAlt;
+    @jakarta.persistence.Transient
+    private String summary;
     
     public PostDto(Post post) {
         this.id = post.getId();
@@ -39,6 +43,9 @@ public class PostDto {
         this.formattedUpdatedAt = post.getUpdatedAt().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"));
         this.imageFilePath = post.getImageFilePath();
         this.images = post.getImages();
+        this.imageAlt = post.getImageAlt();
+        String description = post.getHtmlDescription();
+        this.summary = description == null || description.isBlank() ? this.body : description;
     }
 }
 

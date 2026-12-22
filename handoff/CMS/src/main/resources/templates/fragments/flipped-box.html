@@ -11,15 +11,14 @@
             class="img-fluid flipIMG"
             decoding="async"
             loading="lazy"
-            alt="Avatar"
+            th:alt="${flipped.header}"
             width="250"
             height="250"
           />
         </div>
         <div class="flipCardBack">
           <article>
-            <h4 th:text="${flipped.header}" class="flipH5">Header</h4>
-            <h5 th:text="${flipped.description}" class="semanticHeader">description</h5>
+            <h3 th:text="${flipped.header}" class="flipH5">Header</h3>
             <p th:text="${flipped.description}" class="flipP">description</p>
           </article>
         </div>

@@ -64,7 +64,7 @@
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
 
     <main>
-      <div class="container d-flex flex-column flex-md-row justify-content-around mainSectionOne mt-5" id="Home">
+      <div class="container d-flex flex-column flex-md-row justify-content-around mainSectionOne" id="Home">
         <img
           th:src="@{'/image/logoM.webp'}"
           decoding="async"
@@ -78,12 +78,11 @@
           <div>
             <h1 class="homeTitle">Pranie tapicerki Wrocław</h1>
             <p class="home_company_paragraf">
-              Mobilne pranie tapicerki meblowej, samochodowej oraz czyszczenie
-              dywanów we Wrocławiu.
+              Pierzemy kanapy, narożniki, materace, dywany i tapicerkę w autach.
+              Usuwamy plamy i zapachy.
             </p>
             <p class="home_company_paragraf">
-              Skutecznie usuwamy plamy, zapachy i alergeny, przywracając świeżość
-              meblom oraz wnętrzu auta. Dojazd do klienta gratis.
+              <strong>Przyjeżdżamy do Ciebie, dojazd gratis.</strong>
             </p>
           </div>
           <a class="d-flex buttonMainSectionOne buttonQuote justify-content-center align-items-center" href="#Kontakt">Poproś o wycenę</a>
@@ -94,94 +93,88 @@
             ZADZWOŃ <br />
             696 857 244</a
           >
+          <p class="home_company_paragraf">Codziennie od 9:00. Wycena tego samego dnia.</p>
         </div>
       </div>
-      <p th:if="${not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></p>
-      <section id="ONas">
-        <div class="container aboutUs">
-            <h2 class="mainHeading reveal">
-              CZYM SIĘ <span class="spanMainHeading">ZAJMUJEMY?</span>
-            </h2>
-            <div class="col-4 col-xl-2 mainBorder reveal left"></div>
-          <p class="whatAreWeDoing">
-            Potrzebujesz zadbać o czystość w Twoim otoczeniu? My zadbamy o to
-            kompleksowo. Pranie tapicerki. Czyszczenie samochodów. Pranie
-            dywanów. Ozonowanie pomieszczeń. Sprzątanie mieszkania i biura.
-            <strong>Posiadamy 6&#8209;letnie</strong> doświadczenie w usługach
-            sprzątających oraz dziesiątki pozytywnych opinii.
-          </p>
-          <div th:replace="~{fragments/five-star.html :: five_star}"></div>
-        </div>
-      </section>
       <section id="Uslugi">
         <div class="container">
-            <h2 class="mainHeading reveal">
-              NASZE <span class="spanMainHeading">USŁUGI</span>
-            </h2>
-            <div class="col-4 col-xl-2 mainBorder reveal right"></div>
+          <h2 class="mainHeading reveal">
+            USŁUGI <span class="spanMainHeading">I CENY</span>
+          </h2>
+          <div class="col-4 col-xl-2 mainBorder reveal right"></div>
         </div>
         <div th:replace="~{fragments/nclean-offer-box.html :: offerOffcanvas(${offers})}"></div>
       </section>
-      <section id="DlaczegoMy">
-        <div class="container whyWe">
-            <h2 class="mainHeading reveal">
-              DLACZEGO <span class="spanMainHeading">MY?</span>
-            </h2>
-            <div class="col-4 col-xl-2 mainBorder reveal left"></div>
-          <div class="d-flex justify-content-center align-self-center">
+      <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
+      <div th:if="${!pricesShown and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
+      <section id="Opinie">
+        <div class="container speakCustomer">
+          <h2 class="mainHeading reveal">
+            CO MÓWIĄ O NAS <span class="spanMainHeading">NASI KLIENCI</span>
+          </h2>
+          <div class="col-4 col-xl-2 mainBorder reveal left"></div>
+          <div th:replace="~{fragments/nclean-opinion-carousel.html :: opinionCarousel(${opinionSlides})}"></div>
+        </div>
+      </section>
+      <section id="JakToDziala">
+        <div class="container">
+          <h2 class="mainHeading reveal">
+            JAK TO <span class="spanMainHeading">DZIAŁA?</span>
+          </h2>
+          <div class="col-4 col-xl-2 mainBorder reveal right"></div>
+          <ol class="homeSteps">
+            <li>
+              <h3>Napisz lub zadzwoń</h3>
+              <p>Powiedz, co mamy wyczyścić i w jakiej dzielnicy.</p>
+            </li>
+            <li>
+              <h3>Dostajesz wycenę</h3>
+              <p>Tego samego dnia. Potem ustalamy termin.</p>
+            </li>
+            <li>
+              <h3>Przyjeżdżamy i pierzemy</h3>
+              <p>Do prania potrzebujemy tylko prądu i ciepłej wody.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section id="ONas">
+        <div class="container whyWe" id="DlaczegoMy">
+          <h2 class="mainHeading reveal">
+            DLACZEGO <span class="spanMainHeading">MY?</span>
+          </h2>
+          <div class="col-4 col-xl-2 mainBorder reveal left"></div>
+          <p class="whatAreWeDoing">
+            <strong>Mamy 6&#8209;letnie</strong> doświadczenie w sprzątaniu
+            i dziesiątki pozytywnych opinii.
+          </p>
+          <div class="d-flex justify-content-center align-self-center mt-4">
             <div class="row d-flex justify-content-evenly align-items-center">
-                <div
-                  th:replace="~{fragments/flipped-box.html :: flippedBox(${flippedBoxes})}"
-                ></div>
+              <div th:replace="~{fragments/flipped-box.html :: flippedBox(${flippedBoxes})}"></div>
             </div>
           </div>
         </div>
       </section>
-      <section id="Opinie">
-        <div class="container speakCustomer">
-            <h2 class="mainHeading reveal">
-              CO MÓWIĄ O NAS <span class="spanMainHeading">NASI KLIENCI</span>
-            </h2>
-            <div class="col-4 col-lg-4 mainBorder reveal right"></div>
-          <div th:replace="~{fragments/nclean-opinion-carousel.html :: opinionCarousel(${opinionSlides})}"></div>
+      <section>
+        <div class="container">
+          <h2 class="mainHeading reveal">
+            SPRZĄTANIE <span class="spanMainHeading">DOMÓW I FIRM</span>
+          </h2>
+          <div class="col-4 col-xl-2 mainBorder reveal right"></div>
+          <div th:replace="~{fragments/nclean-cleaning.html :: cleaning}"></div>
         </div>
       </section>
-      <section id="Aktualnosci">
-        <div class="container aboutUs">
-            <h2 class="mainHeading reveal">
-              DOWIEDZ SIĘ <span class="spanMainHeading"
-              >WIĘCEJ O NASZYCH USŁUGACH</span>
-            </h2>
-            <div class="col-4 col-lg-2 mainBorder reveal left"></div>
+      <section id="Aktualnosci" th:unless="${#lists.isEmpty(posts)}">
+        <div class="container">
+          <h2 class="mainHeading reveal">
+            NASZE <span class="spanMainHeading">REALIZACJE I PORADY</span>
+          </h2>
+          <div class="col-4 col-xl-2 mainBorder reveal left"></div>
           <div th:replace="~{fragments/nclean-posts-carousel.html :: nclean-news(${posts})}"></div>
         </div>
       </section>
-      <section>
-        <div class="container indOffer">
-            <h2 class="mainHeading reveal">
-              OFERTA <span class="spanMainHeading">INDYWIDUALNA</span>
-            </h2>
-            <div class="col-4 col-lg-2 mainBorder reveal right"></div>
-          <div
-            th:replace="~{fragments/nclean-customer-offer.html :: nclean_customer}"
-          ></div>
-        </div>
-      </section>
-      <section>
-        <div class="container indOffer">
-            <h2 class="mainHeading reveal">
-              OFERTA DLA <span class="spanMainHeading">FIRM</span>
-            </h2>
-            <div class="col-4 col-lg-2 mainBorder reveal left"></div>
-          <div
-            th:replace="~{fragments/nclean-company-offer.html :: nclean_company}"
-          ></div>
-        </div>
-      </section>
       <section id="Kontakt">
-        <div
-          th:replace="~{fragments/nclean-contact-form.html :: nclean_contact}"
-        ></div>
+        <div th:replace="~{fragments/nclean-contact-form.html :: nclean_contact}"></div>
       </section>
       <div th:replace="~{fragments/nclean-seo-section.html :: nclean_seo_section}"></div>
     </main>
@@ -205,13 +198,14 @@
               type="button"
               class="btn-close btn-close-white"
               data-bs-dismiss="modal"
-              aria-label="Close"
+              aria-label="Zamknij"
             ></button>
           </div>
           <div class="modal-body p-0 position-relative offer-box-gallery-modal-body">
             <div id="modalDynamicContent"></div>
             <button
               type="button"
+              aria-label="Poprzednie zdjęcie"
               class="prev btn position-absolute top-50 start-0 translate-middle-y"
               onclick="changeSlide(-1)"
             >
@@ -219,6 +213,7 @@
             </button>
             <button
               type="button"
+              aria-label="Następne zdjęcie"
               class="next btn position-absolute top-50 end-0 translate-middle-y"
               onclick="changeSlide(1)"
             >
@@ -234,7 +229,7 @@
   let currentImageIndex = 0;
   const options = {
     rootMargin: '0px 0px -150px 0px',
-    treshold: 0.2,
+    threshold: 0
   }
   const revealElements = () => {
     const observer = new IntersectionObserver((entries, observer) => {
@@ -250,18 +245,14 @@
       observer.observe(target);
     })
   }
-function openModalWithImage(index, imagesArray) {
-    // 1. Ustawiamy tablicę zdjęć tylko dla tej konkretnej oferty
-    currentImages = imagesArray;
-    // 2. Ustawiamy index
-    currentImageIndex = index;
-    
-    const modalElement = document.getElementById("myModal");
-    const myModal = bootstrap.Modal.getOrCreateInstance(modalElement);
-    
+  // Zdjęcia tylko z tej usługi, w pełnym rozmiarze.
+  function openGallery(thumb) {
+    const thumbs = [...thumb.closest('.row').querySelectorAll('.gallery-thumb-wrapper')];
+    currentImages = thumbs.map(item => item.querySelector('img').src.replace('/uploads/mini/320/', '/uploads/'));
+    currentImageIndex = thumbs.indexOf(thumb);
     renderSlide();
-    myModal.show();
-}
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('myModal')).show();
+  }
   function renderSlide(){
     const content = document.getElementById("modalDynamicContent");
     const numberText = document.querySelector(".numberText");
@@ -281,12 +272,7 @@ function openModalWithImage(index, imagesArray) {
         if (currentImageIndex < 0) currentImageIndex = currentImages.length - 1;
         renderSlide();   
   }
-  function fillImagesArray() {
-    // Pobiera wszystkie src z obrazków wewnątrz Twojej galerii
-    const images = document.querySelectorAll('.gallery-thumb-wrapper img');
-    currentImages = Array.from(images).map(img => img.src);
-}
-      function navLinkChoice() {
+  function navLinkChoice() {
       const timeOut = setTimeout(navCloseClick, 500);
     }
   function navCloseClick(){
@@ -304,7 +290,6 @@ function openModalWithImage(index, imagesArray) {
   }
   document.addEventListener('DOMContentLoaded', function() {
     revealElements();
-    fillImagesArray();
     let navOffcanvas = document.getElementById('offcanvasExample');
     let bsNavOffcanvas = new bootstrap.Offcanvas(navOffcanvas);
 
@@ -359,6 +344,9 @@ function openModalWithImage(index, imagesArray) {
 
         const hash = decodeURIComponent(rawHash);
 
+        // Dawne linki do okien usług prowadzą teraz na strony usług.
+        const moved = [...document.querySelectorAll('[data-offer]')].find(link => '#' + link.dataset.offer === hash);
+        if (moved) return window.location.replace(moved.href);
         const selector = `[data-bs-target="${hash}"], [href="${hash}"]`;
         const triggerButton = document.querySelector(selector);
 

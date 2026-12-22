@@ -39,6 +39,8 @@ public class NcleanAdditionalPagesController {
     private NcleanAdditionalPagesService ncleanAdditionalPagesService;
     @Autowired
     private FileService fileService;
+    @Autowired
+    private com.example.Ncleanblogapp.services.OfferService offerService;
 
 
 
@@ -195,8 +197,18 @@ public class NcleanAdditionalPagesController {
                 if (page != null) prices.put(service, ServicePages.prices(page.getPageBody()));
             }
             model.addAttribute("districtPrices", prices);
-            model.addAttribute("introEnd", ServicePages.introEnd(searchedPage.getPageBody()));
+            model.addAttribute("insertAt", ServicePages.introEnd(searchedPage.getPageBody()));
         }
+        // Zdjęcia i film z panelu usług.
+        ServicePages.all().stream().filter(service -> service.slug().equals(documentUrl)).findFirst().ifPresent(service ->
+            offerService.getAllOffers().stream().filter(offer -> service.offer().equals(offer.getOffcanvasOption())).findFirst().ifPresent(offer -> {
+                var photos = offer.getImgRel().stream().distinct().filter(path -> fileService.has(path.replace("/uploads/", ""))).toList();
+                if (photos.isEmpty() || searchedPage.getPageBody() == null) return;
+                model.addAttribute("gallery", photos);
+                model.addAttribute("video", offer.getOffcanvasYoutubeUrl());
+                model.addAttribute("service", service);
+                model.addAttribute("insertAt", ServicePages.galleryAt(searchedPage.getPageBody()));
+            }));
         model.addAttribute("loggedUser", loggedUser);
         return "nclean-additional-page";
     }

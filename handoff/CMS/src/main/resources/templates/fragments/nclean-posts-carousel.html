@@ -44,14 +44,14 @@
                         d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"
                       />
                     </svg>
-                    <h4 class="h6 text-white bsb-hover-fadeInRight mt-2">
+                    <span class="h6 d-block text-white bsb-hover-fadeInRight mt-2">
                       Przeczytaj więcej!
-                    </h4>
+                    </span>
                   </figcaption>
                 </figure>
                 <div class="card-body border bg-white p-4">
                   <div class="entry-header mb-3">
-                    <h2 class="card-title entry-title h4 mb-0">
+                    <h3 class="card-title entry-title h4 mb-0">
                       <a
                         class="link-dark text-decoration-none blog-post-title"
                         th:href="@{'/blog/' + ${post.htmlUrl}}"
@@ -59,11 +59,11 @@
                         >Pranie foteli samochodowych brudnych zakażonych
                         pleśnią</a
                       >
-                    </h2>
+                    </h3>
                   </div>
                   <p
                     class="card-text entry-summary text-secondary mb-3"
-                    th:text="${#strings.abbreviate(post.body ?: '', 150)}">
+                    th:text="${#strings.abbreviate(post.summary ?: '', 160)}">
                     PRANIE TAPICERKI SAMOCHODOWEJ WROCŁAW – JAK WYGLĄDA
                     PROFESJONALNE CZYSZCZENIE FOTELI I KANAPY W AUCIE? Tapicerka
                     samochodowa potrafi wygl...
@@ -71,7 +71,7 @@
                   <a
                     th:href="@{'/blog/' + ${post.htmlUrl}}"
                     class="btn btn-primary m-0 text-nowrap entry-more"
-                    >Przeczytaj Więcej</a
+                    >Przeczytaj więcej</a
                   >
                 </div>
                 <div class="card-footer border border-top-0 bg-light p-4">
@@ -119,13 +119,12 @@
     <a
       class="d-flex justify-content-center align-items-center mx-auto companyOfferButton"
       th:href="@{/blog}"
-      alt="Przejdź do wpisów firmy Nclean"
-      >ZOBACZ WIĘCEJ!</a
+      >WSZYSTKIE WPISY</a
     >
   </div>
   <div th:unless="${posts != null and !posts.empty}" class="text-center py-5">
     <p class="post-none-warning mt-3">
-      Aktualanie brak wpisów na blogu. Zapraszamy wkrótce!
+      Aktualnie brak wpisów na blogu. Zapraszamy wkrótce!
     </p>
   </div>
 </div>
