@@ -48,3 +48,7 @@ Na liście zleceń można zmienić dzień, godzinę oraz status (zaplanowane, wy
 - Zakładka „Najczęstsze” pokazuje do 6 usług najczęściej rezerwowanych w ostatnim roku. Bez historii formularz otwiera się na pierwszej kategorii.
 - Godzinę od 8 do 19 wybiera się jednym dotknięciem. Zajęte godziny są oznaczone i opisane, ale nie są zablokowane.
 - Adres i termin są przed notatką. Tryb „Wpisuję dawną realizację” jest na końcu formularza.
+
+## Standard chemii prosto z wizyty
+
+Gdy usługa nie ma standardu chemii, przy kończeniu wizyty można zaznaczyć „Zapamiętaj jako standard” obok wpisanych ilości albo „nie użyto chemii”. Ilość jest przeliczana na jedną jednostkę usługi. Nowe zlecenia przyjmą ten standard jako szacunek. Zlecenia już zapisane się nie zmieniają, a istniejącego standardu ta opcja nie nadpisze: zmienisz go w cenniku.

@@ -111,6 +111,41 @@ class LeanWorkflowPostgresIT {
         assertNotNull(records.booking(id).get("timer_started"));
         mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Trwa pomiar czasu"))).andExpect(content().string(not(containsString("Start pracy"))));
     }
+    @Test void measuredChemistryBecomesTheMissingStandardOnlyWhenAsked() throws Exception {
+        long chemical=db.queryForObject("INSERT INTO chemical(name,package_unit,package_quantity,package_price) VALUES ('Środek QA','l',1,20) RETURNING id",Long.class);
+        long service=service();db.update("DELETE FROM service_chemical WHERE service_id=?",service);db.update("UPDATE service_definition SET chemistry_defined=FALSE WHERE id=?",service);
+        long first=records.book(UUID.randomUUID(),today,LocalTime.NOON,null,"Pierwsza QA","500006801","Adres QA",Map.of(service,new BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");
+        long planned=book(today.plusDays(1),"Zaplanowana QA");
+        mvc.perform(get("/work/"+first).with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("name=\"remember_0\"")));
+        finish(first,chemical,"MEASURED","50",false).andExpect(status().isOk());
+        assertFalse(defined(service));
+        long second=records.book(UUID.randomUUID(),today,LocalTime.of(14,0),null,"Druga QA","500006802","Adres QA",Map.of(service,new BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");
+        finish(second,chemical,"MEASURED","50",true).andExpect(status().isOk());
+        assertTrue(defined(service));
+        assertEquals(new BigDecimal("25.000"),db.queryForObject("SELECT quantity FROM service_chemical WHERE service_id=? AND chemical_id=?",BigDecimal.class,service,chemical));
+        // The planned visit keeps its snapshot; a new one takes the standard and needs no chemistry decision.
+        assertFalse((Boolean)records.items(planned).get(0).get("forecast_defined"));
+        long third=book(today,"Trzecia QA");assertTrue((Boolean)records.items(third).get(0).get("forecast_defined"));
+        mvc.perform(get("/work/"+third).with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(not(containsString("name=\"remember_0\""))));
+        // A stale screen cannot overwrite the standard. The browser check covers the rollback: this test runs in one transaction.
+        finish(third,chemical,"MEASURED","999",true).andExpect(status().is4xxClientError());
+        assertEquals(new BigDecimal("25.000"),db.queryForObject("SELECT quantity FROM service_chemical WHERE service_id=? AND chemical_id=?",BigDecimal.class,service,chemical));
+        long fourth=book(today,"Czwarta QA");finish(fourth,chemical,"KEEP",null,false).andExpect(status().isOk());
+        assertEquals("STANDARD",records.items(fourth).get(0).get("actual_source"));
+    }
+    @Test void confirmedZeroChemistryCanBecomeTheStandard() throws Exception {
+        long service=service();db.update("DELETE FROM service_chemical WHERE service_id=?",service);db.update("UPDATE service_definition SET chemistry_defined=FALSE WHERE id=?",service);
+        long id=book(today,"Bez chemii QA");
+        finish(id,0,"ZERO",null,true).andExpect(status().isOk());
+        assertTrue(defined(service));assertEquals(0,db.queryForObject("SELECT count(*) FROM service_chemical WHERE service_id=?",Integer.class,service));
+    }
+    private boolean defined(long service){return db.queryForObject("SELECT chemistry_defined FROM service_definition WHERE id=?",Boolean.class,service);}
+    private org.springframework.test.web.servlet.ResultActions finish(long id,long chemical,String mode,String amount,boolean remember) throws Exception {
+        var request=post("/day-closeout/"+id).with(user("owner").roles("OWNER")).with(csrf()).param("date",today.toString()).param("version",records.booking(id).get("version").toString())
+                .param("outcome","DONE").param("final_total","100").param("note","Wykonanie QA").param("chem_0",mode).param("actualVersion_0",records.items(id).get(0).get("actual_version").toString());
+        if(amount!=null)request.param("usage_0_"+chemical,amount);if(remember)request.param("remember_0","1");
+        return mvc.perform(request);
+    }
     @Test void todayShowsEscapedArrangementsOnlyOnTheNextVisit() throws Exception {
         long customer=records.saveCustomer(null,0,"Klient dnia QA","500006813","Adres QA","",true);
         records.book(UUID.randomUUID(),today,LocalTime.of(9,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Winda <b>QA</b>");

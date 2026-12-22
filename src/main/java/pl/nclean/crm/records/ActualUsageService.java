@@ -69,6 +69,22 @@ public class ActualUsageService {
         }
     }
 
+    /** An explicit choice while finishing a visit; an existing standard and past or planned bookings stay as they are. */
+    @Transactional public void rememberAsStandard(long booking,int position){
+        lock();
+        var row=db.queryForList("SELECT i.service_id,i.quantity,i.unit,i.actual_defined,s.unit service_unit,s.version,s.chemistry_defined FROM booking_item i JOIN service_definition s ON s.id=i.service_id WHERE i.booking_id=? AND i.position=? AND s.removed_at IS NULL FOR UPDATE OF s",booking,position).stream().findFirst().orElseThrow(()->new IllegalArgumentException("Tej usługi nie ma już w cenniku. Odznacz zapamiętanie standardu."));
+        if(Boolean.TRUE.equals(row.get("chemistry_defined")))throw new IllegalArgumentException("Ta usługa ma już standard chemii. Odznacz jego zapamiętanie; standard zmienisz w cenniku.");
+        if(!row.get("unit").equals(row.get("service_unit")))throw new IllegalArgumentException("Jednostka usługi zmieniła się w cenniku. Odznacz zapamiętanie standardu.");
+        if(!Boolean.TRUE.equals(row.get("actual_defined")))throw new IllegalArgumentException("Najpierw podaj zużycie chemii.");
+        var quantities=new LinkedHashMap<Long,BigDecimal>();
+        for(var used:db.queryForList("SELECT chemical_id,quantity FROM booking_actual_chemical WHERE booking_id=? AND item_position=? AND quantity>0 ORDER BY chemical_id",booking,position)){
+            var perUnit=((BigDecimal)used.get("quantity")).divide((BigDecimal)row.get("quantity"),3,RoundingMode.HALF_UP);
+            if(perUnit.signum()==0)throw new IllegalArgumentException("Ilość na jedną jednostkę usługi jest zbyt mała na standard. Odznacz jego zapamiętanie.");
+            quantities.put(((Number)used.get("chemical_id")).longValue(),perUnit);
+        }
+        chemistry.saveRecipe(((Number)row.get("service_id")).longValue(),((Number)row.get("version")).longValue(),true,quantities);
+    }
+
     /** Copies immutable booking forecast prices, not today's catalogue prices. */
     @Transactional public void standard(long booking,int position,Long expectedVersion,boolean force) {standard(booking,position,expectedVersion,force,"system");}
     @Transactional public void standard(long booking,int position,Long expectedVersion,boolean force,String actor) {

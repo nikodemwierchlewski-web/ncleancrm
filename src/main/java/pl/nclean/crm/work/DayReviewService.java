@@ -85,10 +85,11 @@ public class DayReviewService {
         String original=db.queryForObject("SELECT to_jsonb(b)::text FROM booking b WHERE b.removed_at IS NULL AND id=?",String.class,id);
         if(outcome.equals("DONE")){
             CrmRecords.validateCompletionDay(day);
-            var measured=new ArrayList<WorkService.Measurement>();var zero=new ArrayList<int[]>();var standard=new ArrayList<int[]>();
+            var measured=new ArrayList<WorkService.Measurement>();var zero=new ArrayList<int[]>();var standard=new ArrayList<int[]>();var remember=new ArrayList<Integer>();
             for(var item:records.items(id)){
                 int pos=((Number)item.get("position")).intValue();String mode=p.getOrDefault("chem_"+pos,"KEEP");
                 if(!Set.of("KEEP","MEASURED","ZERO","STANDARD").contains(mode))throw new IllegalArgumentException("Wybierz sposób potwierdzenia chemii.");
+                if(p.containsKey("remember_"+pos)&&(mode.equals("MEASURED")||mode.equals("ZERO")))remember.add(pos);
                 if(mode.equals("STANDARD"))standard.add(new int[]{pos});
                 if(mode.equals("ZERO"))zero.add(new int[]{pos});
                 if(mode.equals("MEASURED")){
@@ -109,6 +110,7 @@ public class DayReviewService {
             work.complete(id,version,p.get("final_total"),b.get("timer_started")!=null?null:p.getOrDefault("minutes",Objects.toString(b.get("work_minutes"),"")),note,prices,times,measured,actor,java.util.stream.Stream.concat(zero.stream(),standard.stream()).map(z->z[0]).collect(java.util.stream.Collectors.toSet()));
             for(var z:zero)actual.zero(id,z[0],Long.parseLong(p.get("actualVersion_"+z[0])),actor);
             for(var z:standard)actual.standard(id,z[0],Long.parseLong(p.get("actualVersion_"+z[0])),true,actor);
+            for(int position:remember)actual.rememberAsStandard(id,position);
             db.update("UPDATE booking SET completion_no_notes=?,photo_before_exception=?,photo_after_exception=? WHERE id=?",noNotes,before,after,id);
         }else{
             var target=day;var starts=((java.sql.Time)b.get("starts")).toLocalTime();
