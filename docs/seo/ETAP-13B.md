@@ -11,6 +11,8 @@ Zmiany nie zostały opublikowane. Adres `/wroclaw/pranie-tapicerki-meblowej-wroc
 
 ## Treść z panelu
 
+Od etapu 17 zamiast wklejania można użyć `deploy/ops/cms_content.py`, zobacz `deploy/PUBLIKACJA.md`.
+
 Treść podstron jest w bazie, więc wgrywa się ją osobno, po publikacji kodu:
 
 1. Panel, Podstrony, edycja strony mebli.

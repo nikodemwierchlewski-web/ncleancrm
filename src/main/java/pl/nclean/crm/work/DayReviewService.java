@@ -58,6 +58,17 @@ public class DayReviewService {
         String ordinary=db.queryForObject(REGULAR_FINGERPRINT_SQL,String.class,review.day(),review.day(),review.day(),review.day(),review.day());
         return !saved.get(0).equals(ordinary);
     }
+    /** Removing personal data must not reopen days the owner has already closed. Runs in the caller's transaction. */
+    @Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void keepClosed(Collection<LocalDate> days,Runnable change){
+        var signatures=new HashMap<LocalDate,String>();
+        for(var day:days)
+            for(String sql:List.of(REGULAR_FINGERPRINT_SQL,FINGERPRINT_SQL))
+                if(db.queryForObject("SELECT EXISTS(SELECT 1 FROM day_review WHERE day=? AND fingerprint=("+sql+"))",
+                        Boolean.class,day,day,day,day,day,day)) signatures.put(day,sql);
+        change.run();
+        signatures.forEach((day,sql)->db.update("UPDATE day_review SET fingerprint=("+sql+") WHERE day=?",day,day,day,day,day,day));
+    }
     private String fingerprint(LocalDate day){return db.queryForObject(FINGERPRINT_SQL,String.class,day,day,day,day,day);}
     /** Uses the same canonical fingerprint as closing a day; payments deliberately do not affect it. */
     public Optional<Review> latestOpenBefore(LocalDate day){

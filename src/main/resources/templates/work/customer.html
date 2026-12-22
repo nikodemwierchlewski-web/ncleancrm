@@ -19,7 +19,9 @@
 <main class="main records">
 <a class="text-link" th:href="@{/customers}">← Klienci</a>
 <h1 th:text="${person.name}"></h1>
-<div class="contact-actions">
+<p class="notice" role="status" th:if="${person.get('erased_at') != null}" th:text="${'Dane klienta usunięto '+#dates.format(person.get('erased_at'),'dd.MM.yyyy')+'. Zostały daty, usługi i kwoty.'}"></p>
+<p class="form-errors" role="alert" th:if="${eraseError != null}" th:text="${eraseError}"></p>
+<div class="contact-actions" th:if="${person.get('erased_at') == null}">
 <a th:if="${person.active}" class="button primary" th:href="@{/orders(forCustomer=${person.id})}+'#new-order'">+ Zlecenie</a>
 <a th:if="${person.active and !orders.empty}" class="button secondary" th:href="@{/orders(repeat=${orders[0].id})}">Powtórz ostatnią wizytę</a>
 <a th:unless="${#strings.isEmpty(person.phone)}" class="button secondary" th:href="'tel:'+${person.phone}">Zadzwoń</a>
@@ -79,4 +81,12 @@
 <p th:text="${'Cena '+(o.final_total != null ? o.final_total : o.total)+' zł'+(o.status == 'DONE' ? ' · zapłacono' : '')}"></p>
 <div class="actions">
 <a class="button secondary" th:href="@{/work/{id}(id=${o.id})}">Szczegóły zlecenia</a>
-<a class="button primary" th:if="${person.active}" th:href="@{/orders(repeat=${o.id})}">Umów ponownie</a></div></article></main></body></html>
+<a class="button primary" th:if="${person.active}" th:href="@{/orders(repeat=${o.id})}">Umów ponownie</a></div></article>
+<details class="card" id="erase" th:if="${eraseBlocked != null}" th:open="${eraseError != null}">
+<summary>Usuń dane klienta</summary>
+<p>Na prośbę klienta. Usuwamy imię, telefon, adresy, notatki, zdjęcia z wizyt i jego zgłoszenia ze strony. Zostają daty, usługi i kwoty. Tego nie można cofnąć.</p>
+<p class="notice" th:unless="${eraseBlocked.isEmpty()}" th:text="${eraseBlocked}"></p>
+<form method="post" data-native-post th:if="${eraseBlocked.isEmpty()}" th:action="@{/customers/{id}/erase(id=${person.id})}">
+<input type="hidden" name="version" th:value="${person.version}">
+<label class="check"><input type="checkbox" name="confirmed" value="true" required> Usuń na stałe dane tego klienta</label>
+<button class="button secondary">Usuń dane klienta</button></form></details></main></body></html>

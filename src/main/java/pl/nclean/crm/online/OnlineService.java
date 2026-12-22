@@ -328,7 +328,7 @@ public class OnlineService {
     }
 
     public List<Inquiry> contacts(boolean archive,int page){
-        String filter=archive ? "state='CLOSED'" : "state<>'CLOSED'";
+        String filter=archive ? "state='CLOSED' AND erased_at IS NULL" : "state<>'CLOSED'";
         return db.query("""
             SELECT id,submitted_at,customer_name,phone,email,offer,message,state,revision,channel,landing
             FROM contact_inquiry WHERE %s ORDER BY submitted_at DESC,id LIMIT 11 OFFSET ?
@@ -339,7 +339,7 @@ public class OnlineService {
         if(!Set.of("WAITING","AWAITING_REPLY","CLOSED").contains(state))return false;
         return db.update("""
             UPDATE contact_inquiry SET state=?,revision=revision+1
-            WHERE id=? AND revision=? AND state<>? AND (state<>'CLOSED' OR ?='WAITING')
+            WHERE id=? AND revision=? AND erased_at IS NULL AND state<>? AND (state<>'CLOSED' OR ?='WAITING')
             AND NOT EXISTS (SELECT 1 FROM online_request WHERE contact_id=contact_inquiry.id)
             """,state,id,revision,state,state)==1;
     }
@@ -463,12 +463,12 @@ public class OnlineService {
         return db.queryForList("""
             SELECT q.id,q.customer_name,q.phone,q.created_at::date AS received,q.requested,d.name AS district,s.name AS service
             FROM online_request q JOIN district d ON d.id=q.district_id JOIN service_definition s ON s.id=q.service_id
-            WHERE q.state='DECLINED' ORDER BY q.created_at DESC,q.id DESC LIMIT 20
+            WHERE q.state='DECLINED' AND q.erased_at IS NULL ORDER BY q.created_at DESC,q.id DESC LIMIT 20
             """);
     }
     @Transactional public void restore(long id){
         lock();
-        if(db.update("UPDATE online_request SET state='WAITING' WHERE id=? AND state='DECLINED'",id)!=1)
+        if(db.update("UPDATE online_request SET state='WAITING' WHERE id=? AND state='DECLINED' AND erased_at IS NULL",id)!=1)
             throw new IllegalArgumentException("Zgłoszenie nie jest już odrzucone. Sprawdź listę.");
     }
 

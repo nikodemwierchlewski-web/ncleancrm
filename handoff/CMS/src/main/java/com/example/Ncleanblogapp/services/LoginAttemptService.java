@@ -51,10 +51,7 @@ public class LoginAttemptService {
 
 
     public String getClientIP(){
-        final String xfHeader = request.getHeader("X-Forwarded-For");
-        if(xfHeader != null){
-            return xfHeader.split(",")[0];
-        }
+        // Tomcat ustala adres z nagłówków zaufanego serwera pośredniczącego (server.forward-headers-strategy).
         return request.getRemoteAddr();
     }
 }

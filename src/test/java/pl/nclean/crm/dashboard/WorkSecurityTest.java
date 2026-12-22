@@ -23,6 +23,7 @@ class WorkSecurityTest {
  @MockitoBean ExportQueries exports;
  @MockitoBean WorkService work;
  @MockitoBean AftercareService aftercare;
+ @MockitoBean pl.nclean.crm.privacy.DataErasure erasure;
  @MockitoBean pl.nclean.crm.records.CompletionDefaults defaults;
  @MockitoBean DayReviewService review;
  @MockitoBean pl.nclean.crm.context.ContextService context;

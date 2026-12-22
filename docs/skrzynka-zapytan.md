@@ -14,7 +14,7 @@ Właściciel widzi wyceny na ekranie `/online` obok rezerwacji i pytań o termin
    Użyj osobnego konta importera bez dostępu do bloga i użytkowników. Sprawdź domyślny schemat obu połączeń.
 3. Uruchom CRM z migracją Flyway V32. Ustaw w CRM `CRM_CONTACT_ENABLED=true`, `CRM_CONTACT_URL=jdbc:postgresql://HOST:5432/BAZA_CMS?sslmode=verify-full`, `CRM_CONTACT_USERNAME` i `CRM_CONTACT_PASSWORD`. Skonfiguruj zaufany certyfikat serwera i prywatną sieć. Dane dostępu trzymaj poza repozytorium.
 4. Sprawdź brak ostrzeżenia synchronizacji w CRM. Uruchom CMS z `NCLEAN_CRM_CONTACTS=true` i dotychczasową konfiguracją poczty. Oba przełączniki domyślnie są wyłączone. Na środowisku testowym z atrapą poczty sprawdź oba formularze i zgodność liczby kart.
-5. Przed produkcją ustal okres przechowywania danych i uwzględnij CRM w informacji o przetwarzaniu danych. Archiwizacja nie usuwa danych.
+5. Przed produkcją ustal okres przechowywania danych i uwzględnij CRM w informacji o przetwarzaniu danych. Archiwizacja nie usuwa danych. Właściciel usuwa je w Ustawieniach, „Dane klientów”.
 
 ## Obsługa awarii
 

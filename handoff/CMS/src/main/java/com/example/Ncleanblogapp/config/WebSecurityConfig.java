@@ -74,7 +74,8 @@ public class WebSecurityConfig {
 
         http.addFilterBefore(new ContactLimitFilter(), org.springframework.security.web.csrf.CsrfFilter.class);
         http.cors(Customizer.withDefaults());
-        http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
+        // HSTS ustawia serwer pośredniczący dla całej domeny. Drugi nagłówek zmieniłby jego zakres.
+        http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()).httpStrictTransportSecurity(hsts -> hsts.disable()));
         http.authorizeHttpRequests(auth -> auth
             .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
             .requestMatchers("/error").permitAll()

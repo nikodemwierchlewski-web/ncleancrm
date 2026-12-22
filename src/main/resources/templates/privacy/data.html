@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dane klientów · ncLEAN CRM</title>
+<link rel="stylesheet" th:href="@{/css/crm.css}"><link rel="stylesheet" th:href="@{/css/records.css}">
+<link rel="stylesheet" th:href="@{/css/interface.css}">
+<script th:src="@{/js/app.js}" defer></script><script th:src="@{/js/interface.js}" defer></script>
+<th:block th:replace="~{fragments/theme :: assets}"></th:block></head>
+<body><header th:replace="~{fragments/navigation :: header('settings')}"></header>
+<main id="main-content" class="main records">
+<div class="work-heading"><h1>Dane klientów</h1><a class="text-link" th:href="@{/settings}">← Ustawienia</a></div>
+<p class="page-intro">CRM niczego nie usuwa sam. Ty wybierasz, co i kiedy znika.</p>
+<p role="status" class="notice" th:if="${erased != null}" th:text="${'Usunięto dane ze zgłoszeń · '+erased}"></p>
+<p role="alert" class="form-errors" th:if="${error != null}" th:text="${error}"></p>
+<section class="card"><h2>Stare zgłoszenia</h2>
+<p>Zamknięte zapytania i odrzucone rezerwacje, z których nie było zlecenia. Usuwamy imię, telefon, e-mail, adres, wiadomość i zdjęcie. W wynikach sprzedaży zostaje sama liczba.</p>
+<nav class="mini-actions" aria-label="Wiek zgłoszeń">
+<a th:each="m:${periods}" th:href="@{/settings/data(months=${m})}" th:attr="aria-current=${m==old.months ? 'true' : null}"
+   th:text="${(m==old.months ? '✓ ' : '')+'Starsze niż '+m+' mies.'}"></a></nav>
+<p><strong th:text="${'Sprzed '+#temporals.format(old.before,'dd.MM.yyyy')+' · zapytania '+old.inquiries+' · rezerwacje '+old.requests+' · zdjęcia '+old.photos}"></strong></p>
+<p th:if="${old.total()==0}">Nie ma nic do usunięcia.</p>
+<form method="post" data-native-post th:if="${old.total()>0}" th:action="@{/settings/data/old}">
+<input type="hidden" name="months" th:value="${old.months}"><input type="hidden" name="expected" th:value="${old.total()}">
+<label class="check"><input type="checkbox" name="confirmed" value="true" required> Usuń na stałe. Tego nie można cofnąć</label>
+<button class="button secondary" th:text="${'Usuń dane ze zgłoszeń · '+old.total()}"></button></form></section>
+<section class="card"><h2>Dane jednego klienta</h2>
+<p>Gdy klient prosi o usunięcie danych, otwórz jego kartotekę i wybierz na dole „Usuń dane klienta”.</p>
+<a class="button secondary" th:href="@{/customers}">Klienci</a>
+<p class="field-help">Usuń osobno e-maile z zapytaniami, kontakt zapisany w stronie i wzmianki w Notatkach. Starsze kopie bazy zawierają te dane do czasu ich skasowania.</p></section>
+<details class="card" th:unless="${history.empty}"><summary>Co usunięto</summary>
+<p th:each="e:${history}" th:text="${#temporals.format(e.day,'dd.MM.yyyy')+' · '+(e.kind=='OLD' ? 'zgłoszenia sprzed '+#temporals.format(e.before,'dd.MM.yyyy')+' · '+e.entries : 'klient nr '+e.customer+' · wizyty '+e.entries)}"></p></details>
+</main></body></html>

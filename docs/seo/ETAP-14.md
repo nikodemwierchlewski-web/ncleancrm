@@ -13,6 +13,8 @@ Zmiany nie zostały opublikowane. Migracja bazy nie jest potrzebna.
 
 ## Treść z panelu, po publikacji kodu
 
+Od etapu 17 zamiast wklejania można użyć `deploy/ops/cms_content.py`, zobacz `deploy/PUBLIKACJA.md`.
+
 Wklejanie przez „Kod źródłowy” w edytorze, tak jak w `ETAP-13B.md`. Pliki są w `handoff/CMS/content`.
 
 **Reflektory**, istniejąca strona, plik `Polerowanie-reflektorow-wroclaw.html`:

@@ -35,7 +35,7 @@ public class SalesReport {
             throw new IllegalArgumentException("Wybierz zakres od 1 do 366 dni.");
         var rows=db.query("""
             WITH leads AS (
-                SELECT coalesce(c.submitted_at,q.created_at) AS received,q.state,q.booking_id,q.phone,q.channel,q.landing,
+                SELECT coalesce(c.submitted_at,q.created_at) AS received,q.state,q.booking_id,CASE WHEN q.erased_at IS NULL THEN right(regexp_replace(q.phone,'[^0-9]','','g'),9) ELSE q.token::text END AS person,q.channel,q.landing,
                        CASE WHEN c.id IS NULL THEN 'Kalendarz terminów' ELSE 'Formularz kontaktowy' END AS form,
                        CASE WHEN c.id IS NULL THEN s.name ELSE coalesce(nullif(c.offer,''),'Nie wybrano usługi') END AS service,
                        EXISTS (SELECT 1 FROM online_quote_line l
@@ -43,7 +43,7 @@ public class SalesReport {
                 FROM online_request q JOIN service_definition s ON s.id=q.service_id
                 LEFT JOIN contact_inquiry c ON c.id=q.contact_id
                 UNION ALL
-                SELECT c.submitted_at,c.state,NULL,c.phone,c.channel,c.landing,'Formularz kontaktowy',
+                SELECT c.submitted_at,c.state,NULL,CASE WHEN c.erased_at IS NULL THEN right(regexp_replace(c.phone,'[^0-9]','','g'),9) ELSE c.id::text END,c.channel,c.landing,'Formularz kontaktowy',
                        coalesce(nullif(c.offer,''),'Nie wybrano usługi'),false
                 FROM contact_inquiry c WHERE NOT EXISTS (SELECT 1 FROM online_request q WHERE q.contact_id=c.id)
             )
@@ -59,7 +59,7 @@ public class SalesReport {
                 count(*) FILTER(WHERE b.status='DONE' AND b.removed_at IS NULL AND b.final_total IS NULL),
                 coalesce(sum(b.final_total) FILTER(WHERE b.status='DONE' AND b.removed_at IS NULL),0),
                 count(*) FILTER(WHERE q.state='AWAITING_REPLY' AND q.quoted),
-                count(DISTINCT right(regexp_replace(q.phone,'[^0-9]','','g'),9))
+                count(DISTINCT q.person)
             FROM leads q
             LEFT JOIN booking b ON b.id=q.booking_id
             CROSS JOIN LATERAL (VALUES ('all','Razem'),('channel',q.channel),('landing',q.landing),

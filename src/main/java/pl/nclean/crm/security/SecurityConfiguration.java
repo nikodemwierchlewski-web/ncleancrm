@@ -23,6 +23,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/login","/css/**","/js/**","/font/**","/pixel/**","/icons.svg","/error","/manifest.webmanifest","/sw.js","/offline.html","/pwa/icon-192.png","/pwa/icon-512.png").permitAll()
                 .anyRequest().hasRole("OWNER"))
             .headers(headers -> headers
+                // The CRM shares nclean.pl with the public site, so it must not decide for other subdomains.
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(false))
                 .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"))
                 .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
             .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/today", false).permitAll())

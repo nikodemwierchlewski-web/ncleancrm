@@ -19,7 +19,8 @@ public class WorkController {
     private final pl.nclean.crm.costs.EquipmentUsageService equipmentUsage;
     private final DayReviewService review;private final WorkService work;private final CrmRecords records;
     private final AftercareService followup;
-    public WorkController(AftercareService followup,pl.nclean.crm.records.CompletionDefaults defaults,WorkService work,CrmRecords records,pl.nclean.crm.context.ContextService context,DayReviewService review,pl.nclean.crm.costs.EquipmentUsageService equipmentUsage){this.followup=followup;this.defaults=defaults;this.equipmentUsage=equipmentUsage;this.review=review;this.context=context;this.work=work;this.records=records;}
+    private final pl.nclean.crm.privacy.DataErasure erasure;
+    public WorkController(pl.nclean.crm.privacy.DataErasure erasure,AftercareService followup,pl.nclean.crm.records.CompletionDefaults defaults,WorkService work,CrmRecords records,pl.nclean.crm.context.ContextService context,DayReviewService review,pl.nclean.crm.costs.EquipmentUsageService equipmentUsage){this.erasure=erasure;this.followup=followup;this.defaults=defaults;this.equipmentUsage=equipmentUsage;this.review=review;this.context=context;this.work=work;this.records=records;}
     private String panel(long id,Model m){var order=work.order(id);m.addAttribute("timerSeconds",WorkService.timerSeconds(order));m.addAttribute("visitDistricts",records.visitDistricts());var items=records.items(id);
         if("DONE".equals(order.get("status")) && !Boolean.TRUE.equals(order.get("historical")))
             m.addAttribute("aftercare",followup.panel(id,(Long)order.get("customer_id")));
@@ -74,6 +75,6 @@ public class WorkController {
         boolean changed=followup.record(id,version,kind,confirmation,undo);
         return "redirect:/work/"+id+"?followup="+(changed?(undo?"undone":"saved"):"stale")+"#aftercare";
     }
-    @GetMapping("/customers/{id}") String customer(@PathVariable long id,Model m){var customer=records.customer(id);m.addAttribute("followups",followup.history(id));m.addAttribute("contacts",context.contacts(id));m.addAttribute("contactToken",UUID.randomUUID());m.addAttribute("contactTomorrow",BusinessDates.today().plusDays(1));m.addAttribute("person",customer);m.addAttribute("orders",records.bookings(null,id));return "work/customer";}
+    @GetMapping("/customers/{id}") String customer(@PathVariable long id,Model m){var customer=records.customer(id);m.addAttribute("followups",followup.history(id));if(customer.get("erased_at")==null)m.addAttribute("eraseBlocked",erasure.blocked(id));m.addAttribute("contacts",context.contacts(id));m.addAttribute("contactToken",UUID.randomUUID());m.addAttribute("contactTomorrow",BusinessDates.today().plusDays(1));m.addAttribute("person",customer);m.addAttribute("orders",records.bookings(null,id));return "work/customer";}
     @ExceptionHandler({IllegalArgumentException.class,DateTimeException.class}) @ResponseStatus(org.springframework.http.HttpStatus.BAD_REQUEST) String invalid(Model m){m.addAttribute("message","Sprawdź datę i parametry zlecenia.");return "records/error";}
 }

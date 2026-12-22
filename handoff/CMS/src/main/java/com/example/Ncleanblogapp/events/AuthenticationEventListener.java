@@ -26,20 +26,15 @@ public class AuthenticationEventListener {
 
     @EventListener
     public void onFailureLoginEventListener(AbstractAuthenticationFailureEvent event){
-        final String xfHeader = request.getHeader("X-Forwarded-For");
-                if(loginFailure.isBlocked()){
+        if(loginFailure.isBlocked()){
             FishWebEmail warningEmail = new FishWebEmail();
-            warningEmail.setIp(request.getRemoteAddr());
+            warningEmail.setIp(loginFailure.getClientIP());
             warningEmail.setAccessNumbers(loginFailure.MAX_ATTEMPT);
             emailService.sendWarningMessage(warningEmail);
         } else {
-        
-        if(xfHeader == null || xfHeader.isEmpty() || !xfHeader.contains(request.getRemoteAddr())){
-            loginFailure.loginFailed(request.getRemoteAddr());
-        } else {
-            loginFailure.loginFailed(xfHeader.split(",")[0]);
+            // Ten sam adres, który sprawdza blokada logowania.
+            loginFailure.loginFailed(loginFailure.getClientIP());
         }
-    }
     }
 
 

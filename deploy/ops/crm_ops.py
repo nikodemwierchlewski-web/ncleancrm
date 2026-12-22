@@ -100,12 +100,17 @@ class Operations:
         run(['createdb', '--maintenance-db=' + self.database, '--owner=' + self.config['restore_owner'], target], self.restore_env)
         run(['pg_restore', '--exit-on-error', '--single-transaction', '--no-owner', '--no-acl',
              '--role=' + self.config['restore_owner'], '--dbname=' + target, str(backup)], self.restore_env)
-        result = run(['psql', '-X', '-A', '-t', '--dbname=' + target, '-v', 'ON_ERROR_STOP=1', '-c', """
+        query = ['psql', '-X', '-A', '-t', '--dbname=' + target, '-v', 'ON_ERROR_STOP=1', '-c']
+        # A copy made just before an update can come from a version without online requests.
+        online = run(query + ["SELECT to_regclass('public.online_request') IS NOT NULL"], self.restore_env).strip() == 't'
+        result = run(query + ["""
             SELECT json_build_object(
               'orders',(SELECT count(*) FROM booking),
+              """ + ("""
               'online_requests',(SELECT count(*) FROM online_request),
               'online_photos',(SELECT count(photo) FROM online_request),
               'online_digest',(SELECT md5(COALESCE(string_agg(id::text||':'||md5(photo),',' ORDER BY id),'')) FROM online_request WHERE photo IS NOT NULL),
+              """ if online else '') + """
               'service_photos',(SELECT count(*) FROM booking_photo),
               'photo_digest',(SELECT md5(COALESCE(string_agg(id::text||':'||md5(image),',' ORDER BY id),'')) FROM booking_photo),
               'receipts',(SELECT count(*) FROM fuel_receipt),

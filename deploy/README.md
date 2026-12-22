@@ -5,6 +5,7 @@ HTML/JS/CSS/JSON, login, cookies, zdjęcia, eksporty i izolowane PWA. Zaliczył
 lokalną próbę HTTPS z publicznym stubem. **Nie wdrożono go na serwer użytkownika**
 i nie zweryfikowano aktualnego CMS, systemu, proxy ani dostępu VPN.
 
+Kolejność publikacji CRM i strony oraz cofnięcie: **[PUBLIKACJA](PUBLIKACJA.md)**.
 Pełna instrukcja: **[RUNBOOK operatora](ops/RUNBOOK.md)**.
 Wyniki testów i ograniczenia: [audyt](../docs/final-audit/REPORT.md).
 [Poprzedni negatywny audyt ścieżek](SAME-DOMAIN-AUDIT.md) jest historycznym
@@ -29,6 +30,8 @@ uzasadnieniem wykonanych poprawek, nie aktualnym wynikiem próby.
 | `nginx-crm-path.locations.conf.example` | Fragment ISTNIEJĄCEGO vhosta HTTPS, zachowujący CMS |
 | `nginx-crm-path-proxy.conf.example` | Zachowanie prefixu i kontrolowane nagłówki proxy |
 | `ops/crm_ops.py` | Backup, restore do nowej bazy, aktualizacja JAR-a z obowiązkowym backupem |
+| `ops/cms_backup.py` | Kopia bazy i zdjęć strony oraz jej próbne odtworzenie |
+| `ops/cms_content.py` | Wgranie przygotowanych podstron i ich cofnięcie |
 | `ops/ops.json.example`, `ops/pg_service.conf.example` | Jawna tożsamość instalacji i połączeń, do uzupełnienia poza Git |
 
 Plik `compose.yaml` pozostaje developmentem samej bazy. Wariant całego CRM na komputerze przez Docker Desktop opisano w [DOCKER-PC.md](../docs/DOCKER-PC.md); nie zastępuje konfiguracji publicznego HTTPS. Administrator może użyć trwałego
@@ -40,7 +43,7 @@ Starsze przykłady subdomenowe pozostają archiwalne i nie są konfiguracją doc
 
 1. Osobna baza/role i trwały katalog lub zewnętrzny wolumen o stałej nazwie.
 2. Potwierdzone proxy, certyfikat i prywatne porty; żadnego podmieniania CMS.
-3. Zweryfikowane migracje V1–V20, granty i prywatne sekrety.
+3. Zweryfikowane migracje V1–V37, granty i prywatne sekrety.
 4. Backup ze zdjęciami, restore do nowej bazy i kontrola danych przez aplikację.
 5. Próba restartu, aktualizacji i awarii; procedura powrotu bez kasowania bazy.
 6. Fizyczny Android, bieżący skan zależności i odbiór administratora.
