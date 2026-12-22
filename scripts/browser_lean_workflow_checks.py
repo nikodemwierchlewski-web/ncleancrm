@@ -103,6 +103,12 @@ def verify_lean_workflow(page,base,output):
     assert len(people('500005188'))==2
     # Open the chosen profile directly, preserve rejected input, then save back to it.
     page.goto(base+'/customers?query='+person['phone'][-9:]);row=page.locator('.customer-row').first;expect(row.get_by_role('link',name='Zadzwoń')).to_have_attribute('href','tel:'+person['phone']);fit('customers')
+    # Results follow typing, a stale answer never wins and a lost connection is said aloud.
+    field=page.locator('#customer-query');field.fill('');field.press_sequentially('nie ma takiej osoby',delay=5);expect(page.locator('#live-results')).to_contain_text('Nie znaleziono klientów.')
+    page.route('**/customers?query=**',lambda r:r.abort(),times=1);field.fill('zerwane połączenie');expect(page.locator('#live-results')).to_contain_text('Nie udało się odświeżyć wyników.')
+    field.fill(person['phone'][-9:]);row=page.locator('.customer-row').first;expect(row).to_contain_text(person['phone']);assert page.url.endswith('query='+person['phone'][-9:])
+    page.goto(base+'/search');field=page.locator('#crm-search');field.press_sequentially(person['phone'][-9:],delay=5);expect(page.locator('.context-result').first).to_be_visible();fit('search')
+    field.fill('5');expect(page.locator('.context-result')).to_have_count(0);page.goto(base+'/customers?query='+person['phone'][-9:]);row=page.locator('.customer-row').first
     row.locator('.customer-open').click();expect(page).to_have_url(base+'/customers/'+str(person['id']));page.get_by_role('link',name='Edytuj kartotekę',exact=True).click()
     assert urlparse(page.url).path.endswith('/customers/'+str(person['id'])+'/edit')
     f=page.locator('main form');f.locator('[name=phone]').fill('błędny numer');f.locator('[name=notes]').fill('Moje aktualne stałe ustalenia QA')
