@@ -54,7 +54,7 @@ def verify(page):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'), args=['--no-sandbox'])
     p = browser.new_page(viewport=dict(width=390, height=850), service_workers='block')
     p.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base+'/') else route.abort())
     p.set_default_timeout(8000)

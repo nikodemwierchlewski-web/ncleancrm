@@ -94,7 +94,7 @@ class CalendarPostgresIT {
 
     @Test
     void flywayCreatesLatestSchemaAndFiveOperationalAreas() {
-        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31"), jdbc.queryForList(
+        assertEquals(migrations(), jdbc.queryForList(
             "SELECT version FROM flyway_schema_history WHERE success = TRUE AND type = 'SQL' ORDER BY installed_rank", String.class));
         assertEquals(SEED_NAMES, jdbc.queryForList("SELECT name FROM district ORDER BY id", String.class));
         assertEquals(5, jdbc.queryForObject("SELECT count(*) FROM district WHERE active = TRUE", Integer.class));
@@ -119,7 +119,7 @@ class CalendarPostgresIT {
         legacy.update("INSERT INTO day_district(day, district_id) VALUES (?, ?)", java.sql.Date.valueOf(DAY), second);
         assertEquals(List.of(first, second), legacy.queryForList("SELECT district_id FROM day_district WHERE day = DATE '2026-10-28' ORDER BY district_id", Long.class));
         assertEquals(5, legacy.queryForObject("SELECT count(*) FROM district", Integer.class));
-        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31"), legacy.queryForList("SELECT version FROM flyway_schema_history WHERE success = TRUE AND type = 'SQL' ORDER BY installed_rank", String.class));
+        assertEquals(migrations(), legacy.queryForList("SELECT version FROM flyway_schema_history WHERE success = TRUE AND type = 'SQL' ORDER BY installed_rank", String.class));
     }
 
     @Test
@@ -239,7 +239,7 @@ class CalendarPostgresIT {
         var newSession = app.browser(); assertEquals(302, newSession.get(calendarPath(DAY)).statusCode()); newSession.login();
         var page = newSession.get(calendarPath(DAY)); assertEquals(200, page.statusCode());
         assertTrue(page.body().contains("Po zmianie") && page.body().contains("#654321"));
-        assertEquals(25, jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success = TRUE AND type = 'SQL'", Integer.class));
+        assertEquals(LATEST, jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success = TRUE AND type = 'SQL'", Integer.class));
     }
 
     @Test
@@ -260,7 +260,7 @@ class CalendarPostgresIT {
         assertEquals(200,browser.get("/orders?day="+DAY).statusCode());
         assertEquals(302,browser.settings("/settings/services",Map.of("id",serviceId,"version",service.get("version"),"category",service.get("category_id"),"name","Usługa po zmianie","unit","pakiet","price",price.add(new java.math.BigDecimal("50.00")).toPlainString(),"minutes","60","active","on"),true).statusCode());
         records.saveCustomer(person,0,"Nowa nazwa klienta","500000011","Inny adres","",true);
-        assertEquals(302,browser.settings("/orders/"+booking,Map.of("version","0","day","2026-10-29","starts","10:00","status","DONE"),true).statusCode());
+        assertEquals(302,browser.settings("/orders/"+booking,Map.of("version","0","day","2026-10-29","starts","10:00","status","PLANNED"),true).statusCode());
         assertEquals(0,price.multiply(java.math.BigDecimal.valueOf(2)).compareTo(jdbc.queryForObject("SELECT total FROM booking WHERE id=?",java.math.BigDecimal.class,booking)));
         assertEquals("Klient syntetyczny",jdbc.queryForObject("SELECT customer_name FROM booking WHERE id=?",String.class,booking));
         assertEquals(service.get("name"),jdbc.queryForObject("SELECT name FROM booking_item WHERE booking_id=?",String.class,booking));
@@ -269,7 +269,7 @@ class CalendarPostgresIT {
         assertEquals(count,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class));
         assertThrows(IllegalArgumentException.class,()->records.saveCustomer(person,0,"Nie nadpisuj","500000010","","",true));
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);
-        assertEquals("DONE",jdbc.queryForObject("SELECT status FROM booking WHERE id=?",String.class,booking));
+        assertEquals("PLANNED",jdbc.queryForObject("SELECT status FROM booking WHERE id=?",String.class,booking));
         var after=app.browser();after.login();assertEquals(200,after.get("/orders").statusCode());
     }
 
@@ -322,11 +322,12 @@ class CalendarPostgresIT {
         var invalid=new LinkedHashMap<String,Object>(fields);invalid.put("token",UUID.randomUUID());invalid.put("qty_"+service,"-1");
         var rejected=browser.settings("/orders",withBookingNote(invalid),true);assertEquals(400,rejected.statusCode());assertTrue(rejected.headers().firstValue("Content-Type").orElse("").contains("application/json"));
         assertEquals(200,browser.settings("/calendar/areas",Map.of("calendar","1","date",DAY,"districtIds",List.of(areaId("Krzyki"),areaId("Fabryczna"))),true).statusCode());
-        assertEquals(200,browser.settings("/orders/"+id,Map.of("calendar","1","version","0","day",DAY,"starts","07:30","status","DONE"),true).statusCode());
-        assertEquals(400,browser.settings("/orders/"+id,Map.of("calendar","1","version","0","day",DAY,"starts","07:30","status","DONE"),true).statusCode());
+        assertEquals(400,browser.settings("/orders/"+id,Map.of("calendar","1","version","0","day",DAY,"starts","17:30","status","DONE"),true).statusCode());
+        assertEquals(200,browser.settings("/orders/"+id,Map.of("calendar","1","version","0","day",DAY,"starts","17:30","status","PLANNED"),true).statusCode());
+        assertEquals(400,browser.settings("/orders/"+id,Map.of("calendar","1","version","0","day",DAY,"starts","17:30","status","PLANNED"),true).statusCode());
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);
         var after=app.browser();after.login();var html=after.get(calendarPath(DAY));assertEquals(200,html.statusCode());assertTrue(html.body().contains("Kontakt na tę wizytę"));
-        assertEquals(2,assignedAreas(DAY).size());assertEquals("DONE",jdbc.queryForObject("SELECT status FROM booking WHERE id=?",String.class,id));
+        assertEquals(2,assignedAreas(DAY).size());assertEquals("17:30:00",jdbc.queryForObject("SELECT starts::text FROM booking WHERE id=?",String.class,id));
     }
 
     @Test
@@ -560,9 +561,9 @@ class CalendarPostgresIT {
         var date=DashboardService.today();long service=estimateService("Dashboard fotel");long liquid=chemistry.saveMaterial(null,0,"Płukanka dashboard","l","1","50");
         chemistry.saveRecipe(service,0,true,Map.of(liquid,new BigDecimal("100")));
         long first=data.book(UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("200")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
-        long second=data.book(UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("300")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
-        long cancelled=data.book(UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
-        data.reschedule(first,0,date,java.time.LocalTime.NOON,"DONE");data.reschedule(cancelled,0,date,java.time.LocalTime.NOON,"CANCELLED");
+        long second=data.book(UUID.randomUUID(),date,java.time.LocalTime.of(15,0),null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("300")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        long cancelled=data.book(UUID.randomUUID(),date,java.time.LocalTime.of(18,0),null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        data.reschedule(first,0,date,java.time.LocalTime.NOON,"DONE");data.reschedule(cancelled,0,date,java.time.LocalTime.of(18,0),"CANCELLED");
         dashboard.saveMonth(YearMonth.from(date),-1,List.of(new DashboardService.Cost("Reklama","MARKETING",new BigDecimal("300")),new DashboardService.Cost("Telefon","PHONE",new BigDecimal("150"))));
         dashboard.saveFuel(date,-1,new BigDecimal("8"),new BigDecimal("6"),new BigDecimal("100"),new BigDecimal("50"),null);
         var plan=dashboard.summary(date,"day","plan");assertEquals(new BigDecimal("500.00"),plan.revenue());assertEquals(new BigDecimal("10.00"),plan.chemistry());assertEquals(new BigDecimal("48.00"),plan.fuel());assertEquals(1,plan.planned());assertEquals(1,plan.done());assertEquals(1,plan.cancelled());assertTrue(plan.complete());
@@ -773,9 +774,13 @@ class CalendarPostgresIT {
     }
 
 
+    private static final int LATEST = 34;
+    private static List<String> migrations() {
+        return java.util.stream.IntStream.rangeClosed(1, LATEST).mapToObj(String::valueOf).toList();
+    }
     private long workBooking(String name,LocalDate day) {
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long service=estimateService(name);
-        return records.book(UUID.randomUUID(),day,java.time.LocalTime.of(9,0),null,"Klient dnia","500000098","Adres wizyty",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("200")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        return records.book(UUID.randomUUID(),day,pl.nclean.crm.support.FreeHour.on(jdbc,day,9),null,"Klient dnia","500000098","Adres wizyty",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("200")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
     }
     @Test void completionAutomaticallySettlesAndPriceCorrectionsSurviveRestart() throws Exception {
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var date=DashboardService.today();long id=workBooking("Usługa domknięcia",date);
@@ -790,11 +795,13 @@ class CalendarPostgresIT {
         assertEquals(new BigDecimal("170.00"),work.finance(date,date,new BigDecimal("170"),new BigDecimal("150"),true).received());
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);assertEquals(new BigDecimal("170.00"),app.context().getBean(pl.nclean.crm.work.WorkService.class).paid(id));
     }
-    @Test void timerSurvivesRestartAndOnlyOneCanRunAndManualRescheduleStopsIt() {
+    @Test void timerSurvivesRestartAndOnlyOneCanRunAndMovingNeedsStopButCancellingStopsIt() {
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var date=DashboardService.today();long id=workBooking("Pomiar A",date),other=workBooking("Pomiar B",date);work.timer(id,0,true,OWNER);
         assertThrows(IllegalArgumentException.class,()->work.timer(other,0,true,OWNER));jdbc.update("UPDATE booking SET timer_started=CURRENT_TIMESTAMP-INTERVAL '90 seconds' WHERE id=?",id);
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);var restarted=app.context().getBean(pl.nclean.crm.work.WorkService.class);assertEquals(id,((Number)restarted.active().get("id")).longValue());restarted.timer(id,1,false,OWNER);assertTrue(((Number)restarted.order(id).get("work_minutes")).intValue()>=2);
-        restarted.timer(other,0,true,OWNER);app.context().getBean(pl.nclean.crm.records.CrmRecords.class).reschedule(other,1,date,java.time.LocalTime.NOON,"CANCELLED");assertTrue(restarted.active().isEmpty());assertFalse(restarted.history(other).isEmpty());
+        restarted.timer(other,0,true,OWNER);var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var starts=((java.sql.Time)restarted.order(other).get("starts")).toLocalTime();
+        assertThrows(IllegalArgumentException.class,()->records.reschedule(other,1,date,starts.plusMinutes(30),"PLANNED"));assertFalse(restarted.active().isEmpty());
+        records.reschedule(other,1,date,starts,"CANCELLED");assertTrue(restarted.active().isEmpty());assertFalse(restarted.history(other).isEmpty());
     }
     @Test void closingBundleNeedsExplicitBalancedAllocationAndActualConfirmation() {
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var chem=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);var date=DashboardService.today();long a=estimateService("Pakiet A"),b=estimateService("Pakiet B"),material=chem.saveMaterial(null,0,"Płyn do pakietu","l","1","50");
@@ -1051,9 +1058,9 @@ class CalendarPostgresIT {
         old.update("INSERT INTO dashboard_month(month,configured) VALUES (DATE '2026-10-01',true)");old.update("INSERT INTO dashboard_month_cost(month,name,category,amount) VALUES (DATE '2026-10-01','Reklama','MARKETING',300)");
         var beforeBooking=old.queryForMap("SELECT * FROM booking WHERE id=?",booking);var beforeItem=old.queryForMap("SELECT * FROM booking_item WHERE booking_id=?",booking);var beforeNote=old.queryForMap("SELECT * FROM memo_entry");
         Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).load().migrate();
-        var afterBooking=old.queryForMap("SELECT * FROM booking WHERE id=?",booking);assertNull(afterBooking.remove("removed_at"));assertEquals(false,afterBooking.remove("historical"));assertEquals("UNKNOWN",afterBooking.remove("customer_type"));assertEquals(0L,afterBooking.remove("timer_seconds"));assertEquals(beforeBooking,afterBooking);var afterItem=old.queryForMap("SELECT * FROM booking_item WHERE booking_id=?",booking);assertEquals("UNKNOWN",afterItem.remove("actual_source"));assertNull(afterItem.remove("standard_work_minutes"));assertNull(afterItem.remove("standard_time_origin"));assertNull(afterItem.remove("standard_time_captured_at"));assertEquals(beforeItem,afterItem);var afterNote=old.queryForMap("SELECT * FROM memo_entry");assertEquals(false,afterNote.remove("main_goal"));assertEquals(false,afterNote.remove("today_pinned"));assertNull(afterNote.remove("due_time"));assertEquals(beforeNote,afterNote);
+        var afterBooking=old.queryForMap("SELECT * FROM booking WHERE id=?",booking);assertNull(afterBooking.remove("removed_at"));assertEquals(false,afterBooking.remove("historical"));assertEquals("UNKNOWN",afterBooking.remove("customer_type"));assertEquals(0L,afterBooking.remove("timer_seconds"));assertNull(afterBooking.remove("route_district_id"));assertEquals(beforeBooking,afterBooking);var afterItem=old.queryForMap("SELECT * FROM booking_item WHERE booking_id=?",booking);assertEquals("UNKNOWN",afterItem.remove("actual_source"));assertNull(afterItem.remove("standard_work_minutes"));assertNull(afterItem.remove("standard_time_origin"));assertNull(afterItem.remove("standard_time_captured_at"));assertEquals(beforeItem,afterItem);var afterNote=old.queryForMap("SELECT * FROM memo_entry");assertEquals(false,afterNote.remove("main_goal"));assertEquals(false,afterNote.remove("today_pinned"));assertNull(afterNote.remove("due_time"));assertEquals(beforeNote,afterNote);
         assertArrayEquals(image,old.queryForObject("SELECT image FROM fuel_receipt WHERE id=?",byte[].class,receipt));assertEquals(new BigDecimal("200.00"),old.queryForObject("SELECT amount FROM fuel_purchase WHERE id=?",BigDecimal.class,fuel));assertFalse(old.queryForObject("SELECT cancelled FROM fuel_purchase WHERE id=?",Boolean.class,fuel));
-        assertEquals(new BigDecimal("300.00"),old.queryForObject("SELECT amount FROM dashboard_month_cost",BigDecimal.class));assertEquals(0,old.queryForObject("SELECT count(*) FROM cost_entry",Integer.class));assertEquals(25,old.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND type='SQL'",Integer.class));
+        assertEquals(new BigDecimal("300.00"),old.queryForObject("SELECT amount FROM dashboard_month_cost",BigDecimal.class));assertEquals(0,old.queryForObject("SELECT count(*) FROM cost_entry",Integer.class));assertEquals(LATEST,old.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND type='SQL'",Integer.class));
     }
 
     @Test
@@ -1336,7 +1343,7 @@ class CalendarPostgresIT {
         old.update("INSERT INTO memo_entry(request_token,kind,title,completed) VALUES (?,'GOAL','Historyczny cel',true)",UUID.randomUUID());
         var before=old.queryForList("SELECT * FROM booking ORDER BY id");var goal=old.queryForMap("SELECT * FROM memo_entry");
         Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).load().migrate();
-        var after=old.queryForList("SELECT * FROM booking ORDER BY id");after.forEach(row->{assertNull(row.remove("removed_at"));assertEquals(false,row.remove("historical"));assertEquals("UNKNOWN",row.remove("customer_type"));assertEquals(0L,row.remove("timer_seconds"));});assertEquals(before,after);var afterGoal=old.queryForMap("SELECT * FROM memo_entry");assertEquals(false,afterGoal.remove("main_goal"));assertEquals(false,afterGoal.remove("today_pinned"));assertNull(afterGoal.remove("due_time"));assertEquals(goal,afterGoal);
+        var after=old.queryForList("SELECT * FROM booking ORDER BY id");after.forEach(row->{assertNull(row.remove("removed_at"));assertEquals(false,row.remove("historical"));assertEquals("UNKNOWN",row.remove("customer_type"));assertEquals(0L,row.remove("timer_seconds"));assertNull(row.remove("route_district_id"));});assertEquals(before,after);var afterGoal=old.queryForMap("SELECT * FROM memo_entry");assertEquals(false,afterGoal.remove("main_goal"));assertEquals(false,afterGoal.remove("today_pinned"));assertNull(afterGoal.remove("due_time"));assertEquals(goal,afterGoal);
         assertEquals(4,old.queryForObject("SELECT count(*) FROM tycoon_award WHERE origin='HISTORY' AND notified_at IS NOT NULL",Integer.class));
         assertEquals(0,old.queryForObject("SELECT count(*) FROM tycoon_award WHERE code='FIRST_DAY'",Integer.class));
         Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).load().migrate();assertEquals(4,old.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
@@ -1370,8 +1377,8 @@ class CalendarPostgresIT {
         long id=workBooking("Lean braki dokumentacji",DashboardService.today());var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);work.complete(id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);
         var browser=app.browser();browser.login();assertEquals(302,app.browser().get("/more").statusCode());
         var more=browser.get("/more");assertEquals(200,more.statusCode());assertTrue(more.body().contains("href=\"/dashboard\""));assertTrue(more.body().contains("href=\"/costs\""));
-        var settings=browser.get("/settings");assertEquals(200,settings.statusCode());assertFalse(settings.body().contains("href=\"/dashboard\""));assertTrue(settings.body().contains("href=\"/settings/services\""));
-        var dashboard=browser.get("/dashboard");assertEquals(200,dashboard.statusCode());assertTrue(Pattern.compile("href=\"/more\"[^>]*aria-current=\"page\"").matcher(dashboard.body()).find());
+        var settings=browser.get("/settings");assertEquals(200,settings.statusCode());assertFalse(settings.body().contains("<h2>Podsumowanie</h2>"));assertTrue(settings.body().contains("href=\"/settings/services\""));
+        var dashboard=browser.get("/dashboard");assertEquals(200,dashboard.statusCode());assertTrue(Pattern.compile("href=\"/dashboard\"[^>]*aria-current=\"page\"").matcher(dashboard.body()).find());
         var today=browser.get("/today");assertEquals(200,today.statusCode());assertTrue(today.body().contains("0 z 1 zleceń uzupełnionych"));assertTrue(today.body().contains("zdjęcie przed"));
         var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);review.save(id,DashboardService.today(),reviewFields(id),OWNER);
         assertTrue(browser.get("/today").body().contains("1 z 1 zleceń uzupełnionych"));

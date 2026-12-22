@@ -12,14 +12,8 @@ import pl.nclean.crm.records.CrmRecords;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-// Optional local run uses a dedicated disposable database. CI uses an isolated container.
 class OnlineQueuePostgresIT {
     @Test void queueAndRetries(){
-        String password=System.getenv("CRM_TEST_DB_PASSWORD");
-        if(password!=null){
-            checkQueue(new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:55432/audit6fresh","postgres",password));
-            return;
-        }
         try(var pg=new org.testcontainers.containers.PostgreSQLContainer<>("postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f")){
             pg.start();
             checkQueue(new DriverManagerDataSource(pg.getJdbcUrl(),pg.getUsername(),pg.getPassword()));

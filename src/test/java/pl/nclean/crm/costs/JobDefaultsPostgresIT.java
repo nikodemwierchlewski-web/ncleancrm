@@ -62,7 +62,7 @@ class JobDefaultsPostgresIT {
     }
     long standard(long service,long counter,String minutes){return usage.saveStandard(standardCommand(null,0,service,counter,minutes),"qa");}
     long book(long service,String quantity,LocalDate day){
-        return records.book(UUID.randomUUID(),day,LocalTime.of(9,0),null,"","500000901","Adres QA",Map.of(service,n(quantity)),Map.of(),Map.of(),"UNKNOWN","","Testowe ustalenia",false);
+        return records.book(UUID.randomUUID(),day,pl.nclean.crm.support.FreeHour.on(db,day,9),null,"","500000901","Adres QA",Map.of(service,n(quantity)),Map.of(),Map.of(),"UNKNOWN","","Testowe ustalenia",false);
     }
     void complete(long booking,String duration){work.complete(booking,version(booking),"250",duration,"Testowe wykonanie",Map.of(),Map.of(),List.of(),"qa");}
     EquipmentUsageService.OverrideCommand overrideCommand(long booking,boolean zero,Map<Long,BigDecimal> minutes){
@@ -201,7 +201,7 @@ class JobDefaultsPostgresIT {
         assertEquals("STANDARD",work.order(b).get("work_time_source"));assertEquals(60,work.order(b).get("work_minutes"));
         photos.upload(b,"AFTER",UUID.randomUUID(),new org.springframework.mock.web.MockMultipartFile("image","IMG_"+date+"_101700.jpg","image/jpeg",image),"qa",version(b));
         assertEquals("PHOTO",work.order(b).get("work_time_source"));assertEquals(17,work.order(b).get("work_minutes"));
-        long another=book(service(),"2",today);complete(another,"");records.reschedule(another,version(another),today,LocalTime.NOON,"PLANNED");
+        long another=book(service(),"2",today);complete(another,"");records.reschedule(another,version(another),today,((java.sql.Time)records.booking(another).get("starts")).toLocalTime(),"PLANNED");
         work.timer(another,version(another),true,"qa");assertNull(work.order(another).get("work_minutes"));work.timer(another,version(another),false,"qa");
         assertTrue(((Number)work.order(another).get("work_minutes")).intValue()<10);
     }

@@ -116,11 +116,11 @@ class LeanWorkflowPostgresIT {
     @Test void timerStartedFromTodayReturnsThereAndEmptyDayHasNoClosingPrompt() throws Exception {
         mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(not(containsString("lean-next-action"))));
         long id=book(today,"Pomiar QA");
-        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Start pracy")));
+        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Rozpocznij pracę")));
         mvc.perform(post("/work/"+id+"/timer").param("version","0").param("action","start").param("return_to","today").with(user("owner").roles("OWNER")).with(csrf()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/today"));
         assertNotNull(records.booking(id).get("timer_started"));
-        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Trwa pomiar czasu"))).andExpect(content().string(not(containsString("Start pracy"))));
+        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Trwa pomiar czasu"))).andExpect(content().string(not(containsString("Rozpocznij pracę"))));
     }
     @Test void measuredChemistryBecomesTheMissingStandardOnlyWhenAsked() throws Exception {
         long chemical=db.queryForObject("INSERT INTO chemical(name,package_unit,package_quantity,package_price) VALUES ('Środek QA','l',1,20) RETURNING id",Long.class);
@@ -163,7 +163,7 @@ class LeanWorkflowPostgresIT {
         records.book(UUID.randomUUID(),today,LocalTime.of(12,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Późniejsze ustalenia QA");
         mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Winda &lt;b&gt;QA&lt;/b&gt;"))).andExpect(content().string(not(containsString("Późniejsze ustalenia QA"))))
-                .andExpect(content().string(containsString("Zlecenia: 2")));
+                .andExpect(content().string(containsString("Zlecenia · 2")));
     }
     long visit(long customer,LocalDate day,String address,String note){return records.book(UUID.randomUUID(),day,LocalTime.NOON,customer,null,null,address,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","",note);}
     @Test void historicalUnknownsRemainUnknownAndOrdinaryBookingsRejectHistoricalPrices() {

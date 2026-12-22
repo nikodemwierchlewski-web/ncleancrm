@@ -73,7 +73,7 @@ def quotes(p):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'), args=['--no-sandbox'])
     context = browser.new_context(viewport=dict(width=390,height=850), service_workers='block')
     context.route('**/*',lambda route:route.continue_() if route.request.url.startswith(base+'/') else route.abort())
     context.set_default_timeout(15000)

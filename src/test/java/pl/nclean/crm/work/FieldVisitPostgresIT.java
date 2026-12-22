@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.*;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -19,14 +18,20 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@EnabledIfEnvironmentVariable(named="CRM_TEST_DB_PASSWORD",matches=".+")
+@org.testcontainers.junit.jupiter.Testcontainers
 @Transactional
 @AutoConfigureMockMvc
 @SpringBootTest(properties={"spring.config.location=classpath:/application.yml","spring.profiles.active=integration","crm.online.public=true",
-    "crm.admin.username=test-owner","crm.admin.password-hash=$2a$12$.....................................................",
-    "spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/audit6fresh",
-    "spring.datasource.username=postgres","spring.datasource.password=${CRM_TEST_DB_PASSWORD}"})
+    "crm.admin.username=test-owner","crm.admin.password-hash=$2a$12$....................................................."})
 class FieldVisitPostgresIT {
+    @org.testcontainers.junit.jupiter.Container static final org.testcontainers.containers.PostgreSQLContainer<?> PG=
+        new org.testcontainers.containers.PostgreSQLContainer<>("postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f");
+    @org.springframework.test.context.DynamicPropertySource
+    static void database(org.springframework.test.context.DynamicPropertyRegistry r){
+        r.add("spring.datasource.url",PG::getJdbcUrl);
+        r.add("spring.datasource.username",PG::getUsername);
+        r.add("spring.datasource.password",PG::getPassword);
+    }
     @Autowired JdbcTemplate db;
     @Autowired CrmRecords records;
     @Autowired MockMvc mvc;

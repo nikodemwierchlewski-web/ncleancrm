@@ -49,7 +49,8 @@ class AuditFixPostgresIT {
  final LocalDate today=BusinessDates.today();
  static BigDecimal n(String s){return new BigDecimal(s);}
  long service(){return db.queryForObject("SELECT min(id) FROM service_definition",Long.class);}
- long book(UUID token,String amount,String note){long s=service();return records.book(token,today,LocalTime.NOON,null,"Audit QA","500009901","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(s,n(amount)),Map.of(),"UNKNOWN","",note);}
+ LocalTime starts(UUID token){return db.queryForList("SELECT starts FROM booking WHERE request_token=?",java.sql.Time.class,token).stream().map(java.sql.Time::toLocalTime).findFirst().orElseGet(()->pl.nclean.crm.support.FreeHour.on(db,today,8));}
+ long book(UUID token,String amount,String note){long s=service();return records.book(token,today,starts(token),null,"Audit QA","500009901","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(s,n(amount)),Map.of(),"UNKNOWN","",note);}
  void observed(String code,String evidence){System.out.println("AUDIT_OBSERVED "+code+" "+evidence);}
  @Test void changedBookingPayloadIsRejectedAndExactRetryIsSafe(){
   UUID token=UUID.randomUUID();long b=book(token,"100","Pierwsza notatka QA");assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->book(token,"900","Zmieniona notatka QA"));
@@ -142,9 +143,9 @@ class AuditFixPostgresIT {
   assertEquals(1,work.order(b).get("work_minutes"));
   assertTrue(((Number)work.order(b).get("timer_seconds")).longValue()<60);
   long v=((Number)work.order(b).get("version")).longValue();work.timer(b,v,true,"audit");db.update("UPDATE booking SET timer_started=CURRENT_TIMESTAMP-INTERVAL '10 seconds' WHERE id=?",b);
-  records.reschedule(b,v+1,today,LocalTime.NOON,"CANCELLED");assertEquals(1,work.order(b).get("work_minutes"));
+  var at=((java.sql.Time)work.order(b).get("starts")).toLocalTime();records.reschedule(b,v+1,today,at,"CANCELLED");assertEquals(1,work.order(b).get("work_minutes"));
   assertTrue(((Number)work.order(b).get("timer_seconds")).longValue()<60);
-  records.reschedule(b,v+2,today,LocalTime.NOON,"PLANNED");work.timer(b,v+3,true,"audit");db.update("UPDATE booking SET timer_started=CURRENT_TIMESTAMP-INTERVAL '10 seconds' WHERE id=?",b);
+  records.reschedule(b,v+2,today,at,"PLANNED");work.timer(b,v+3,true,"audit");db.update("UPDATE booking SET timer_started=CURRENT_TIMESTAMP-INTERVAL '10 seconds' WHERE id=?",b);
   work.complete(b,v+4,"100",null,"QA",Map.of(),Map.of(),List.of(),"audit");assertEquals(1,work.order(b).get("work_minutes"));
  }
  @Test @Transactional(propagation=Propagation.NOT_SUPPORTED)

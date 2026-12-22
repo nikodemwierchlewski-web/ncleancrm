@@ -138,7 +138,7 @@ def race(o):
  assert sorted(result)==[200,422]
  print('PASS exactly one simultaneous approval')
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
  o=page(1366)
  login(o)
  booking(page(390),o)
