@@ -8,7 +8,7 @@ window.NcleanekContent={
   ['input[name^="price_"]','Cena uzgodniona','Zmień cenę dla tej wizyty. Cennik i wcześniejsze zlecenia pozostaną zachowane.'],
   ['#complete-form [name=final_total]','Kwota końcowa','Potwierdź rzeczywistą kwotę. Przy zapisanym podziale na usługi jego suma musi być zgodna. Wykonane zlecenie oznacza zapłaconą kwotę końcową.'],
   ['#complete-form h3','Rzeczywista chemia','Wpisz pomiar, nie prognozę. Puste oznacza brak danych, a 0 — że środka nie użyto. Możesz jawnie potwierdzić brak użycia chemii.'],
-  ['#service-photo-form','Zdjęcia Przed i Po','JPEG/PNG do 8 MiB i 20 MP. HEIC wyeksportuj do JPEG. Czas może wynikać z daty i godziny w nazwie; niejednoznaczny pomiar poprawisz ręcznie.'],
+  ['#service-photo-form','Zdjęcia Przed i Po','Zrób zdjęcie, a wyśle się samo. Duże zdjęcia zmniejszamy przed wysłaniem. Zdjęcie HEIC z galerii zapisz najpierw jako JPEG.'],
   ['#edit-day-areas','Obszary dnia','Przypisz jeden lub kilka obszarów albo pozostaw dzień bez oznaczenia. Obszar nie wyznacza automatycznie adresu zlecenia.'],
   ['#weekly-plan-form','Plan tygodnia','Wskaż obszary dla dni tygodnia i datę obowiązywania. Indywidualne przypisanie dnia może być wyjątkiem od planu. Historia pozostaje zachowana.'],
   ['#purchase-form>h2','Zakup a zużycie paliwa','Tankowanie dokumentuje zakup. Koszt zużycia jest liczony z odczytów i parametrów, więc rachunek nie jest drugim kosztem tej samej jazdy.'],

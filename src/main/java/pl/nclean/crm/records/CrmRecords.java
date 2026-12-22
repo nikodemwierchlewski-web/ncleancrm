@@ -190,8 +190,10 @@ public class CrmRecords {
   replay.remember("BOOKING",token,requestPayload,id);
   return id;
  }
- public List<Map<String,Object>> visitDistricts(){
-  return db.queryForList("SELECT id,name FROM district WHERE active ORDER BY name");
+ private record ActiveDistrict(long id,String name) implements pl.nclean.crm.shared.WroclawAreas.District{public boolean active(){return true;}}
+ /** Active districts with the neighbourhood names that clearly point to them. */
+ public List<pl.nclean.crm.shared.WroclawAreas.Area> visitDistricts(){
+  return pl.nclean.crm.shared.WroclawAreas.options(db.query("SELECT id,name FROM district WHERE active ORDER BY name",(row,n)->new ActiveDistrict(row.getLong("id"),row.getString("name"))));
  }
  public static final class ScheduleConflict extends IllegalArgumentException {
   private final LocalDateTime suggestion;

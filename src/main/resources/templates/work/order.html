@@ -46,7 +46,7 @@
 <select name="district">
 <option value="0">Bez przypisania</option>
 
-<option th:each="d:${visitDistricts}" th:value="${d.id}" th:selected="${d.id == order['route_district_id']}" th:text="${d.name}"></option>
+<option th:each="d:${visitDistricts}" th:value="${d.id}" th:selected="${d.id == order['route_district_id']}" th:text="${d.label}"></option>
     </select></label>
 
 <label>Adres tylko dla tej wizyty

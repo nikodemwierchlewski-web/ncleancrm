@@ -11,6 +11,8 @@ def verify_photo_controls(page, base):
     form.locator('[name=name]').fill('Kontrola zdjęć QA')
     form.locator('[name=phone]').fill('500000099')
     form.locator('[name=address]').fill('Adres syntetyczny')
+    form.locator('[name=note]').fill('Kontrola zdjęć')
+    form.locator('[name=starts]').fill('05:00')
     day = form.locator('[name=day]').input_value()
     form.get_by_role('button', name='Zapisz zlecenie', exact=True).click()
     expect(page.locator('#booking-editor')).not_to_be_visible()
@@ -24,13 +26,15 @@ def verify_photo_controls(page, base):
         for help_button in page.locator('#photos .ncleanek-help:visible').all():
             rect = help_button.bounding_box()
             assert 44 <= rect['width'] <= 45 and 44 <= rect['height'] <= 45, rect
-        page.locator('[data-service-files]').first.set_input_files({
+        for button in page.locator('#photos .photo-stage label').all():
+            assert button.bounding_box()['height'] >= 44, button.inner_text()
+        page.route('**/work/' + booking + '/photos', lambda r: r.fulfill(status=500,content_type='application/json',body='{"error":"Błąd próbny — ponów"}'), times=1)
+        # Choosing a photo is the whole job: it goes out by itself.
+        page.get_by_label('Zrób zdjęcie przed', exact=True).set_input_files({
             'name': 'zdjecie.png', 'mimeType': 'image/png',
             'buffer': base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAFUlEQVR4nGPccfcXA27AhEduBEsDACFJAqNlg1pJAAAAAElFTkSuQmCC')})
-        page.route('**/work/' + booking + '/photos', lambda r: r.fulfill(status=500,content_type='application/json',body='{"error":"Błąd próbny — ponów"}'), times=1)
-        page.get_by_role('button', name='Dodaj zdjęcia', exact=True).click()
         expect(page.locator('#photos .photo-status').first).to_contain_text('ponów')
-        page.get_by_role('button', name='Dodaj zdjęcia', exact=True).click()
+        page.get_by_role('button', name='Wyślij ponownie', exact=True).click()
         expect(page.locator('#photos .photo-status').first).to_contain_text('Zapisano')
         page.locator('#photos details>summary').click()
         form = page.locator('#photo-time-form')
@@ -45,6 +49,10 @@ def verify_photo_controls(page, base):
         expect(page.locator('#complete-form [name=minutes]')).to_have_value('45')
         button = page.locator('#photos .photo-grid button').first
         button.evaluate("e=>e.removeAttribute('type')")
+        button.click()
+        # The first tap only asks. A photo cannot be brought back.
+        expect(button).to_have_text('Usunąć na stałe?')
+        expect(page.locator('#photos .photo-grid article')).to_have_count(1)
         button.click()
         expect(page.locator('#photos .photo-grid article')).to_have_count(0)
         expect(page.locator('#complete-form [name=minutes]')).to_have_value('45')

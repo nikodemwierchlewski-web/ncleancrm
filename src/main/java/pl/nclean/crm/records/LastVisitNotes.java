@@ -24,6 +24,16 @@ public class LastVisitNotes {
                 customers.toArray());
         return notes;
     }
+    /** The district already chosen for a visit at the customer's current address. */
+    public Map<Long,Long> districts(Collection<Long> customers){
+        if(customers.isEmpty())return Map.of();
+        var found=new HashMap<Long,Long>();
+        db.query("SELECT DISTINCT ON (b.customer_id) b.customer_id,b.route_district_id FROM booking b JOIN crm_customer c ON c.id=b.customer_id AND c.address=b.address JOIN district d ON d.id=b.route_district_id AND d.active WHERE b.removed_at IS NULL AND b.customer_id IN ("
+                +String.join(",",Collections.nCopies(customers.size(),"?"))+") ORDER BY b.customer_id,b.day DESC,b.starts DESC,b.id DESC",
+                row->{found.put(row.getLong("customer_id"),row.getLong("route_district_id"));},
+                customers.toArray());
+        return found;
+    }
     private static Note note(String text,LocalDate day,String address){
         return new Note(text.strip(),DAY.format(day)+(address==null||address.isBlank()?"":" · "+address.strip()));
     }

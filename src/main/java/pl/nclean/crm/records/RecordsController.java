@@ -24,8 +24,15 @@ public class RecordsController {
  @PostMapping("/customers/lookup") @ResponseBody List<Map<String,Object>> lookup(@RequestParam String query){return choices(data.customerPage(query,0,true));}
  @PostMapping("/customers/same-phone") @ResponseBody List<Map<String,Object>> samePhone(@RequestParam String phone){return choices(data.customersWithPhone(phone));}
  private List<Map<String,Object>> choices(List<Map<String,Object>> people){
-  var notes=lastVisitNotes.latest(people.stream().map(p->((Number)p.get("id")).longValue()).toList());var none=new LastVisitNotes.Note("","");
-  return people.stream().map(p->{var last=notes.getOrDefault(((Number)p.get("id")).longValue(),none);return Map.<String,Object>of("id",p.get("id"),"active",p.get("active"),"name",p.get("name"),"phone",p.get("phone"),"address",p.get("address"),"customer_type",p.get("customer_type"),"version",p.get("version"),"notes",p.get("notes"),"lastNote",last.text(),"lastVisit",last.visit());}).toList();
+  var ids=people.stream().map(p->((Number)p.get("id")).longValue()).toList();
+  var notes=lastVisitNotes.latest(ids);var districts=lastVisitNotes.districts(ids);var none=new LastVisitNotes.Note("","");
+  return people.stream().map(p->{
+   var choice=new LinkedHashMap<String,Object>();
+   for(String field:List.of("id","active","name","phone","address","customer_type","version","notes"))choice.put(field,p.get(field));
+   long id=((Number)p.get("id")).longValue();var last=notes.getOrDefault(id,none);
+   choice.put("lastNote",last.text());choice.put("lastVisit",last.visit());choice.put("district",districts.get(id));
+   return (Map<String,Object>)choice;
+  }).toList();
  }
  @GetMapping("/customers/{id}/edit") String customerEditor(@PathVariable long id,Model m){m.addAttribute("person",data.customer(id));return "records/customer-editor";}
  @PostMapping("/customers") String customer(@RequestParam Map<String,String> p,Model m,jakarta.servlet.http.HttpServletResponse response){
@@ -72,9 +79,10 @@ public class RecordsController {
    m.addAttribute("bookingOrigin","customer");
    m.addAttribute("repeatPerson", person);
    m.addAttribute("repeatAddress", person.get("address"));
+   m.addAttribute("repeatDistrict", lastVisitNotes.districts(List.of(((Number)person.get("id")).longValue())).get(((Number)person.get("id")).longValue()));
    m.addAttribute("repeatItems", java.util.List.of());
   }
-  if(p.containsKey("repeat")){long source=Long.parseLong(p.get("repeat"));var previous=data.booking(source);if(previous.get("customer_id")==null)throw new IllegalArgumentException("Najpierw wybierz klienta dla nowego zlecenia. Wpis historyczny nie ma kontaktu.");var person=data.customer(((Number)previous.get("customer_id")).longValue());if(!Boolean.TRUE.equals(person.get("active")))throw new IllegalArgumentException("Klient jest nieaktywny.");m.addAttribute("bookingOrigin","customer");m.addAttribute("repeatPerson",person);long customer=((Number)person.get("id")).longValue();m.addAttribute("repeatNote",lastVisitNotes.latest(List.of(customer)).get(customer));m.addAttribute("repeatAddress",previous.get("address"));m.addAttribute("repeatItems",data.items(source));}
+  if(p.containsKey("repeat")){long source=Long.parseLong(p.get("repeat"));var previous=data.booking(source);if(previous.get("customer_id")==null)throw new IllegalArgumentException("Najpierw wybierz klienta dla nowego zlecenia. Wpis historyczny nie ma kontaktu.");var person=data.customer(((Number)previous.get("customer_id")).longValue());if(!Boolean.TRUE.equals(person.get("active")))throw new IllegalArgumentException("Klient jest nieaktywny.");m.addAttribute("bookingOrigin","customer");m.addAttribute("repeatPerson",person);long customer=((Number)person.get("id")).longValue();m.addAttribute("repeatNote",lastVisitNotes.latest(List.of(customer)).get(customer));m.addAttribute("repeatAddress",previous.get("address"));m.addAttribute("repeatDistrict",previous.get("route_district_id"));m.addAttribute("repeatItems",data.items(source));}
   m.addAttribute("day",day==null?LocalDate.now(ZoneId.of("Europe/Warsaw")):day);m.addAttribute("token",UUID.randomUUID());return "records/orders";
  }
  @PostMapping("/orders") String book(@RequestParam Map<String,String> p,org.springframework.web.servlet.mvc.support.RedirectAttributes redirect){long id=createBooking(p);redirect.addFlashAttribute("tycoonSignal",Map.of("kind","booked","id",id));return p.containsKey("origin")||"history".equals(p.get("after_save"))?"redirect:"+bookingDestination(p,id):"redirect:/orders?day="+p.get("day");}

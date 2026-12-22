@@ -256,6 +256,18 @@
   });
   const address=$('#booking-address');
   let suggestedAddress=address.value;
+  // A neighbourhood named in the address, or the district of an earlier visit there. The owner's own choice always stays.
+  const district=form.elements.route_district;
+  let suggestedDistrict='',knownPlace={address:'',district:''};
+  function suggestDistrict(){
+    if(!district || district.value!==suggestedDistrict)return;
+    const text=' '+Nclean.searchText(address.value).replace(/[^a-z0-9]+/g,' ').trim()+' ';
+    const named=[...district.options].filter(option=>option.dataset.names?.split('|').some(name=>text.includes(' '+name+' ')));
+    const known=address.value.trim() && address.value.trim()===knownPlace.address.trim() ? knownPlace.district : '';
+    district.value=suggestedDistrict=named.length===1 ? named[0].value : known;
+    if(district.selectedIndex<0)district.value=suggestedDistrict='';
+  }
+  address.addEventListener('input',suggestDistrict);
   function pick(person) {
     clearTimeout(timer);
     sequence++;
@@ -273,6 +285,8 @@
       address.value = person.address;
       suggestedAddress = person.address;
     }
+    knownPlace = {address: person.address || '', district: String(person.district || '')};
+    suggestDistrict();
     $('#selected-customer-label').textContent = `${person.name} · ${person.phone}`;
     $('#selected-customer').hidden = false;
     $('#customer-picker').hidden = true;
@@ -340,6 +354,8 @@
     suggestedName = contactName.value = '';
     suggestedPhone = phone.value = '';
     suggestedAddress = address.value = '';
+    knownPlace = {address: '', district: ''};
+    suggestDistrict();
     search.value = '';
     form.elements.source.value = 'UNKNOWN';
     form.elements.referral_note.value = '';

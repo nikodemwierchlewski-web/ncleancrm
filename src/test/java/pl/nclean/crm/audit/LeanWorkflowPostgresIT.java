@@ -82,6 +82,22 @@ class LeanWorkflowPostgresIT {
                 .andExpect(content().string(containsString("data-last-note=\"Piętro: 3; Brak windy\"")));
         assertEquals("Starsze ustalenia QA",records.booking(older).get("work_note"));assertEquals("Piętro: 3; Brak windy",records.booking(latest).get("work_note"));
     }
+    @Test void bookingSuggestsOnlyTheDistrictConfirmedAtTheCurrentAddress() throws Exception {
+        long krzyki=db.queryForObject("SELECT id FROM district WHERE name='Krzyki'",Long.class),psie=db.queryForObject("SELECT id FROM district WHERE name='Psie Pole'",Long.class);
+        long customer=records.saveCustomer(null,0,"Klient z dzielnicą QA","500006815","Zwykła 7 QA","",true);
+        long home=visit(customer,today.minusDays(20),"Zwykła 7 QA","Dom"),office=visit(customer,today.minusDays(3),"Inna 1 QA","Biuro");
+        db.update("UPDATE booking SET route_district_id=? WHERE id=?",krzyki,home);db.update("UPDATE booking SET route_district_id=? WHERE id=?",psie,office);
+        var lookup=post("/customers/lookup").with(user("owner").roles("OWNER")).with(csrf()).param("query","500006815");
+        mvc.perform(lookup).andExpect(status().isOk()).andExpect(jsonPath("$[0].district",is((int)krzyki)));
+        mvc.perform(get("/orders").param("forCustomer",""+customer).with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("data-district=\""+krzyki+"\"")));
+        mvc.perform(get("/orders").param("repeat",""+office).with(user("owner").roles("OWNER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-district=\""+psie+"\""))).andExpect(content().string(containsString("data-names=\"krzyki|bienkowice|")));
+        // A removed visit or a district that is no longer served suggests nothing.
+        db.update("UPDATE district SET active=FALSE WHERE id=?",krzyki);
+        mvc.perform(lookup).andExpect(status().isOk()).andExpect(jsonPath("$[0].district",org.hamcrest.Matchers.nullValue()));
+        db.update("UPDATE district SET active=TRUE WHERE id=?",krzyki);db.update("UPDATE booking SET removed_at=CURRENT_TIMESTAMP WHERE id=?",home);
+        mvc.perform(lookup).andExpect(status().isOk()).andExpect(jsonPath("$[0].district",org.hamcrest.Matchers.nullValue()));
+    }
     @Test void samePhoneFindsExactNumberInAnyNotationIncludingInactive() throws Exception {
         long first=records.saveCustomer(null,0,"Pierwsza osoba QA","500006821","Adres 1 QA","",true);
         long second=records.saveCustomer(null,0,"Druga osoba QA","+48 500-006-821","Adres 2 QA","",true);

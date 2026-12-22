@@ -5,6 +5,8 @@
 <input type="hidden" name="version" th:value="${order.version}">
 <input type="hidden" name="date" th:value="${date}">
 <input type="hidden" name="return_to" th:value="${completionReturn != null ? completionReturn : (returnToOrder != null ? 'order' : 'day')}">
+<details class="completion-known" th:with="known=${review != null and order.status == 'DONE' and order.final_total != null}" th:open="${!known}">
+<summary th:hidden="${!known}" th:text="${known ? 'Wykonana · '+#pl.zl(order.final_total)+(order.work_minutes != null ? ' · '+order.work_minutes+' min' : '') : ''}"></summary>
 <fieldset class="outcome-options">
 <legend th:text="${order.day.toLocalDate().isAfter(today) ? 'Co chcesz zmienić?' : 'Czy usługa się odbyła?'}"></legend>
 <label th:if="${(outcome.key != 'UNKNOWN' or order.status == 'PLANNED') and (outcome.key != 'DONE' or order.status == 'DONE' or (!order.day.toLocalDate().isAfter(today) and order.status != 'CANCELLED')) and (outcome.key != 'MOVED' or order.timer_started == null)}" th:each="outcome:${ {'DONE':'Wykonana','MOVED':'Przełożona','CANCELLED':'Anulowana','UNKNOWN':'Jeszcze nie wiem'} }">
@@ -18,7 +20,7 @@
 <input name="new_starts" type="time" th:value="${order.starts}"></label></div></section>
 <label data-reason hidden>Powód — opcjonalnie
 <input name="reason" maxlength="300" th:value="${order.review_reason}"></label>
-<section data-outcome="DONE" th:with="needsReason=${(#lists.isEmpty(photos.?[stage == 'BEFORE']) and #strings.isEmpty(order.photo_before_exception)) or (#lists.isEmpty(photos.?[stage == 'AFTER']) and #strings.isEmpty(order.photo_after_exception))}">
+<section data-outcome="DONE">
 <label class="final-price">Potwierdź kwotę końcową (zł)
 <input name="final_total" type="number" min="0" max="9999999999.99" step="0.01" inputmode="decimal" th:value="${posted != null ? posted['final_total'] : (order.final_total != null ? order.final_total : order.total)}"></label>
 <p class="field-help" th:text="${order.final_total != null ? 'Zapisana kwota końcowa. Możesz ją poprawić.' : 'Podpowiedź z wyceny — potwierdzisz ją przy zapisie.'}"></p>
@@ -41,10 +43,11 @@
 <input th:name="${'amount_'+i.position}" type="number" min="0" step="0.01" inputmode="decimal" th:value="${posted != null ? posted['amount_'+i.position] : i.final_amount}"></label>
 <label>Minuty pozycji
 <input th:name="${'time_'+i.position}" type="number" min="0" max="10080" inputmode="numeric" th:value="${posted != null ? posted['time_'+i.position] : i.work_minutes}"></label></div></div></details></details>
+</section></details>
+<section data-outcome="DONE" th:with="needsReason=${(#lists.isEmpty(photos.?[stage == 'BEFORE']) and #strings.isEmpty(order.photo_before_exception)) or (#lists.isEmpty(photos.?[stage == 'AFTER']) and #strings.isEmpty(order.photo_after_exception))}">
 <details class="usage-review" th:with="missing=${items.?[!actual_defined and !forecast_defined].size()}" th:open="${missing gt 0}">
 <summary th:text="${missing gt 0 ? 'Chemia · uzupełnij '+missing+' poz.' : 'Chemia · zachowaj pomiary lub standard (szacunek)'}"></summary>
-<button type="button" class="button secondary" data-zero-missing hidden>Potwierdzam brak chemii w nieuzupełnionych pozycjach</button>
-<p class="field-help">Bez własnego wpisu przyjmiemy standard zapisany przy umawianiu (szacunek). Możesz zmienić ilości lub potwierdzić brak użycia. Jeśli brak standardu, poprosimy o uzupełnienie danych.</p>
+<p class="field-help" th:text="${missing gt 0 ? 'Wybierz „Wpisuję rzeczywiste ilości” i zaznacz „Zapamiętaj jako standard”. Przy następnych zleceniach chemia uzupełni się sama.' : 'Bez zmian przyjmiemy standard zapisany przy umawianiu (szacunek).'}"></p>
 <article class="review-chem" th:each="i:${items}" th:with="values=${actualFields.get(order.id+':'+i.position)}">
 <strong th:text="${i.name+' · '+#pl.qty(i.quantity)+' '+i.unit}"></strong>
 <small class="field-help" th:if="${i.forecast_defined and !i.actual_defined and i.chemical_cost != null}" th:text="${'Standard · '+#pl.zl(i.chemical_cost)}"></small>
@@ -64,7 +67,8 @@
 <p class="field-help" th:if="${chemicals.empty}">Brak środków w cenniku. Dodaj je w ustawieniach lub potwierdź brak użycia chemii.</p></div>
 <label class="check remember-standard" hidden th:if="${withoutStandard != null and withoutStandard.contains(i.position)}">
 <input type="checkbox" value="1" disabled th:name="${'remember_'+i.position}">
-<span th:text="${'Zapamiętaj jako standard, w przeliczeniu na 1 '+i.unit+'. Nowe zlecenia uzupełnią chemię same.'}"></span></label></article></details>
+<span th:text="${'Zapamiętaj jako standard, w przeliczeniu na 1 '+i.unit+'. Nowe zlecenia uzupełnią chemię same.'}"></span></label></article>
+<button type="button" class="button secondary" data-zero-missing hidden>Nie użyto chemii w nieuzupełnionych pozycjach</button></details>
 <div class="quick-reasons" hidden th:if="${needsReason}">
 <button type="button" data-finish-plain>Bez uwag i bez zdjęć</button></div>
 <label>Notatka po wykonaniu

@@ -23,7 +23,7 @@ public class CalendarService {
         this.assignments = assignments;
     }
 
-    public record District(long id, String name, String color, boolean active) {}
+    public record District(long id, String name, String color, boolean active) implements pl.nclean.crm.shared.WroclawAreas.District {}
     public record Day(LocalDate date, List<District> areas, boolean overridden) {
         public Day(LocalDate date,List<District> areas) { this(date,areas,false); }
         public Day { areas = List.copyOf(areas); }

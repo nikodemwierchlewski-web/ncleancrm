@@ -68,6 +68,7 @@ body .main [data-visit-status] summary {min-height:44px;display:flex;align-items
   body .main .review-save,body .main #new-order #booking-form .booking-submit,
   body .main .quick-fuel-footer {bottom:calc(76px + env(safe-area-inset-bottom))}
   body .main .review-save {padding-block:6px}
+  body .main :is(.review-save,.booking-submit,.quick-fuel-footer)::after {content:'';position:absolute;inset:100% 0 auto;height:18px;background:inherit}
   html {scroll-padding-bottom:148px}
   body .main .review-editor .editor-heading h2 {margin-block:6px}
 }
@@ -134,6 +135,7 @@ body .app-header :focus-visible {outline-color:#ffc457}
   body.keyboard-open .app-header .record-nav {display:none}
   body.keyboard-open .main .review-save,body.keyboard-open .main #new-order #booking-form .booking-submit,
   body.keyboard-open .main .quick-fuel-footer {position:static}
+  body.keyboard-open .main :is(.review-save,.booking-submit,.quick-fuel-footer)::after {content:none}
   body .main .visit-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   body .main .visit-shortcuts a:last-child:nth-child(odd) {grid-column:1/-1}
 }

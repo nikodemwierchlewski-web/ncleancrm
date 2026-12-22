@@ -4,12 +4,21 @@
 @media(max-width:767px){.closeout-heading{align-items:start}.closeout-heading h1{font-size:24px!important}.closeout-heading .button{font-size:12px;padding:10px}.review-hero{padding:18px 16px;gap:14px;margin-bottom:16px}.hero-orb{width:46px;height:46px;border-radius:15px;font-size:22px}.review-hero h2{font-size:20px!important}.review-hero p{font-size:12px}.closeout-layout{grid-template-columns:1fr;gap:14px}.review-list{position:static;display:grid;grid-template-columns:1fr;max-height:210px;overflow-y:auto;overscroll-behavior-y:contain;padding:2px;scrollbar-gutter:stable}.review-row{padding:12px;margin-bottom:6px}.review-row small{display:none}.review-row span{font-size:12px}.review-editor{padding:16px;border-radius:14px}.editor-heading{align-items:start}.editor-heading h2{font-size:19px!important}.review-save{bottom:calc(62px + env(safe-area-inset-bottom));padding:10px 0;background:white}.keyboard-open .review-save{bottom:0}.review-editor .review-photo-section .photo-grid{grid-template-columns:1fr 1fr}.day-finish{display:grid;padding:18px;gap:12px}.day-finish .button{width:100%;justify-content:center}.closeout-date{margin:16px 0}.closeout-finances{gap:14px}.closeout-finances>div{min-width:135px}.closeout-finances strong{font-size:22px}.outcome-options label{font-size:12px}.outcome-options{gap:6px}}
 @media(prefers-reduced-motion:reduce){.review-hero,.review-row,.review-editor{animation:none}}
 #photos,#complete-form {scroll-margin-top:85px}
-#photos .photo-stages {display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
-#photos .photo-stages label {display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;cursor:pointer;border:2px solid currentColor}
-#photos .photo-stages input {width:20px;height:20px;margin:0}
-#photos .photo-stages label:has(:checked) {box-shadow:inset 0 -4px currentColor;font-weight:800}
-#photos [data-clear-photos][hidden] {display:none!important}
+#photos .photo-stages {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#photos .photo-stage {display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0}
+#photos .photo-stage legend {margin-bottom:6px;padding:0;font-weight:700}
+#photos .photo-stage label {position:relative;display:flex;align-items:center;justify-content:center;width:100%;margin:0;padding-inline:8px;text-align:center}
+#photos .photo-stage input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#photos .photo-stage label:focus-within {outline:3px solid var(--focus,#0a7ab8);outline-offset:2px}
+#photos .photo-stage label:has(:disabled) {opacity:.55}
+#service-photo-form {display:grid;grid-template-columns:1fr auto;grid-auto-flow:dense;align-items:center;gap:10px}
+#service-photo-form .photo-stages,#service-photo-form .photo-retry {grid-column:1/-1}
+#service-photo-form .photo-status {margin:0;font-weight:600}
+#photos .photo-retry {display:flex;flex-wrap:wrap;gap:8px}
+#photos .photo-retry[hidden] {display:none}
 #photos [data-open-finish],#service-photo-form .button,.usage-review summary {min-height:48px;cursor:pointer}
 #photos [data-open-finish] {width:100%;margin-block:12px}
 .usage-review summary {display:list-item;padding-block:12px;font-weight:bold}
 [data-visit-clock] {font-variant-numeric:tabular-nums;font-size:1.25em}
+.completion-known>summary {display:flex;align-items:center;min-height:48px;font-weight:700;cursor:pointer}
+.completion-known>summary[hidden] {display:none}

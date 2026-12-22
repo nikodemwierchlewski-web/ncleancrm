@@ -25,6 +25,8 @@ from playwright.sync_api import sync_playwright
 from browser_equipment_checks import verify_equipment
 from browser_audit_fix_checks import verify_audit_fixes
 from browser_lean_workflow_checks import verify_lean_workflow
+from browser_photo_checks import verify_photo_controls
+from browser_day_shortcuts_checks import verify_day_shortcuts
 from browser_depreciation_checks import verify_depreciation
 from browser_job_defaults_checks import verify_job_defaults
 from browser_customer_sources_checks import verify_customer_sources
@@ -56,7 +58,8 @@ try:
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox']);context=browser.new_context();page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(base+'/login');page.locator('[name=username]').fill(owner);page.locator('[name=password]').fill(password);page.locator('button[type=submit]').click();page.wait_for_url('**/today')
-  if args.lean_workflow_only:verify_lean_workflow(page,base,out)
+  if args.lean_workflow_only:
+   verify_lean_workflow(page,base,out);verify_photo_controls(page,base);verify_day_shortcuts(page,base,out)
   elif args.audit_fixes_only:verify_audit_fixes(page,base,out)
   elif args.customer_insights_only:verify_customer_insights(page,base,out)
   elif args.customer_sources_only:verify_customer_sources(page,base,out)

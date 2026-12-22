@@ -3,7 +3,7 @@
 <body>
 <form th:fragment="booking" id="booking-form" th:action="@{/orders}" method="post">
 
-<template id="repeat-booking" th:if="${repeatPerson != null}" th:attr="data-id=${repeatPerson.id},data-name=${repeatPerson.name},data-phone=${repeatPerson.phone},data-address=${repeatAddress},data-customer-type=${repeatPerson.customer_type},data-version=${repeatPerson.version},data-notes=${repeatPerson.notes},data-last-note=${repeatNote?.text},data-last-visit=${repeatNote?.visit}">
+<template id="repeat-booking" th:if="${repeatPerson != null}" th:attr="data-id=${repeatPerson.id},data-name=${repeatPerson.name},data-phone=${repeatPerson.phone},data-address=${repeatAddress},data-district=${repeatDistrict},data-customer-type=${repeatPerson.customer_type},data-version=${repeatPerson.version},data-notes=${repeatPerson.notes},data-last-note=${repeatNote?.text},data-last-visit=${repeatNote?.visit}">
 <i th:each="i:${repeatItems}" th:attr="data-service=${i.service_id},data-quantity=${i.quantity}"></i></template>
 
 <input type="hidden" name="origin" th:value="${bookingOrigin != null ? bookingOrigin : 'orders'}">
@@ -136,16 +136,16 @@
 
 <p class="field-help">Wpisz ustalenia i informacje przydatne przy realizacji. Notatka jest wymagana również przy dodawaniu dawnej realizacji.</p>
 
+<label>Adres wizyty
+<input id="booking-address" name="address" required maxlength="240" autocomplete="street-address"></label>
+
 <label>Dzielnica do planowania trasy
 <select name="route_district">
 
 <option value="">Bez przypisania</option>
 
-<option th:each="d:${visitDistricts}" th:value="${d.id}" th:text="${d.name}"></option>
+<option th:each="d:${visitDistricts}" th:value="${d.id}" th:text="${d.label}" th:attr="data-names=${#strings.listJoin(d.names,'|')}"></option>
       </select></label>
-
-<label>Adres wizyty
-<input id="booking-address" name="address" required maxlength="240" autocomplete="street-address"></label>
 
 <div class="time-fields">
 <label>Dzień

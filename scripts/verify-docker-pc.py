@@ -164,7 +164,6 @@ secrets:
                 page.goto(base + '/work/' + booking)
                 page.locator('#photos>summary').click()
                 page.locator('[data-service-files]').first.set_input_files({'name': 'qa.png', 'mimeType': 'image/png', 'buffer': png})
-                page.get_by_role('button', name='Dodaj zdjęcia', exact=True).click()
                 expect(page.locator('#photos .photo-status').first).to_contain_text('Zapisano')
                 assert sql('SELECT count(*) FROM booking_photo') == '1'
                 # A synthetic binary receipt, independent of the service-photo upload.

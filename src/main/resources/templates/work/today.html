@@ -55,7 +55,7 @@
 <div>
 <strong th:text="${review.closed ? 'Dzień sprawdzony ✓' : review.complete+' z '+review.orders.size()+' zleceń uzupełnionych'}"></strong>
 <p th:text="${missingOrder != null ? 'Brakuje: '+#strings.listJoin(missingOrder.missing,', ') : 'Dokumentacja gotowa. Wykonane zlecenie oznacza zapłaconą kwotę końcową.'}"></p></div>
-<a class="button primary" th:href="@{/day-closeout(date=${date},order=${missingOrder != null ? missingOrder.id : null})}" th:text="${missingOrder != null ? 'Uzupełnij dzień' : (review.closed ? 'Sprawdź dzień' : 'Zamknij dzień')}"></a></section>
+<a class="button primary" th:href="@{/day-closeout(date=${date},order=${missingOrder != null ? missingOrder.id : null})}+${missingOrder != null ? '#current-review' : ''}" th:text="${missingOrder != null ? 'Uzupełnij dzień' : (review.closed ? 'Sprawdź dzień' : 'Zamknij dzień')}"></a></section>
 <p role="status" class="notice" th:if="${param.saved != null}">Zapisano. Wybrany dzień i wizyty są poniżej.
 <a th:each="done:${finishedOrders}" th:if="${done.status=='DONE' and done['historical']!=true and done.id.toString()==param.saved[0]}" th:href="@{/work/{id}(id=${done.id})}+'#aftercare'">Wiadomość po wizycie →</a></p>
 <p th:if="${orders.empty}" class="field-help">Brak zleceń. Dodaj pierwsze lub wybierz inny dzień.</p>

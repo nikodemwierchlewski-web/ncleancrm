@@ -18,5 +18,20 @@
       method:(form.getAttribute('method')||'GET').toUpperCase(),id:form.getAttribute('id')||''};
   }
   const searchText = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ł','l');
-  window.Nclean = Object.freeze({base, url, path, formTarget, searchText});
+  // A phone photo has several megabytes and the server takes up to 8. 2560 px is enough to read a receipt.
+  async function lighterPhoto(file) {
+    if (file.size < 1.5e6 || typeof createImageBitmap !== 'function') return file;
+    try {
+      const image = await createImageBitmap(file, {imageOrientation: 'from-image'});
+      const scale = Math.min(1, 2560 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      image.close();
+      const small = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .88));
+      return small && small.size < file.size ? small : file;
+    } catch (_) { return file; }
+  }
+  window.Nclean = Object.freeze({base, url, path, formTarget, searchText, lighterPhoto});
 })();

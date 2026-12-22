@@ -1,5 +1,6 @@
 package pl.nclean.crm.online;
 
+import pl.nclean.crm.shared.WroclawAreas;
 import java.util.*;
 import java.math.BigDecimal;
 import java.time.*;

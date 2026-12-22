@@ -3,6 +3,7 @@ package pl.nclean.crm.online;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import pl.nclean.crm.shared.WroclawAreas;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VisitRoutingTest {

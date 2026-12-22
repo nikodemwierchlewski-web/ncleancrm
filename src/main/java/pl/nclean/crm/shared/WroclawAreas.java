@@ -1,11 +1,12 @@
-package pl.nclean.crm.online;
+package pl.nclean.crm.shared;
 
 import java.text.Normalizer;
 import java.util.*;
-import pl.nclean.crm.calendar.CalendarService.District;
 
 /** Only explicit neighbourhood names. Never infer a district from a street number. */
-final class WroclawAreas {
+public final class WroclawAreas {
+    /** One of the owner's areas. */
+    public interface District { long id(); String name(); boolean active(); }
     private static final Map<String,List<String>> ESTATES = Map.of(
         "fabryczna", List.of("Gajowice","Grabiszyn","Grabiszynek","Kozanów","Kuźniki","Leśnica",
             "Maślice","Muchobór Mały","Muchobór Wielki","Nowy Dwór","Oporów","Pilczyce","Popowice",
@@ -17,13 +18,13 @@ final class WroclawAreas {
         "stare miasto", List.of("Przedmieście Świdnickie","Szczepin"),
         "srodmiescie", List.of("Biskupin","Dąbie","Nadodrze","Ołbin","Plac Grunwaldzki","Sępolno","Zacisze","Zalesie"));
 
-    static String key(String text) {
+    public static String key(String text) {
         return Normalizer.normalize(text.toLowerCase(Locale.ROOT),Normalizer.Form.NFD)
             .replace("ł","l").replaceAll("\\p{M}","").replaceAll("[^a-z0-9]+"," ").strip();
     }
 
-    record Area(long id,String label,List<String> names) {}
-    static List<Area> options(List<District> districts) {
+    public record Area(long id,String label,List<String> names) {}
+    public static List<Area> options(List<? extends District> districts) {
         var active=districts.stream().filter(District::active).toList();
         var explicit=new HashSet<String>();
         active.forEach(d->explicit.add(key(d.name())));
@@ -36,7 +37,7 @@ final class WroclawAreas {
         }).toList();
     }
 
-    static Optional<Area> match(String address,List<Area> options) {
+    public static Optional<Area> match(String address,List<Area> options) {
         if(address==null) return Optional.empty();
         String text=" "+key(address)+" ";
         var matches=options.stream().filter(a->a.names().stream()
