@@ -60,7 +60,7 @@ public class PostController {
             model.addAttribute("loggedUser", principal);
             return "blog-post";
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 
@@ -78,7 +78,7 @@ public class PostController {
             model.addAttribute("loggedUser", principal);
             return "blog-post";
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 
@@ -277,7 +277,7 @@ public class PostController {
         } catch(UnauthorizedException e){
             return "unauthorized";
         } catch (NotFoundException e){
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
     
@@ -301,7 +301,7 @@ public class PostController {
             }
 
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 
@@ -318,7 +318,7 @@ public class PostController {
         } catch (UnauthorizedException e){
             return "unauthorized";
         } catch (NotFoundException e){
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 

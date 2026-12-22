@@ -6,6 +6,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.context.annotation.Bean;
@@ -48,6 +51,10 @@ public class WebSecurityConfig {
         "/api/posts", "/api/posts/*", "/css/**", "/js/**", "/image/**", "/images/**",
         "/favicon/**", "/font/**", "/uploads/**", "/webjars/**"
     };
+
+    // Tylko te adresy prowadzą gościa do logowania. Każdy inny nieznany adres to zwykłe 404.
+    private static final Pattern PANEL = Pattern.compile(
+        "^/(?:manage|narko-clients|narko-newsletter|narko-mailing|export-to-excel|export-to-excel-polo|profile|panel-blog|user|posts|posts1)(?:/.*)?$");
 
     private static final String[] MAIL_API = {
         "/mail/api/nclean-send-email", "/mail/api/polo-send-email",
@@ -106,7 +113,13 @@ public class WebSecurityConfig {
         });
 
         http.headers(Customizer.withDefaults());
-        http.exceptionHandling(exception -> exception.accessDeniedHandler(new CustomCsrfAccessDeniedHandler()));
+        http.exceptionHandling(exception -> exception
+            .accessDeniedHandler(new CustomCsrfAccessDeniedHandler())
+            .authenticationEntryPoint((request, response, error) -> {
+                if (PANEL.matcher(request.getRequestURI().substring(request.getContextPath().length())).matches())
+                    new LoginUrlAuthenticationEntryPoint("/login").commence(request, response, error);
+                else response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            }));
         http.csrf(customizer -> {
             customizer.csrfTokenRepository(csrfTokenRepository());
             customizer.ignoringRequestMatchers(MAIL_API);

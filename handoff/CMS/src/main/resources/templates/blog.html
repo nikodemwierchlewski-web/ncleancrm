@@ -62,6 +62,7 @@
 
     <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
     <title>Nclean Blog - Pranie tapicerek meblowych oraz samochodowych.</title>
+    <link rel="canonical" th:href="${keyword == null and currentPage != null and currentPage > 1} ? 'https://nclean.pl/blog?page=' + ${currentPage} : 'https://nclean.pl/blog'" />
     <meta
       name="description"
       content="Strona blogowa firmy Nclean zajmującej się usługami polerowania reflektorów, prania tapicerki meblowej oraz samochodowej, z dojazdem do klienta. Strona zawierająca newsy oraz ciekawostki w temacie czystości."

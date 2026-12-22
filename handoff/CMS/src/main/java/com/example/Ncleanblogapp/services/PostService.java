@@ -154,9 +154,9 @@ public class PostService {
 
     private NcleanBlogPostSitemapDto toSitemapDto (Post post) {
         String htmlUrl = post.getHtmlUrl();
-        String createdAt = post.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")).toString();
+        var changed = post.getUpdatedAt() != null ? post.getUpdatedAt() : post.getCreatedAt();
 
-        return new NcleanBlogPostSitemapDto(htmlUrl, createdAt);
+        return new NcleanBlogPostSitemapDto(htmlUrl, changed == null ? null : changed.toLocalDate().toString());
     }
 }
 

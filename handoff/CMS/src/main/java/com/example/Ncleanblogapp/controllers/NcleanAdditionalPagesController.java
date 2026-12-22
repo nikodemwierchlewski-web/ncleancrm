@@ -184,6 +184,7 @@ public class NcleanAdditionalPagesController {
     public String showNcleanAdditionalPage(@PathVariable String documentUrl,Model model,HttpServletRequest request) {
         Principal loggedUser = request.getUserPrincipal();
         NcleanAdditionalPages searchedPage = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(documentUrl);
+        if (searchedPage == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         model.addAttribute("ncleanAdditionalPages", searchedPage);
         model.addAttribute("loggedUser", loggedUser);
         return "nclean-additional-page";

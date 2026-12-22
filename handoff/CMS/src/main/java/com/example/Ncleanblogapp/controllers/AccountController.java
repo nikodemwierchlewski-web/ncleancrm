@@ -65,7 +65,7 @@ public class AccountController {
             }
 
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
     @GetMapping("/profile/manage")
@@ -82,7 +82,7 @@ public class AccountController {
                 return "unauthorized";
             }
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
     
@@ -100,7 +100,7 @@ public class AccountController {
             model.addAttribute("loggedUser", loggedUser);
             return "nclean-user-profile";
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
     
@@ -114,7 +114,7 @@ public class AccountController {
             model.addAttribute("loggedUser", loggedUser);
             return "nclean-user-profile";
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
     
@@ -134,7 +134,7 @@ public class AccountController {
                 return "unauthorized";
             }
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 
@@ -168,7 +168,7 @@ public class AccountController {
             }
 
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 
@@ -204,7 +204,7 @@ public class AccountController {
                 return "unauthorized";
             }
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 
@@ -228,7 +228,7 @@ public class AccountController {
             }
 
         } else {
-            return "404";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
 }

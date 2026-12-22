@@ -11,5 +11,5 @@ public class NcleanBlogPostSitemapDto {
     
     private String htmlUrl;
 
-    private String createdAt;
+    private String lastModified;
 }

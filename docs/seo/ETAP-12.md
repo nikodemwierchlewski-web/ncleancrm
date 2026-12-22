@@ -31,7 +31,7 @@
 | `/uslugi/polerowaniereflektorow`, `/wroclaw/polerowanie-reflektorow-wroclaw` | `/wroclaw/Polerowanie-reflektorow-wroclaw` |
 | `/uslugi/pranie-dywanow`, `/uslugi/praniedywanow` | nowa strona dywanów i wykładzin, do tego czasu strona główna |
 
-Adresy testowe zwracają 410. Ukośnik na końcu istniejącego adresu przekierowuje na wersję bez ukośnika.
+Adresy testowe zwracają 404. Przekierowanie dywanów jest tymczasowe (302) do czasu powstania własnej strony. Ukośnik na końcu istniejącego adresu przekierowuje na wersję bez ukośnika.
 
 ## Treść
 
