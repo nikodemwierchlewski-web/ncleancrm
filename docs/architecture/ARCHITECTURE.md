@@ -10,7 +10,7 @@ mikroserwisów. Nie dokładamy osobnego frontendu ani brokera zdarzeń na zapas.
 | Pakiet | Obecna odpowiedzialność | Kierunek dalszego wydzielania |
 | --- | --- | --- |
 | `calendar` | dni, obszary, plan tygodnia; repozytoria JPA | zachować osobne reguły obszarów i przypisań |
-| `records` | klienci, katalog, rezerwacje, standardy i pomiary chemii | stopniowo wydzielać klientów, katalog i rezerwacje z `CrmRecords` |
+| `records` | klienci, katalog, rezerwacje, standardy i pomiary chemii | klienci są w `CustomerRecords`; dalej wydzielać katalog i rezerwacje z `CrmRecords` |
 | `work` | wykonanie, płatności, zamknięcie dnia, projekcje eksportu | osobne kontrakty wykonania i rozliczenia |
 | `context` | wyszukiwanie, kontakt, zdjęcia i czas ze zdjęć | docelowo osobny moduł zdjęć i kontaktu; nie ogólny worek funkcji |
 | `fuel` | licznik, agregat, tankowania i rachunki | osobne przechowywanie obrazów, dziennik i kalkulacje |
@@ -99,7 +99,8 @@ pozostaje zgodny ze starymi szablonami i testami.
 ## Etapy następne — bez przepisywania wszystkiego
 
 1. Rozdzielić `CrmRecords` na API klienta, katalogu i rezerwacji za zachowaną fasadą.
-   Przenosić po jednym przypadku użycia z testami kontraktu i snapshotów.
+   Klienci są już osobno: `CustomerRecords` ma wszystkie zapytania modułu do tabeli klientów, a transakcję nadal otwiera fasada.
+   Dalej katalog, potem rezerwacje. Po jednym przypadku użycia, z testem obecnego działania przed zmianą.
 2. Mapować wyjątki aplikacyjne na HTTP w adapterach; stopniowo usuwać
    `ResponseStatusException` z istniejących usług. Typować projekcje `Map<String,Object>` przy zmienianych ekranach; wydzielać
    zapytania/repozytoria z usług bez sztucznej warstwy dla każdego prostego SELECT.

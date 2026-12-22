@@ -13,31 +13,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly=true)
 public class CrmRecords {
  private final JdbcTemplate db;
+ private final CustomerRecords customers;
  private final RequestReplay replay;
  private final ChemistryService chemistry;
  private final pl.nclean.crm.costs.EquipmentUsageService equipmentUsage;
  private final pl.nclean.crm.tycoon.AchievementService achievements;
- public CrmRecords(RequestReplay replay,JdbcTemplate db,ChemistryService chemistry,pl.nclean.crm.tycoon.AchievementService achievements,pl.nclean.crm.costs.EquipmentUsageService equipmentUsage){this.replay=replay;this.equipmentUsage=equipmentUsage;this.db=db;this.chemistry=chemistry;this.achievements=achievements;}
+ public CrmRecords(RequestReplay replay,JdbcTemplate db,ChemistryService chemistry,pl.nclean.crm.tycoon.AchievementService achievements,pl.nclean.crm.costs.EquipmentUsageService equipmentUsage){this.replay=replay;this.equipmentUsage=equipmentUsage;this.db=db;this.customers=new CustomerRecords(db);this.chemistry=chemistry;this.achievements=achievements;}
  public List<ChemistryService.Material> materials(){return chemistry.materials();}
  public List<ChemistryService.Material> materialsForBooking(long id){return chemistry.materialsForBooking(id);}
  public Map<Long,ChemistryService.Recipe> recipes(){return chemistry.recipes();}
  public Map<Long,BigDecimal> standardCosts(){return chemistry.standardCosts();}
  public static void validateCompletionDay(LocalDate day){if(day==null||day.isAfter(BusinessDates.today()))throw new IllegalArgumentException("Przyszła wizyta pozostaje zaplanowana. Najpierw popraw termin.");}
- public List<Map<String,Object>> customers(String query){
-  String q=query==null?"":query.strip();
-  return db.queryForList("SELECT * FROM crm_customer WHERE erased_at IS NULL AND ("+pl.nclean.crm.shared.SearchText.matches("name")+" OR position(? in phone)>0) ORDER BY active DESC,name,id",pl.nclean.crm.shared.SearchText.words(q),q.replaceAll("[\\s()-]",""));
- }
- public Map<String,Object> customer(long id){return db.queryForList("SELECT * FROM crm_customer WHERE id=?",id).stream().findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));}
+ public List<Map<String,Object>> customers(String query){return customers.search(query);}
+ public Map<String,Object> customer(long id){return customers.one(id);}
  public Map<String,Object> booking(long id){return db.queryForList("SELECT * FROM booking WHERE removed_at IS NULL AND id=?",id).stream().findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));}
- public List<Map<String,Object>> customerPage(String query,int page,boolean activeOnly){
-  if(query==null||query.length()>120||page<0||page>100000)throw new IllegalArgumentException("Sprawdź wyszukiwanie i numer strony.");String q=query.strip();
-  return db.queryForList("SELECT * FROM crm_customer WHERE erased_at IS NULL AND (NOT ? OR active) AND ("+pl.nclean.crm.shared.SearchText.matches("name")+" OR position(? in phone)>0) ORDER BY active DESC,name,id LIMIT ? OFFSET ?",activeOnly,pl.nclean.crm.shared.SearchText.words(q),q.replaceAll("[\\s()-]",""),activeOnly?50:26,activeOnly?0:page*25);
- }
- /** Exact match after the same normalization as saving; an incomplete number simply has no match. */
- public List<Map<String,Object>> customersWithPhone(String value){
-  String number;try{number=phone(value);}catch(IllegalArgumentException ex){return List.of();}
-  return db.queryForList("SELECT * FROM crm_customer WHERE phone=? ORDER BY active DESC,name,id LIMIT 20",number);
- }
+ public List<Map<String,Object>> customerPage(String query,int page,boolean activeOnly){return customers.page(query,page,activeOnly);}
+ public List<Map<String,Object>> customersWithPhone(String value){return customers.withPhone(value);}
  public List<Map<String,Object>> bookingPage(LocalDate day,Long customer,int page){
   if(page<0||page>100000)throw new IllegalArgumentException("Sprawdź numer strony.");
   return db.queryForList("SELECT b.*,CASE WHEN b.status='DONE' THEN COALESCE(b.final_total,b.total) ELSE 0 END paid FROM booking b WHERE b.removed_at IS NULL AND (?::date IS NULL OR day=?) AND (?::bigint IS NULL OR customer_id=?) ORDER BY day DESC,starts,id DESC LIMIT 26 OFFSET ?",day,day,customer,customer,page*25);
@@ -81,29 +72,12 @@ public class CrmRecords {
   return result;
  }
  public List<Map<String,Object>> items(long booking){return db.queryForList("SELECT * FROM booking_item WHERE booking_id=? ORDER BY position",booking);}
- static String text(String v,int max,boolean required){
-  String s=v==null?"":v.strip();if(s.length()>max||(required&&s.isBlank()))throw new IllegalArgumentException("Uzupełnij wymagane pola i sprawdź długość tekstu.");return s;
- }
- public static String phone(String value){String p=text(value,30,true).replaceAll("[\\s()-]","");if(p.matches("[1-9][0-9]{8}"))p="+48"+p;if(!p.matches("\\+[1-9][0-9]{6,14}"))throw new IllegalArgumentException("Podaj poprawny telefon z prefiksem lub polski numer 9-cyfrowy.");return p;}
+ static String text(String v,int max,boolean required){return RecordInput.text(v,max,required);}
+ public static String phone(String value){return RecordInput.phone(value);}
  static BigDecimal money(String value){try{BigDecimal n=new BigDecimal(value.replace(',','.')).setScale(2,RoundingMode.UNNECESSARY);if(n.signum()<0||n.compareTo(new BigDecimal("9999999999.99"))>0)throw new IllegalArgumentException();return n;}catch(Exception ex){throw new IllegalArgumentException("Podaj cenę od 0 do 9999999999,99, z najwyżej dwoma miejscami po przecinku.");}}
- static void changed(int rows){if(rows!=1)throw new IllegalArgumentException("Rekord zmienił się lub nie istnieje. Odśwież stronę przed ponowną edycją.");}
- @Transactional public long saveCustomer(Long id,long version,String name,String number,String address,String notes,boolean active){
-  number=phone(number);name=text(name,120,false);if(name.isBlank())name=number;address=text(address,240,false);notes=text(notes,2000,false);
-  if(id==null)return db.queryForObject("INSERT INTO crm_customer(name,phone,address,notes) VALUES (?,?,?,?) RETURNING id",Long.class,name,number,address,notes);
-  changed(db.update("UPDATE crm_customer SET name=?,phone=?,address=?,notes=?,active=?,version=version+1 WHERE id=? AND version=?",name,number,address,notes,active,id,version));return id;
- }
- @Transactional public long saveCustomerProfile(CustomerProfileCommand command) {
-  if(command.customerType()!=null)CustomerType.parse(command.customerType());
-  long saved=saveCustomer(command.id(),command.version(),command.name(),command.phone(),command.address(),command.notes(),command.active());
-  if(command.updateSource()) {
-   String source=CustomerAcquisitionSource.normalize(command.source());
-   String referral=source.equals("REFERRAL")?(command.referralNote()==null?"":command.referralNote().strip()):"";
-   if(referral.length()>200)throw new IllegalArgumentException("Polecenie: maksymalnie 200 znaków.");
-   db.update("UPDATE crm_customer SET source=?,referral_note=? WHERE id=?",source,referral,saved);
-  }
-  if(command.customerType()!=null)db.update("UPDATE crm_customer SET customer_type=? WHERE id=?",command.customerType(),saved);
-  return saved;
- }
+ static void changed(int rows){RecordInput.changed(rows);}
+ @Transactional public long saveCustomer(Long id,long version,String name,String number,String address,String notes,boolean active){return customers.save(id,version,name,number,address,notes,active);}
+ @Transactional public long saveCustomerProfile(CustomerProfileCommand command){return customers.saveProfile(command);}
  @Transactional public void category(Long id,String name){db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);name=text(name,100,true);if(id==null)db.update("INSERT INTO service_category(name) VALUES (?)",name);else changed(db.update("UPDATE service_category SET name=?,version=version+1 WHERE removed_at IS NULL AND id=?",name,id));}
  @Transactional public void service(Long id,long version,long category,String name,String unit,String price,int minutes,boolean active){
   db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);name=text(name,120,true);unit=text(unit,20,true);BigDecimal amount=money(price);
@@ -155,20 +129,12 @@ public class CrmRecords {
   }
   boolean newCustomer=customer==null;
   Map<String,Object> person=Map.of();
-  if(customer==null && !historical){customer=saveCustomer(null,0,name,number,address,"",true);db.update("UPDATE crm_customer SET source=?,referral_note=? WHERE id=?",source,referral,customer);}
-  if(customer!=null){
-   var people=db.queryForList("SELECT * FROM crm_customer WHERE id=? AND active=TRUE",customer);
-   if(people.isEmpty())throw new IllegalArgumentException("Wybierz aktywnego klienta.");
-   person=people.get(0);
-  }
+  if(customer==null && !historical){customer=customers.save(null,0,name,number,address,"",true);customers.setSource(customer,source,referral);}
+  if(customer!=null)person=customers.active(customer);
   String visitType=Objects.toString(person.get("customer_type"),"UNKNOWN");
   if(typeChoice!=null){
    visitType=typeChoice.type().name();
-   if(customer!=null){
-    long actualVersion=((Number)person.get("version")).longValue();
-    if(!newCustomer && !Objects.equals(typeChoice.customerVersion(),actualVersion))throw new IllegalArgumentException("Kartoteka klienta zmieniła się. Wybierz klienta ponownie przed zapisem rodzaju.");
-    if(!visitType.equals(person.get("customer_type")))changed(db.update("UPDATE crm_customer SET customer_type=?,version=version+1 WHERE id=? AND version=?",visitType,customer,actualVersion));
-   }
+   if(customer!=null)customers.confirmType(person,typeChoice,newCustomer);
   }
   String visitName=name==null||name.isBlank()?Objects.toString(person.get("name"),"Klient nieustalony"):text(name,120,true);
   String visitPhone=number==null||number.isBlank()?Objects.toString(person.get("phone"),""):phone(number);

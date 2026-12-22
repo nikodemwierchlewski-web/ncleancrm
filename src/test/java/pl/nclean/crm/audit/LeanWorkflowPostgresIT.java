@@ -184,6 +184,35 @@ class LeanWorkflowPostgresIT {
         var fields=new HashMap<String,String>(Map.of("token",UUID.randomUUID().toString(),"spent_on",day.toString(),"category",category,"title","Wydatek z przykładu","amount",amount));
         fields.putAll(more);return costs.save(fields,"QA");
     }
+    @Test void customerFilesKeepTheirRules(){
+        long plain=records.saveCustomer(null,0,"  ","500 006 831","  Adres QA  "," Notatka ",true);
+        long full=records.saveCustomerProfile(profile(null,0,"Żaneta Źdźbło QA","+48 500-006-832",true,"REFERRAL","  Od sąsiadki  ","PRIVATE"));
+        var file=records.customer(plain);
+        assertEquals(List.of("+48500006831","+48500006831","Adres QA","Notatka",true),List.of(file.get("name"),file.get("phone"),file.get("address"),file.get("notes"),file.get("active")));
+        file=records.customer(full);
+        assertEquals(List.of("+48500006832","REFERRAL","Od sąsiadki","PRIVATE"),List.of(file.get("phone"),file.get("source"),file.get("referral_note"),file.get("customer_type")));
+        // Szukanie bez polskich liter, w dowolnej kolejności i po fragmencie numeru
+        for(String query:new String[]{"zaneta","ZDZBLO zan","006-832"})assertEquals(List.of(full),ids(records.customers(query)));
+        assertEquals(List.of(plain),ids(records.customerPage("500 006 831",0,true)));
+        // Wyłączony klient schodzi na koniec, a z listy aktywnych znika
+        records.saveCustomer(plain,0,"Aaa pierwszy QA","500006831","","",false);
+        assertEquals(List.of(full,plain),ids(records.customers(null)));assertEquals(List.of(full,plain),ids(records.customerPage("",0,false)));
+        assertEquals(List.of(full),ids(records.customerPage("",0,true)));
+        // Zmiana bez pytania o źródło zostawia źródło i rodzaj klienta, inne źródło kasuje polecenie
+        records.saveCustomerProfile(profile(full,0,"Żaneta QA","500006832",false,"OLX","x",null));file=records.customer(full);
+        assertEquals(List.of("Żaneta QA","REFERRAL","Od sąsiadki","PRIVATE",1L),List.of(file.get("name"),file.get("source"),file.get("referral_note"),file.get("customer_type"),((Number)file.get("version")).longValue()));
+        records.saveCustomerProfile(profile(full,1,"Żaneta QA","500006832",true,"OLX","x",null));assertEquals("",records.customer(full).get("referral_note"));
+        // Granice pól, stara wersja i nieistniejąca kartoteka
+        for(var wrong:List.of(profile(null,0,"a".repeat(121),"500006833",true,"OLX","",null),profile(null,0,"QA","50000683",true,"OLX","",null),
+                profile(null,0,"QA","500006833",true,"REFERRAL","a".repeat(201),null),profile(null,0,"QA","500006833",true,"OLX","","INNY"),profile(full,1,"QA","500006832",true,"OLX","",null)))
+            assertThrows(IllegalArgumentException.class,()->records.saveCustomerProfile(wrong));
+        assertEquals("Rekord zmienił się lub nie istnieje. Odśwież stronę przed ponowną edycją.",assertThrows(IllegalArgumentException.class,()->records.saveCustomer(full,1,"QA","500006832","","",true)).getMessage());
+        assertEquals(404,assertThrows(org.springframework.web.server.ResponseStatusException.class,()->records.customer(-1)).getStatusCode().value());
+    }
+    private static CustomerProfileCommand profile(Long id,long version,String name,String phone,boolean updateSource,String source,String referral,String type){
+        return new CustomerProfileCommand(id,version,name,phone,"","",true,updateSource,source,referral,type);
+    }
+    private static List<Long> ids(List<Map<String,Object>> rows){return rows.stream().map(row->((Number)row.get("id")).longValue()).toList();}
     @Test void samePhoneFindsExactNumberInAnyNotationIncludingInactive() throws Exception {
         long first=records.saveCustomer(null,0,"Pierwsza osoba QA","500006821","Adres 1 QA","",true);
         long second=records.saveCustomer(null,0,"Druga osoba QA","+48 500-006-821","Adres 2 QA","",true);
