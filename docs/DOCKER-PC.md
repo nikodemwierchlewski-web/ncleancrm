@@ -17,7 +17,7 @@ swojego tokena ani hasła. Sam push nie nadaje dostępu do prywatnego repozytori
 W PowerShell:
 
 ```powershell
-git clone --branch feat/completed-means-paid https://github.com/nikodemwierchlewski-web/ncleancrm.git
+git clone https://github.com/nikodemwierchlewski-web/ncleancrm.git
 cd ncleancrm
 git status --short --branch
 git log -1 --oneline
@@ -101,11 +101,16 @@ Najpierw sprawdź, że nie masz własnych niezapisanych zmian:
 
 ```powershell
 git status --short
-git pull --ff-only origin feat/completed-means-paid
+git fetch origin
+git switch --detach origin/main
 .\scripts\CRM-PC.ps1 -Action Update
+.\scripts\CRM-PC.ps1 -Action Status
 ```
 
-`Update` zatrzymuje aplikację, robi sprawdzony backup bazy, buduje nowy obraz
+Aktualna wersja jest zawsze w `main`. Dawne gałęzie robocze nie dostają już
+zmian. Jeżeli `git status --short` coś wypisze, zatrzymaj się i zachowaj te pliki.
+
+`Update` buduje nowy obraz, zatrzymuje aplikację, robi sprawdzony backup bazy
 i dopiero uruchamia kontenery. Błąd backupu lub budowania przerywa dalsze kroki.
 Sekrety i wolumen pozostają te same. Otwórz CRM i potwierdź zlecenia, ceny
 oraz zdjęcia. Po nieudanej migracji nie cofaj automatycznie samego obrazu;
