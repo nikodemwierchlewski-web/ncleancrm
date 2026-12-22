@@ -4,7 +4,7 @@ Zacznij od audytu aktualnego GitHuba. Pracuj w repozytorium nikodemwierchlewski-
 
 ## Stan po etapie 11
 
-Gałąź `claude/etap-11`, start z `ad72583`. Audyt scalenia i etap 11 opisuje `docs/audit/ETAP-11.md`. Najbliższa migracja to V36. Etap 12 wykonany, plan i mapa przekierowań są w `docs/seo/ETAP-12.md`. Etap 13a wykonany w kodzie, bez publikacji, opis w `docs/seo/ETAP-13A.md`. Następny krok to etap 13b, strona prania mebli.
+Gałąź `claude/etap-11`, start z `ad72583`. Audyt scalenia i etap 11 opisuje `docs/audit/ETAP-11.md`. Najbliższa migracja to V36. Etap 12 wykonany, plan i mapa przekierowań są w `docs/seo/ETAP-12.md`. Etap 13a wykonany w kodzie, bez publikacji, opis w `docs/seo/ETAP-13A.md`. Etap 13b wykonany w kodzie, bez publikacji, opis i instrukcja wgrania treści w `docs/seo/ETAP-13B.md`. Następny krok to etap 14.
 
 ## Punkt startu
 

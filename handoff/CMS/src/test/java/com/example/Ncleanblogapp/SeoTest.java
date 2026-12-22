@@ -107,4 +107,28 @@ class SeoTest {
         assertTrue(title.length()<=60 && title.contains("Wrocław"),title);
         mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")));
     }
+
+    @ParameterizedTest @CsvSource({"kanapa,Pranie kanapy","naroznik,Pranie narożnika","fotele,Pranie foteli i krzeseł","materac,Pranie materaca","meble,Pranie tapicerki meblowej"})
+    void chosenServiceIsMarkedInForm(String key,String label) throws Exception {
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        String input=chosen(mvc.perform(get("/").param("usluga",key)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertTrue(input.contains("value=\""+label+"\"") && input.contains("checked"),input);
+    }
+
+    @Test void unknownServiceIsIgnoredAndChoiceSurvivesFormError() throws Exception {
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        assertEquals("",chosen(mvc.perform(get("/").param("usluga","<script>")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()));
+        var form=new NcleanEmail();
+        form.setOffer("Pranie kanapy");
+        assertTrue(chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()).contains("checked"));
+        form.setOffer("Oferta dla firm");
+        assertEquals("",chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()));
+    }
+
+    static String chosen(String html) {
+        var match=java.util.regex.Pattern.compile("<input[^>]*id=\"chosenService\"[^>]*>").matcher(html);
+        return match.find()?match.group():"";
+    }
 }

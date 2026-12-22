@@ -41,8 +41,7 @@
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
       <div class="container-fluid nclean-additional-main pt-4 pb-4">
         <div class="nclean-additional-body-container pb-5">
-          <p th:utext="${ncleanAdditionalPages.pageBody}">Ciało podstrony</p>
-          <h2 class="semanticHeader" th:text="${ncleanAdditionalPages.pageTags}">
+          <div th:utext="${ncleanAdditionalPages.pageBody}">Ciało podstrony</div>
         </div>
       </div>
     <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>

@@ -63,9 +63,17 @@ public class HomeController {
     @org.springframework.beans.factory.annotation.Value("${nclean.crm.calendar:false}")
     private boolean calendarEnabled;
 
+    // Usługa wybrana na podstronie, np. /?usluga=kanapa#Kontakt
+    private static final java.util.Map<String, String> SERVICES = java.util.Map.of(
+        "meble", "Pranie tapicerki meblowej",
+        "kanapa", "Pranie kanapy",
+        "naroznik", "Pranie narożnika",
+        "fotele", "Pranie foteli i krzeseł",
+        "materac", "Pranie materaca");
+
     // Nclean Homepage
     @GetMapping("/")
-    public String getHomePage(Model model, HttpServletRequest request) throws IOException {
+    public String getHomePage(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) throws IOException {
         Principal loggedUser = request.getUserPrincipal();
         //0. Wczytujemy sekcje CMS
         NcleanHomeMostChoosed mostWantedSection = ncleanHomeMostChoosedService.findOneBySectionName("mostChosed");
@@ -94,7 +102,14 @@ public class HomeController {
         model.addAttribute("flippedBoxes", flippedBoxes);
         model.addAttribute("opinionSlides", slides);
         model.addAttribute("posts", postsDto);
-        if (!model.containsAttribute("ncleanEmail")) model.addAttribute("ncleanEmail", new NcleanEmail());
+        if (!model.containsAttribute("ncleanEmail")) {
+            NcleanEmail email = new NcleanEmail();
+            if (usluga != null) email.setOffer(SERVICES.get(usluga));
+            model.addAttribute("ncleanEmail", email);
+        }
+        // Po błędzie formularza wybrana usługa zostaje zaznaczona.
+        String offer = ((NcleanEmail) model.getAttribute("ncleanEmail")).getOffer();
+        if (offer != null && SERVICES.containsValue(offer)) model.addAttribute("chosenService", offer);
         model.addAttribute("loggedUser", loggedUser);
         System.out.println("Liczba slajdów: " + slides.size());
         model.addAttribute("calendarEnabled", calendarEnabled);

@@ -39,6 +39,9 @@
                 th:attr="aria-controls=${offer.offcanvasOption}"
               ></a>
             </div>
+            <p class="offerPageLink" th:if="${offer.offcanvasOption == 'pranie-tapicerki-meblowej'}">
+              <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">Pranie kanap i narożników: ceny i opis</a>
+            </p>
           </div>
         </article>
       </div>

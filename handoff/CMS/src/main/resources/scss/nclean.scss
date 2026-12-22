@@ -1146,3 +1146,17 @@ img.hoverShadow {
     flex-wrap: wrap;
   }
 }
+
+/* Linki do strony usługi */
+.offerPageLink {
+  text-align: center;
+  margin: 0;
+}
+.offerPageLink a {
+  display: inline-block;
+  padding: 0.75rem 0;
+}
+.offerPageLink a,
+.footer-seo a {
+  text-decoration: underline;
+}
