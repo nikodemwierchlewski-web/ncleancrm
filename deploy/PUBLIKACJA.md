@@ -4,7 +4,7 @@ Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokumen
 
 ## 1. Przed terminem
 
-1. Właściciel potwierdza ceny, adres, godziny i zdjęcia z listy w `docs/seo/ETAP-14.md`.
+1. Właściciel potwierdził ceny usług, adres i godziny. Zostały zdjęcia dywanów, zobacz `docs/seo/ETAP-14.md`.
 2. Zapisz obecny obraz lub JAR strony, jej zmienne, konfigurację proxy i numer wersji CRM. Bez tego nie ma do czego wrócić.
 3. Strona trzyma zdjęcia w `./uploads` względem katalogu startowego. W Dockerze jest to `/app/uploads`. Sprawdź, że to trwały katalog lub wolumen. Inaczej nowy kontener wystartuje bez zdjęć.
 4. Proxy musi wysyłać do strony `X-Forwarded-Proto` i prawdziwy adres gościa w `X-Forwarded-For`. Strona ufa im tylko z sieci prywatnej. Bez tego limity i blokada logowania działają wspólnie dla wszystkich gości.
@@ -37,6 +37,15 @@ PGSERVICE=nclean_cms cms_content.py apply /root/podstrony-przed.json
 ```
 
 Uruchamiaj z pełnego repozytorium. Można podać na końcu adres jednej strony, na przykład `pranie-tapicerki-meblowej-wroclaw`. Strona zmieniona w panelu po przygotowaniu treści nie zostanie nadpisana.
+
+7. W panelu popraw cenniki kafelków na stronie głównej, żeby zgadzały się z podstronami. Zapisz najpierw stare wartości:
+
+| Kafelek | Pozycja | Teraz | Ma być |
+| --- | --- | --- | --- |
+| Dywany i wykładziny | Pranie dywanu z krótkim włosiem | Od 12zł/mkw | Od 20zł/mkw |
+| Dywany i wykładziny | Pranie wykładziny | Od 12zł/mkw | Od 15zł/mkw |
+| Polerowanie reflektorów | Komplet przód lub tył | Od 150zł/250zł* | 200-300zł |
+| Czyszczenie samochodów | Polerowanie reflektorów | Od 150zł | 200-300zł |
 
 ## 3. Cofnięcie
 

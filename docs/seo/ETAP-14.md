@@ -25,8 +25,8 @@ Wklejanie przez „Kod źródłowy” w edytorze, tak jak w `ETAP-13B.md`. Pliki
 
 **Dywany i wykładziny**, nowa podstrona o adresie `pranie-dywanow-i-wykladzin-wroclaw`, plik `pranie-dywanow-i-wykladzin-wroclaw.html`:
 
-- Tytuł: `Pranie dywanów i wykładzin Wrocław – od 12 zł/m² | NCLEAN`
-- Opis: `Pranie dywanów i wykładzin we Wrocławiu od 12 zł/m², na miejscu u klienta. Mieszkania, biura i lokale. Podaj wymiary i poproś o wycenę.`
+- Tytuł: `Pranie dywanów i wykładzin Wrocław – od 15 zł/m² | NCLEAN`
+- Opis: `Pranie dywanów od 20 zł/m² i wykładzin od 15 zł/m² we Wrocławiu, na miejscu u klienta. Mieszkania, biura i lokale. Podaj wymiary i poproś o wycenę.`
 
 ## Sprawdzone lokalnie
 
@@ -37,7 +37,12 @@ Wklejanie przez „Kod źródłowy” w edytorze, tak jak w `ETAP-13B.md`. Pliki
 
 ## Do potwierdzenia przez właściciela przed wgraniem
 
-1. Cena reflektorów. Strona usługi podaje 200–300 zł, a kafelek na stronie głównej od 150 lub 250 zł. Nowa treść zachowuje 200–300 zł.
-2. Cena dywanów i wykładzin od 12 zł/m², z obecnego kafelka.
-3. Adres i godziny ze stopki zgodne z wizytówką Google.
-4. Prawdziwe zdjęcia prania dywanów. Obecne z kafelka nie zostały użyte, bo nie ma pewności, że pokazują własne realizacje.
+Potwierdzone 22 grudnia 2026:
+
+- Reflektory 200–300 zł.
+- Dywany 20 zł/m², wykładziny 15 zł/m², tak jak w cenniku CRM.
+- Adres i godziny ze stopki zgodne z wizytówką Google.
+
+Zostało:
+
+- Prawdziwe zdjęcia prania dywanów. Obecne z kafelka nie zostały użyte, bo nie ma pewności, że pokazują własne realizacje.
