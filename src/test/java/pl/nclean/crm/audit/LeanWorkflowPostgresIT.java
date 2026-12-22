@@ -83,6 +83,25 @@ class LeanWorkflowPostgresIT {
             mvc.perform(post("/customers/same-phone").with(user("owner").roles("OWNER")).with(csrf()).param("phone",phone)).andExpect(status().isOk()).andExpect(jsonPath("$",hasSize(0)));
         assertEquals(3,db.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));
     }
+    @Test void frequentServicesRankRealBookingsAndDayPlanSkipsCancelled() throws Exception {
+        var services=db.queryForList("SELECT id FROM service_definition ORDER BY id LIMIT 3",Long.class);long customer=records.saveCustomer(null,0,"Klient QA","500006831","Adres QA","",true);
+        assertTrue(records.frequentServices().isEmpty());
+        long cancelled=0;for(int i=0;i<2;i++)bookService(customer,today,services.get(1),8+i);bookService(customer,today,services.get(0),12);
+        for(int i=0;i<3;i++){cancelled=bookService(customer,today,services.get(2),14+i);db.update("UPDATE booking SET status='CANCELLED' WHERE id=?",cancelled);}
+        assertEquals(List.of(services.get(1),services.get(0)),records.frequentServices());
+        db.update("UPDATE service_definition SET active=FALSE WHERE id=?",services.get(1));assertEquals(List.of(services.get(0)),records.frequentServices());
+        mvc.perform(get("/orders/day").param("day",today.toString()).with(user("owner").roles("OWNER"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$",hasSize(3))).andExpect(jsonPath("$[*].starts",containsInAnyOrder("08:00","09:00","12:00"))).andExpect(jsonPath("$[0].name",is("Klient QA")));
+    }
+    long bookService(long customer,LocalDate day,long service,int hour){return records.book(UUID.randomUUID(),day,LocalTime.of(hour,0),customer,null,null,"Adres QA",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
+    @Test void publicAssetsAreCachedByContentWhilePrivatePagesAreNot() throws Exception {
+        String page=mvc.perform(get("/crm/today").contextPath("/crm").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control",containsString("no-store"))).andReturn().getResponse().getContentAsString();
+        var link=java.util.regex.Pattern.compile("/crm/css/crm-[0-9a-f]{32}\\.css").matcher(page);assertTrue(link.find());
+        mvc.perform(get(link.group()).contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("immutable")));
+        mvc.perform(get("/crm/pixel/van.svg").contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("max-age=86400")));
+        mvc.perform(get("/crm/sw.js").contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("no-store")));
+    }
     @Test void todayShowsEscapedArrangementsOnlyOnTheNextVisit() throws Exception {
         long customer=records.saveCustomer(null,0,"Klient dnia QA","500006813","Adres QA","",true);
         records.book(UUID.randomUUID(),today,LocalTime.of(9,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Winda <b>QA</b>");

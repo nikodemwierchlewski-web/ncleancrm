@@ -45,7 +45,12 @@ def verify_lean_workflow(page,base,output):
     expect(page.locator('[data-today-revenue]')).to_contain_text('475,00')
     # Add from Today, reuse a client's permanent notes only after an explicit click.
     page.get_by_role('link',name='+ Zlecenie',exact=True).click();f=page.locator('#booking-form')
-    cat=f.locator('.service-line:has([name=qty_'+sid+'])').get_attribute('data-category');f.locator('[data-category-choice="'+cat+'"]').click();f.locator('[name=qty_'+sid+']').fill('1')
+    cat=f.locator('.service-line:has([name=qty_'+sid+'])').get_attribute('data-category')
+    expect(f.locator('[data-category-choice=frequent]')).to_have_attribute('aria-pressed','true');expect(f.locator('.service-line:visible').first.locator('input')).to_have_attribute('name','qty_'+sid)
+    f.locator('.service-line:visible').first.get_by_role('button').last.click();expect(f.locator('[name=qty_'+sid+']')).to_have_value('1')
+    expect(f.locator('#booking-hours')).to_contain_text('08:00 Klient Lean QA 1');expect(f.locator('[data-hour="08"]')).to_have_class('is-busy')
+    f.locator('[data-hour="08"]').click();expect(f.locator('#booking-hours p')).to_contain_text('masz już wizytę')
+    f.locator('[data-hour="18"]').click();expect(f.locator('[name=starts]')).to_have_value('18:00');expect(f.locator('[data-hour="18"]')).to_have_attribute('aria-pressed','true')
     f.locator('#customer-search').fill('500005100');f.locator('#customer-results button').first.click()
     expect(f.locator('[name=customer_type][value=PRIVATE]')).to_be_checked()
     expect(f.locator('#booking-customer-notes')).to_contain_text('Kod bramy')

@@ -111,6 +111,7 @@ public class CalendarController {
         model.addAttribute("lines", lines);
         model.addAttribute("categories", records.categories());
         model.addAttribute("services", records.services());
+        model.addAttribute("frequentServices", records.frequentServices());
         model.addAttribute("chemicals",records.materials());model.addAttribute("recipes",records.recipes());
         var chemicalLines=new java.util.HashMap<Long,List<java.util.Map<String,Object>>>();for(var line:records.monthChemicals(month))chemicalLines.computeIfAbsent(((Number)line.get("booking_id")).longValue(),k->new java.util.ArrayList<>()).add(line);model.addAttribute("bookingChemicals",chemicalLines);
         var actualRows=records.monthActuals(month);model.addAttribute("actualRows",actualRows);model.addAttribute("actualFields",records.actualFields(lines,chemicalLines.values().stream().flatMap(List::stream).toList(),actualRows));

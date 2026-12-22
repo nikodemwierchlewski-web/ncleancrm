@@ -18,7 +18,7 @@ public class RecordsController {
  static Long id(Map<String,String> p,String key){String v=p.get(key);return v==null||v.isBlank()?null:Long.valueOf(v);}
  static long version(Map<String,String> p){return Long.parseLong(p.getOrDefault("version","0"));}
  static String required(Map<String,String> p,String key){String value=p.get(key);if(value==null||value.isBlank())throw new IllegalArgumentException("Uzupełnij wymagane dane formularza.");return value;}
- void common(Model m){m.addAttribute("categories",data.categories());m.addAttribute("services",data.services());m.addAttribute("chemicals",data.materials());m.addAttribute("recipes",data.recipes());m.addAttribute("standardCosts",data.standardCosts());m.addAttribute("usageSuggestions",actualUsage.suggestions());}
+ void common(Model m){m.addAttribute("frequentServices",data.frequentServices());m.addAttribute("categories",data.categories());m.addAttribute("services",data.services());m.addAttribute("chemicals",data.materials());m.addAttribute("recipes",data.recipes());m.addAttribute("standardCosts",data.standardCosts());m.addAttribute("usageSuggestions",actualUsage.suggestions());}
  @GetMapping("/customers") String customers(@RequestParam(defaultValue="") String query,@RequestParam(defaultValue="0") int page,Model m){if(query.length()>120)throw new IllegalArgumentException("Szukaj po nazwie lub telefonie — do 120 znaków.");var rows=data.customerPage(query,page,false);m.addAttribute("hasNext",rows.size()>25);m.addAttribute("page",page);m.addAttribute("customers",rows.stream().limit(25).toList());m.addAttribute("query",query);return "records/customers";}
  @PostMapping("/customers/search") String search(@RequestParam String query,Model m){if(query.length()>120)throw new IllegalArgumentException("Szukaj po nazwie lub telefonie — do 120 znaków.");return "redirect:/customers?query="+java.net.URLEncoder.encode(query,java.nio.charset.StandardCharsets.UTF_8);}
  @PostMapping("/customers/lookup") @ResponseBody List<Map<String,Object>> lookup(@RequestParam String query){return choices(data.customerPage(query,0,true));}
@@ -54,6 +54,10 @@ public class RecordsController {
  }
  @PostMapping("/settings/services/category") String category(@RequestParam Map<String,String> p){data.category(id(p,"id"),p.get("name"));return "redirect:/settings/services";}
  @PostMapping("/settings/services") String service(@RequestParam Map<String,String> p){data.service(id(p,"id"),version(p),Long.parseLong(p.get("category")),p.get("name"),p.get("unit"),p.get("price"),Integer.parseInt(p.get("minutes")),p.containsKey("active"));return "redirect:/settings/services";}
+ /** Existing visits of a day, so that the booking form can show free hours. */
+ @GetMapping(value="/orders/day",produces="application/json") @ResponseBody List<Map<String,Object>> dayPlan(@RequestParam LocalDate day){
+  return data.bookings(day,null).stream().filter(b->!"CANCELLED".equals(b.get("status"))).map(b->Map.<String,Object>of("starts",b.get("starts").toString().substring(0,5),"name",b.get("customer_name"),"address",b.get("address"))).toList();
+ }
  @GetMapping("/orders") String orders(@RequestParam Map<String,String> p,Model m){
   common(m);m.addAttribute("bookingHistory","true".equals(p.get("history")));m.addAttribute("bookingOrigin",p.getOrDefault("origin","orders"));m.addAttribute("removedOrders",data.removedBookings());LocalDate day=p.containsKey("day")?LocalDate.parse(p.get("day")):null;
   int page=Integer.parseInt(p.getOrDefault("page","0"));var found=data.bookingPage(day,id(p,"customer"),page);var orders=found.stream().limit(25).toList();m.addAttribute("orders",orders);m.addAttribute("page",page);m.addAttribute("hasNext",found.size()>25);m.addAttribute("filterDay",day);m.addAttribute("filterCustomer",id(p,"customer"));

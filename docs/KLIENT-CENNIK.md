@@ -42,3 +42,9 @@ Na liście zleceń można zmienić dzień, godzinę oraz status (zaplanowane, wy
 - „To inna osoba” pozwala świadomie zapisać drugą kartotekę z tym samym numerem.
 - Gdy sprawdzenie się nie uda, zapis działa dalej. Wpisy z trybu historii nie tworzą kartoteki, więc nie są sprawdzane.
 - Istniejących podwójnych kartotek program nie łączy.
+
+## Szybkie dodawanie zlecenia
+
+- Zakładka „Najczęstsze” pokazuje do 6 usług najczęściej rezerwowanych w ostatnim roku. Bez historii formularz otwiera się na pierwszej kategorii.
+- Godzinę od 8 do 19 wybiera się jednym dotknięciem. Zajęte godziny są oznaczone i opisane, ale nie są zablokowane.
+- Adres i termin są przed notatką. Tryb „Wpisuję dawną realizację” jest na końcu formularza.

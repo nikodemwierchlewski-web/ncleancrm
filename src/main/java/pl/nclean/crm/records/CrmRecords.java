@@ -50,6 +50,10 @@ public class CrmRecords {
  public List<Map<String,Object>> removedCatalogue(){return db.queryForList("SELECT 'category' kind,id,version,name FROM service_category WHERE removed_at IS NOT NULL UNION ALL SELECT 'service',id,version,name FROM service_definition WHERE removed_at IS NOT NULL UNION ALL SELECT 'chemical',id,version,name FROM chemical WHERE removed_at IS NOT NULL ORDER BY kind,name,id");}
  public List<Map<String,Object>> removedBookings(){return db.queryForList("SELECT * FROM booking WHERE removed_at IS NOT NULL ORDER BY removed_at DESC,id DESC LIMIT 200");}
  public List<Map<String,Object>> services(){return db.queryForList("SELECT s.*,c.name category FROM service_definition s JOIN service_category c ON c.id=s.category_id WHERE s.removed_at IS NULL AND c.removed_at IS NULL ORDER BY c.name,s.name,s.id");}
+ /** Up to six services the owner really books, most frequent first. Offered before the full catalogue. */
+ public List<Long> frequentServices(){
+  return db.queryForList("SELECT i.service_id FROM booking_item i JOIN booking b ON b.id=i.booking_id JOIN service_definition s ON s.id=i.service_id JOIN service_category c ON c.id=s.category_id WHERE b.removed_at IS NULL AND b.status<>'CANCELLED' AND b.day>=? AND s.active AND s.removed_at IS NULL AND c.removed_at IS NULL GROUP BY i.service_id ORDER BY count(*) DESC,max(b.day) DESC,i.service_id LIMIT 6",Long.class,BusinessDates.today().minusYears(1));
+ }
  public List<Map<String,Object>> bookings(LocalDate day,Long customer){
   return db.queryForList("SELECT b.*,CASE WHEN b.status='DONE' THEN COALESCE(b.final_total,b.total) ELSE 0 END paid,COALESCE((SELECT string_agg(name,', ' ORDER BY position) FROM booking_item WHERE booking_id=b.id),'') service_label FROM booking b WHERE b.removed_at IS NULL AND (?::date IS NULL OR day=?) AND (?::bigint IS NULL OR customer_id=?) ORDER BY day DESC,starts,id DESC",day,day,customer,customer);
  }
