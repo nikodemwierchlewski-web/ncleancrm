@@ -31,7 +31,7 @@ class RecordsSecurityTest {
    mvc.perform(get(path)).andExpect(status().is3xxRedirection());
    mvc.perform(get(path).with(user("employee").roles("EMPLOYEE"))).andExpect(status().isForbidden());
   }
-  for(String path:new String[]{"/customers","/customers/search","/customers/lookup","/settings/services","/settings/services/category","/orders","/orders/1","/settings/services/chemicals","/settings/services/1/chemistry","/orders/1/items/0/actual","/settings/services/1/suggestion"}){
+  for(String path:new String[]{"/customers","/customers/search","/customers/lookup","/customers/same-phone","/settings/services","/settings/services/category","/orders","/orders/1","/settings/services/chemicals","/settings/services/1/chemistry","/orders/1/items/0/actual","/settings/services/1/suggestion"}){
    mvc.perform(post(path).with(user("owner").roles("OWNER"))).andExpect(status().isForbidden());
    mvc.perform(post(path).with(user("employee").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
   }

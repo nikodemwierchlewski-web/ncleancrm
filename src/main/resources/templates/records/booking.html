@@ -34,6 +34,7 @@
       </div>
       <div id="selected-customer" hidden><strong id="selected-customer-label"></strong><div><button type="button" class="text-button" id="change-customer">Zmień klienta</button><button type="button" class="text-button" id="edit-contact">Edytuj kontakt wizyty</button></div></div>
       <div id="new-customer" class="contact-fields"><label>Imię / nazwa (opcjonalnie)<input name="name" placeholder="Puste — użyj numeru telefonu" maxlength="120" autocomplete="name"></label><label>Telefon<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel"></label></div>
+      <aside th:replace="~{records/same-phone :: warning}"></aside>
       <aside id="booking-customer-notes" class="notice" hidden><strong>Stałe uwagi klienta — sprawdź aktualność</strong><p></p><button type="button" data-copy-customer-note>Dodaj do notatki wizyty</button></aside>
       <aside id="booking-last-visit" class="notice" hidden><strong>Ustalenia z ostatniej wizyty — sprawdź aktualność</strong><small></small><p></p><button type="button" data-copy-last-visit>Dodaj do notatki wizyty</button></aside>
       <fieldset class="customer-type-choices"><legend>Rodzaj klienta</legend><label th:each="type:${ {'PRIVATE','BUSINESS','UNKNOWN'} }"><input type="radio" name="customer_type" th:value="${type}" th:checked="${type == 'UNKNOWN'}"><span th:text="${T(pl.nclean.crm.records.CustomerType).LABELS.get(type)}"></span></label></fieldset>

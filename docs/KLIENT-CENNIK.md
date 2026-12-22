@@ -35,3 +35,10 @@ Na liście zleceń można zmienić dzień, godzinę oraz status (zaplanowane, wy
 - Po wybraniu klienta formularz pokazuje notatkę z jego ostatniej nieanulowanej i nieusuniętej wizyty, z datą i adresem. Do nowego zlecenia trafia tylko po kliknięciu „Dodaj do notatki wizyty”.
 - Szybkie przyciski: parter, piętro, winda, brak windy, domofon, parking, garaż, prąd i ciepła woda. „Piętro…” i „Domofon…” czekają na dopisanie numeru.
 - Na ekranie Dzisiaj ustalenia widać na karcie najbliższej wizyty. Dłuższy tekst jest skracany, a całość jest w szczegółach zlecenia.
+
+## Ten sam numer telefonu
+
+- Gdy numer nowego klienta już jest w bazie, formularz pyta „Czy to ta osoba?”, także przy zapisie. Wybór osoby podpina zlecenie pod jej kartotekę i zachowuje wpisany adres oraz notatkę.
+- „To inna osoba” pozwala świadomie zapisać drugą kartotekę z tym samym numerem.
+- Gdy sprawdzenie się nie uda, zapis działa dalej. Wpisy z trybu historii nie tworzą kartoteki, więc nie są sprawdzane.
+- Istniejących podwójnych kartotek program nie łączy.

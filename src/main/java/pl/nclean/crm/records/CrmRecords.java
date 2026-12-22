@@ -33,6 +33,11 @@ public class CrmRecords {
   if(query==null||query.length()>120||page<0||page>100000)throw new IllegalArgumentException("Sprawdź wyszukiwanie i numer strony.");String q=query.strip();
   return db.queryForList("SELECT * FROM crm_customer WHERE (NOT ? OR active) AND (position(lower(?) in lower(name))>0 OR position(? in phone)>0) ORDER BY active DESC,name,id LIMIT ? OFFSET ?",activeOnly,q,q.replaceAll("[\\s()-]",""),activeOnly?50:26,activeOnly?0:page*25);
  }
+ /** Exact match after the same normalization as saving; an incomplete number simply has no match. */
+ public List<Map<String,Object>> customersWithPhone(String value){
+  String number;try{number=phone(value);}catch(IllegalArgumentException ex){return List.of();}
+  return db.queryForList("SELECT * FROM crm_customer WHERE phone=? ORDER BY active DESC,name,id LIMIT 20",number);
+ }
  public List<Map<String,Object>> bookingPage(LocalDate day,Long customer,int page){
   if(page<0||page>100000)throw new IllegalArgumentException("Sprawdź numer strony.");
   return db.queryForList("SELECT b.*,CASE WHEN b.status='DONE' THEN COALESCE(b.final_total,b.total) ELSE 0 END paid FROM booking b WHERE b.removed_at IS NULL AND (?::date IS NULL OR day=?) AND (?::bigint IS NULL OR customer_id=?) ORDER BY day DESC,starts,id DESC LIMIT 26 OFFSET ?",day,day,customer,customer,page*25);

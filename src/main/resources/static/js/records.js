@@ -31,6 +31,22 @@
     }
   };
 
+  const addCustomer = $('#add-customer');
+  if (addCustomer) {
+    const samePhone = NcleanSamePhone(addCustomer);
+    let checking = false, checked = false;
+    addCustomer.addEventListener('submit', async event => {
+      if (checked) { checked = false; return; }
+      event.preventDefault();
+      if (checking || addCustomer.dataset.saving) return;
+      checking = true;
+      const found = await samePhone.check();
+      checking = false;
+      // A form cannot be submitted again while its submit event is still being dispatched.
+      if (!found) setTimeout(() => { checked = true; addCustomer.requestSubmit(); checked = false; });
+    });
+  }
+
   const form = $('#booking-form');
   if (!form) return;
   const lines = [...form.querySelectorAll('.service-line')];
@@ -129,11 +145,16 @@
     }
   }
 
+  const samePhone = NcleanSamePhone(form, {
+    skip: () => !!customer.value || form.elements.historical.checked,
+    onPick: person => { status.textContent = ''; pick(person); $('#change-customer').focus(); },
+  });
   const address=$('#booking-address');
   let suggestedAddress=address.value;
   function pick(person) {
     clearTimeout(timer);
     sequence++;
+    samePhone.hide();
     customer.value = person.id;
     form.elements.customer_version.value = person.version ?? '';
     form.elements.customer_type.value = person.customer_type || person.customerType || 'UNKNOWN';
@@ -230,7 +251,7 @@
     form.elements.history_final_total.disabled=!active;
     form.querySelector('[data-history-next]').hidden=!active;
   };
-  historical.addEventListener('change',historicalState);historicalState();
+  historical.addEventListener('change',()=>{samePhone.hide();historicalState();});historicalState();
   const sourceGroup=document.querySelector('#booking-source'),referralGroup=document.querySelector('#booking-referral');
   const sourceState=()=>{if(sourceGroup)sourceGroup.hidden=!!customer.value;if(referralGroup)referralGroup.hidden=!!customer.value||form.elements.source.value!=='REFERRAL';};
   new MutationObserver(sourceState).observe(fields,{attributes:true,attributeFilter:['hidden']});form.elements.source?.addEventListener('change',sourceState);sourceState();
@@ -248,14 +269,18 @@
     if(event.target.closest('[data-copy-customer-note]'))appendNote(form.querySelector('#booking-customer-notes p').textContent);
     if(event.target.closest('[data-copy-last-visit]'))appendNote(form.querySelector('#booking-last-visit p').textContent);
   });
-  form.addEventListener('submit', event => {
+  let checkingPhone=false;
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    if(form.dataset.saving)return;
+    if(form.dataset.saving||checkingPhone)return;
     form.elements.after_save.value=historical.checked&&event.submitter?.matches('[data-history-next]')?'history':'return';
     if (!lines.some(line => Number(line.querySelector('input').value) > 0)) {
       status.textContent = 'Dodaj przynajmniej jedną usługę.';
       return;
     }
+    checkingPhone=true;status.textContent='Zapisywanie…';
+    const found=await samePhone.check();checkingPhone=false;
+    if(found){status.textContent='Ten numer już jest w bazie. Wybierz klienta albo „To inna osoba”.';return;}
     window.NcleanForms.submit(form, status, result => {
       const day = encodeURIComponent(form.elements.namedItem('day').value);
       location.href = Nclean.url(result.url||`${$('.daily') ? '/calendar' : '/orders'}?day=${day}&saved=1`);
