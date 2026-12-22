@@ -123,6 +123,7 @@ def verify_customer_insights(page, base, output):
     expect(page.locator('[data-insight-category="' + cat_a + '"] [data-category-median]')).to_have_text('120,00 zł')
     expect(page.locator('[data-insight-category="' + cat_b + '"] [data-category-median]')).to_have_text('180,00 zł')
     assert amount('[data-insight-average]') == Decimal('233.33')
+    expect(page.locator('.insight-filter')).not_to_be_visible();page.locator('#insights-panel>summary').click()
     page.locator('.insight-filter [name=insightType]').select_option('BUSINESS')
     page.get_by_role('button', name='Filtruj statystyki', exact=True).click()
     expect(page.locator('[data-insight-count]')).to_have_text('1')

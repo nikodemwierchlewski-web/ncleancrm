@@ -102,7 +102,8 @@ def verify_lean_workflow(page,base,output):
     with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Dodaj klienta',exact=True).click()
     assert len(people('500005188'))==2
     # Open the chosen profile directly, preserve rejected input, then save back to it.
-    page.goto(base+'/customers/'+str(person['id']));page.get_by_role('link',name='Edytuj kartotekę',exact=True).click()
+    page.goto(base+'/customers?query='+person['phone'][-9:]);row=page.locator('.customer-row').first;expect(row.get_by_role('link',name='Zadzwoń')).to_have_attribute('href','tel:'+person['phone']);fit('customers')
+    row.locator('.customer-open').click();expect(page).to_have_url(base+'/customers/'+str(person['id']));page.get_by_role('link',name='Edytuj kartotekę',exact=True).click()
     assert urlparse(page.url).path.endswith('/customers/'+str(person['id'])+'/edit')
     f=page.locator('main form');f.locator('[name=phone]').fill('błędny numer');f.locator('[name=notes]').fill('Moje aktualne stałe ustalenia QA')
     f.get_by_role('button',name='Zapisz klienta',exact=True).click()

@@ -13,6 +13,9 @@ def verify_customer_sources(page, base, output):
         assert response.ok, (path, response.status, response.text()[:250])
         return response
 
+    def unfold():
+        page.locator('#sources-panel').evaluate('e=>{e.open=true}')
+
     def number(selector):
         return Decimal(''.join(page.locator(selector).inner_text().replace('zł', '').split()).replace(',', '.'))
 
@@ -23,6 +26,7 @@ def verify_customer_sources(page, base, output):
     day = (date.fromisoformat(page.locator('#booking-form [name=day]').input_value()) - timedelta(days=1)).isoformat()
     service_id = page.locator('#booking-form .service-line input').first.get_attribute('name')[4:]
     page.goto(report())
+    unfold()
     expect(page.locator('#customer-sources .source-empty')).to_be_visible()
     expect(page.locator('[data-source-total-clients]')).to_have_text('0')
     expect(page.locator('[data-source-total-bookings]')).to_have_text('0')
@@ -50,6 +54,7 @@ def verify_customer_sources(page, base, output):
     booking('', '', 'UNKNOWN', 30, historical=True)
     booking('OLX QA', '500002103', 'OLX', 300, done=False)
     page.goto(report())
+    unfold()
     section = page.locator('#customer-sources')
     expect(page.locator('[data-source-total-clients]')).to_have_text('2')
     expect(page.locator('[data-source-total-bookings]')).to_have_text('4')
@@ -65,21 +70,25 @@ def verify_customer_sources(page, base, output):
     expect(page.locator('[data-source-series=revenue] [data-source-code=GOOGLE]')).to_contain_text('150,00 zł · 39,5%')
     page.locator('#dashboard-mode').select_option('plan')
     page.get_by_role('button', name='Pokaż podsumowanie', exact=True).click()
+    unfold()
     expect(page.locator('[data-source-total-clients]')).to_have_text('3')
     expect(page.locator('[data-source-total-bookings]')).to_have_text('5')
     assert number('[data-source-total-revenue]') == Decimal('680')
     page.get_by_role('link', name='Poprzedni okres', exact=True).click()
+    unfold()
     expect(page.locator('#customer-sources .source-empty')).to_be_visible()
     page.get_by_role('link', name='Następny okres', exact=True).click()
+    unfold()
     assert number('[data-source-total-revenue]') == Decimal('680')
 
     # A correction of the existing customer source reattributes all their visits, without changing revenue.
-    page.goto(base + '/customers?query=500002101')
-    form = page.locator('article.card form').first
+    page.goto(base + '/customers/' + str(google) + '/edit')
+    form = page.locator('main form').first
     values = form.evaluate('(f)=>Object.fromEntries(new FormData(f))')
     values.update(source='REFERRAL', referral_note='Polecenie QA')
     post('/customers', values)
     page.goto(report())
+    unfold()
     expect(page.locator('[data-source-series=clients] [data-source-code=REFERRAL]')).to_contain_text('1 · 50,0%')
     expect(page.locator('[data-source-series=clients] [data-source-code=GOOGLE]')).to_contain_text('0 · 0,0%')
     assert number('[data-source-total-revenue]') == Decimal('380')
@@ -88,10 +97,12 @@ def verify_customer_sources(page, base, output):
 
     for period in ['week', 'month']:
         page.goto(base + '/dashboard?' + urlencode({'date': day, 'range': period, 'mode': 'actual'}))
+        unfold()
         expect(page.locator('[data-source-total-clients]')).to_have_text('2')
         expect(page.locator('[data-source-total-bookings]')).to_have_text('4')
         assert number('[data-source-total-revenue]') == Decimal('380')
     page.goto(report())
+    unfold()
 
     # Native radio keyboard behaviour controls the visible series; no pointer required.
     radio = page.locator('[name=source-metric][value=clients]')
@@ -102,6 +113,7 @@ def verify_customer_sources(page, base, output):
     page.emulate_media(reduced_motion='reduce')
     for mode, chosen in [('actual', day), ('plan', day), ('actual', (date.fromisoformat(day)-timedelta(days=1)).isoformat())]:
         page.goto(report(mode, chosen))
+        unfold()
         for metric in ['clients', 'bookings', 'revenue']:
             page.locator('[name=source-metric][value=' + metric + ']').check()
             chart = page.locator('[data-source-series=' + metric + ']')
