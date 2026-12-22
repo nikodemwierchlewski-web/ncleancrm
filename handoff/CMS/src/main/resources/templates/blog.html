@@ -56,14 +56,15 @@
     />
 
     <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
-    <title>Nclean Blog - Pranie tapicerek meblowych oraz samochodowych.</title>
+    <title>Blog o praniu tapicerki i reflektorach Wrocław | NCLEAN</title>
     <meta name="robots" content="noindex, follow" th:if="${keyword != null}" />
     <link rel="canonical" th:href="${keyword == null and currentPage != null and currentPage > 1} ? 'https://nclean.pl/blog?page=' + ${currentPage} : 'https://nclean.pl/blog'" />
     <meta
       name="description"
-      content="Strona blogowa firmy Nclean zajmującej się usługami polerowania reflektorów, prania tapicerki meblowej oraz samochodowej, z dojazdem do klienta. Strona zawierająca newsy oraz ciekawostki w temacie czystości."
+      content="Realizacje i porady NCLEAN z Wrocławia: pranie narożników, foteli samochodowych i kabin TIR oraz polerowanie reflektorów. Zdjęcia, czas pracy i ceny."
     />
     <meta name="author" content="FishWeb" />
+    <th:block th:replace="~{fragments/share.html :: share('Blog NCLEAN: porady i realizacje', 'Pranie tapicerki i polerowanie reflektorów we Wrocławiu.', '/blog', null)}"></th:block>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
   </head>
 
@@ -102,6 +103,7 @@
       </div>
       <div
         class="d-flex justify-content-center align-self-center home_searching_container"
+        th:if="${keyword != null or (totalPages != null and totalPages > 1)}"
       >
         <form class="home_searching_form" th:action="@{/blog}" method="get" id="searchForm">
           <div class="d-flex justify-content-between home_searching_box">
@@ -151,7 +153,7 @@
         </form>
       </div>
 
-      <div class="d-flex home_sorting_container">
+      <div class="d-flex home_sorting_container" th:if="${totalPages != null and totalPages > 1}">
         <div
           class="col-auto home_sorting_link"
           th:if="${sortField != null}"
@@ -190,7 +192,7 @@
                           decoding="async"
                           loading="lazy"
                           th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}"
-                          alt="Zdjęcie wpisu blogowego firmy Nclean"
+                          th:alt="${post.imageAlt ?: post.title}"
                         />
                       </a>
                       <a
@@ -216,9 +218,9 @@
                             d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"
                           />
                         </svg>
-                        <h4 class="h6 text-white bsb-hover-fadeInRight mt-2">
+                        <span class="h6 text-white bsb-hover-fadeInRight mt-2">
                           Przeczytaj więcej!
-                        </h4>
+                        </span>
                       </figcaption>
                     </figure>
                     <div class="card-body border bg-white p-4">
@@ -235,7 +237,7 @@
                       </div>
                       <p
                         class="card-text entry-summary text-secondary-blog mb-3"
-                        th:text="${post.body != null ? #strings.abbreviate(post.body.replaceAll('<[^>]*>', ''), 150) : ''}">                      
+                        th:text="${#strings.isEmpty(post.htmlDescription) ? '' : #strings.abbreviate(post.htmlDescription, 170)}">                      
                         PRANIE TAPICERKI SAMOCHODOWEJ WROCŁAW – JAK WYGLĄDA
                         PROFESJONALNE CZYSZCZENIE FOTELI I KANAPY W AUCIE?
                         Tapicerka samochodowa potrafi wygl...
@@ -272,7 +274,7 @@
                             </svg>
                             <span
                               class="ms-2 fs-7"
-                              th:text="${#temporals.format(post.createdAt, 'dd-MM-yyyy')}"
+                              th:text="${#temporals.format(post.createdAt, 'dd.MM.yyyy')}"
                               >08-02-2026</span
                             >
                           </a>
@@ -293,7 +295,13 @@
             Nie znaleziono żadnych postów!
           </p>
         </div>
-        <nav aria-label="Pagination" th:if="${totalPages > 0}">
+        <nav class="blog-services" aria-labelledby="blogServices">
+          <h2 id="blogServices">Usługi i ceny</h2>
+          <ul>
+            <li th:each="s : ${services}"><a th:href="@{${s.path()}}" th:text="${s.name()}">Usługa</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Strony bloga" th:if="${totalPages != null and totalPages > 1}">
           <h3 class="semanticHeader">Paginacja po wpisach firmy Nclean</h3>
           <ul
             class="pagination justify-content-center"

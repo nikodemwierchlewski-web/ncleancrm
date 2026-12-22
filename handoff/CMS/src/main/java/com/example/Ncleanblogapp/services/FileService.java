@@ -54,6 +54,15 @@ public class FileService {
         }
     }
 
+    /** Czy zdjęcie jest na dysku. */
+    public boolean has(String filename) {
+        try {
+            return Files.isRegularFile(local(filename));
+        } catch (IllegalArgumentException badName) {
+            return false;
+        }
+    }
+
     public Resource load(String filename) {
         if (filename == null)
             return null;

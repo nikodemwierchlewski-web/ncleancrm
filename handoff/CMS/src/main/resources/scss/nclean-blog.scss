@@ -87,7 +87,7 @@
   margin-top: 1rem;
   margin-bottom: 1rem;
   background-color: white;
-  border-radius: 2%;
+  border-radius: 1rem;
   padding: 1rem;
 }
 .blog-post-header {
@@ -302,4 +302,60 @@ img.hoverShadow {
 .blog-post-photo {
   width: 100%;
   height: auto;
+}
+
+/* Wpis: na telefonie zdjęcie i tytuł, tekst, na końcu galeria. Na komputerze galeria zostaje pod zdjęciem. */
+.blog-post-layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.blog-post-head {
+  order: 1;
+}
+.blog-post-text {
+  order: 2;
+}
+.blog-post-side {
+  order: 3;
+}
+@media (min-width: 992px) {
+  .blog-post-layout {
+    column-gap: 3rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+  }
+  .blog-post-text {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+.blog-post-author .text-primary {
+  color: #146088 !important;
+}
+.posts_paragraf_body a:not([class]):not([style]),
+.blog-more a,
+.blog-service a:not(.btn),
+.blog-services a {
+  color: #0b5394;
+  text-decoration: underline;
+}
+.blog-more a,
+.blog-services a {
+  display: inline-block;
+  padding: 0.6rem 0;
+}
+.blog-services {
+  background: #fff;
+  border-radius: 1rem;
+  margin: 2rem 0;
+  padding: 1.25rem;
+  ul {
+    column-gap: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
 }

@@ -68,6 +68,8 @@ def check(base, with_content):
 
     prepared = json.loads(CONTENT.read_text(encoding='utf-8'))
     wanted = {'/wroclaw/' + page['url']: page for page in prepared}
+    posts = json.loads((CONTENT.parent / 'posts.json').read_text(encoding='utf-8'))
+    wanted.update({'/blog/' + post['url']: {'title': post['after']['html_title'] + ' | NCLEAN'} for post in posts})
     phrases = json.loads((CONTENT.parent / 'zamiany.json').read_text(encoding='utf-8'))
     districts = ['/wroclaw/' + url for url in phrases['pages']]
     paths = ['/', '/blog'] + (list(wanted) if with_content else []) + districts
@@ -80,8 +82,8 @@ def check(base, with_content):
             if code != 200:
                 problems.append(f'kod {code}')
             else:
-                canonical = first(r'<link rel="canonical" href="([^"]*)"', text)
-                if canonical != SITE + path:
+                canonical = first(r'<link\s+rel="canonical"\s+href="([^"]*)"', text)
+                if unquote(canonical) != SITE + path:
                     problems.append(f'adres kanoniczny {canonical or "brak"}')
                 if len(re.findall(r'<h1[\s>]', text, re.I)) != 1:
                     problems.append('liczba nagłówków H1 inna niż 1')

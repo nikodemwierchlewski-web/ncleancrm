@@ -45,7 +45,7 @@
       th:href="@{/favicon/favicon-16x16.png}"
     />
     <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
-    <title>Nclean - [[${post.htmlTitle}]]</title>
+    <title>[[${post.htmlTitle ?: post.title}]] | NCLEAN</title>
     <meta name="description" th:attr="content=${post.htmlDescription}" />
     <link
       rel="canonical"
@@ -53,6 +53,7 @@
     />
     <meta name="keywords" th:attr="content=${post.postTag}" />
     <meta name="author" content="FishWeb" />
+    <th:block th:replace="~{fragments/share.html :: share(${post.htmlTitle ?: post.title}, ${post.htmlDescription}, ${'/blog/' + #uris.escapePathSegment(post.htmlUrl)}, ${post.imageFilePath == null ? null : '/uploads/mini/800/' + #uris.escapePathSegment(post.imageFilePath)})}"></th:block>
     <script type="application/ld+json" th:if="${structuredData != null}" th:utext="${structuredData}"></script>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
   </head>
@@ -62,8 +63,8 @@
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
     <div class="container blog-post-container">
       <main>
-        <div class="row justify-content-center">
-          <div class="col-md-7 col-lg-4 mb-5 mb-lg-0 wow fadeIn">
+        <div class="blog-post-layout">
+          <div class="blog-post-head">
             <div class="card border-0 shadow">
               <img
                 class="blog-post-photo"
@@ -91,7 +92,7 @@
                         class="rounded-3"
                         width="50"
                         height="50"
-                        th:attr="alt=${post.imageAlt}"
+                        alt=""
                       />
                       <span
                         class="text-primary"
@@ -102,7 +103,7 @@
                     </a>
                     <span
                       class="text-primary"
-                      th:text="${#temporals.format(post.createdAt, 'dd-MM-yyyy')}"
+                      th:text="${#temporals.format(post.createdAt, 'dd.MM.yyyy')}"
                       >08-02-2026</span
                     >
                   </div>
@@ -126,6 +127,12 @@
                     Usuń
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+          <div class="blog-post-side">
+            <div class="card border-0 shadow">
+              <div class="card-body p-1-9">
                 <p class="blog-post-form-sideheader">Znajdź nas!</p>
                 <ul class="social-icon-style2 ps-0">
                   <li>
@@ -161,16 +168,15 @@
                     ></a>
                   </li>
                 </ul>
-                <div class="mt-4 mb-4">
+                <div class="mt-4 mb-4" th:unless="${#lists.isEmpty(gallery)}">
                   <p class="blog-post-form-sideheader">Galeria</p>
                   <div
                     class="row"
                     id="preview-gallery-container"
-                    th:if="${!post.images.isEmpty()}"
                   >
                     <div
                       class="col-4"
-                      th:each="image, iterStat : ${post.images}"
+                      th:each="image, iterStat : ${gallery}"
                     >
                       <div
                         class="gallery-thumb-wrapper"
@@ -190,29 +196,29 @@
                       </div>
                     </div>
                   </div>
-                  <div
-                    class="text-center"
-                    th:unless="${!post.images.isEmpty()}"
-                  >
-                    <span class="text-primary">Brak zdjęć</span>
-                  </div>
-                </div>
-                <div class="mt-4 mb-4" th:unless="${#strings.isEmpty(post.postTag)}">
-                  <p class="blog-li-sideheader">Tagi:</p>
-                  <p class="blog-li-sideheader" th:text="${post.postTag}">Pranie tapicerki</p>
                 </div>
               </div>
             </div>
           </div>
-          <div class="col-lg-8">
-            <div class="ps-lg-1-6 ps-xl-5">
+          <div class="blog-post-text">
+            <div>
               <div>
                 <div class="posts_paragraf_body" th:utext="${postBody}"></div>
                 <aside class="blog-service" th:if="${service != null}">
-                  <p>Potrzebujesz tej usługi we Wrocławiu?</p>
+                  <p>
+                    <strong th:text="${service.name() + ' Wrocław'}">Usługa</strong><br />
+                    <th:block th:each="p : ${prices}">[[${p.name()}]] [[${p.amount()}]][[${pStat.last ? '. ' : ', '}]]</th:block>Dojazd gratis.
+                  </p>
                   <a class="btn btn-primary" th:href="@{'/?usluga=' + ${service.key()} + '#Kontakt'}">Poproś o wycenę</a>
-                  <a th:href="@{${service.path()}}" th:text="${service.name() + ' Wrocław: ceny i opis'}">Strona usługi</a>
+                  <a th:href="@{${service.path()}}" th:text="${#lists.isEmpty(prices) ? 'Zobacz stronę usługi' : 'Zobacz cały cennik'}">Zobacz cały cennik</a>
                 </aside>
+                <nav class="blog-more" aria-labelledby="blogMore" th:unless="${#lists.isEmpty(morePosts)}">
+                  <h2 id="blogMore">Zobacz też</h2>
+                  <ul>
+                    <li th:each="other : ${morePosts}"><a th:href="@{'/blog/' + ${other.htmlUrl}}" th:text="${other.title}">Inny wpis</a></li>
+                    <li><a th:href="@{/blog}">Wszystkie wpisy</a></li>
+                  </ul>
+                </nav>
               </div>
             </div>
           </div>

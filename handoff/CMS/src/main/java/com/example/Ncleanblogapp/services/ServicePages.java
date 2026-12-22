@@ -31,6 +31,8 @@ public final class ServicePages {
 
     private ServicePages() { }
 
+    public static List<ServicePage> all() { return ALL; }
+
     /** Usługa, której dotyczy wpis, albo null. */
     public static ServicePage related(Post post) {
         String text = (post.getHtmlUrl() + " " + post.getTitle()).toLowerCase(Locale.ROOT);

@@ -28,6 +28,7 @@ import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.services.AccountService;
 import com.example.Ncleanblogapp.services.FileService;
 import com.example.Ncleanblogapp.services.PostService;
+import com.example.Ncleanblogapp.services.ServicePages;
 
 import org.springframework.web.bind.annotation.PostMapping;
 
@@ -46,6 +47,9 @@ public class PostController {
 
     @Autowired
     private FileService fileService;
+
+    @Autowired
+    private com.example.Ncleanblogapp.services.NcleanAdditionalPagesService pages;
  // Show the template post for individual one post!
     @GetMapping("/blog/{htmlUrl}")
     public String getPostByHtmlUrl(@PathVariable String htmlUrl, Model model, HttpServletRequest request) {
@@ -55,10 +59,19 @@ public class PostController {
             Post post = optionalPost.get();
         //    System.out.println(post.getAccount().getEmail());
             model.addAttribute("post", post);
-            model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.post(post));
-            model.addAttribute("service", com.example.Ncleanblogapp.services.ServicePages.related(post));
+            model.addAttribute("structuredData", ServicePages.post(post));
+            var service = ServicePages.related(post);
+            // Cennik aut nie dotyczy kabin ciężarówek.
+            var servicePage = service == null || htmlUrl.contains("ciężarow") ? null : pages.getAdditionalPageByDocumentUrl(service.slug());
+            model.addAttribute("service", service);
+            model.addAttribute("prices", servicePage == null ? List.of() : ServicePages.prices(servicePage.getPageBody()));
+            // Najpierw wpisy o tej samej usłudze, potem najnowsze.
+            model.addAttribute("morePosts", postService.getAll().stream().filter(other -> !other.getId().equals(post.getId()))
+                .sorted(java.util.Comparator.comparing((Post other) -> ServicePages.related(other) != service)
+                    .thenComparing(Post::getId, java.util.Comparator.reverseOrder())).limit(3).toList());
             model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", com.example.Ncleanblogapp.services.ServicePages.postBody(post.getBody()));
+            model.addAttribute("postBody", ServicePages.postBody(post.getBody()));
+            model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
             return "blog-post";
         } else {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
@@ -76,7 +89,8 @@ public class PostController {
           //  System.out.println(post.getAccount().getEmail());
             model.addAttribute("post", post);
             model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", com.example.Ncleanblogapp.services.ServicePages.postBody(post.getBody()));
+            model.addAttribute("postBody", ServicePages.postBody(post.getBody()));
+            model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
             return "blog-post";
         } else {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);

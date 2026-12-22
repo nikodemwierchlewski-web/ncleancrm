@@ -59,6 +59,9 @@ public class HomeController {
     @Autowired
     private PostRepository postRepository;
 
+    @Autowired
+    private com.example.Ncleanblogapp.services.NcleanAdditionalPagesService ncleanAdditionalPagesService;
+
 
     @org.springframework.beans.factory.annotation.Value("${nclean.crm.calendar:false}")
     private boolean calendarEnabled;
@@ -129,6 +132,8 @@ public class HomeController {
             Principal loggedUser = request.getUserPrincipal();
             List<Post> posts = new ArrayList<Post>();
 
+            model.addAttribute("services", com.example.Ncleanblogapp.services.ServicePages.all().stream()
+                .filter(service -> ncleanAdditionalPagesService.exists(service.slug())).toList());
             String sortField = "title".equals(sort[0]) ? "title" : "id";
             String sortDirection = sort.length > 1 && "asc".equals(sort[1]) ? "asc" : "desc";
             page = Math.max(page, 1);

@@ -18,7 +18,7 @@
                       decoding="async"
                       loading="lazy"
                       th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}"
-                      alt="Zdjęcie wpisu blogowego firmy Nclean"
+                      th:alt="${post.imageAlt ?: post.title}"
                     />
                   </a>
                   <a

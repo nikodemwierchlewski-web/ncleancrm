@@ -6,6 +6,7 @@ PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the presen
 PGSERVICE=<CMS service> cms_content.py undo SAVED.json          puts the saved pages back
 
 Pages from pages.json are replaced whole. In the pages listed in zamiany.json only the given phrases change.
+In the blog posts from posts.json the titles, the description for Google and the given phrases change.
 
 A page edited in the panel since the prepared version was written is refused, never overwritten.
 """
@@ -17,6 +18,7 @@ import sys
 
 CONTENT = Path(__file__).resolve().parents[2] / 'handoff/CMS/content'
 FIELDS = ('document_title', 'document_description', 'page_body')
+POST_FIELDS = ('title', 'html_title', 'html_description', 'body')
 
 
 def sql(query, **values):
@@ -26,6 +28,17 @@ def sql(query, **values):
         raise ValueError('Unsupported text in content')
     return subprocess.run(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1'], input=script, text=True, check=True,
                           stdout=subprocess.PIPE).stdout.strip()
+
+
+# All posts or none: a post changed in the meantime stops the whole transaction. The date of the post stays.
+POST_UPDATE = """
+        CREATE TEMP TABLE done_posts(url text) ON COMMIT DROP;
+        WITH u AS (UPDATE post p SET title=e->'new'->>'title',html_title=e->'new'->>'html_title',
+                   html_description=e->'new'->>'html_description',body=e->'new'->>'body'
+                   FROM input, jsonb_array_elements(v->'posts') e WHERE p.html_url=e->>'url' AND p.body=e->'old'->>'body' RETURNING p.html_url)
+        INSERT INTO done_posts SELECT html_url FROM u;
+        SELECT 1/(CASE WHEN (SELECT count(*) FROM done_posts)=(SELECT jsonb_array_length(v->'posts') FROM input) THEN 1 ELSE 0 END);
+        """
 
 
 def same(a, b):
@@ -38,11 +51,43 @@ def state(urls):
     return {row['document_url']: row for row in json.loads(text)}
 
 
+def post_state(urls):
+    text = sql("SELECT coalesce(json_agg(json_build_object('html_url',html_url,'title',title,'html_title',html_title,"
+               "'html_description',html_description,'body',body)),'[]') FROM post, input "
+               "WHERE html_url IN (SELECT jsonb_array_elements_text(v->'urls'));", urls=urls)
+    return {row['html_url']: row for row in json.loads(text)}
+
+
+def prepare_posts(only=None):
+    """[(url, before or None, after, status)]"""
+    wanted = [p for p in json.loads((CONTENT / 'posts.json').read_text('utf-8')) if only in (None, p['url'])]
+    current = post_state([p['url'] for p in wanted])
+    result = []
+    for post in wanted:
+        row = current.get(post['url'])
+        if row is None:
+            result.append((post['url'], None, None, 'BRAK WPISU'))
+            continue
+        before = {field: row[field] for field in POST_FIELDS}
+        after = dict(before)
+        edited = False
+        for field, value in post['after'].items():
+            edited = edited or (before[field] or '').strip() not in (post['before'][field].strip(), value)
+            after[field] = value
+        for old, new in post['replace']:
+            if old in after['body']:
+                after['body'] = after['body'].replace(old, new)
+            else:
+                edited = edited or new not in after['body']
+        result.append((post['url'], before, after, 'ZMIENIONY W PANELU' if edited else 'gotowe' if before == after else 'do zmiany'))
+    return result
+
+
 def prepare(only=None):
     wanted = [p for p in json.loads((CONTENT / 'pages.json').read_text('utf-8')) if only in (None, p['url'])]
     phrases = json.loads((CONTENT / 'zamiany.json').read_text('utf-8'))
     listed = [url for url in phrases['pages'] if only in (None, url)]
-    if not wanted and not listed:
+    if not wanted and not listed and not prepare_posts(only):
         raise ValueError('No such page')
     current = state([p['url'] for p in wanted] + listed)
     result = []
@@ -72,20 +117,24 @@ def plan(only=None):
     pages = prepare(only)
     for page, _, _, status in pages:
         print(status + ': /wroclaw/' + page['url'])
-    return pages
+    posts = prepare_posts(only)
+    for url, _, _, status in posts:
+        print(status + ': /blog/' + url)
+    return pages, posts
 
 
 def apply(saved, only=None):
-    pages = plan(only)
-    if any(status in ('BRAK STRONY', 'ZMIENIONA W PANELU') for _, _, _, status in pages):
+    pages, posts = plan(only)
+    if any(status.isupper() for *_, status in pages + posts):
         raise ValueError('Nic nie zmieniono. Sprawdź strony wypisane wielkimi literami.')
     changes = [(page, body, row) for page, body, row, status in pages if status != 'gotowe']
-    if not changes:
+    post_changes = [{'post': url, 'before': before, 'written': after} for url, before, after, status in posts if status != 'gotowe']
+    if not changes and not post_changes:
         return
     # O_EXCL: an earlier copy is never overwritten.
     with open(os.open(saved, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w', encoding='utf-8') as out:
         json.dump([{'url': page['url'], 'before': row, 'written': {'document_title': page['title'],
-                    'document_description': page['description'], 'page_body': body}} for page, body, row in changes], out)
+                    'document_description': page['description'], 'page_body': body}} for page, body, row in changes] + post_changes, out)
     rows = [{'url': page['url'], 'title': page['title'], 'description': page['description'], 'body': body,
              'keywords': page.get('keywords', ''), 'old': row and row['page_body']} for page, body, row in changes]
     count = sql("""
@@ -99,26 +148,34 @@ def apply(saved, only=None):
             jsonb_to_recordset(v->'rows') AS r(url text,title text,description text,keywords text,body text,old text) WHERE r.old IS NULL;
         SELECT 1/(CASE WHEN (SELECT count(*) FROM done)=(SELECT count(*) FROM input,jsonb_array_elements(v->'rows') e WHERE e->>'old' IS NOT NULL)
                        THEN 1 ELSE 0 END);
+        """ + POST_UPDATE + """
         SELECT jsonb_array_length(v->'rows') FROM input;
-        """, rows=rows)
-    print('Zapisano stron: ' + count.splitlines()[-1] + '. Cofnięcie: undo ' + str(saved))
+        """, rows=rows, posts=[{'url': p['post'], 'old': p['before'], 'new': p['written']} for p in post_changes])
+    print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + '. Cofnięcie: undo ' + str(saved))
 
 
 def undo(saved):
-    pages = json.loads(Path(saved).read_text('utf-8'))
+    everything = json.loads(Path(saved).read_text('utf-8'))
+    pages = [p for p in everything if 'url' in p]
+    posts = [p for p in everything if 'post' in p]
     current = state([p['url'] for p in pages])
     for page in pages:
         row = current.get(page['url'])
         if row is None or any(row[f] != page['written'][f] for f in FIELDS):
             raise ValueError('Strona ' + page['url'] + ' zmieniła się po wgraniu. Nic nie cofnięto.')
+    current = post_state([p['post'] for p in posts])
+    for post in posts:
+        row = current.get(post['post'])
+        if row is None or any(row[f] != post['written'][f] for f in POST_FIELDS):
+            raise ValueError('Wpis ' + post['post'] + ' zmienił się po wgraniu. Nic nie cofnięto.')
     sql("""
         UPDATE nclean_additional_pages p SET document_title=b->>'document_title',document_description=b->>'document_description',page_body=b->>'page_body'
         FROM input, jsonb_array_elements(v->'pages') e, LATERAL (SELECT e->'before' AS b) x
         WHERE jsonb_typeof(b)='object' AND p.document_url=e->>'url';
         DELETE FROM nclean_additional_pages p USING input, jsonb_array_elements(v->'pages') e
         WHERE jsonb_typeof(e->'before')='null' AND p.document_url=e->>'url';
-        """, pages=pages)
-    print('Przywrócono stron: ' + str(len(pages)))
+        """ + POST_UPDATE, pages=pages, posts=[{'url': p['post'], 'old': p['written'], 'new': p['before']} for p in posts])
+    print('Przywrócono stron: ' + str(len(pages)) + ', wpisów: ' + str(len(posts)))
 
 
 if __name__ == '__main__':

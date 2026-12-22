@@ -194,9 +194,23 @@ class SeoTest {
         post.setImages(List.of());
         post.setCreatedAt(java.time.LocalDateTime.of(2026,1,2,3,4));
         post.setUpdatedAt(post.getCreatedAt());
+        post.setId(1L);
+        var other=new Post();
+        other.setId(2L);
+        other.setHtmlUrl("inny");
+        other.setTitle("Inny wpis");
+        other.setAccount(author);
+        other.setCreatedAt(post.getCreatedAt());
+        other.setUpdatedAt(post.getCreatedAt());
+        when(posts.getAll()).thenReturn(List.of(post,other));
+        var service=page("x","x");
+        service.setPageBody("<div class=\"nclean-facts\"><div><span>Kanapa</span><strong>od 120 zł</strong></div></div>");
+        when(pages.getAdditionalPageByDocumentUrl(org.mockito.ArgumentMatchers.anyString())).thenReturn(service);
         when(posts.getByHtmlUrl(url)).thenReturn(Optional.of(post));
         String html=mvc.perform(get("/blog/{url}",url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(html.contains("href=\"/?usluga="+key+"#Kontakt\""));
+        assertTrue(html.contains("Kanapa od 120 zł. Dojazd gratis."),html);
+        assertTrue(html.contains("href=\"/blog/inny\"") && !html.contains("href=\"/blog/"+url+"\""),html);
         assertEquals("2026-01-02",graph(html).get(0).get("datePublished").asText());
     }
 
@@ -241,15 +255,21 @@ class SeoTest {
         post.setTitle("Tytuł");
         post.setBody("<h1> </h1><h1 class=\"a\">Treść</h1><p>Tekst</p>");
         post.setPostTag("Pranie narożnika");
-        post.setImages(List.of("a.jpg"));
+        post.setImages(List.of("a.jpg","brak.jpg"));
+        when(files.has("a.jpg")).thenReturn(true);
+        post.setHtmlTitle("Tytuł w Google");
+        post.setImageFilePath("a b.jpg");
         post.setCreatedAt(java.time.LocalDateTime.of(2026,1,2,3,4));
         post.setUpdatedAt(post.getCreatedAt());
         when(posts.getByHtmlUrl("wpis")).thenReturn(Optional.of(post));
         String html=mvc.perform(get("/blog/wpis")).andReturn().getResponse().getContentAsString();
         assertEquals(1,html.split("<h1",-1).length-1);
         assertTrue(html.contains("<h2 class=\"a\">Treść</h2><p>Tekst</p>"));
-        assertTrue(html.contains("Pranie narożnika"));
+        assertTrue(html.contains("<title>Tytuł w Google | NCLEAN</title>"),html);
+        assertTrue(html.contains("property=\"og:image\" content=\"https://nclean.pl/uploads/mini/800/a%20b.jpg\""),html);
+        assertFalse(html.contains("Tagi:"));
         assertTrue(html.contains("/uploads/mini/320/a.jpg"));
+        assertFalse(html.contains("brak.jpg"));
         assertFalse(html.contains("exampleModalDelete"));
     }
 

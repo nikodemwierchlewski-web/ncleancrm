@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <!-- Podgląd linku na Facebooku i w komunikatorach. path i image zaczynają się od / -->
+    <th:block th:fragment="share(title, description, path, image)">
+      <meta property="og:site_name" content="NCLEAN" />
+      <meta property="og:locale" content="pl_PL" />
+      <meta property="og:type" content="website" />
+      <meta property="og:title" th:content="${title}" />
+      <meta property="og:description" th:if="${description != null}" th:content="${description}" />
+      <meta property="og:url" th:content="${'https://nclean.pl' + path}" />
+      <meta property="og:image" th:content="${'https://nclean.pl' + (image ?: '/image/logoM.webp')}" />
+    </th:block>
+  </head>
+</html>

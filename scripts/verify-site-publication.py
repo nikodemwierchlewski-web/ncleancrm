@@ -39,6 +39,12 @@ for url in phrases['pages']:
     body = '<section class="nclean-hero-inner"><h1>Dzielnica</h1></section>' + ''.join(f'<p>{old}</p>' for old, _ in phrases['replace'])
     rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
                 f"VALUES (true,'Dzielnica','Opis','test','{url}',$tresc${body}$tresc$);")
+rows.append("INSERT INTO account(is_enabled,id,email,first_name) VALUES (true,1,'test@example.invalid','Test');")
+for post in json.loads((CONTENT / 'posts.json').read_text(encoding='utf-8')):
+    before = post['before']
+    body = '<h1>Wpis</h1>' + ''.join(f'<div>{old}</div>' for old, _ in post['replace'])
+    rows.append('INSERT INTO post(published,account_id,created_at,updated_at,images,html_url,title,html_title,html_description,body) '
+                f"VALUES (true,1,now(),now(),ARRAY['brak.jpg'],$t${post['url']}$t$,$t${before['title']}$t$,$t${before['html_title']}$t$,$t${before['html_description']}$t$,$t${body}$t$);")
 sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
 for name in {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:
