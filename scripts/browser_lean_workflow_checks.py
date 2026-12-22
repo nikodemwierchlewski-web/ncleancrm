@@ -151,5 +151,20 @@ def verify_lean_workflow(page,base,output):
     f.locator('[name=outcome][value=MOVED]').check();expect(f.get_by_role('button',name='Przełóż zlecenie',exact=True)).to_be_visible()
     f.locator('[name=outcome][value=CANCELLED]').check();expect(f.get_by_role('button',name='Zapisz anulowanie',exact=True)).to_be_visible()
     assert page.request.post(base+'/orders',form={'historical':'true'}).status==403
+    # Measured chemistry becomes the missing standard only when asked; the next visit then needs no chemistry decision.
+    post('/settings/services/chemicals',{'name':'Środek Lean QA','packageUnit':'l','packageQuantity':'1','packagePrice':'20'})
+    page.goto(base+'/settings/services');other=page.locator('.service-card').nth(1).get_attribute('data-service-id');chemical=page.locator('.chemical-card',has_text='Środek Lean QA').get_attribute('data-chemical-id')
+    def visit(phone):return str(post('/orders',{'calendar':'1','token':str(uuid4()),'day':day,'starts':'18:00','name':'Chemia QA '+phone,'phone':phone,'address':'Adres QA','customer_type':'PRIVATE','source':'GOOGLE','note':'Ustalenia chemii','qty_'+other:'2','price_'+other:'100'}).json()['id'])
+    stale=visit('500005190');page.goto(base+'/work/'+stale);old=page.locator('#complete-form [name=version]').input_value()
+    first=visit('500005191');page.goto(base+'/work/'+first+'?finish=true');f=page.locator('#complete-form');keep=f.locator('.remember-standard');expect(keep).not_to_be_visible()
+    f.locator('[name=chem_0]').select_option('ZERO');expect(keep).to_be_visible()
+    f.locator('[name=chem_0]').select_option('MEASURED');f.locator('[name=usage_0_'+chemical+']').fill('50');keep.locator('input').check();fit('chemistry')
+    f.get_by_role('button',name='Bez uwag i bez zdjęć',exact=True).click()
+    with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Potwierdź wykonanie i kwotę',exact=True).click()
+    # A screen opened before that must not replace the standard, and nothing of its completion may be saved.
+    token=page.locator('input[name=_csrf]').first.input_value();r=page.request.post(base+'/day-closeout/'+stale,form={'_csrf':token,'date':day,'version':old,'outcome':'DONE','final_total':'100','note':'Stary ekran QA','chem_0':'MEASURED','actualVersion_0':'0','usage_0_'+chemical:'999','remember_0':'1'})
+    assert r.status==400 and 'ma już standard' in r.text(),(r.status,r.text()[:200])
+    page.goto(base+'/work/'+stale);expect(page.locator('.visit-meta')).to_contain_text('Zaplanowane');assert page.locator('#complete-form [name=version]').input_value()==old
+    page.goto(base+'/work/'+visit('500005192')+'?finish=true');f=page.locator('#complete-form');expect(f.locator('.remember-standard')).to_have_count(0);expect(f.locator('[name=chem_0] option').first).to_have_text('Automatycznie: standard ze zlecenia')
     page.goto(base+'/today');assert 'Płatności rozliczysz osobno' not in page.locator('main').inner_text()
     print('PASS lean workflow: next visit/call/navigation, explicit finish and return, finished history, direct client edit with retained errors, customer notes and chosen snippets, repeat return, history series with preserved date/new token, lost-response conflict/exact retry, final price and unknown time, 20 responsive views, CSRF and contextual action labels.',flush=True)

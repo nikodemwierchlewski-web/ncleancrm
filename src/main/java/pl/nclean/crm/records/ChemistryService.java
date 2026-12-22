@@ -66,6 +66,10 @@ public class ChemistryService {
         db.update("DELETE FROM service_chemical WHERE service_id=?",service);
         for(var entry:normalized.entrySet())db.update("INSERT INTO service_chemical(service_id,chemical_id,quantity) VALUES (?,?,?)",service,entry.getKey(),entry.getValue());
     }
+    /** Positions whose service has no chemistry standard yet, so the owner may keep this usage as one. */
+    public Set<Integer> withoutStandard(long booking){
+        return new HashSet<>(db.queryForList("SELECT i.position FROM booking_item i JOIN service_definition s ON s.id=i.service_id WHERE i.booking_id=? AND s.removed_at IS NULL AND NOT s.chemistry_defined AND s.unit=i.unit",Integer.class,booking));
+    }
     public Quote quote(long service,BigDecimal serviceQuantity,Forecast supplied) {
         Recipe standard=recipes().get(service);
         if(standard==null)throw new IllegalArgumentException("Nieznana usługa.");

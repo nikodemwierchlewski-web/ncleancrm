@@ -14,6 +14,7 @@
     form.querySelectorAll('[name=new_day],[name=new_starts]').forEach(input=>input.required=outcome==='MOVED');
     form.querySelectorAll('[data-chem-mode]').forEach(select=>{
       const fields=select.closest('article').querySelector('.measured-fields');fields.hidden=select.value!=='MEASURED';fields.querySelectorAll('input').forEach(input=>input.disabled=outcome!=='DONE'||fields.hidden);
+      const remember=select.closest('article').querySelector('.remember-standard');if(remember){remember.hidden=!['MEASURED','ZERO'].includes(select.value);remember.querySelector('input').disabled=outcome!=='DONE'||remember.hidden;}
     });
   };
   const form=document.querySelector('#complete-form');

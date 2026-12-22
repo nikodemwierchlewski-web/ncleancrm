@@ -5,3 +5,4 @@
 .quick-reasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.quick-reasons[hidden]{display:none}.quick-reasons button{min-height:44px;padding:7px 12px;font:inherit;font-size:13px;border:1px solid #98b9bb;background:#f6faf8;color:#214550;border-radius:4px}
 details.card:not([open]),#job-equipment:has(>details:not([open])),section.card:has(>details:only-child:not([open])){padding-block:4px}
 .quick-reasons button[aria-pressed=true]{background:#d8efe4;border-color:#357862;color:#173f33;font-weight:700}.quick-reasons button[aria-pressed=true]::before{content:'✓ '}
+.remember-standard[hidden]{display:none!important}
