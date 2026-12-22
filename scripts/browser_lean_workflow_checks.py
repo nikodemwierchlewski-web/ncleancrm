@@ -62,6 +62,36 @@ def verify_lean_workflow(page,base,output):
     with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Zapisz zlecenie',exact=True).click()
     assert urlparse(page.url).path.endswith('/today');assert parse_qs(urlparse(page.url).query)['date']==[day]
     expect(page.locator('.today-order')).to_have_count(9)
+    # A typed phone that already exists asks first; picking reuses the card, "another person" keeps the choice explicit.
+    def people(number):return post('/customers/same-phone',{'phone':number}).json()
+    def fill_new(number,hour):
+        page.goto(base+'/calendar?day='+day+'&add=true&origin=today');form=page.locator('#booking-form')
+        form.locator('[data-category-choice="'+cat+'"]').click();form.locator('[name=qty_'+sid+']').fill('1')
+        form.locator('[name=phone]').fill(number);form.locator('[name=address]').fill('Adres nowy QA');form.locator('[name=note]').fill('Ustalenia nowej wizyty QA');form.locator('[name=starts]').fill(hour)
+        return form
+    posts=[];page.on('request',lambda r:posts.append(r.url) if r.method=='POST' and r.url.split('?')[0]==base+'/orders' else None)
+    f=fill_new('500 005 101','18:00');expect(f.locator('[data-same-phone]')).to_contain_text('Klient Lean QA 2');fit('same-phone')
+    f.get_by_role('button',name='Zapisz zlecenie',exact=True).click();expect(page.locator('#customer-search-status')).to_contain_text('To inna osoba');assert not posts
+    f.locator('[data-same-phone] li button').first.click();expect(f.locator('[data-same-phone]')).to_be_hidden();expect(f.locator('#selected-customer-label')).to_contain_text('Klient Lean QA 2')
+    expect(f.locator('[name=address]')).to_have_value('Adres nowy QA');expect(f.locator('[name=note]')).to_have_value('Ustalenia nowej wizyty QA')
+    with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Zapisz zlecenie',exact=True).click()
+    assert len(people('500005101'))==1
+    f=fill_new('500005101','19:00');f.get_by_role('button',name='Zapisz zlecenie',exact=True).click();expect(f.locator('[data-same-phone]')).to_be_visible()
+    f.locator('[data-other-person]').click();expect(f.locator('[data-same-phone]')).to_be_hidden()
+    with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Zapisz zlecenie',exact=True).click()
+    assert len(people('500005101'))==2
+    # A lost response must not turn the retry into a warning about the customer it has just created.
+    f=fill_new('500005188','20:00');committed=[]
+    def lost_new(route):committed.append(route.fetch().status);route.abort()
+    page.route('**/orders',lost_new,times=1);f.get_by_role('button',name='Zapisz zlecenie',exact=True).click()
+    expect(page.locator('#customer-search-status')).not_to_contain_text('Zapisywanie');assert committed==[200]
+    with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Zapisz zlecenie',exact=True).click()
+    assert len(people('500005188'))==1
+    page.goto(base+'/customers');page.locator('summary',has_text='Dodaj klienta').click();f=page.locator('#add-customer')
+    f.locator('[name=phone]').fill('500005188');f.get_by_role('button',name='Dodaj klienta',exact=True).click();expect(f.locator('[data-same-phone] a')).to_be_visible();assert len(people('500005188'))==1
+    f.locator('[data-other-person]').click()
+    with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Dodaj klienta',exact=True).click()
+    assert len(people('500005188'))==2
     # Open the chosen profile directly, preserve rejected input, then save back to it.
     page.goto(base+'/customers/'+str(person['id']));page.get_by_role('link',name='Edytuj kartotekę',exact=True).click()
     assert urlparse(page.url).path.endswith('/customers/'+str(person['id'])+'/edit')

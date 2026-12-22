@@ -71,6 +71,18 @@ class LeanWorkflowPostgresIT {
                 .andExpect(content().string(containsString("data-last-note=\"Piętro: 3; Brak windy\"")));
         assertEquals("Starsze ustalenia QA",records.booking(older).get("work_note"));assertEquals("Piętro: 3; Brak windy",records.booking(latest).get("work_note"));
     }
+    @Test void samePhoneFindsExactNumberInAnyNotationIncludingInactive() throws Exception {
+        long first=records.saveCustomer(null,0,"Pierwsza osoba QA","500006821","Adres 1 QA","",true);
+        long second=records.saveCustomer(null,0,"Druga osoba QA","+48 500-006-821","Adres 2 QA","",true);
+        records.saveCustomer(second,0,"Druga osoba QA","500006821","Adres 2 QA","",false);
+        records.saveCustomer(null,0,"Inny numer QA","+495000068210","","",true);
+        for(String phone:new String[]{"500006821","500 006 821","+48500006821"})
+            mvc.perform(post("/customers/same-phone").with(user("owner").roles("OWNER")).with(csrf()).param("phone",phone)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$",hasSize(2))).andExpect(jsonPath("$[0].id",is((int)first))).andExpect(jsonPath("$[0].active",is(true))).andExpect(jsonPath("$[1].active",is(false)));
+        for(String phone:new String[]{"50000682","","błędny"})
+            mvc.perform(post("/customers/same-phone").with(user("owner").roles("OWNER")).with(csrf()).param("phone",phone)).andExpect(status().isOk()).andExpect(jsonPath("$",hasSize(0)));
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));
+    }
     @Test void todayShowsEscapedArrangementsOnlyOnTheNextVisit() throws Exception {
         long customer=records.saveCustomer(null,0,"Klient dnia QA","500006813","Adres QA","",true);
         records.book(UUID.randomUUID(),today,LocalTime.of(9,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Winda <b>QA</b>");
