@@ -76,7 +76,7 @@
     const color = cell.querySelector('.area-bands i');
     if (color) cell.style.setProperty('--area-color', color.style.background);
     const count = cell.querySelectorAll('.booking-chip').length;
-    cell.dataset.count = `${count} zlec.`;const countLabel=document.createElement('small');countLabel.className='calendar-count';countLabel.textContent=count?count+' zlec.':'';cell.append(countLabel);const dayButton=cell.querySelector('.day-select');dayButton.setAttribute('aria-label',cell.dataset.dateLabel+'; '+count+' zleceń; '+(cell.querySelector('.day-areas').textContent.trim()||'bez obszaru')+' — pokaż szczegóły');
+    cell.dataset.count = `${count} zlec.`;const countLabel=document.createElement('small');countLabel.className='calendar-count';countLabel.textContent=count?count+' zlec.':'';cell.append(countLabel);const dayButton=cell.querySelector('.day-select');dayButton.setAttribute('aria-label',cell.dataset.dateLabel+'; zlecenia: '+count+'; '+(cell.querySelector('.day-areas').textContent.trim()||'bez obszaru')+' — pokaż szczegóły');
     cell.classList.toggle('has-orders', count > 0);
   }
   document.addEventListener('click', event => {
