@@ -131,6 +131,7 @@ def verify_customer_sources(page, base, output):
     try:
         plain = plain_context.new_page()
         plain.goto(report())
+        plain.locator('#sources-panel>summary').click()
         expect(plain.locator('[data-source-total-clients]')).to_have_text('2')
         for metric in ['clients', 'bookings', 'revenue']:
             expect(plain.locator('[data-source-series=' + metric + ']')).to_be_visible()

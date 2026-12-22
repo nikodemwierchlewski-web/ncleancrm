@@ -101,6 +101,7 @@ def verify_customer_insights(page, base, output):
     def report(kind='ALL', chosen=None, period='day'):
         return base + '/dashboard?' + urlencode({'date': chosen or day, 'range': period, 'mode': 'actual', 'insightType': kind})
     page.goto(report())
+    expect(page.locator('.insight-filter')).not_to_be_visible();page.locator('#insights-panel>summary').click()
     section = page.locator('#customer-insights')
     expect(section.locator('[data-insight-count]')).to_have_text('3')
     assert amount('[data-insight-average]') == Decimal('233.33')
@@ -120,10 +121,10 @@ def verify_customer_insights(page, base, output):
     # Explicit final allocations make the two category samples eligible without changing the overall median.
     finish(mixed, 300, {'amount_0': '120', 'amount_1': '180'})
     page.goto(report())
+    expect(page.locator('.insight-filter')).not_to_be_visible();page.locator('#insights-panel>summary').click()
     expect(page.locator('[data-insight-category="' + cat_a + '"] [data-category-median]')).to_have_text('120,00 zł')
     expect(page.locator('[data-insight-category="' + cat_b + '"] [data-category-median]')).to_have_text('180,00 zł')
     assert amount('[data-insight-average]') == Decimal('233.33')
-    expect(page.locator('.insight-filter')).not_to_be_visible();page.locator('#insights-panel>summary').click()
     page.locator('.insight-filter [name=insightType]').select_option('BUSINESS')
     page.get_by_role('button', name='Filtruj statystyki', exact=True).click()
     expect(page.locator('[data-insight-count]')).to_have_text('1')
@@ -136,6 +137,10 @@ def verify_customer_insights(page, base, output):
     expect(page.locator('[data-insight-median]')).to_have_text('—')
     page.get_by_role('link', name='Następny okres', exact=True).click()
     assert amount('[data-insight-average]') == Decimal('100')
+    page.locator('.insight-filter [name=insightType]').select_option('ALL')
+    page.get_by_role('button', name='Filtruj statystyki', exact=True).click()
+    expect(page.locator('[data-insight-count]')).to_have_text('3')
+    expect(page.locator('.insight-filter')).to_be_visible()
     page.goto(report('PRIVATE'))
     expect(page.locator('[data-insight-count]')).to_have_text('2')
     assert amount('[data-insight-average]') == Decimal('300')
@@ -160,6 +165,8 @@ def verify_customer_insights(page, base, output):
     page.emulate_media(reduced_motion='reduce')
     for target in [report(), report('BUSINESS'), report('UNKNOWN'), base + '/orders?day=' + day, base + '/work/' + first]:
         page.goto(target)
+        if target == report():
+            page.locator('#insights-panel>summary').click()
         for width in [360, 390, 768, 1440]:
             page.set_viewport_size({'width': width, 'height': 844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (target, width)
