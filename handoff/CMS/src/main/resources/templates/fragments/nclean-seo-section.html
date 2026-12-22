@@ -8,7 +8,7 @@
       <p>
         Pierzemy <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy}">kanapy</a>,
         <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-naroznika}">narożniki</a>,
-        <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca}">materace</a>,
+        <a th:href="${mattressesPage} ? '/wroclaw/pranie-materacy-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca'">materace</a>,
         <th:block th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">dywany i wykładziny</a></th:block><th:block th:unless="${carpetsPage}">dywany i wykładziny</th:block>
         oraz <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">tapicerkę samochodową</a>.
         <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerujemy też reflektory</a>.

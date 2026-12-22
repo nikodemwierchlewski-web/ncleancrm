@@ -24,7 +24,8 @@ public final class ServicePages {
     public static final ServicePage CARS = new ServicePage("auta", "pranie-tapicerki-samochodowej-wroclaw", "Pranie tapicerki samochodowej", "czyszczenie-samochodów");
     public static final ServicePage HEADLIGHTS = new ServicePage("reflektory", "Polerowanie-reflektorow-wroclaw", "Polerowanie reflektorów", "polerowanie-reflektorów");
     public static final ServicePage CARPETS = new ServicePage("dywany", "pranie-dywanow-i-wykladzin-wroclaw", "Pranie dywanów i wykładzin", "pranie-dywanów-i-wykładzin");
-    private static final List<ServicePage> ALL = List.of(FURNITURE, CARS, HEADLIGHTS, CARPETS);
+    public static final ServicePage MATTRESSES = new ServicePage("materac", "pranie-materacy-wroclaw", "Pranie materacy", "pranie-materacy");
+    private static final List<ServicePage> ALL = List.of(FURNITURE, CARS, HEADLIGHTS, CARPETS, MATTRESSES);
 
     private static final String SITE = "https://nclean.pl";
     private static final String BUSINESS = SITE + "/#firma";
@@ -41,6 +42,7 @@ public final class ServicePages {
         if (text.contains("reflektor") || text.contains("lamp")) return HEADLIGHTS;
         if (text.contains("samochod")) return CARS;
         if (text.contains("kanap") || text.contains("narożnik") || text.contains("tapicerk")) return FURNITURE;
+        if (text.contains("materac")) return MATTRESSES;
         return null;
     }
 

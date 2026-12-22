@@ -4,7 +4,7 @@ Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokumen
 
 ## 1. Przed terminem
 
-1. Właściciel potwierdził ceny usług, adres i godziny. Podstrona dywanów rusza bez zdjęć realizacji, można je dodać później w panelu.
+1. Właściciel potwierdził ceny usług, adres i godziny. Podstrony dywanów i materacy ruszają bez zdjęć realizacji. Porady na stronie materacy właściciel przeczytał (`docs/seo/ETAP-28.md`).
    Właściciel przeczytał też politykę prywatności i sprawdził trzy punkty z `docs/ETAP-27.md`.
 2. Zapisz obecny obraz lub JAR strony, jej zmienne, konfigurację proxy i numer wersji CRM. Bez tego nie ma do czego wrócić.
 3. Strona trzyma zdjęcia w `./uploads` względem katalogu startowego. W Dockerze jest to `/app/uploads`. Sprawdź, że to trwały katalog lub wolumen. Inaczej nowy kontener wystartuje bez zdjęć.

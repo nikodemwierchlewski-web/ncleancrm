@@ -15,10 +15,15 @@ public class FooterLinksAdvice {
     @Autowired
     private NcleanAdditionalPagesService ncleanAdditionalPagesService;
 
-    // Linki do strony dywanów pojawiają się dopiero, gdy strona istnieje w panelu.
+    // Linki do stron dywanów i materacy pojawiają się dopiero, gdy strona istnieje w panelu.
     @ModelAttribute("carpetsPage")
     public boolean carpetsPage() {
         return ncleanAdditionalPagesService.exists(com.example.Ncleanblogapp.services.ServicePages.CARPETS.slug());
+    }
+
+    @ModelAttribute("mattressesPage")
+    public boolean mattressesPage() {
+        return ncleanAdditionalPagesService.exists(com.example.Ncleanblogapp.services.ServicePages.MATTRESSES.slug());
     }
 
     @ModelAttribute("footerLinks")

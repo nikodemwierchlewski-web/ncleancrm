@@ -243,6 +243,23 @@ class SeoTest {
             .andExpect(header().string("Location","/wroclaw/pranie-dywanow-i-wykladzin-wroclaw"));
     }
 
+    @Test void mattressPageIsServiceAndLinksWaitForIt() throws Exception {
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        String old="href=\"/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca\"", own="href=\"/wroclaw/pranie-materacy-wroclaw\"";
+        String before=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(before.contains(old) && !before.contains(own));
+        when(pages.exists("pranie-materacy-wroclaw")).thenReturn(true);
+        String after=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(after.contains(own) && !after.contains(old));
+        var page=page("pranie-materacy-wroclaw","Pranie materacy Wrocław | NCLEAN");
+        page.setPageBody("<h1>Materace</h1>");
+        when(pages.getAdditionalPageByDocumentUrl("pranie-materacy-wroclaw")).thenReturn(page);
+        String html=mvc.perform(get("/wroclaw/pranie-materacy-wroclaw")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals("Pranie materacy Wrocław",graph(html).get(0).get("name").asText());
+        assertFalse(html.contains("nclean-quote-box"));
+    }
+
     @Test void blogSearchAndPagesStayOnBlog() throws Exception {
         var post=new Post();
         var author=new Account();
