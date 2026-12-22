@@ -19,6 +19,7 @@ class RecordsSecurityTest {
  @MockitoBean CrmRecords data;
  @MockitoBean ChemistryService chemistry;
  @MockitoBean ActualUsageService actualUsage;
+ @MockitoBean LastVisitNotes lastVisitNotes;
  @Test void ownerSeesTheSameNavigationAndBothSettingsSections() throws Exception {
   mvc.perform(get("/settings").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(view().name("settings/index"))
     .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/settings/services\"")))

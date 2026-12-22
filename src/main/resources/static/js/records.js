@@ -139,6 +139,8 @@
     form.elements.customer_type.value = person.customer_type || person.customerType || 'UNKNOWN';
     const customerNotes=form.querySelector('#booking-customer-notes');
     if(customerNotes){customerNotes.querySelector('p').textContent=person.notes||'';customerNotes.hidden=!person.notes;}
+    const lastVisit=form.querySelector('#booking-last-visit');
+    lastVisit.querySelector('small').textContent=person.lastVisit||'';lastVisit.querySelector('p').textContent=person.lastNote||'';lastVisit.hidden=!person.lastNote;
     contactName.value = person.name;
     phone.value = person.phone;
     if (!address.value.trim() || address.value === suggestedAddress) {
@@ -200,6 +202,7 @@
     sequence++;
     customer.value = '';
     form.querySelector('#booking-customer-notes').hidden=true;
+    form.querySelector('#booking-last-visit').hidden=true;
     form.elements.customer_version.value = '';
     form.elements.customer_type.value = 'UNKNOWN';
     suggestedName = contactName.value;
@@ -243,6 +246,7 @@
   form.addEventListener('click',event=>{
     const snippet=event.target.closest('[data-note-insert]');if(snippet)appendNote(snippet.dataset.noteInsert);
     if(event.target.closest('[data-copy-customer-note]'))appendNote(form.querySelector('#booking-customer-notes p').textContent);
+    if(event.target.closest('[data-copy-last-visit]'))appendNote(form.querySelector('#booking-last-visit p').textContent);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();

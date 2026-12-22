@@ -54,6 +54,32 @@ class LeanWorkflowPostgresIT {
         assertEquals(0,db.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));assertEquals(1,db.queryForObject("SELECT count(*) FROM booking WHERE request_token=?",Integer.class,token));
         assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->records.book(token,day,LocalTime.of(10,0),null,null,null,null,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),null,"","Znane ustalenia dawnej realizacji",true,null,"90"));
     }
+    @Test void bookingRecallsLatestValidVisitArrangements() throws Exception {
+        long customer=records.saveCustomer(null,0,"Stały klient QA","500006811","Adres kartoteki QA","",true);
+        long older=visit(customer,today.minusDays(40),"Adres pierwszy QA","Starsze ustalenia QA");
+        long latest=visit(customer,today.minusDays(10),"Adres drugi QA","Piętro: 3; Brak windy");
+        long cancelled=visit(customer,today.minusDays(5),"Adres anulowany QA","Anulowane ustalenia QA");
+        long removed=visit(customer,today.minusDays(2),"Adres usunięty QA","Usunięte ustalenia QA");
+        db.update("UPDATE booking SET status='CANCELLED' WHERE id=?",cancelled);db.update("UPDATE booking SET removed_at=CURRENT_TIMESTAMP WHERE id=?",removed);
+        records.saveCustomer(null,0,"Nowy klient QA","500006812","Adres QA","",true);
+        String day=java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").format(today.minusDays(10));
+        mvc.perform(post("/customers/lookup").with(user("owner").roles("OWNER")).with(csrf()).param("query","500006811")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lastNote",is("Piętro: 3; Brak windy"))).andExpect(jsonPath("$[0].lastVisit",is(day+" · Adres drugi QA")));
+        mvc.perform(post("/customers/lookup").with(user("owner").roles("OWNER")).with(csrf()).param("query","500006812")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lastNote",is(""))).andExpect(jsonPath("$[0].lastVisit",is("")));
+        mvc.perform(get("/orders").param("repeat",""+older).with(user("owner").roles("OWNER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-last-note=\"Piętro: 3; Brak windy\"")));
+        assertEquals("Starsze ustalenia QA",records.booking(older).get("work_note"));assertEquals("Piętro: 3; Brak windy",records.booking(latest).get("work_note"));
+    }
+    @Test void todayShowsEscapedArrangementsOnlyOnTheNextVisit() throws Exception {
+        long customer=records.saveCustomer(null,0,"Klient dnia QA","500006813","Adres QA","",true);
+        records.book(UUID.randomUUID(),today,LocalTime.of(9,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Winda <b>QA</b>");
+        records.book(UUID.randomUUID(),today,LocalTime.of(12,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Późniejsze ustalenia QA");
+        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Winda &lt;b&gt;QA&lt;/b&gt;"))).andExpect(content().string(not(containsString("Późniejsze ustalenia QA"))))
+                .andExpect(content().string(containsString("Zlecenia: 2")));
+    }
+    long visit(long customer,LocalDate day,String address,String note){return records.book(UUID.randomUUID(),day,LocalTime.NOON,customer,null,null,address,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","",note);}
     @Test void historicalUnknownsRemainUnknownAndOrdinaryBookingsRejectHistoricalPrices() {
         long id=records.book(UUID.randomUUID(),today.minusDays(1),LocalTime.NOON,null,"","","",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Dane archiwalne",true,null,"");
         assertNull(records.booking(id).get("final_total"));

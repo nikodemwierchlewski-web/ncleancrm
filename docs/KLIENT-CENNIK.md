@@ -29,3 +29,9 @@ Na liście zleceń można zmienić dzień, godzinę oraz status (zaplanowane, wy
 ## Weryfikacja
 
 `./mvnw clean verify` uruchamia testy MVC i PostgreSQL Testcontainers. Obejmują one migracje, uprawnienia/CSRF, zapis klienta i zlecenia, brak duplikatu przy ponowieniu, zachowanie historycznej wyceny i kontaktu po zmianach oraz po restarcie aplikacji. Baza testowa jest odizolowana; nie używa danych produkcji.
+
+## Ustalenia wizyty
+
+- Po wybraniu klienta formularz pokazuje notatkę z jego ostatniej nieanulowanej i nieusuniętej wizyty, z datą i adresem. Do nowego zlecenia trafia tylko po kliknięciu „Dodaj do notatki wizyty”.
+- Szybkie przyciski: parter, piętro, winda, brak windy, domofon, parking, garaż, prąd i ciepła woda. „Piętro…” i „Domofon…” czekają na dopisanie numeru.
+- Na ekranie Dzisiaj ustalenia widać na karcie najbliższej wizyty. Dłuższy tekst jest skracany, a całość jest w szczegółach zlecenia.
