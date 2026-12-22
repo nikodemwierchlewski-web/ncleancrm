@@ -41,7 +41,7 @@ for url in phrases['pages']:
     body += ''.join(f'<{tag}><p>Do usunięcia</p>{phrase}</{tag}>' for tag, phrase in own['cut'])
     rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
                 f"VALUES (true,$t${own['title'][0]}$t$,$t${own['description'][0]}$t$,'test','{url}',$tresc${body}$tresc$);")
-rows.append("INSERT INTO account(is_enabled,id,email,first_name) VALUES (true,1,'test@example.invalid','Test');")
+rows.append("INSERT INTO account(is_enabled,id,email,first_name,password) VALUES (true,1,'test@example.invalid','Test','bez hasła');")
 for post in json.loads((CONTENT / 'posts.json').read_text(encoding='utf-8')):
     before = post['before']
     body = '<h1>Wpis</h1>' + ''.join(f'<div>{old}</div>' for old, _ in post['replace'])
