@@ -12,7 +12,7 @@
 <h1 th:text="${'Wycena · '+editor.customer}"></h1>
 <p role="alert" th:if="${error}" th:text="${error}"></p>
 <p>Wpisz ilość przy wybranych usługach. Usuń ilość, aby usunąć pozycję. Korekta dotyczy jednej jednostki. Wpisz np. −10 dla rabatu lub 15 dla dopłaty.</p>
-<form method="post" th:action="${draft != null} ? @{/online/contact/{id}/quote(id=${id})} : @{/online/{id}/quote(id=${id})}" data-quote th:attr="data-request-id=${id},data-contact-action=${draft != null ? 'true' : null}">
+<form method="post" th:action="${draft != null} ? @{/online/contact/{id}/quote(id=${id})} : @{/online/{id}/quote(id=${id})}" data-quote>
 <section class="card" th:if="${draft != null}">
 <strong th:text="${draft.lead.offer}"></strong>
 <p class="inquiry-body" th:text="${draft.lead.message}"></p>

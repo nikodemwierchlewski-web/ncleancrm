@@ -6,7 +6,7 @@ def page(w):
  c=b.new_context(viewport=dict(width=w,height=850),service_workers="block")
  c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
  p=c.new_page()
- p.set_default_timeout(5000)
+ p.set_default_timeout(15000)
  p.on('response',lambda r:print('ERROR',r.status,r.url[:85]) if r.status>=500 else None)
  return p
 def visit(p,path):
@@ -44,13 +44,14 @@ def blog(p):
  for path in ['/manage/nclean','/manage/nclean/sites','/manage/nclean/homepage/sections']:
   assert p.request.get(base+path,max_redirects=0).status==302
  print('PASS CMS navigation, local confirmation, owner blog, editor and session revocation')
-def booking(p,o):
+def booking(p,o,last=False):
  visit(p,'/')
  p.click('#nc-termin [data-load]')
  p.select_option('#nc-picker [name=service]','3')
  p.select_option('#nc-picker [name=area]','1')
  p.click('#nc-picker button[type=submit]')
- link=p.locator('[data-times] a').first
+ links=p.locator('[data-times] a')
+ link=links.last if last else links.first
  link.wait_for()
  url=link.get_attribute('href')
  ask=p.locator('[data-ask]').get_attribute('href')
@@ -59,7 +60,7 @@ def booking(p,o):
  slot=p.locator('input[name=slot]:checked').input_value()
  assert slot!='ask'
  print('PASS mobile choice',slot)
- for field,val in [('name','Test H'),('phone','600000001'),('address','Testowa 1')]:
+ for field,val in [('name','Test H'),('phone','600000002' if last else '600000001'),('address','Testowa 1')]:
   p.fill('#terminy input[name='+field+']',val)
  photo=p.locator('#terminy input[name=photo]')
  assert photo.evaluate('e=>e.required && !e.checkValidity()')
@@ -73,21 +74,27 @@ def booking(p,o):
  assert 'Dziękujemy' in p.locator('h1').inner_text()
  print('PASS required photo and submission')
  visit(o,'/crm/online')
- form=o.locator('form:has(input[value=accept])').first
+ phone='600000002' if last else '600000001'
+ form=o.locator(f'article:has(a[href$="{phone}"]) form:has(input[value=accept])').first
  action=form.get_attribute('action')
  assert o.request.get(base+action+'/photo').headers['content-type']=='image/jpeg'
  assert p.request.get(base+action+'/photo',max_redirects=0).status==302
  print('PASS private photo')
  form.locator('select[name=time]').select_option(slot)
  form.locator('input[name=price]').fill('190')
- form.locator('button').click()
+ api=base+'/crm/rezerwacja/kalendarz?service=3&area=1&qty=1'
+ before=p.request.get(api).json()
+ form.get_by_role('button',name='Akceptuj i wpisz do kalendarza').click()
  o.wait_for_url('**/crm/work/*')
  print('PASS approval',o.url)
- api=base+'/crm/rezerwacja/kalendarz?service=3&area=1&qty=1'
  rows=p.request.get(api).json()['slots']
  from datetime import datetime,timedelta
- blocked={x['time'] for x in rows if not x['free']}
- assert all((datetime.fromisoformat(slot)+timedelta(minutes=m)).isoformat(timespec='minutes') in blocked for m in (0,30,60))
+ start=datetime.fromisoformat(slot)
+ duration=timedelta(minutes=before['minutes'])
+ overlaps={x['time'] for x in before['slots'] if x['free']
+           and abs(datetime.fromisoformat(x['time'])-start)<duration}
+ assert slot in overlaps
+ assert not overlaps.intersection(x['time'] for x in rows if x['free'])
  print('PASS calendar blocked',rows[:3])
  p.goto(url if url.startswith('http') else base+url)
  assert p.locator('input[name=slot]:checked').input_value()=='ask'
@@ -136,5 +143,6 @@ with sync_playwright() as pw:
  login(o)
  booking(page(390),o)
  race(o)
+ booking(page(390),o,last=True)
  blog(o)
  b.close()

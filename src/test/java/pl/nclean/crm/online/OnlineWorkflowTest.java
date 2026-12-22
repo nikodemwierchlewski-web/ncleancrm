@@ -91,6 +91,16 @@ class OnlineWorkflowTest {
         }
     }
 
+    @Test void quoteFetchLeavesConfirmationForBrowserNavigation() throws Exception {
+        mvc.perform(post("/crm/online/7/quote").contextPath("/crm")
+            .with(user("a").roles("OWNER")).with(csrf())
+            .header("X-Nclean-Quote","1").param("revision","1")
+            .param("base_1","10").param("amount_1","2"))
+            .andExpect(status().isNoContent())
+            .andExpect(header().string("Location","/crm/online#request-7"))
+            .andExpect(flash().attribute("message",containsString("Zapisano wycenę")));
+    }
+
     @Test void ownerEditorAndPublicExtras() throws Exception {
         Map<String,Object> item=Map.of("id",1L,"price",BigDecimal.TEN,"name","Kanapa","unit","szt");
         when(online.editor(7)).thenReturn(new OnlineService.Editor("Anna",1,List.of(item)));

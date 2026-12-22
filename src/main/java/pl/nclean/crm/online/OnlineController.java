@@ -7,6 +7,8 @@ import java.time.format.DateTimeParseException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.servlet.support.RequestContextUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.*;
@@ -128,15 +130,30 @@ public class OnlineController {
         }
     }
 
+    private String quoteSaved(HttpServletRequest http,HttpServletResponse response,
+                              RedirectAttributes flash,long id,String message) {
+        String target="/online#request-"+id;
+        if(!"1".equals(http.getHeader("X-Nclean-Quote"))){
+            flash.addFlashAttribute("message",message);
+            return "redirect:"+target;
+        }
+        // Let the browser perform the only GET, so it receives the flash message.
+        String location=http.getContextPath()+target;
+        RequestContextUtils.getOutputFlashMap(http).put("message",message);
+        RequestContextUtils.saveOutputFlashMap(location,http,response);
+        response.setHeader("Location",location);
+        response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+        return null;
+    }
+
     @PostMapping("/online/contact/{id}/quote")
-    String convert(@PathVariable UUID id,@RequestParam int revision,@RequestParam String phone,
+    String convert(HttpServletRequest http,@PathVariable UUID id,@RequestParam int revision,@RequestParam String phone,
             @RequestParam String address,@RequestParam long area,@RequestParam Map<String,String> params,
             Model model,HttpServletResponse response,RedirectAttributes flash){
         try{
             long request=online.convert(id,revision,phone,address,area,
                 values(params,"amount_"),values(params,"change_"),values(params,"base_"));
-            flash.addFlashAttribute("message","Zapisano wycenę. Wybierz godzinę do zaproponowania klientowi.");
-            return "redirect:/online#request-"+request;
+            return quoteSaved(http,response,flash,request,"Zapisano wycenę. Wybierz godzinę do zaproponowania klientowi.");
         }catch(IllegalArgumentException ex){
             response.setStatus(422);
             model.addAttribute("message",ex.getMessage());
@@ -156,11 +173,10 @@ public class OnlineController {
         }
     }
     @PostMapping("/online/{id}/quote")
-    String saveQuote(@PathVariable long id,@RequestParam int revision,@RequestParam Map<String,String> params,RedirectAttributes flash,Model model,HttpServletResponse response){
+    String saveQuote(HttpServletRequest http,@PathVariable long id,@RequestParam int revision,@RequestParam Map<String,String> params,RedirectAttributes flash,Model model,HttpServletResponse response){
         try{
             online.saveOffer(id,revision,values(params,"amount_"),values(params,"change_"),values(params,"base_"));
-            flash.addFlashAttribute("message","Zapisano wycenę. Sprawdź termin i skopiuj wiadomość.");
-            return "redirect:/online#request-"+id;
+            return quoteSaved(http,response,flash,id,"Zapisano wycenę. Sprawdź termin i skopiuj wiadomość.");
         }catch(IllegalArgumentException ex){
             response.setStatus(422);
             model.addAttribute("message",ex.getMessage());

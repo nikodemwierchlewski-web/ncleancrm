@@ -54,3 +54,12 @@
 .sales-ranking li{border-top:2px dotted currentColor;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;padding:14px 0;overflow-wrap:anywhere}
 .sales-ranking li div{display:grid;gap:4px;font-variant-numeric:tabular-nums}
 .sales-ranking li small{grid-column:1/-1}
+
+/* Keep the quote controls above the mobile navigation and device safe area. */
+@media(max-width:940px){
+  .inbox .quote-summary {bottom:calc(68px + env(safe-area-inset-bottom))}
+  .inbox .quote-line input {scroll-margin-bottom:175px}
+}
+.inbox .quote-line[hidden] {display:none!important}
+.inbox .quote-search {display:grid;gap:6px;margin-block:12px}
+.inbox .quote-search input {width:100%;min-height:44px}

@@ -17,6 +17,7 @@
   <a th:unless="${archive}" th:href="@{/online(archive=true)}">Archiwum wycen</a>
 </nav>
 <p th:if="${syncError}" class="notice" role="alert">Pobieranie zapytań ze strony nie powiodło się. Nowe wyceny mogą pojawić się z opóźnieniem. CRM ponowi próbę automatycznie.</p>
+<p role="alert" th:if="${!archive and requests.size() >= 40}" th:text="${'Zgłoszenia o termin · '+requests.size()+' z 50. Przy 50 aktywnych sprawach nowe rezerwacje i przekazanie zapytań do wyceny zostaną wstrzymane. Sprawdź najstarsze sprawy.'}"></p>
 <section id="contacts">
   <h2 th:text="${archive ? 'Archiwum wycen' : 'Zapytania o wycenę'}"></h2>
   <p th:if="${!syncEnabled and !archive}" class="notice">Pobieranie wycen ze strony jest wyłączone.</p>
@@ -49,7 +50,7 @@
 <h2>Terminy i rezerwacje</h2>
 <details class="card" th:if="${routing != null}">
 <summary th:text="${'Dojazd i sprzęt · '+routing.gap()+' min między wizytami'}"></summary>
-<form method="post" th:action="@{/online/routing}">
+<form method="post" data-native-post th:action="@{/online/routing}">
 <input type="hidden" name="version" th:value="${routing.version}">
 <div class="travel-inputs">
 <label>Dojazd (min)<input type="number" min="0" max="240" required name="travel" th:value="${routing.travel}"></label>
@@ -66,7 +67,7 @@
 <details class="card" th:open="${hours.?[enabled].empty}">
 <summary>Godziny rezerwacji online</summary>
 <p>Włącz dni, w które przyjmujesz zgłoszenia. Obszary ustawisz w kalendarzu. Dzień bez przydziału obsługuje wszystkie dzielnice. Ręczne wyczyszczenie obszarów wyłącza dzień.</p>
-<form th:action="@{/online/hours}" method="post">
+<form data-native-post th:action="@{/online/hours}" method="post">
 <div class="hours" th:each="h:${hours}">
 <label><input type="checkbox" th:name="${'active'+h.weekday}" th:checked="${h.enabled}"> <span th:text="${h.label()}"></span></label>
 <input type="time" required th:aria-label="${h.label()+' od'}" th:name="${'from'+h.weekday}" th:value="${h.opens}">
@@ -96,7 +97,7 @@
 <a class="button secondary" th:href="${'tel:'+q.phone}" th:text="${'Zadzwoń '+q.phone}"></a>
 <p th:text="${q.requested == null ? 'Zapytanie bez terminu' : 'Klient wybrał '+#temporals.format(q.requested,'dd.MM.yyyy HH:mm')}"></p>
 <a th:if="${q.illustrated}" th:href="@{/online/{id}/photo(id=${q.id})}" target="_blank" rel="noopener"><img alt="Zdjęcie od klienta" loading="lazy" th:src="@{/online/{id}/photo(id=${q.id})}"></a>
-<form method="post" th:action="@{/online/{id}/reply(id=${q.id})}">
+<form method="post" data-native-post th:action="@{/online/{id}/reply(id=${q.id})}">
 <button class="button secondary" name="awaiting" th:value="${q.state == 'WAITING'}"
  th:text="${q.state == 'WAITING' ? 'Czekam na odpowiedź' : 'Przywróć do nowych'}"></button>
 </form>
@@ -133,6 +134,6 @@
 </form>
 <p th:if="${q.times.empty}">Brak dostępnych godzin. Sprawdź plan i czas usługi.</p>
 <details><summary>Odrzuć zgłoszenie</summary>
-<form method="post" th:action="@{/online/{id}(id=${q.id})}"><input type="hidden" name="revision" th:value="${q['revision']}">
+<form method="post" data-native-post th:action="@{/online/{id}(id=${q.id})}"><input type="hidden" name="revision" th:value="${q['revision']}">
 <input type="hidden" name="action" value="decline"><button class="button secondary">Potwierdź odrzucenie</button></form></details>
 </article></section></main></body></html>

@@ -75,7 +75,11 @@ class OnlineQueuePostgresIT {
             var single=online.inbox().requests().get(0);
             verify(cal,times(1)).districts();
             assertEquals(selected,((List<?>)single.get("times")).get(0));
-            assertEquals(60,((List<?>)single.get("times")).size());
+            var options=(List<?>)single.get("times");
+            var available=online.plan(service,BigDecimal.ONE,area).free();
+            assertTrue(options.size()>60);
+            assertEquals(available.size(),options.size());
+            assertTrue(options.containsAll(available));
             var picks=(List<?>)single.get("suggestions");
             assertEquals(3,picks.stream().map(p->((OnlineService.Suggestion)p).time().toLocalDate()).distinct().count());
             for(var p:picks) assertTrue(((List<?>)single.get("times")).contains(((OnlineService.Suggestion)p).time()));

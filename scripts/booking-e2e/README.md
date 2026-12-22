@@ -17,3 +17,9 @@ W osobnej, pustej bazie demo83cms na 127.0.0.1 port 55432 wykonaj deploy/cms-con
 - Przy wyłączonym CRM wykonaj `python crm/scripts/booking-e2e/contact.py submit`. Sprawdź obecność dwóch wierszy w kolejce.
 - Włącz CRM z pustą skrzynką oraz importerem zgodnie z docs/skrzynka-zapytan.md. Możesz najpierw przyznać tylko SELECT i po pierwszym imporcie dodać DELETE. Po opróżnieniu kolejki uruchom `python crm/scripts/booking-e2e/contact.py verify` z TEST_LOGIN i TEST_PASSWORD.
 - W jednorazowej bazie demo83cms tymczasowo zmień nazwę tabeli kolejki. Uruchom `python crm/scripts/booking-e2e/contact.py offline` i przywróć nazwę tabeli. Zakończ test jak w kroku 5.
+
+## Regresja właściciela po integracji
+
+Na jednorazowej bazie włącz dni robocze 09–17. Użyj początkowego cennika z aktywną usługą nr 3 i dzielnicą nr 1. Po teście `contact.py verify` i przed wyłączeniem środowiska uruchom `python crm/scripts/booking-e2e/owner.py` z tym samym kontem testowym. Skrypt tworzy wycenę z jednego aktywnego zapytania i zmienia godziny poniedziałku. Powtórz z drugim zapytaniem po dodaniu 13 przykładowych usług do testowego cennika liczącego 17 pozycji. Test sprawdza widoczność przycisku na telefonie, filtr usług, zapis, zmianę ilości, ochronę przed starszą wersją i wybór dnia.
+
+Scenariusz rezerwacji test.py sprawdza też ostatni wolny start dnia. Używa dwóch różnych fikcyjnych numerów. Każde pełne uruchomienie wymaga pustej bazy testowej.

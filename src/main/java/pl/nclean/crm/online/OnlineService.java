@@ -478,11 +478,9 @@ public class OnlineService {
                     if(alternatives.size()==3) break;
                 }
                 row.put("suggestions",alternatives);
-                for(var t:free){
-                    if(times.size()>=60) break;
-                    if(!times.contains(t)) times.add(t);
-                }
-                row.put("times",times);
+                var options=new LinkedHashSet<>(times);
+                free.stream().sorted().forEach(options::add);
+                row.put("times",List.copyOf(options));
             }catch(IllegalArgumentException unavailable){
                 row.put("times",List.of());
             }
