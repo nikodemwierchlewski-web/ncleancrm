@@ -43,6 +43,7 @@ def verify_depreciation(page, base, output):
     assert page.locator('#economic-depreciation details .equipment-row').count() == 1
     dash = base + '/dashboard?' + urlencode({'date': month + '-01', 'range': 'month', 'mode': 'actual'})
     page.goto(dash)
+    page.locator('#economic-panel>summary').click()
     expect(page.get_by_label('Uwzględnij amortyzację ekonomiczną', exact=True)).not_to_be_checked()
     before = amount('#remaining')
     assert amount('[data-period-depreciation]') == Decimal('100.00')
@@ -60,10 +61,12 @@ def verify_depreciation(page, base, output):
     assert amount('#remaining') == before
     # A fresh report defaults to the original financial view.
     page.goto(dash)
+    page.locator('#economic-panel>summary').click()
     expect(page.get_by_label('Uwzględnij amortyzację ekonomiczną', exact=True)).not_to_be_checked()
     today = base + '/today?' + urlencode({'finance': 'month', 'periodDate': month + '-01'})
     page.goto(today)
     base_profit = amount('[data-today-profit]')
+    page.locator('.finance-more>summary').click()
     page.get_by_label('Uwzględnij amortyzację ekonomiczną', exact=True).check()
     page.get_by_role('button', name='Zastosuj', exact=True).click()
     assert amount('[data-today-profit]') == base_profit - Decimal('100.00')

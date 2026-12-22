@@ -120,3 +120,7 @@ zastępują testów `/crm/`; oba warianty pozostają wymagane.
 ## Pliki statyczne
 
 Style i skrypty mają w adresie skrót treści i są zapamiętywane przez przeglądarkę na rok (`ui/AssetCaching`). Zmiana pliku zmienia adres. Grafiki i czcionki są zapamiętywane na dobę. Strony, zdjęcia i eksporty pozostają `no-store`. Szablony muszą podawać adresy przez `th:href` lub `th:src`.
+
+## Gęstość list i analizy na żądanie
+
+Lista klientów pokazuje jeden wiersz na osobę: cały wiersz otwiera kartotekę, obok jest „Zadzwoń”. Edycja i status „Aktywny” są w `/customers/{id}/edit`. W Podsumowaniu amortyzacja, źródła klientów oraz wartości i powroty są w zwiniętych sekcjach; włączony filtr lub amortyzacja otwiera swoją sekcję. W Tankowaniach formularz zakupu jest przed jednorazowym stanem początkowym, a link `/fuel#parameters` nadal go rozwija.
