@@ -1,27 +1,31 @@
-# Obsługa kalendarza
+# Kalendarz i szybkie umawianie
 
-Po zalogowaniu otwiera się kalendarz miesiąca. Na komputerze dni są ułożone w 7 kolumnach; na telefonie są czytelną listą. Każdy przypisany obszar ma etykietę z nazwą i kolorem. Nie trzeba otwierać dnia, żeby zobaczyć jego obszary.
+Kalendarz jest ekranem startowym. Na komputerze miesiąc ma 7 kolumn, a po prawej stale widać plan wybranego dnia. Kliknięcie dnia zmienia ten plan bez otwierania okna. W kratce mieszczą się dwa krótkie wpisy; **+N kolejnych** wybiera dzień i pokazuje jego pełną listę po prawej.
 
-## Przypisanie obszarów do dnia
+Na telefonie i tablecie do 900 px nagłówek zawiera datę i **+ Zlecenie**. Pod nim są pasek tygodnia, obszary i karty zleceń. Dotknięcie daty rozwija miesiąc; wybór dnia ponownie go zwija. Przycisk dodawania pozostaje dostępny podczas przewijania. Wybrana data jest zachowana w adresie strony i po zapisie.
 
-1. Kliknij dzień lub wybierz go klawiaturą.
-2. W panelu zaznacz dowolne potrzebne obszary pracy.
-3. Kliknij **Zapisz**. Zmiana trafia do PostgreSQL, a etykiety pojawiają się przy dniu.
+Karta dnia pokazuje godzinę, usługi, klienta i adres. Wykonane i anulowane zlecenia mają spokojniejszy wygląd oraz opis statusu. Kliknij kartę, aby zobaczyć pozycje i kwotę, zadzwonić przez odnośnik telefonu albo zmienić termin i status.
 
-Ponowne otwarcie dnia pokazuje zapisane zaznaczenia. Zmień je i zapisz, aby zastąpić przypisanie. Odznaczenie wszystkich obszarów i zapis pozostawia dzień bez oznaczenia. Zamknięcie panelu bez zapisu nie zmienia danych.
+## Jedno krótkie zlecenie
 
-Przyciski nawigacji oraz wybór miesiąca pozwalają zmienić oglądany okres. Bieżący dzień jest wyróżniony. Panel można zamknąć przyciskiem zamknięcia lub klawiszem Escape. Bez JavaScript kliknięcie dnia otwiera formularz po przejściu na stronę tego dnia; zapis nadal działa.
+1. Wybierz dzień i **+ Zlecenie**.
+2. Wybierz kategorię przyciskiem. Zwiększ ilość usługi przyciskiem + albo wpisz wartość. Możesz przejść do innej kategorii: wcześniejsze ilości pozostają wybrane i trafiają do zapisu. Podsumowanie obejmuje wszystkie kategorie; × usuwa pojedynczą pozycję.
+3. W polu **Telefon lub klient** wpisz numer albo imię. Wybierz podpowiedź istniejącego klienta lub uzupełnij dane nowej osoby. Wpisany numer jest podpowiadany w polu telefonu, bez nadpisywania ręcznych poprawek. Samo dopasowanie numeru nie łączy kontaktów.
+4. Dla wybranego klienta adres domyślny uzupełnia się automatycznie. Możesz poprawić adres tej wizyty, a przez **Edytuj kontakt wizyty** również imię i telefon. Te poprawki nie przepisują kartoteki ani wcześniejszych rezerwacji. **Zmień klienta** ponownie otwiera wyszukiwanie.
+5. Sprawdź datę, godzinę i sumę, a następnie zapisz. Na telefonie suma i zapis pozostają dostępne podczas przewijania formularza.
 
-## Ustawienia → Obszary pracy
+Błąd zapisu pozostawia formularz, wybrane usługi oraz kontakt i adres. Ponowny zapis jest blokowany podczas wysyłania. Token żądania zapobiega powtórnemu utworzeniu tej samej rezerwacji. Zmiana cennika nie przelicza wcześniejszych zleceń.
 
-- **Dodawanie:** wpisz nazwę i kolor w formacie `#RRGGBB`, np. `#208BE3`, i zapisz.
-- **Edycja:** wybierz obszar, zmień nazwę lub kolor i zapisz. Etykiety już przypisanych dni pokazują aktualną nazwę i kolor.
-- **Dezaktywacja:** wyłącza obszar z nowych przypisań i pozostawia jego wcześniejsze przypisania. Nieaktywny obszar jest opisany przy zapisanym dniu; można go zachować albo odznaczyć.
+Nowe opcje opisuje [PLAN-CENNIK-CHEMIA.md](PLAN-CENNIK-CHEMIA.md): ceny uzgodnione, prognoza chemii i dziedziczenie tygodniowego planu obszarów.
 
-Nazwy nie mogą być puste ani dłuższe niż 100 znaków. Nazwa istniejącego obszaru nie może być użyta ponownie, również ze zmienioną wielkością liter. Niepoprawny kolor HEX albo nieznany identyfikator obszaru nie zostaną zapisane.
+## Obszary i ustawienia
 
-## Zapis i historia
+**Obszary dnia** otwierają panel przypisania i pokazują źródło oznaczenia. Plan tygodniowy jest domyślny; indywidualny wyjątek (również pusty) ma pierwszeństwo. Przywrócenie planu usuwa wyjątek. Możesz zaznaczyć kilka obszarów albo wyczyścić oznaczenia. Dzień ma delikatne tło, paski kolorów i nazwy; na telefonie kolory są również w pasku tygodnia. Obszar jest opcjonalnym ręcznym oznaczeniem, nie dobiera terminów.
 
-Dane pozostają po restarcie aplikacji i kontenera PostgreSQL, gdy zachowasz jego wolumen. Aktualizacja z wersji V1 uruchamia migrację V2, która zachowuje dotychczasowe przypisania i pozwala dodać kolejne obszary do tych samych dni. Wykonana migracja V1 nie jest modyfikowana.
+Główna nawigacja jest taka sama na wszystkich ekranach: **Kalendarz · Klienci · Ustawienia**. W ustawieniach są **Cennik** i **Obszary pracy**. Dezaktywacja obszaru zachowuje wcześniejsze przypisania. Istniejące adresy `/orders`, `/settings/services` i `/settings/areas` nadal działają; historia klienta nadal prowadzi do jego zleceń.
 
-Edycja i zapis wymagają zalogowania właściciela. Formularze są chronione przez CSRF. Przypisanie obszarów jest ręcznym oznaczeniem organizacyjnym; nie tworzy zleceń ani nie dobiera terminów.
+## Zapis i wymagania
+
+Interakcje wymagają JavaScript. Prawdziwa aplikacja zapisuje do istniejącego PostgreSQL; nie używa localStorage do danych CRM. Migracje V1–V3 pozostają niezmienione. Restart aplikacji lub kontenera z zachowanym wolumenem nie usuwa danych.
+
+Odczyt i zapis wymagają konta OWNER. Formularze używają CSRF. Aplikacja nie łączy się z produkcyjną bazą nclean.pl. Uruchomienie na Windows: [WINDOWS.md](WINDOWS.md).

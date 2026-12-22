@@ -1,0 +1,260 @@
+(() => {
+  'use strict';
+  const $ = selector => document.querySelector(selector);
+  $('#go-back')?.addEventListener('click', () => history.back());
+
+  // The same guarded submission is used by calendar panels and the booking form.
+  window.NcleanForms = {
+    async submit(form, error, onSaved) {
+      if (form.dataset.saving) return;
+      const body = new URLSearchParams(new FormData(form));
+      body.set('calendar', '1');
+      form.dataset.saving = '1';
+      const buttons = [...form.querySelectorAll('button[type="submit"], #save-areas, button:not([type])')].map(node=>({node,disabled:node.disabled}));
+      buttons.forEach(({node})=>node.disabled=true);
+      form.setAttribute('aria-busy', 'true');
+      error.textContent = 'Zapisywanie…';
+      try {
+        const response = await fetch(Nclean.formTarget(form).url, {method: 'POST', body, headers: {Accept: 'application/json'}});
+        const json = response.headers.get('content-type')?.includes('application/json');
+        const result = json ? await response.json() : {};
+        if (!response.ok || !json || result.saved !== true) throw Error(result.message || 'Nie udało się zapisać. Sprawdź połączenie i zalogowanie, a potem spróbuj ponownie.');
+        window.NcleanMotion?.confirmed({kind:result.motion||'updated',id:result.id},true);
+        window.NcleanDrafts?.saved(form);
+        onSaved(result);
+      } catch (exception) {
+        error.textContent = exception.message;
+        delete form.dataset.saving;
+        form.removeAttribute('aria-busy');
+        buttons.forEach(({node,disabled})=>node.disabled=disabled);
+      }
+    }
+  };
+
+  const form = $('#booking-form');
+  if (!form) return;
+  const lines = [...form.querySelectorAll('.service-line')];
+  const categories = [...form.querySelectorAll('[data-category-choice]')];
+  const summary = $('#booking-summary');
+  const status = $('#customer-search-status');
+  const money = value => new Intl.NumberFormat('pl-PL', {style: 'currency', currency: 'PLN'}).format(value);
+
+  const quoteItems = new Map();
+  const agreedPrices = new Map();
+  function total() {
+    let cents = 0;
+    const selected = [];
+    const current = new Set();
+    for (const line of lines) {
+      const input = line.querySelector('input');
+      const quantity = Number(input.value || 0);
+      if (!(quantity > 0)) continue;
+      const id = input.name.substring(4), name = line.querySelector('strong').textContent;
+      current.add(id);
+      if (!quoteItems.has(id)) {
+        const item = document.createElement('li');item.className='quote-item';
+        const label = document.createElement('span');label.className='quote-label';
+        const suggested = document.createElement('small');suggested.className='suggested-price';suggested.textContent=`Sugerowane: ${money(Number(line.dataset.price))} / ${line.dataset.unit}`;
+        const priceLabel = document.createElement('label');priceLabel.className='quote-price';priceLabel.append(document.createTextNode('Cena dla tego zlecenia'));
+        const price = document.createElement('input');Object.assign(price,{type:'number',name:'price_'+id,min:'0',max:'9999999999.99',step:'0.01',required:true,value:agreedPrices.get(id)??line.dataset.price});price.className='agreed-price';price.setAttribute('aria-label','Cena uzgodniona: '+name);
+        price.addEventListener('input',()=>agreedPrices.set(id,price.value));priceLabel.append(price);
+        const amount = document.createElement('span');amount.className='item-amount';
+        const remove = document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Usuń z wyceny: '+name);remove.addEventListener('click',()=>{input.value='0';total();});
+        item.append(label,suggested,priceLabel,amount,remove);quoteItems.set(id,item);summary.append(item);
+      }
+      const item=quoteItems.get(id),price=Number(item.querySelector('.agreed-price').value||0);
+      const amount=Math.round(price*quantity*100);cents+=amount;
+      item.querySelector('.quote-label').textContent=`${name} · ${quantity} ${line.dataset.unit}`;
+      item.querySelector('.item-amount').textContent=money(amount/100);
+      selected.push({id,name,quantity});
+    }
+    for (const [id,item] of quoteItems) if(!current.has(id)){item.remove();quoteItems.delete(id);}
+    $('#booking-empty').hidden = current.size > 0;
+    $('#booking-total').textContent = money(cents / 100);
+    const count=$('#booking-selected-count');if(count)count.textContent=String(selected.length);
+    form.dispatchEvent(new CustomEvent('booking:change',{detail:selected}));
+  }
+
+  function filter(category) {
+    for (const line of lines) {
+      line.hidden = line.dataset.category !== category;
+      // Hidden categories keep enabled inputs: every selected quantity is submitted.
+    }
+    for (const button of categories) button.setAttribute('aria-pressed', String(button.dataset.categoryChoice === category));
+  }
+  for (const button of categories) button.addEventListener('click', () => filter(button.dataset.categoryChoice));
+  filter(categories[0]?.dataset.categoryChoice);
+
+  for (const line of lines) {
+    const input = line.querySelector('input');
+    const wrap = document.createElement('span');
+    wrap.className = 'stepper';
+    input.before(wrap);
+    for (const [label, delta] of [['−', -1], ['+', 1]]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.setAttribute('aria-label', `${delta > 0 ? 'Zwiększ' : 'Zmniejsz'} ilość: ${line.querySelector('strong').textContent}`);
+      button.addEventListener('click', () => {
+        input.value = String(Math.max(0, Math.min(10000, Number(input.value || 0) + delta)));
+        total();
+      });
+      wrap.append(button);
+      if (delta < 0) wrap.append(input);
+    }
+  }
+  form.addEventListener('input', total);
+  form.addEventListener('invalid', event => {
+    const line = event.target.closest('.service-line');
+    if (line) { filter(line.dataset.category); line.scrollIntoView({block: 'nearest'}); }
+  }, true);
+  total();
+
+  const search = $('#customer-search');
+  const results = $('#customer-results');
+  const lookupStatus = $('#customer-lookup-status');
+  const customer = $('#booking-customer');
+  const fields = $('#new-customer');
+  const contactName = form.elements.namedItem('name');
+  const phone = form.elements.namedItem('phone');
+  let timer, sequence = 0, suggestedPhone = '', suggestedName = '';
+
+  function suggestContact() {
+    const value = search.value.trim();
+    const number = value.replace(/[\s()-]/g, '');
+    if (/^\+?\d{9,15}$/.test(number)) {
+      if (!phone.value || phone.value === suggestedPhone) { phone.value = number; suggestedPhone = number; }
+    } else if (value && !/[\d+]/.test(value)) {
+      if (!contactName.value || contactName.value === suggestedName) { contactName.value = value; suggestedName = value; }
+    }
+  }
+
+  const address=$('#booking-address');
+  let suggestedAddress=address.value;
+  function pick(person) {
+    clearTimeout(timer);
+    sequence++;
+    customer.value = person.id;
+    form.elements.customer_version.value = person.version ?? '';
+    form.elements.customer_type.value = person.customer_type || person.customerType || 'UNKNOWN';
+    const customerNotes=form.querySelector('#booking-customer-notes');
+    if(customerNotes){customerNotes.querySelector('p').textContent=person.notes||'';customerNotes.hidden=!person.notes;}
+    contactName.value = person.name;
+    phone.value = person.phone;
+    if (!address.value.trim() || address.value === suggestedAddress) {
+      address.value = person.address;
+      suggestedAddress = person.address;
+    }
+    $('#selected-customer-label').textContent = `${person.name} · ${person.phone}`;
+    $('#selected-customer').hidden = false;
+    $('#customer-picker').hidden = true;
+    fields.hidden = true;
+    results.replaceChildren();
+    results.hidden = true;
+    lookupStatus.textContent = '';
+  }
+
+  search.addEventListener('input', () => {
+    suggestContact();
+    clearTimeout(timer);
+    const current = ++sequence;
+    const query = search.value.trim();
+    results.replaceChildren();
+    results.hidden = true;
+    if (!query) { lookupStatus.textContent = ''; return; }
+    timer = setTimeout(async () => {
+      try {
+        const body = new URLSearchParams({query, _csrf: form.querySelector('[name="_csrf"]').value});
+        const response = await fetch('/customers/lookup', {method: 'POST', body, headers: {Accept: 'application/json'}});
+        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw Error();
+        const people = await response.json();
+        if (current !== sequence) return;
+        for (const person of people) {
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          const name = document.createElement('strong');
+          name.textContent = person.name;
+          const number = document.createElement('small');
+          number.textContent = person.phone;
+          button.append(name, number);
+          button.addEventListener('click', () => pick(person));
+          item.append(button);
+          results.append(item);
+        }
+        results.hidden = people.length === 0;
+        lookupStatus.textContent = people.length ? 'Wybierz kontakt albo uzupełnij dane nowego klienta.' : 'Nowy klient — uzupełnij dane poniżej.';
+      } catch (_) {
+        if (current === sequence) lookupStatus.textContent = 'Wyszukiwanie jest niedostępne. Możesz wpisać dane klienta poniżej.';
+      }
+    }, 250);
+  });
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      results.querySelector('button')?.focus();
+    }
+    if (event.key === 'Escape') results.hidden = true;
+  });
+  $('#change-customer').addEventListener('click', () => {
+    sequence++;
+    customer.value = '';
+    form.querySelector('#booking-customer-notes').hidden=true;
+    form.elements.customer_version.value = '';
+    form.elements.customer_type.value = 'UNKNOWN';
+    suggestedName = contactName.value;
+    suggestedPhone = phone.value;
+    $('#selected-customer').hidden = true;
+    $('#customer-picker').hidden = false;
+    fields.hidden = false;
+    lookupStatus.textContent = 'Wybierz inny kontakt lub popraw dane nowego klienta.';
+    search.focus();
+    search.select();
+  });
+  for (const input of [contactName, phone]) input.addEventListener('input', () => {
+    if (customer.value) $('#selected-customer-label').textContent = `${contactName.value} · ${phone.value}`;
+  });
+  $('#edit-contact').addEventListener('click', () => { fields.hidden = !fields.hidden; if (!fields.hidden) contactName.focus(); });
+
+  const historical=form.querySelector('#booking-historical');
+  const historicalState=()=>{
+    const active=historical.checked;
+    contactName.required=false;
+    for(const input of [phone,address])input.required=!active;
+    form.querySelector('#historical-help').hidden=!active;
+    form.querySelector('.history-mode').hidden=!active;
+    form.querySelector('.historical-final').hidden=!active;
+    form.elements.history_final_total.disabled=!active;
+    form.querySelector('[data-history-next]').hidden=!active;
+  };
+  historical.addEventListener('change',historicalState);historicalState();
+  const sourceGroup=document.querySelector('#booking-source'),referralGroup=document.querySelector('#booking-referral');
+  const sourceState=()=>{if(sourceGroup)sourceGroup.hidden=!!customer.value;if(referralGroup)referralGroup.hidden=!!customer.value||form.elements.source.value!=='REFERRAL';};
+  new MutationObserver(sourceState).observe(fields,{attributes:true,attributeFilter:['hidden']});form.elements.source?.addEventListener('change',sourceState);sourceState();
+  const repeat=document.querySelector('#repeat-booking');
+  if(repeat){pick(repeat.dataset);repeat.content.querySelectorAll('[data-service]').forEach(item=>{const input=form.querySelector('[name=qty_'+item.dataset.service+']');if(input)input.value=Number(input.value)+Number(item.dataset.quantity);});total();}
+  form.querySelector('.note-snippets').hidden=false;
+  function appendNote(text){
+    const note=form.elements.note;if(!text||note.value.includes(text))return;
+    const value=(note.value.trim()?note.value.trim()+'; ':'')+text;
+    if(value.length>note.maxLength){status.textContent='Notatka jest zbyt długa. Skróć ją przed dodaniem kolejnego ustalenia.';return;}
+    note.value=value;note.dispatchEvent(new Event('input',{bubbles:true}));note.focus();
+  }
+  form.addEventListener('click',event=>{
+    const snippet=event.target.closest('[data-note-insert]');if(snippet)appendNote(snippet.dataset.noteInsert);
+    if(event.target.closest('[data-copy-customer-note]'))appendNote(form.querySelector('#booking-customer-notes p').textContent);
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if(form.dataset.saving)return;
+    form.elements.after_save.value=historical.checked&&event.submitter?.matches('[data-history-next]')?'history':'return';
+    if (!lines.some(line => Number(line.querySelector('input').value) > 0)) {
+      status.textContent = 'Dodaj przynajmniej jedną usługę.';
+      return;
+    }
+    window.NcleanForms.submit(form, status, result => {
+      const day = encodeURIComponent(form.elements.namedItem('day').value);
+      location.href = Nclean.url(result.url||`${$('.daily') ? '/calendar' : '/orders'}?day=${day}&saved=1`);
+    });
+  });
+})();

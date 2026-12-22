@@ -1,0 +1,14 @@
+{
+  "code_commit": "a9d78370984282242d8b09775b4a1914a5d64bb1",
+  "branch": "feature/ncleanek-floating",
+  "generated_utc": "2026-11-14T11:30:52.131901+00:00",
+  "mode": "synthetic DEMO; memory-only saves; no database connection",
+  "views": 63,
+  "feature": "reversible removal, collision-safe companion and clean blue completion stars",
+  "html_sha256": "be8ff53b946d1942e0ba298024d86fd6b60178d66a26404622f3223bda06b2b4",
+  "jar_sha256": "1ec7777e661a250bc944544875a85a779fe83617017807e47b0eb9b76fe96bc8",
+  "html_bytes": 2875808,
+  "artifact": "nclean-removal-stars-demo.zip",
+  "zip_sha256": "7ff529fdeef6aa4696d598aa3395d84ba40fb90db4a2179c1df424fefc21e086",
+  "zip_bytes": 694946
+}

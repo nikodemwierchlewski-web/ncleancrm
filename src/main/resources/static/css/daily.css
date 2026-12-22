@@ -1,0 +1,82 @@
+/* Calendar overview and the selected day's work share one workspace. */
+.daily{max-width:1600px;padding:18px 24px 32px}
+.daily-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.daily-heading h1{font-size:26px;letter-spacing:-.5px}
+.daily button,.daily-dialog button{font:inherit;min-height:44px;cursor:pointer}
+.date-heading{display:none}
+#calendar-status{font-size:12px;color:#286849}
+#calendar-status:empty{display:none}
+.calendar-workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.daily .planner{min-width:0;overflow:hidden}
+.daily .planner-toolbar{position:static;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:8px;background:#fff;border-bottom:1px solid #e9eff4}
+.daily .month-navigation{gap:6px}
+.daily .month-navigation h2{font-size:17px;min-width:155px}
+.daily .period-controls{gap:6px}
+#jump-month{min-height:44px;font:inherit;font-size:12px;max-width:156px;border:1px solid #d4e1eb;border-radius:7px;padding:6px}
+.daily .calendar-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:10px 0}
+.daily .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;gap:1px;background:#dfe7ee}
+.daily .calendar-spacer{display:block;border:0;border-radius:0;min-height:104px;background:#f7f9fb}
+.daily .calendar-day{display:block;position:relative;min-width:0;min-height:104px;padding:4px 5px;background:#fff;border:0;border-radius:0;overflow:hidden;box-shadow:none}
+.calendar-day::before{content:'';position:absolute;inset:0;background:var(--area-color,transparent);opacity:.12;pointer-events:none}
+.calendar-day>*{position:relative}
+.daily .calendar-day.is-selected{box-shadow:inset 0 0 0 2px #208be3}
+.daily .calendar-day.is-today{border:0;background:#fff}
+.daily .day-select{display:flex;width:100%;align-items:center;justify-content:space-between;background:none;border:0;padding:0 3px;text-align:left;min-height:32px}
+.daily .day-number{font-size:14px;width:auto;height:auto;display:inline}
+.day-select small{font-size:9px;color:#1477c5}
+.area-bands{position:absolute;inset:0 0 auto;display:flex;height:4px}
+.area-bands i{flex:1}
+.daily .day-areas{display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:3px 0}
+.daily .calendar-day>.day-areas{max-height:22px;overflow:hidden}
+.daily .area-chip{font-size:10px;padding:4px 6px;gap:4px;background:white;max-width:100%;overflow-wrap:anywhere}
+.area-dot{flex-shrink:0}
+.booking-chip{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;width:100%;min-width:0;background:#fff;border:1px solid #dbe6ef;border-left:3px solid #208be3;border-radius:8px;padding:11px;text-align:left;margin:7px 0;color:#183b50}
+.booking-chip time{font-weight:750;font-size:15px}
+.booking-chip strong{font-size:13px;overflow-wrap:anywhere}
+.booking-chip .booking-customer,.booking-chip .booking-address,.booking-chip>small{grid-column:1/-1;font-size:12px;overflow-wrap:anywhere}
+.booking-chip .booking-address{color:#60778a}
+.booking-chip.completed,.booking-chip.cancelled{background:#f7f9fb;color:#60778a;border-left-color:#96aab9}
+.booking-chip>small{font-size:10px}
+.daily .day-bookings .booking-chip{min-height:28px;padding:4px 3px;margin:3px 0;gap:3px;grid-template-columns:auto minmax(0,1fr);border-left-width:2px;border-radius:4px}
+.day-bookings .booking-chip time{font-size:10px;align-self:center}
+.day-bookings .booking-chip strong{font-size:10px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.day-bookings .booking-chip span,.day-bookings .booking-chip>small{display:none}
+.daily .day-bookings .extra-booking{display:none}
+.daily .more-bookings{background:transparent;border:0;color:#1477c5;font-size:10px;width:100%;min-height:32px;padding:2px}
+#day-agenda{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;min-width:0;padding:14px;background:white;border:1px solid #dbe5ed;border-radius:12px;scrollbar-gutter:stable}
+#day-agenda .daily-heading{margin-bottom:8px;align-items:start}
+#agenda-title{font-size:17px;line-height:1.4;text-transform:capitalize}
+#edit-day-areas{font-size:11px;padding:6px 10px;min-width:80px}
+#agenda-orders>p{font-size:12px;line-height:1.6;padding:16px 0;color:#60778a}
+.week-nav{display:none}
+.daily-dialog{position:fixed;inset:0;width:min(620px,calc(100% - 24px));max-height:calc(var(--available-height,100dvh) - 24px);padding:0;border:1px solid #dce6ee;border-radius:14px;color:#183b50;margin:auto;overflow:auto;box-shadow:0 20px 80px #122e4933}
+.daily-dialog::backdrop{background:#12324c66}
+.daily-dialog .dialog-heading{position:sticky;top:0;z-index:4;background:white;padding:12px 16px;border-bottom:1px solid #e4edf4}
+.daily-dialog .dialog-heading h2{font-size:20px}
+.daily-dialog .dialog-content{padding:14px 16px;max-height:none;overflow:visible}
+.daily-dialog form{display:grid;gap:12px}
+.daily-dialog .dialog-footer{position:static;padding:8px 0;background:white}
+.daily-dialog summary{min-height:44px;cursor:pointer;display:flex;align-items:center;font-weight:650}
+.daily-dialog p{font-size:13px;line-height:1.6;margin:8px 0}
+.daily-dialog h3{font-size:20px;margin:10px 0}
+.daily-dialog ul{padding-left:20px}
+.daily-dialog a[href^='tel:']{display:inline-flex;align-items:center;min-height:44px;color:#1477c5}
+.daily-dialog .area-options{max-height:none}
+.save-error{color:#a52828}
+#booking-editor{width:min(880px,calc(100% - 24px))}
+#booking-editor .dialog-content{padding-bottom:0}
+#booking-editor h3{font-size:15px;margin:0 0 10px}
+.week-bands{display:flex;height:4px;gap:1px;align-self:end;width:100%}
+.week-bands i{flex:1;border-radius:2px}
+/* The month is the primary view on every device. Day details are requested explicitly. */
+.calendar-count{display:none}.agenda-add{width:100%;margin-top:10px}.agenda-sheet{width:min(620px,calc(100% - 12px))}
+@media(max-width:900px){
+ .daily{padding:12px 10px 100px}.daily>.daily-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}.daily>.daily-heading h1{font-size:26px!important;margin:0}.daily-heading>.add-booking{padding:8px 10px;font-size:12px}
+ .calendar-workspace{display:block}.daily .planner{display:block;width:100%;min-width:0;overflow:hidden}.daily .planner-toolbar{display:flex!important;flex-direction:column;gap:10px;padding:10px;border:1px solid #a5beb7;background:#eaf1e5;border-radius:3px}.daily .month-navigation{display:flex;justify-content:space-between;width:100%;gap:4px}.daily .month-navigation h2{min-width:0;font-size:15px}.daily .period-controls{display:flex;width:100%;justify-content:space-between;gap:8px}#jump-month{max-width:160px}
+ #month-overview{display:block!important}.daily .calendar-weekdays{padding:10px 0 6px}.daily .calendar-weekdays span{font-size:10px;text-align:center}.daily .calendar-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:2px 0 6px;background:none}.daily .calendar-day,.daily .calendar-spacer{min-width:0;min-height:86px;padding:2px 0;border-radius:2px}.daily .day-select{width:100%;min-width:44px;min-height:44px;justify-content:center;padding:0;display:flex}.daily .day-number{font-size:15px}.daily .day-select small{display:none}
+ .daily .calendar-day>.day-areas{display:block;max-height:14px;overflow:hidden;margin:0;padding:0 2px}.daily .calendar-day>.day-areas .area-chip{display:block;font-size:8px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px;border:0;background:transparent}.daily .calendar-day>.day-areas .area-chip:nth-child(n+2){display:none}.daily .calendar-day>.day-areas .area-dot,.daily .calendar-day>.day-areas small{display:none}.daily .calendar-day .day-bookings,.daily .calendar-day .more-bookings{display:none}.daily .calendar-day.has-orders::after{content:none}.calendar-count{position:relative;display:block;font-size:8px;text-align:center;min-height:12px;color:#245d74}.calendar-spacer{border:0!important;box-shadow:none!important}
+ #agenda-slot{display:none}.agenda-sheet{inset:auto 0 0;margin:0 auto;width:100%;max-width:620px;max-height:calc(var(--available-height,100dvh) - 12px);border-radius:12px 12px 0 0;padding-bottom:env(safe-area-inset-bottom)}.agenda-sheet #day-agenda{position:static;max-height:none;overflow:visible;background:#fffef7;border:0;box-shadow:none;padding:0}.agenda-sheet #day-agenda .daily-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.agenda-sheet #agenda-title{display:block;font-size:16px}.agenda-sheet #agenda-orders{clear:both}.agenda-sheet #agenda-areas{display:flex;min-height:0;margin:8px 0}.daily-dialog,#booking-editor{width:calc(100% - 12px);max-height:calc(var(--available-height,100dvh) - 12px)}.daily-dialog .dialog-heading{padding:10px 12px}.daily-dialog .dialog-content{padding:12px}.agenda-sheet #day-agenda .booking-chip{min-height:74px;margin:7px 0;padding:10px}
+}
+@media(min-width:901px){.calendar-workspace .planner{position:relative}.daily .calendar-day .day-areas{flex-wrap:nowrap}.calendar-day .area-chip{flex-shrink:0}#day-agenda .booking-chip:hover{border-color:#208be3}}
+
+@media(min-width:901px){#agenda-slot{position:sticky;top:12px;min-width:0}}
