@@ -36,7 +36,10 @@
   // One-tap explanations. They fill only empty fields and still wait for the owner's explicit save.
   if(form){
     const reasons=text=>{for(const name of ['before_exception','after_exception']){const input=form.elements[name];if(input&&input.dataset.missingPhoto==='true'&&!input.value.trim()){input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));}}};
-    const plain=form.elements.no_notes;
+    const plain=form.elements.no_notes,quick=form.querySelector('[data-finish-plain]');
+    // The filled fields sit below the button, so the button itself shows the current state.
+    const mark=()=>quick?.setAttribute('aria-pressed',String(plain.checked&&['before_exception','after_exception'].every(name=>{const input=form.elements[name];return !input||input.dataset.missingPhoto!=='true'||input.value.trim()!=='';})));
+    form.addEventListener('input',mark);form.addEventListener('change',mark);mark();
     form.querySelectorAll('.quick-reasons').forEach(node=>node.hidden=false);
     form.addEventListener('click',event=>{
       const reason=event.target.closest('[data-photo-reason]');if(reason)reasons(reason.dataset.photoReason);
