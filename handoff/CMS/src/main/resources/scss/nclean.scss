@@ -1208,3 +1208,46 @@ main {
     width: calc((100% - 100px) / 3);
   }
 }
+
+// Mapa wczytuje się po kliknięciu, miejsce jest od początku.
+.mapBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  padding: 20px;
+  color: #10324c;
+  background: #e4f2f8;
+  border-radius: 15px;
+  text-align: center;
+  p {
+    margin: 0;
+  }
+  a {
+    color: #0f5796;
+    text-decoration: underline;
+  }
+  [hidden] {
+    display: none;
+  }
+  &.mapOpen {
+    padding: 0;
+  }
+  iframe {
+    width: 100%;
+    height: 450px;
+    border: 0;
+    border-radius: 15px;
+  }
+}
+.formPrivacy {
+  color: white;
+  font-size: 0.9375rem;
+  text-align: center;
+  a {
+    color: white;
+    text-decoration: underline;
+  }
+}

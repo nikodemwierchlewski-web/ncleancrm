@@ -36,7 +36,7 @@
     <meta name="author" content="FishWeb" />
     <th:block th:replace="~{fragments/share.html :: share(${ncleanAdditionalPages.documentTitle}, ${ncleanAdditionalPages.documentDescription}, ${'/wroclaw/' + ncleanAdditionalPages.documentUrl}, null)}"></th:block>
     <script type="application/ld+json" th:if="${structuredData != null}" th:utext="${structuredData}"></script>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
   </head>
   <body>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>

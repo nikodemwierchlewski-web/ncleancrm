@@ -98,6 +98,20 @@ class SeoTest {
         assertFalse(xml.contains("#"));
     }
 
+    @Test void googleWaitsForConsentAndPolicyIsPublic() throws Exception {
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        String policy=mvc.perform(get("/polityka-prywatnosci")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(policy.contains("<h2 id=\"cookies\">")&&policy.trim().endsWith("</html>"),policy);
+        for(String html:List.of(policy,mvc.perform(get("/blog")).andReturn().getResponse().getContentAsString(),
+                mvc.perform(get("/")).andReturn().getResponse().getContentAsString())){
+            assertTrue(html.contains("data-gtm=\"GTM-WD9GZ7Q5\"")&&html.contains("/js/zgoda"),html);
+            assertTrue(html.contains("data-zgoda=\"nie\"")&&html.contains("data-zgoda=\"tak\""),html);
+            assertFalse(html.contains("googletagmanager.com"),html);
+            assertFalse(html.matches("(?s).*<iframe[^>]*\\ssrc=\"https.*"),html);
+        }
+    }
+
     @Test void footerLinksAreShort() throws Exception {
         when(pages.getPagesForFooter()).thenReturn(List.of(new NcleanAdditionalPagesDto("Pranie tapicerki Gaj – kanapy i auta, dojazd gratis | NCLEAN","gaj"),
             new NcleanAdditionalPagesDto("Lampy | NCLEAN","lampy")));

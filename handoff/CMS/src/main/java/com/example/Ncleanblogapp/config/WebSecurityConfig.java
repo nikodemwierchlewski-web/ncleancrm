@@ -46,7 +46,7 @@ public class WebSecurityConfig {
     }
 
     private static final String[] PUBLIC_READ = {
-        "/", "/login", "/sitemap.xml", "/robots.txt", "/favicon.ico",
+        "/", "/login", "/sitemap.xml", "/robots.txt", "/favicon.ico", "/polityka-prywatnosci",
         "/blog", "/blog/**", "/account/*", "/wroclaw/**", "/api/nclean-posts",
         "/api/posts", "/api/posts/*", "/css/**", "/js/**", "/image/**", "/images/**",
         "/favicon/**", "/font/**", "/uploads/**", "/webjars/**"

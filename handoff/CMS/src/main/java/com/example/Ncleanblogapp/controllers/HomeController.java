@@ -84,6 +84,11 @@ public class HomeController {
         SERVICES.put("inne", "Inne zapytanie");
     }
 
+    @GetMapping("/polityka-prywatnosci")
+    public String getPrivacyPolicy() {
+        return "polityka-prywatnosci";
+    }
+
     // Nclean Homepage
     @GetMapping("/")
     public String getHomePage(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) throws IOException {

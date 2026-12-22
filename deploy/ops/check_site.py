@@ -108,6 +108,10 @@ def check(base, with_content):
                     images.setdefault(address, path)
 
         home = pages['/'][2].decode('utf-8', 'replace')
+        early = [path for path, page in pages.items() if re.search(rb'googletagmanager\.com|<iframe[^>]*\ssrc="https?:', page[2]) or b'data-zgoda="nie"' not in page[2]]
+        report('Google czeka na zgodę', not early, ', '.join(early[:3]))
+        policy = get(base + '/polityka-prywatnosci')
+        report('polityka prywatności', policy[0] == 200 and b'id="cookies"' in policy[2], f'kod {policy[0]}')
         cut = [path for path, page in pages.items() if not page[2].rstrip().endswith(b'</html>')]
         report('strony wczytują się do końca', not cut, ', '.join(cut[:3]))
         report('bez obietnic o koronawirusie', not with_content or not re.search('koron|sars', home, re.I))

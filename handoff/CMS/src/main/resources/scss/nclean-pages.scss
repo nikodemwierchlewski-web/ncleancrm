@@ -214,3 +214,31 @@
     }
   }
 }
+
+/* Polityka prywatności */
+.policyPage {
+  max-width: 820px;
+  padding-top: 24px;
+  padding-bottom: 40px;
+  color: white;
+  font: 1rem/1.6 var(--font-family-main);
+  h1 {
+    font-size: 2rem;
+  }
+  h2 {
+    margin-top: 1.75rem;
+    font-size: 1.35rem;
+    scroll-margin-top: 90px;
+  }
+  a,
+  code {
+    color: white;
+    overflow-wrap: anywhere;
+  }
+  a {
+    text-decoration: underline;
+  }
+}
+.policyButton {
+  border: 2px solid white;
+}

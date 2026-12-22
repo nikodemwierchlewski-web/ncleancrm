@@ -56,7 +56,7 @@
     <meta name="author" content="FishWeb" />
     <th:block th:replace="~{fragments/share.html :: share('Pranie tapicerki Wrocław z dojazdem – meble i auta', 'Pranie kanap, narożników, materacy i tapicerki samochodowej we Wrocławiu i okolicach. Dojazd gratis.', '/', null)}"></th:block>
     <script type="application/ld+json" th:if="${structuredData != null}" th:utext="${structuredData}"></script>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
   </head>
 
   <body>
@@ -326,6 +326,19 @@
             iframe.setAttribute('src', 'about:blank');
         }
         });
+    // Mapa Google dopiero po kliknięciu.
+    const mapButton = document.querySelector('[data-mapa]');
+    if (mapButton) {
+        mapButton.hidden = false;
+        mapButton.addEventListener('click', () => {
+            const map = document.createElement('iframe');
+            Object.assign(map, { title: 'NCLEAN na mapie Google', src: mapButton.dataset.mapa, allowFullscreen: true, tabIndex: 0 });
+            const box = mapButton.closest('.mapBox');
+            box.classList.add('mapOpen');
+            box.replaceChildren(map);
+            map.focus({ preventScroll: true });
+        });
+    }
     // 3. Inicjalizacja Swipera (Przeniesiona wyżej, żeby zawsze działała)
     const swiperElement = document.querySelector(".mySwiper");
     if (swiperElement) {

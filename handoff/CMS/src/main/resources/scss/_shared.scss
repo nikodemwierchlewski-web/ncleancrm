@@ -310,3 +310,71 @@ a {
 .card-footer .link-secondary {
   color: #565e64 !important;
 }
+
+/* Zgoda na cookies: pasek na dole, nie zasłania przycisków w nagłówku. Oba wybory wyglądają tak samo. */
+.cookieBox {
+  position: fixed;
+  z-index: 1030;
+  right: 12px;
+  bottom: 8px;
+  left: 12px;
+  max-width: 460px;
+  padding: 10px 12px;
+  color: #10324c;
+  background: white;
+  border: 2px solid #0f5796;
+  border-radius: 10px;
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.35);
+  font: 0.875rem/1.4 var(--font-family-main);
+  &[hidden] {
+    display: none;
+  }
+  p {
+    margin: 0 0 8px;
+  }
+  a {
+    color: #0f5796;
+    text-decoration: underline;
+  }
+  div {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.cookieBox button,
+.mapBox button,
+.policyButton {
+  min-height: 44px;
+  padding: 8px 12px;
+  color: white;
+  background: #0f5796;
+  border: 0;
+  border-radius: 6px;
+  font: 700 0.9375rem/1.25 var(--font-family-main);
+}
+.cookieBox :focus-visible,
+.mapBox :focus-visible {
+  outline: 3px solid #e27600;
+  outline-offset: 2px;
+}
+.footerPrivacy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 16px 0 0;
+  .footerLinks {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    color: white;
+    background: none;
+    border: 0;
+    font-family: inherit;
+    text-decoration: underline;
+    &[hidden] {
+      display: none;
+    }
+  }
+}

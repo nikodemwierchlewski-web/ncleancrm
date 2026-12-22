@@ -36,4 +36,4 @@ Rezerwacja przez kalendarz kończy się na stronie CRM, gdzie GTM celowo nie ma.
 
 1. CRM z migracją V38 przed nową stroną.
 2. W konfiguracji nginx nowy blok `/crm/rezerwacja/telefon` z `deploy/nginx-crm-path.locations.conf.example`.
-3. W polityce prywatności dopisać, że strona liczy kliknięcia numeru bez danych osoby.
+3. Polityka prywatności opisuje już liczenie kliknięć (etap 27).

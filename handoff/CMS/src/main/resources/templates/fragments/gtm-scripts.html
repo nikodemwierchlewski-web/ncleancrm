@@ -1,29 +1,15 @@
-<th:block th:fragment="gtm-head(gtmId)">
+<th:block th:fragment="gtm-head">
     <script defer th:src="@{/js/zrodlo.js}"></script>
-    <link rel="preconnect" href="https://www.googletagmanager.com">
-    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
-    <script th:inline="javascript">
-        /*<![CDATA[*/
-        window.addEventListener('load', function() {
-            // Opóźnienie ładowania o 3 sekundy po całkowitym załadowaniu strony
-            // Dzięki temu LCP (największe zdjęcie/tekst) załaduje się bez przeszkód
-            setTimeout(function() {
-                (function(w,d,s,l,i){
-                    w[l]=w[l]||[];w[l].push({'gtm.start': new Date().getTime(), event:'gtm.js'});
-                    var f=d.getElementsByTagName(s)[0],
-                        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
-                    j.async=true; 
-                    j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
-                    f.parentNode.insertBefore(j,f);
-                })(window, document, 'script', 'dataLayer', [[${gtmId}]]);
-            }, 3000); 
-        });
-        /*]]>*/
-    </script>
+    <script defer th:src="@{/js/zgoda.js}"></script>
 </th:block>
 
+<!--/* Google Tag Manager wczytuje zgoda.js, dopiero po zgodzie. Bez JavaScriptu nie działa wcale. */-->
 <th:block th:fragment="gtm-body(gtmId)">
-    <noscript>
-        <iframe th:src="'https://www.googletagmanager.com/ns.html?id=' + ${gtmId}" height="0" width="0" style="display:none;visibility:hidden"></iframe>
-    </noscript>
+    <section id="zgoda" class="cookieBox" aria-label="Zgoda na cookies" th:data-gtm="${gtmId}" hidden>
+        <p>Czy możemy użyć cookies Google do pomiaru i dopasowania reklam? Strona działa też bez nich. <a th:href="@{/polityka-prywatnosci#cookies}">Szczegóły</a></p>
+        <div>
+            <button type="button" data-zgoda="nie">Nie zgadzam się</button>
+            <button type="button" data-zgoda="tak">Zgadzam się</button>
+        </div>
+    </section>
 </th:block>

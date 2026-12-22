@@ -23,7 +23,7 @@ Robi to `static/js/zrodlo.js` w CMS, w tej kolejności:
 | Inna strona | Inna strona lub link |
 | Brak informacji | Wejście bezpośrednie |
 
-Skrypt nie używa cookies ani pamięci przeglądarki i nie nadaje identyfikatora. Źródło przechodzi w klikniętym linku jako `_z`, od razu znika z paska adresu i jest wysyłane tylko razem z formularzem. Dopisać tę informację do polityki prywatności.
+Skrypt nie używa cookies ani pamięci przeglądarki i nie nadaje identyfikatora. Źródło przechodzi w klikniętym linku jako `_z`, od razu znika z paska adresu i jest wysyłane tylko razem z formularzem. Opisuje to polityka prywatności z etapu 27.
 
 Błędne lub brakujące źródło zapisuje się jako „Nieustalone”. Nigdy nie blokuje zapytania.
 
