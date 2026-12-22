@@ -29,17 +29,10 @@
 <span class="eyebrow" th:text="${date.equals(today) ? 'Dzisiaj' : 'Wybrany dzień'}"></span>
 <h1 class="today-date numeric" th:text="${#temporals.format(date,'dd.MM.yyyy')}"></h1></div>
 <a class="button primary" th:href="@{/calendar(day=${date},add=true,origin='today')}">+ Zlecenie</a></div>
-<a class="notice" th:if="${queue != null}" href="#today-actions" th:text="${'Nowe '+queue.fresh+' · Czekam na odpowiedź '+queue.awaiting+' · Ponowny kontakt '+dueCount+' ↓'}"></a>
 <p class="notice" th:each="hint:${routeHints}">
 <span th:text="${hint}"></span>
 <a th:href="@{/calendar(day=${date})}+'#agenda'">Otwórz kalendarz →</a></p>
 
-<nav class="today-shortcuts" aria-label="Na tym ekranie">
-<a th:href="@{/costs(spent=${date})}+'#new-cost'">+ Wydatek</a>
-<a th:href="@{/fuel(date=${date})}+'#purchase-form'">+ Tankowanie</a>
-<a th:href="@{/online}">Zgłoszenia</a>
-<a th:href="@{/online/results}">Sprzedaż</a>
-<a href="#today-finance">Wynik ↓</a></nav>
 <nav class="date-neighbours" aria-label="Wybór dnia">
 <a class="day-step" th:if="${date.year > 2000 or date.dayOfYear > 1}" th:href="@{/today(date=${date.minusDays(1)})}" aria-label="Poprzedni dzień">←</a>
 <a th:unless="${date.equals(today)}" th:href="@{/today}">Dzisiaj</a>
@@ -75,6 +68,13 @@
 <summary th:text="${'Zakończone / anulowane ('+finishedOrders.size()+')'}"></summary>
 <th:block th:each="o:${finishedOrders}">
 <article th:replace="~{work/today-visit :: visit(${o},false)}"></article></th:block></details></section>
+<a class="notice queue-summary" th:if="${queue != null}" href="#today-actions" th:text="${'Nowe '+queue.fresh+' · Czekam na odpowiedź '+queue.awaiting+' · Ponowny kontakt '+dueCount+' ↓'}"></a>
+<nav class="today-shortcuts" aria-label="Na tym ekranie">
+<a th:href="@{/costs(spent=${date})}+'#new-cost'">+ Wydatek</a>
+<a th:href="@{/fuel(date=${date})}+'#purchase-form'">+ Tankowanie</a>
+<a th:href="@{/online}">Zgłoszenia</a>
+<a th:href="@{/online/results}">Sprzedaż</a>
+<a href="#today-finance">Wynik ↓</a></nav>
 <aside class="today-personal">
 <section th:replace="~{notes/fragments :: today}"></section></aside></div>
 <section th:replace="~{work/today-actions :: actions}"></section>

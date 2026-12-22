@@ -5,6 +5,7 @@
   const photo = form.elements.photo;
   function refresh() {
     photo.required = form.elements.slot.value !== 'ask';
+    form.elements.address.required = photo.required;
     photo.setCustomValidity(photo.files[0]?.size > 8 * 1024 * 1024 ? 'Wybierz plik do 8 MB.' : '');
   }
   function showDay() {

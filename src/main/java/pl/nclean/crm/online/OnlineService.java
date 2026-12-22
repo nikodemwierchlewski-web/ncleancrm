@@ -135,20 +135,32 @@ public class OnlineService {
     @Transactional public void submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,LocalDateTime time,byte[] photo){
         submit(token,name,phone,address,area,service,qty,time,photo,Map.of());
     }
+    /** Client requests that may stay open at once. Quotes prepared by the owner do not use this allowance. */
+    static final int PUBLIC_LIMIT=50;
     @Transactional public void submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
                                        LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras){
+        request(token,name,phone,address,area,service,qty,time,photo,extras,null);
+    }
+    private static String address(String value){
+        if(value==null || value.isBlank()) return null;
+        if(value.strip().length()>240) throw new IllegalArgumentException("Adres może mieć najwyżej 240 znaków.");
+        return value.strip();
+    }
+    private void request(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
+                         LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,UUID contact){
         lock();
         var all=scope(service,qty,extras);
-        if(name.isBlank()||name.length()>120||address.isBlank()||address.length()>240)
-            throw new IllegalArgumentException("Podaj imię i adres wizyty.");
+        if(name.isBlank()||name.length()>120) throw new IllegalArgumentException("Podaj imię.");
+        var place=address(address);
+        if(time!=null && place==null) throw new IllegalArgumentException("Podaj adres wizyty, aby wybrać termin.");
         var normalizedPhone=CrmRecords.phone(phone);
         if(time!=null && (photo==null || photo.length==0)) throw new IllegalArgumentException("Dodaj jedno zdjęcie do rezerwacji.");
         // A retry can arrive after acceptance or when the queue has filled up.
         var previous=db.queryForList("""
-            SELECT customer_name=? AND phone=? AND address=? AND district_id=? AND service_id=? AND quantity=?
+            SELECT customer_name=? AND phone=? AND address IS NOT DISTINCT FROM ? AND district_id=? AND service_id=? AND quantity=?
                 AND requested IS NOT DISTINCT FROM ?::timestamp AND photo IS NOT DISTINCT FROM ?::bytea
             FROM online_request WHERE token=?
-            """,Boolean.class,name.strip(),normalizedPhone,address.strip(),area,service,qty,time,photo,token);
+            """,Boolean.class,name.strip(),normalizedPhone,place,area,service,qty,time,photo,token);
         if(!previous.isEmpty()){
             var original=db.queryForList("""
                 SELECT l.service_id,l.quantity FROM online_quote_line l JOIN online_request q ON q.id=l.request_id
@@ -158,17 +170,22 @@ public class OnlineService {
                 ((BigDecimal)l.get("quantity")).compareTo(extras.getOrDefault(l.get("service_id"),BigDecimal.ZERO))==0)) return;
             throw new IllegalArgumentException("Ten formularz został już wysłany. Odśwież stronę, aby wysłać nowe zgłoszenie.");
         }
-        if(db.queryForObject("SELECT count(*) FROM online_request WHERE state IN ('WAITING','AWAITING_REPLY')",Integer.class)>=50)
+        if(contact==null && publicOpen()>=PUBLIC_LIMIT)
             throw new IllegalArgumentException("Lista zgłoszeń jest pełna. Spróbuj później.");
         var schedule=schedule(hours());
         var offer=Offer.calculate(schedule.services(),all,Map.of());
         var plan=plan(schedule,offer,area);
         if(time!=null && !plan.free().contains(time)) throw new IllegalArgumentException("Termin jest już niedostępny. Wybierz inny.");
         long id=db.queryForObject("""
-            INSERT INTO online_request(token,customer_name,phone,address,district_id,service_id,quantity,requested,photo)
-            VALUES(?,?,?,?,?,?,?,?,?) RETURNING id
-            """,Long.class,token,name.strip(),normalizedPhone,address.strip(),area,service,qty,time,photo);
+            INSERT INTO online_request(token,customer_name,phone,address,district_id,service_id,quantity,requested,photo,contact_id)
+            VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id
+            """,Long.class,token,name.strip(),normalizedPhone,place,area,service,qty,time,photo,contact);
         if(!extras.isEmpty()) store(id,0,offer);
+    }
+    public int publicOpen(){
+        return db.queryForObject("""
+            SELECT count(*) FROM online_request WHERE contact_id IS NULL AND state IN ('WAITING','AWAITING_REPLY')
+            """,Integer.class);
     }
     private static final String LINES="""
         SELECT l.* FROM online_quote_line l JOIN online_request q ON q.id=l.request_id
@@ -296,11 +313,11 @@ public class OnlineService {
         var extras=offer.quantities();
         extras.remove(first.service());
         UUID token=UUID.randomUUID();
-        submit(token,lead.name(),phone,address,area,first.service(),first.quantity(),null,null,extras);
         if(!contactState(id,revision,"CLOSED")) throw new IllegalArgumentException("Zapytanie się zmieniło. Otwórz je ponownie.");
+        request(token,lead.name(),phone,address,area,first.service(),first.quantity(),null,null,extras,id);
         long request=db.queryForObject("""
-            UPDATE online_request SET contact_id=?, revision=1, state=? WHERE token=? RETURNING id
-            """,Long.class,id,lead.state(),token);
+            UPDATE online_request SET revision=1, state=? WHERE token=? RETURNING id
+            """,Long.class,lead.state(),token);
         store(request,1,offer);
         return request;
     }
@@ -423,14 +440,42 @@ public class OnlineService {
         if(updated!=1) throw new IllegalArgumentException("Status zgłoszenia już się zmienił. Sprawdź listę.");
     }
 
+    /** The place can change without touching the quote; the previous values guard against two open tabs. */
+    @Transactional public void place(long id,String address,long area,String oldAddress,long oldArea){
+        lock();
+        if(calendar.districts().stream().noneMatch(d->d.id()==area)) throw new IllegalArgumentException("Wybierz obszar obsługi.");
+        var place=address(address);
+        var state=db.queryForList("SELECT requested FROM online_request WHERE id=? AND state IN ('WAITING','AWAITING_REPLY') FOR UPDATE",id);
+        if(state.isEmpty()) throw new IllegalArgumentException("Zgłoszenie zostało już obsłużone. Odśwież listę.");
+        if(place==null && state.get(0).get("requested")!=null) throw new IllegalArgumentException("Podaj adres wizyty.");
+        if(db.update("""
+            UPDATE online_request SET address=?,district_id=?
+            WHERE id=? AND address IS NOT DISTINCT FROM ?::varchar AND district_id=?
+            """,place,area,id,address(oldAddress),oldArea)!=1)
+            throw new IllegalArgumentException("Miejsce wizyty zmieniło się. Otwórz zgłoszenie ponownie.");
+    }
+    public List<Map<String,Object>> declined(){
+        return db.queryForList("""
+            SELECT q.id,q.customer_name,q.phone,q.created_at::date AS received,q.requested,d.name AS district,s.name AS service
+            FROM online_request q JOIN district d ON d.id=q.district_id JOIN service_definition s ON s.id=q.service_id
+            WHERE q.state='DECLINED' ORDER BY q.created_at DESC,q.id DESC LIMIT 20
+            """);
+    }
+    @Transactional public void restore(long id){
+        lock();
+        if(db.update("UPDATE online_request SET state='WAITING' WHERE id=? AND state='DECLINED'",id)!=1)
+            throw new IllegalArgumentException("Zgłoszenie nie jest już odrzucone. Sprawdź listę.");
+    }
+
     public record Inbox(List<Map<String,Object>> requests,List<Hours> hours) {}
-    public Inbox inbox(){
+    /** Every open request, with the three-week list of hours only for the one that is unfolded. */
+    public Inbox inbox(Long open){
         var rows=db.queryForList("""
             SELECT q.id,q.revision,q.state,q.customer_name,q.phone,q.address,q.service_id,q.district_id,q.requested,q.quantity,
               lead.email,lead.message AS original_message,q.photo IS NOT NULL AS illustrated,d.name AS district,s.name AS service,s.unit,s.price
             FROM online_request q JOIN district d ON q.district_id=d.id JOIN service_definition s ON s.id=q.service_id
             LEFT JOIN contact_inquiry lead ON lead.id=q.contact_id
-            WHERE q.state IN ('WAITING','AWAITING_REPLY') ORDER BY (q.state='AWAITING_REPLY'),q.created_at,q.id LIMIT 50
+            WHERE q.state IN ('WAITING','AWAITING_REPLY') ORDER BY (q.state='AWAITING_REPLY'),q.created_at,q.id
             """);
         var hours=hours();
         if(rows.isEmpty()) return new Inbox(rows,hours);
@@ -449,12 +494,18 @@ public class OnlineService {
                 .filter(a->a.id()!=district).ifPresent(a->row.put("checkArea",a.label()));
             var offer=saved.get(row.get("id"));
             row.put("offer",offer);
+            boolean unfolded=row.get("id").equals(open);
+            row.put("open",unfolded);
+            row.put("amount",offer!=null ? offer.total() : ((BigDecimal)row.get("price")).multiply((BigDecimal)row.get("quantity"))
+                .setScale(2,java.math.RoundingMode.HALF_UP));
+            row.put("scope",offer==null ? row.get("service") : offer.lines().get(0).name()
+                +(offer.lines().size()>1 ? " + "+(offer.lines().size()-1) : ""));
             var matches=candidates.getOrDefault(row.get("phone"),List.of());
             row.put("candidates",matches);
             if(matches.size()==1){
                 var match=matches.get(0);
                 if(row.get("customer_name").toString().equalsIgnoreCase((String)match.get("name"))
-                    && row.get("address").toString().equalsIgnoreCase((String)match.get("address")))
+                    && match.get("address").toString().equalsIgnoreCase((String)row.get("address")))
                     row.put("matched",match.get("id"));
             }
             if(row.get("requested") instanceof java.sql.Timestamp t) row.put("requested",t.toLocalDateTime());
@@ -467,6 +518,10 @@ public class OnlineService {
                 if(row.get("requested") instanceof LocalDateTime t && free.contains(t)){
                     times.add(t);
                     row.put("valid",true);
+                }
+                if(!unfolded){
+                    row.put("times",List.of());
+                    continue;
                 }
                 var alternatives=new ArrayList<Suggestion>();
                 var dates=new HashSet<LocalDate>();
@@ -511,6 +566,7 @@ public class OnlineService {
             db.update("UPDATE online_request SET state='DECLINED' WHERE id=?",id);
             return null;
         }
+        if(q.get("address")==null) throw new IllegalArgumentException("Uzupełnij adres wizyty przed zatwierdzeniem terminu.");
         long service=((Number)q.get("service_id")).longValue();
         var qty=(BigDecimal)q.get("quantity");
         var schedule=schedule(hours());

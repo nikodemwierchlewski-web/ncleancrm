@@ -99,7 +99,7 @@ class FieldVisitPostgresIT {
             .andExpect(content().string(containsString("tel:600001100")))
             .andExpect(content().string(containsString("/online/contact/"+id+"/quote")))
             .andExpect(content().string(containsString("Wycena · 150,00 zł")))
-            .andExpect(content().string(containsString("/online#request-"+request)));
+            .andExpect(content().string(containsString("/online?open="+request+"#request-"+request)));
         String url="/today/queue/contact/"+id;
         mvc.perform(post(url).with(owner)).andExpect(status().isForbidden());
         mvc.perform(post(url).with(user("staff").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
@@ -386,7 +386,8 @@ class FieldVisitPostgresIT {
             .andExpect(content().string(containsString("Godzina czeka na potwierdzenie")));
         assertEquals(2,db.queryForObject("SELECT count(*) FROM online_quote_line WHERE revision=0",Integer.class));
         assertEquals(1,db.queryForObject("SELECT count(*) FROM online_request WHERE state='WAITING' AND photo IS NOT NULL AND booking_id IS NULL",Integer.class));
-        mvc.perform(get("/crm/online").contextPath("/crm").with(user("owner").roles("OWNER")))
+        var request=db.queryForObject("SELECT max(id) FROM online_request",Long.class);
+        mvc.perform(get("/crm/online").contextPath("/crm").param("open",request.toString()).with(user("owner").roles("OWNER")))
             .andExpect(status().isOk()).andExpect(content().string(containsString("Edytuj wycenę")));
     }
 }

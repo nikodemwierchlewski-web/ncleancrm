@@ -34,8 +34,9 @@
 
 <th:block th:if="${primary}">
 
+<a class="button secondary" th:if="${!#strings.isEmpty(o.phone)}" th:href="${'tel:'+o.phone}">Zadzwoń</a>
+
 <a class="button secondary" th:if="${o.timer_started != null}" th:href="@{/work/{id}(id=${o.id},camera=${o.has_before ? 'AFTER' : 'BEFORE'},return_to='today')}+'#photos'" th:text="${o.has_before ? (o.has_after ? 'Zdjęcia' : 'Zdjęcie po') : 'Zdjęcie przed'}"></a>
 
 <a class="button secondary" th:if="${o.timer_started == null}" th:href="@{/work/{id}(id=${o.id},move=true,return_to='today')}+'#complete-form'">Przełóż</a>
-<a class="button secondary" th:if="${!#strings.isEmpty(o.phone)}" th:href="${'tel:'+o.phone}">Zadzwoń</a>
 <a class="button" th:classappend="${o.timer_started != null ? 'primary' : 'secondary'}" th:if="${!date.isAfter(today)}" th:href="@{/work/{id}(id=${o.id},finish=true,return_to='today')}+'#complete-form'">Zakończ</a></th:block></div></article></body></html>

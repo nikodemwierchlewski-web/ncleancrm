@@ -50,7 +50,7 @@
       <input type="hidden" name="awaiting" th:value="${!task.awaiting}">
       <a class="button secondary" th:href="${'tel:'+task.dial()}">Zadzwoń</a>
       <a class="button secondary" th:if="${task.contact}" th:href="@{/online/contact/{id}/quote(id=${task.id})}">Wyceń</a>
-      <a class="button secondary" th:unless="${task.contact}" th:href="@{/online}+'#request-'+${task.id}">Otwórz</a>
+      <a class="button secondary" th:unless="${task.contact}" th:href="@{/online(open=${task.id})}+'#request-'+${task.id}">Otwórz</a>
       <button class="button secondary" th:text="${task.awaiting?'Przywróć do nowych':'Czekam na odpowiedź'}"></button>
     </form>
   </article>

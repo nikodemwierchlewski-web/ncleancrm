@@ -26,7 +26,7 @@ Przy wycofaniu wyłącz najpierw zapis w CMS, sprawdź obsługę poczty, pozwól
 
 ## 8B.5 • Od zapytania do zlecenia
 
-Po migracji Flyway V33 w otwartym zapytaniu wybierz „Przygotuj wycenę”. CRM przenosi imię, telefon i treść zapytania oraz pokazuje e-mail. Sprawdź telefon, podaj adres lub pobierz go z kartoteki i potwierdź dzielnicę. Do zapisu wyceny z formularza kontaktowego potrzebny jest adres wizyty. Usługi i ilości wybiera właściciel. Korekta zmienia cenę jednej jednostki.
+Po migracji Flyway V33 w otwartym zapytaniu wybierz „Przygotuj wycenę”. CRM przenosi imię, telefon i treść zapytania oraz pokazuje e-mail. Sprawdź telefon, potwierdź dzielnicę i opcjonalnie podaj adres albo pobierz go z kartoteki. Do zapisu wyceny z formularza kontaktowego potrzebny jest adres wizyty. Usługi i ilości wybiera właściciel. Korekta zmienia cenę jednej jednostki.
 
 Zapis w jednej transakcji przenosi źródło do archiwum i tworzy zgłoszenie z wyceną. W archiwum widać numer powiązanego zgłoszenia. Ten sam wpis można przekazać tylko raz. Osobne wysłania formularza są osobnymi zapytaniami.
 
@@ -41,3 +41,15 @@ Na ekranie bieżącego dnia kliknij liczniki pod datą. W każdej grupie zobaczy
 Ponowny kontakt obejmuje przypomnienia z kartotek przewidziane na dziś i wcześniejsze. Zaległe są pierwsze. Przycisk „Odłóż do jutra” przesuwa przypomnienie bez rejestrowania rozmowy. Rozmowę zapisz w kartotece.
 
 Wolne okna są szacunkiem według zaplanowanych wizyt i godzin pracy w strefie Europe/Warsaw. CRM uwzględnia aktywne obszary, przygotowanie, pakowanie i czas na przejazd między wizytami. Pokazuje okna na co najmniej 30 minut z początkiem na siatce co pół godziny od otwarcia. Przed przyjęciem zlecenia sprawdź czas wybranych usług i ewentualne opóźnienie bieżącej wizyty. Kliknięcie okna otwiera formularz z datą i godziną. Samo otwarcie formularza nie zajmuje terminu.
+
+## Krótkie karty i miejsce wizyty
+
+Zwinięta karta pokazuje status, klienta, dzielnicę, usługę, kwotę, telefon i następne działanie: „Uzupełnij adres”, „Ustal termin” lub „Zatwierdź termin”. Rozwinięta jest jedna karta naraz (`/online?open=<numer>#request-<numer>`), więc lista godzin z 21 dni powstaje tylko dla niej. Zapis wraca do tej samej karty i tam pokazuje komunikat.
+
+Wycena działa z samą dzielnicą. W „Miejscu wizyty” uzupełnisz adres i zmienisz dzielnicę bez utraty wyceny. Bez adresu nie można zatwierdzić terminu. Pilnuje tego formularz, serwer i baza (migracja V35).
+
+Odrzucone zgłoszenia o termin są w archiwum. „Przywróć” zwraca je do nowych. Lista pokazuje 20 ostatnich.
+
+## Cofnięcie V35
+
+Starsza wersja CRM nie obsługuje zgłoszeń bez adresu. Przed jej uruchomieniem uzupełnij brakujące adresy, wykonaj kopię bazy, a potem usuń ograniczenia `online_request_address` i `online_request_address_required` oraz przywróć `NOT NULL` w kolumnie `address`. Nowa migracja nie zmienia istniejących danych.

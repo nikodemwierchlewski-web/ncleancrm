@@ -12,6 +12,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.nclean.crm.security.SecurityConfiguration;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -44,7 +45,7 @@ class OnlineWorkflowTest {
         when(online.convert(id,0,lead.phone(),"Test 9",1L,Map.of(1L,BigDecimal.ONE),Map.of(),Map.of(1L,BigDecimal.TEN))).thenReturn(32L);
         mvc.perform(post(url).with(user("a").roles("OWNER")).with(csrf())
             .param("revision","0").param("area","1").param("address","Test 9").param("phone",lead.phone())
-            .param("amount_1","1").param("base_1","10")).andExpect(redirectedUrl("/online#request-32"));
+            .param("amount_1","1").param("base_1","10")).andExpect(redirectedUrl("/online?open=32#request-32"));
     }
 
     @Test void ownerCanIdentifySharedPhoneAndChangeState() throws Exception {
@@ -58,22 +59,36 @@ class OnlineWorkflowTest {
         row.put("times",List.of(time));
         row.put("suggestions",List.of(new OnlineService.Suggestion(time,"Wolny dzień")));
         row.put("checkArea","Fabryczna");
+        row.put("open",true); row.put("scope","Kanapa"); row.put("amount",BigDecimal.TEN); row.put("district_id",1L);
         row.put("candidates",List.of(Map.of("name","Ania","address","Test","id",33)));
         var policy=new VisitRouting(20,5,10,0,Set.of("1_2"));
         when(online.routing()).thenReturn(policy);
         when(online.pairs(policy)).thenReturn(List.of(new VisitRouting.Pair(1,2,"A ↔ B",true)));
-        when(online.inbox()).thenReturn(new OnlineService.Inbox(List.of(row),List.of()));
-        mvc.perform(get("/online").with(user("a").roles("OWNER"))).andExpect(status().isOk())
+        when(online.inbox(7L)).thenReturn(new OnlineService.Inbox(List.of(row),List.of()));
+        mvc.perform(get("/online").param("open","7").with(user("a").roles("OWNER"))).andExpect(status().isOk())
             .andExpect(content().string(containsString("data-route-time=\"2028-04-01T13:30\"")))
             .andExpect(content().string(containsString("Adres sugeruje obszar Fabryczna")))
             .andExpect(content().string(containsString("35 min między wizytami")))
             .andExpect(content().string(containsString("Kopiuj wycenę")))
             .andExpect(content().string(containsString("Przywróć do nowych")))
             .andExpect(content().string(containsString("Ania · Test · #33")));
+        row.put("open",false); row.put("address",null); row.put("times",List.of());
+        when(online.inbox(null)).thenReturn(new OnlineService.Inbox(List.of(row),List.of()));
+        mvc.perform(get("/online").with(user("a").roles("OWNER"))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Uzupełnij adres")))
+            .andExpect(content().string(containsString("/online?open=7&amp;page=0#request-7")))
+            .andExpect(content().string(not(containsString("Uzgodniony termin"))));
+        for(var path:List.of("/online/7/place","/online/7/restore")){
+            mvc.perform(post(path).with(user("a").roles("OWNER"))).andExpect(status().isForbidden());
+            mvc.perform(post(path).with(user("a").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/online/7/place").param("address","Testowa 1").param("area","2").param("oldArea","1")
+            .with(user("a").roles("OWNER")).with(csrf())).andExpect(redirectedUrl("/online?open=7#request-7"));
+        verify(online).place(7,"Testowa 1",2,null,1);
         mvc.perform(post("/online/7/reply").with(user("a").roles("OWNER"))).andExpect(status().isForbidden());
         mvc.perform(post("/online/7/reply").with(user("a").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(post("/online/7/reply").param("awaiting","false").with(user("a").roles("OWNER")).with(csrf()))
-            .andExpect(redirectedUrl("/online"));
+            .andExpect(redirectedUrl("/online?open=7#request-7"));
         verify(online).awaiting(7,false);
     }
 
@@ -97,7 +112,7 @@ class OnlineWorkflowTest {
             .header("X-Nclean-Quote","1").param("revision","1")
             .param("base_1","10").param("amount_1","2"))
             .andExpect(status().isNoContent())
-            .andExpect(header().string("Location","/crm/online#request-7"))
+            .andExpect(header().string("Location","/crm/online?open=7#request-7"))
             .andExpect(flash().attribute("message",containsString("Zapisano wycenę")));
     }
 
@@ -108,7 +123,7 @@ class OnlineWorkflowTest {
             .andExpect(status().isOk()).andExpect(content().string(containsString("change_1")));
         mvc.perform(post("/online/7/quote").with(user("a").roles("OWNER")).with(csrf())
             .param("revision","1").param("base_1","10").param("amount_1","2").param("change_1","-1,50"))
-            .andExpect(redirectedUrl("/online#request-7"));
+            .andExpect(redirectedUrl("/online?open=7#request-7"));
         verify(online).saveOffer(7,1,Map.of(1L,new BigDecimal("2")),Map.of(1L,new BigDecimal("-1.50")),Map.of(1L,BigDecimal.TEN));
         when(online.services()).thenReturn(List.of(item));
         when(online.plan(2,BigDecimal.ONE,3,Map.of(1L,BigDecimal.TEN))).thenReturn(new OnlineService.Plan(60,List.of()));

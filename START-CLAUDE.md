@@ -2,6 +2,10 @@
 
 Zacznij od audytu aktualnego GitHuba. Pracuj w repozytorium nikodemwierchlewski-web/ncleancrm, gałąź integration/etap-9. Sprawdź HEAD, status, różnice z origin/main oraz nowsze prace innych osób. Zachowaj ich zmiany. Użyj gałęzi roboczej. Bez wdrażania, scalania do main, wiadomości do klientów, dostępu do produkcyjnej bazy i tworzenia podglądu dla właściciela. Oszczędzaj tokeny, raportuj zwięźle po polsku.
 
+## Stan po etapie 11
+
+Gałąź `claude/etap-11`, start z `ad72583`. Audyt scalenia i etap 11 opisuje `docs/audit/ETAP-11.md`. Najbliższa migracja to V36. Następny krok to etap 12. Potrzebne są świeże dane z Google Search Console i Planera słów kluczowych.
+
 ## Punkt startu
 
 W 8a8a6d0 połączono main 79fecd3 z CRM 8B, rozwiązując 19 konfliktów. CRM jest w korzeniu, osobny CMS w handoff/CMS. Nie nakładaj ponownie patchy. ETAP-9-CLAUDE.md opisuje starszy stan. Stos to Spring Boot, Thymeleaf, Java 17, Sass i dwie bazy PostgreSQL. Migracje CRM V26–V34, osobny deploy/cms-contact-outbox.sql w CMS. Blog i media produkcyjne pozostają poza repozytorium.

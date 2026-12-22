@@ -62,12 +62,12 @@ class OnlineQueuePostgresIT {
             assertThrows(IllegalArgumentException.class,()->online.submit(token,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,null));
             var inquiry=UUID.randomUUID();
             for(int i=0;i<2;i++) online.submit(inquiry,"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null);
-            assertEquals(1,online.inbox().requests().size());
+            assertEquals(1,online.inbox(null).requests().size());
             online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,inquiry),true,null,null,null);
             send.run();
             clearInvocations(cal);
-            var single=online.inbox().requests().get(0);
-            verify(cal,times(1)).districts();
+            var single=online.inbox(online.inbox(null).requests().get(0).get("id") instanceof Long open ? open : null).requests().get(0);
+            verify(cal,times(2)).districts();
             assertEquals(selected,((List<?>)single.get("times")).get(0));
             var options=(List<?>)single.get("times");
             var available=online.plan(service,BigDecimal.ONE,area).free();
@@ -82,7 +82,7 @@ class OnlineQueuePostgresIT {
                 SELECT gen_random_uuid(),'Test','+48600000000','Test',?,?,1 FROM generate_series(1,49)
                 """,area,service);
             clearInvocations(cal);
-            assertEquals(50,online.inbox().requests().size());
+            assertEquals(50,online.inbox(null).requests().size());
             verify(cal,times(1)).districts();
             verify(cal,atMost(2)).days(any());
             send.run();
@@ -97,7 +97,7 @@ class OnlineQueuePostgresIT {
             online.awaiting(id,true);
             long card=db.queryForObject("INSERT INTO crm_customer(name,phone) VALUES ('Janek','+48600000000') RETURNING id",Long.class);
             db.update("INSERT INTO crm_customer(name,phone) VALUES ('Anna','+48600000000')");
-            var last=online.inbox().requests().get(49);
+            var last=online.inbox(null).requests().get(49);
             assertEquals(id,last.get("id"));
             assertEquals(2,((List<?>)last.get("candidates")).size());
             assertThrows(IllegalArgumentException.class,()->online.decide(id,false,selected,BigDecimal.TEN,null));
@@ -117,7 +117,7 @@ class OnlineQueuePostgresIT {
             assertThrows(IllegalArgumentException.class,()->online.awaiting(id,false));
             assertThrows(IllegalArgumentException.class,()->online.decide(id,true,null,null,null));
             send.run();
-            assertEquals(49,online.inbox().requests().size());
+            assertEquals(49,online.inbox(null).requests().size());
             var work=new pl.nclean.crm.work.WorkService(db,null,null,null);
             var review=new pl.nclean.crm.work.DayReviewService(db,work,null,null,null);
             assertTrue(review.review(selected.toLocalDate()).orders().isEmpty());
@@ -150,7 +150,7 @@ class OnlineQueuePostgresIT {
         online.saveOffer(id,0,amounts,Map.of(a,new BigDecimal("-10.01"),b,BigDecimal.TEN),bases);
         assertEquals(1,online.editor(id).revision());
         assertThrows(IllegalArgumentException.class,()->online.saveOffer(id,0,amounts,Map.of(),bases));
-        var row=online.inbox().requests().stream().filter(r->r.get("id").equals(id)).findFirst().orElseThrow();
+        var row=online.inbox(id).requests().stream().filter(r->r.get("id").equals(id)).findFirst().orElseThrow();
         assertEquals(105,row.get("minutes"));
         var offer=(Offer)row.get("offer");
         assertEquals(new BigDecimal("334.98"),offer.total());
@@ -204,7 +204,7 @@ class OnlineQueuePostgresIT {
         assertThrows(IllegalArgumentException.class,()->online.convert(leadId,0,lead.phone(),"Test 9",area,amounts85,Map.of(),prices85));
         assertFalse(online.contactState(leadId,1,"WAITING"));
         assertEquals(request,online.converted(List.of(lead)).get(leadId));
-        var active=online.inbox().requests().stream().filter(r->r.get("id").equals(request)).findFirst().orElseThrow();
+        var active=online.inbox(request).requests().stream().filter(r->r.get("id").equals(request)).findFirst().orElseThrow();
         assertEquals(customer,active.get("matched"));
         assertEquals(lead.message(),active.get("original_message"));
         var proposed=(LocalDateTime)((List<?>)active.get("times")).get(0);

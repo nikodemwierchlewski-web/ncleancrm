@@ -11,7 +11,7 @@ def hours(p):
         form.locator('xpath=..').locator('summary').first.click()
         form.locator('[name=to1]').fill(end)
         form.locator('button').click()
-        expect(p.locator('main > p[role]').filter(has_text=message)).to_be_visible()
+        expect(p.locator('.inbox-notice p').filter(has_text=message)).to_be_visible()
         expect(form.locator('[name=to1]')).to_have_value('17:00')
     print('PASS invalid and valid hours, feedback and persisted value')
 
@@ -37,16 +37,22 @@ def save(p, qty):
     assert response.status == 204, response.status
     assert response.request.headers['content-type'].startswith('application/x-www-form-urlencoded')
     p.wait_for_url(base + response.headers['location'])
-    expect(p.locator('main > p[role=status]')).to_contain_text('Zapisano wycenę')
+    expect(p.locator('article:target .inbox-notice')).to_contain_text('Zapisano wycenę')
     print('PASS saved', count, 'services, returned to',p.url.split('#')[-1])
 
 
 def quotes(p):
     p.locator('.inquiry a[href$="/quote"]').first.click()
-    p.fill('[name=address]', 'Testowa 11')
     p.select_option('[name=area]', '1')
     save(p, '2')
     card = p.locator('article:target')
+    # Only the district was known. The address comes before the hour and keeps the quote.
+    expect(card.locator('form.accept')).to_have_count(0)
+    place = card.locator('form[data-located]')
+    place.locator('[name=address]').fill('Testowa 11')
+    place.get_by_role('button', name='Zapisz miejsce').click()
+    expect(card.locator('.inbox-notice')).to_contain_text('Zapisano miejsce wizyty')
+    expect(card.locator('form.accept')).to_be_visible()
     edit = card.locator('a[href$="/quote"]')
     edit.click()
     stale = p.context.new_page()

@@ -8,7 +8,7 @@
 <body><header th:replace="~{fragments/navigation :: header('more')}"></header>
 <main id="main-content" class="main records inbox">
 <a th:if="${draft != null}" th:href="@{/online}+'#contacts'">← Zapytania</a>
-<a th:unless="${draft != null}" th:href="@{/online}+'#request-'+${id}">← Zgłoszenie</a>
+<a th:unless="${draft != null}" th:href="@{/online(open=${id})}+'#request-'+${id}">← Zgłoszenie</a>
 <h1 th:text="${'Wycena · '+editor.customer}"></h1>
 <p role="alert" th:if="${error}" th:text="${error}"></p>
 <p>Wpisz ilość przy wybranych usługach. Usuń ilość, aby usunąć pozycję. Korekta dotyczy jednej jednostki. Wpisz np. −10 dla rabatu lub 15 dla dopłaty.</p>
@@ -25,7 +25,7 @@
 <button th:unless="${#strings.isEmpty(c.address)}" type="button" class="button secondary" th:attr="data-use-address=${c.address}">Użyj adresu</button>
 </div>
 </div>
-<label>Adres wizyty<input name="address" required maxlength="240" autocomplete="off"></label>
+<label>Adres wizyty · możesz uzupełnić później<input name="address" maxlength="240" autocomplete="off" placeholder="Wymagany przed zatwierdzeniem terminu"></label>
 <label>Dzielnica<select name="area" required>
 <option value="">Wybierz obszar</option>
 <option th:each="d:${areas}" th:value="${d.id}" th:selected="${draft.area == d.id}" th:text="${d.name}"></option>

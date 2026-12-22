@@ -41,14 +41,17 @@ def verify(page):
     assert card.locator('[href="tel:+48600000111"]').count() == 1
     assert card.locator('[href="mailto:biuro@example.invalid"]').count() == 1
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    menu = card.locator('summary', has_text='zmiana statusu')
+    menu.click()
     card.locator('[value=AWAITING_REPLY]').click()
-    card.locator('[value=WAITING]').wait_for()
+    card.locator('.inquiry-meta', has_text='Czekam na odpowiedź').wait_for()
+    menu.click()
     card.locator('[value=CLOSED]').click()
     page.get_by_text('Zapytanie przeniesiono do archiwum.',exact=True).wait_for()
     assert cards.count() == 1
-    page.get_by_text('Archiwum wycen', exact=True).click()
+    page.get_by_text('Archiwum', exact=True).click()
     card.locator('[value=WAITING]').click()
-    card.locator('[value=AWAITING_REPLY]').wait_for()
+    card.locator('.inquiry-meta', has_text='Nowe').wait_for()
     assert cards.count() == 2
     print('PASS private inbox, escaping, links, mobile width, waiting, archive and reopen')
 

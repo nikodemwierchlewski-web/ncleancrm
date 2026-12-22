@@ -58,9 +58,9 @@
 <label class="ask"><input type="radio" name="slot" value="ask" th:checked="${suggestion == null}" required> Chcę zapytać o inny termin</label>
 <div class="pair"><label>Imię<input name="name" maxlength="120" autocomplete="given-name" th:value="${draft?.name}" required></label>
 <label>Telefon<input name="phone" type="tel" autocomplete="tel" maxlength="30" th:value="${draft?.phone}" required></label></div>
-<label>Adres wizyty<input name="address" maxlength="240" autocomplete="street-address" th:value="${draft?.address}" required></label>
+<label>Adres wizyty · potrzebny przy wyborze godziny<input name="address" maxlength="240" autocomplete="street-address" th:value="${draft?.address}"></label>
 <label>Jedno zdjęcie do rezerwacji · JPG lub PNG do 8 MB<input type="file" name="photo" accept="image/jpeg,image/png"></label>
-<small>Przy samym zapytaniu zdjęcie jest opcjonalne. Unikaj twarzy i dokumentów.</small>
+<small>Przy samym zapytaniu adres i zdjęcie są opcjonalne. Unikaj twarzy i dokumentów.</small>
 <button>Wyślij do akceptacji</button>
 <p>Termin wymaga potwierdzenia przez NClean.</p>
 </form>

@@ -85,7 +85,7 @@ public class OnlineController {
         return "online/form";
     }
     @PostMapping("/rezerwacja")
-    String send(@RequestParam UUID token,@RequestParam String name,@RequestParam String phone,@RequestParam String address,
+    String send(@RequestParam UUID token,@RequestParam String name,@RequestParam String phone,@RequestParam(required=false) String address,
                 @RequestParam long area,@RequestParam long service,@RequestParam BigDecimal qty,
                 @RequestParam String slot,@RequestParam(required=false) MultipartFile photo,@RequestParam Map<String,String> params,Model m,RedirectAttributes flash){
         try {
@@ -100,7 +100,7 @@ public class OnlineController {
         }catch(IllegalArgumentException|DateTimeParseException ex){
             m.addAttribute("error",ex instanceof DateTimeParseException?"Wybierz termin.":ex.getMessage());
             m.addAttribute("retrySlot",slot);
-            m.addAttribute("draft",Map.of("name",name,"phone",phone,"address",address));
+            m.addAttribute("draft",Map.of("name",name,"phone",phone,"address",Objects.toString(address,"")));
             return form(service,area,qty,params,m);
         }
     }
@@ -130,16 +130,20 @@ public class OnlineController {
         }
     }
 
+    private static String card(long id){return "/online?open="+id+"#request-"+id;}
+
     private String quoteSaved(HttpServletRequest http,HttpServletResponse response,
                               RedirectAttributes flash,long id,String message) {
-        String target="/online#request-"+id;
+        String target=card(id);
+        String at="request-"+id;
         if(!"1".equals(http.getHeader("X-Nclean-Quote"))){
             flash.addFlashAttribute("message",message);
+            flash.addFlashAttribute("noticeAt",at);
             return "redirect:"+target;
         }
         // Let the browser perform the only GET, so it receives the flash message.
         String location=http.getContextPath()+target;
-        RequestContextUtils.getOutputFlashMap(http).put("message",message);
+        RequestContextUtils.getOutputFlashMap(http).putAll(Map.of("message",message,"noticeAt",at));
         RequestContextUtils.saveOutputFlashMap(location,http,response);
         response.setHeader("Location",location);
         response.setStatus(HttpServletResponse.SC_NO_CONTENT);
@@ -148,7 +152,7 @@ public class OnlineController {
 
     @PostMapping("/online/contact/{id}/quote")
     String convert(HttpServletRequest http,@PathVariable UUID id,@RequestParam int revision,@RequestParam String phone,
-            @RequestParam String address,@RequestParam long area,@RequestParam Map<String,String> params,
+            @RequestParam(required=false) String address,@RequestParam long area,@RequestParam Map<String,String> params,
             Model model,HttpServletResponse response,RedirectAttributes flash){
         try{
             long request=online.convert(id,revision,phone,address,area,
@@ -169,7 +173,32 @@ public class OnlineController {
             return "online/quote";
         }catch(IllegalArgumentException ex){
             flash.addFlashAttribute("error",ex.getMessage());
-            return "redirect:/online";
+            return "redirect:/online#reservations";
+        }
+    }
+    @PostMapping("/online/{id}/place")
+    String place(HttpServletRequest http,@PathVariable long id,@RequestParam(required=false) String address,@RequestParam long area,
+                 @RequestParam(required=false) String oldAddress,@RequestParam long oldArea,
+                 RedirectAttributes flash,Model model,HttpServletResponse response){
+        try{
+            online.place(id,address,area,oldAddress,oldArea);
+            return quoteSaved(http,response,flash,id,"Zapisano miejsce wizyty. Godziny odpowiadają wybranej dzielnicy.");
+        }catch(IllegalArgumentException ex){
+            response.setStatus(422);
+            model.addAttribute("message",ex.getMessage());
+            return "records/error";
+        }
+    }
+    @PostMapping("/online/{id}/restore")
+    String restore(@PathVariable long id,RedirectAttributes flash){
+        try{
+            online.restore(id);
+            flash.addFlashAttribute("message","Przywrócono do nowych zgłoszeń.");
+            flash.addFlashAttribute("noticeAt","request-"+id);
+            return "redirect:"+card(id);
+        }catch(IllegalArgumentException ex){
+            flash.addFlashAttribute("error",ex.getMessage());
+            return "redirect:/online?archive=true";
         }
     }
     @PostMapping("/online/{id}/quote")
@@ -188,7 +217,7 @@ public class OnlineController {
 
     @GetMapping("/online")
     String inbox(@RequestParam(defaultValue="false") boolean archive,
-                 @RequestParam(defaultValue="0") int page, Model m){
+                 @RequestParam(defaultValue="0") int page,@RequestParam(required=false) Long open, Model m){
         page=Math.max(0,page);
         var contacts=online.contacts(archive,page);
         m.addAttribute("contacts",contacts.stream().limit(10).toList());
@@ -198,9 +227,14 @@ public class OnlineController {
         m.addAttribute("syncEnabled",contactImport!=null);
         m.addAttribute("syncError",contactImport!=null && contactImport.unavailable());
         m.addAttribute("converted",archive ? online.converted(contacts) : Map.of());
-        if (archive) return "online/inbox";
+        if (archive) {
+            m.addAttribute("declined",online.declined());
+            return "online/inbox";
+        }
         m.addAttribute("acquisitionSources",pl.nclean.crm.records.CustomerAcquisitionSource.LABELS);
-        var inbox=online.inbox();
+        m.addAttribute("areas",calendar.districts());
+        m.addAttribute("publicOpen",online.publicOpen());
+        var inbox=online.inbox(open);
         var routing=online.routing();
         m.addAttribute("routing",routing);
         m.addAttribute("pairs",online.pairs(routing));
@@ -211,15 +245,18 @@ public class OnlineController {
 
     @PostMapping("/online/contact/{id}")
     String updateContact(@PathVariable UUID id,@RequestParam int revision,@RequestParam String state,
-                         RedirectAttributes flash){
-        if(!online.contactState(id,revision,state))
+                         @RequestParam(defaultValue="0") int page,RedirectAttributes flash){
+        boolean changed=online.contactState(id,revision,state);
+        String at=!changed || state.equals("CLOSED") ? "contacts" : "contact-"+id;
+        flash.addFlashAttribute("noticeAt",at);
+        if(!changed)
             flash.addFlashAttribute("error","Status zmienił się lub zgłoszenie nie istnieje. Sprawdź listę.");
         else flash.addFlashAttribute("message",switch(state) {
             case "CLOSED" -> "Zapytanie przeniesiono do archiwum.";
             case "AWAITING_REPLY" -> "Oznaczono jako oczekujące na odpowiedź.";
             default -> "Przywrócono do nowych zapytań.";
         });
-        return "redirect:/online#contacts";
+        return "redirect:/online"+(page>0 ? "?page="+page : "")+"#"+at;
     }
     @GetMapping("/online/{id}/photo") @ResponseBody
     ResponseEntity<byte[]> image(@PathVariable long id){
@@ -232,7 +269,8 @@ public class OnlineController {
         try{
             online.configure(travel,setup,pack,version,links==null?List.of():links);
             flash.addFlashAttribute("message","Zapisano ustawienia dojazdów. Umówione wizyty pozostały bez zmian.");
-            return "redirect:/online";
+            flash.addFlashAttribute("noticeAt","reservations");
+            return "redirect:/online#reservations";
         }catch(IllegalArgumentException ex){
             response.setStatus(422);
             model.addAttribute("message",ex.getMessage());
@@ -243,7 +281,8 @@ public class OnlineController {
     String save(@RequestParam Map<String,String> p,RedirectAttributes flash){
         try{online.hours(p); flash.addFlashAttribute("message","Zapisano godziny dostępności.");}
         catch(IllegalArgumentException|DateTimeParseException ex){flash.addFlashAttribute("error","Sprawdź godziny rozpoczęcia i zakończenia.");}
-        return "redirect:/online";
+        flash.addFlashAttribute("noticeAt","reservations");
+        return "redirect:/online#reservations";
     }
     @PostMapping("/online/{id}/reply")
     String reply(@PathVariable long id,@RequestParam boolean awaiting,RedirectAttributes flash){
@@ -251,7 +290,8 @@ public class OnlineController {
             online.awaiting(id,awaiting);
             flash.addFlashAttribute("message",awaiting?"Czekasz na odpowiedź klienta. Termin pozostaje wolny.":"Przywrócono do nowych zgłoszeń.");
         }catch(IllegalArgumentException ex){flash.addFlashAttribute("error",ex.getMessage());}
-        return "redirect:/online";
+        flash.addFlashAttribute("noticeAt","request-"+id);
+        return "redirect:"+card(id);
     }
     @PostMapping("/online/{id}")
     String decide(@PathVariable long id,@RequestParam String action,@RequestParam(required=false) LocalDateTime time,
@@ -261,12 +301,13 @@ public class OnlineController {
             if(!Set.of("accept","decline").contains(action)) throw new IllegalArgumentException("Wybierz działanie.");
             var booking=online.decide(id,action.equals("decline"),time,price,customerChoice,revision,source);
             if(booking!=null)return "redirect:/work/"+booking;
-            flash.addFlashAttribute("message","Odrzucono zgłoszenie.");
+            flash.addFlashAttribute("message","Odrzucono zgłoszenie. Możesz je przywrócić z archiwum.");
+            flash.addFlashAttribute("noticeAt","reservations");
         }catch(IllegalArgumentException ex){
             response.setStatus(422);
             model.addAttribute("message",ex.getMessage());
             return "records/error";
         }
-        return "redirect:/online";
+        return "redirect:/online#reservations";
     }
 }

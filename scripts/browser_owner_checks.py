@@ -19,9 +19,11 @@ def verify_owner_actions(page, base, visit):
 
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto(base + '/today')
-    page.get_by_text('+ Wydatek', exact=True).first.click()
+    # The shortcut opens the form while the page is still loading, also under /crm.
+    page.locator('.today-shortcuts').get_by_text('+ Wydatek', exact=True).click()
     expect(page.locator('#cost-editor[open] #cost-form')).to_be_visible()
     page.goto(base + '/customers')
+    page.locator('.customer-open').first.click()
     page.locator('.contact-actions a.primary').first.click()
     expect(page.locator('#selected-customer')).to_be_visible()
     expect(page.locator('#booking-selected-count')).to_have_text('0')

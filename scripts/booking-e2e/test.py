@@ -75,7 +75,11 @@ def booking(p,o,last=False):
  print('PASS required photo and submission')
  visit(o,'/crm/online')
  phone='600000002' if last else '600000001'
- form=o.locator(f'article:has(a[href$="{phone}"]) form:has(input[value=accept])').first
+ card=o.locator(f'article:has(a[href$="{phone}"])').first
+ assert card.locator('form').count()==0
+ card.get_by_role('link',name='Zatwierdź termin').click()
+ form=card.locator('form:has(input[value=accept])')
+ form.wait_for()
  action=form.get_attribute('action')
  assert o.request.get(base+action+'/photo').headers['content-type']=='image/jpeg'
  assert p.request.get(base+action+'/photo',max_redirects=0).status==302
@@ -106,7 +110,7 @@ def race(o):
  path='/crm/rezerwacja?service=3&area=1&qty=1'
  for i,p in enumerate(clients):
   visit(p,path+('&preferred=ask' if i==2 else ''))
-  for field,val in [('name','Klient '+str(i)),('phone','60000001'+str(i)),('address','Testowa 2')]:
+  for field,val in [('name','Klient '+str(i)),('phone','60000001'+str(i)),('address','' if i==2 else 'Testowa 2')]:
    p.fill('#terminy input[name='+field+']',val)
   if i==0:
    slot=p.locator('input[name=slot]:checked').input_value()
@@ -122,11 +126,16 @@ def race(o):
    p.locator('#terminy input[name=photo]').set_input_files('cms/target/classes/static/image/Logo.png')
   p.locator('#terminy button').last.click()
   p.wait_for_url('**/rezerwacja?sent=1')
- print('PASS two pending requests at',slot,'and no-photo inquiry')
+ print('PASS two pending requests at',slot,'and an inquiry without photo and address')
  visit(o,'/crm/online')
  result=o.evaluate("""async slot=>{
- let forms=Array.from(document.querySelectorAll('article[id^=request-] form')).filter(f=>f.querySelector('input[value=accept]')&&f.closest('article').textContent.includes('Testowa 2')&&f.closest('article').querySelector('[href$="/photo"],[src$="/photo"]'));
- if(forms.length!==2)return ['forms',forms.length];
+ let links=Array.from(document.querySelectorAll('article[id^=request-]')).filter(a=>a.querySelector('[href$="600000010"],[href$="600000011"]')).map(a=>a.querySelector('a.primary').href);
+ let forms=await Promise.all(links.map(async href=>{
+ let id=new URL(href).searchParams.get('open'),page=new DOMParser().parseFromString(await (await fetch(href)).text(),'text/html');
+ let card=page.querySelector('#request-'+id);
+ return card.querySelector('[href$="/photo"]')&&card.querySelector('form:has(input[value=accept])');
+ }));
+ if(forms.filter(Boolean).length!==2)return ['forms',forms.length];
  return Promise.all(forms.map(async f=>{
  let data=new FormData(f);data.set('time',slot);data.set('price','180');
  let r=await fetch(f.getAttribute('action'),{method:'POST',body:new URLSearchParams(data)});

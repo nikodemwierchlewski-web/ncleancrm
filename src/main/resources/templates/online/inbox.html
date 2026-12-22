@@ -8,46 +8,145 @@
 <body><header th:replace="~{fragments/navigation :: header('more')}"></header>
 <main id="main-content" class="main records inbox">
 <h1>Zgłoszenia online</h1>
-<nav class="mini-actions"><a th:href="@{/online/results}">Wyniki sprzedaży</a><a th:href="@{/rezerwacja}">Formularz klienta ↗</a><a th:href="@{/calendar}">Kalendarz</a></nav>
-<p th:if="${error}" role="alert" th:text="${error}"></p><p th:if="${message}" role="status" th:text="${message}"></p>
+<th:block th:unless="${noticeAt}" th:insert="~{:: notice}"></th:block>
 <nav class="mini-actions" aria-label="Rodzaje zgłoszeń">
   <a th:if="${archive}" th:href="@{/online}">← Wróć do skrzynki</a>
   <a th:unless="${archive}" href="#reservations" th:text="${'Terminy i rezerwacje · '+requests.size()}"></a>
   <a th:unless="${archive}" href="#contacts">Zapytania o wycenę</a>
-  <a th:unless="${archive}" th:href="@{/online(archive=true)}">Archiwum wycen</a>
+  <a th:unless="${archive}" th:href="@{/online(archive=true)}">Archiwum</a>
 </nav>
 <p th:if="${syncError}" class="notice" role="alert">Pobieranie zapytań ze strony nie powiodło się. Nowe wyceny mogą pojawić się z opóźnieniem. CRM ponowi próbę automatycznie.</p>
-<p role="alert" th:if="${!archive and requests.size() >= 40}" th:text="${'Zgłoszenia o termin · '+requests.size()+' z 50. Przy 50 aktywnych sprawach nowe rezerwacje i przekazanie zapytań do wyceny zostaną wstrzymane. Sprawdź najstarsze sprawy.'}"></p>
+<p role="alert" th:if="${!archive and publicOpen >= 40}" th:text="${'Zgłoszenia klientów o termin · '+publicOpen+' z 50. '+(publicOpen >= 50 ? 'Formularz na stronie nie przyjmuje nowych zgłoszeń.' : 'Przy 50 formularz na stronie przestanie przyjmować nowe.')+' Zamknij najstarsze sprawy. Twoje wyceny działają bez limitu.'}"></p>
 <section id="contacts">
   <h2 th:text="${archive ? 'Archiwum wycen' : 'Zapytania o wycenę'}"></h2>
   <p th:if="${!syncEnabled and !archive}" class="notice">Pobieranie wycen ze strony jest wyłączone.</p>
   <p th:if="${contacts.empty and !syncError and (syncEnabled or archive)}">Nie ma tu zapytań. <a th:if="${page>0}" th:href="@{/online(archive=${archive})}">Wróć na początek</a></p>
-  <article class="card inquiry" th:each="lead : ${contacts}">
+  <th:block th:if="${noticeAt == 'contacts'}" th:insert="~{:: notice}"></th:block>
+  <article class="card inquiry" th:each="lead : ${contacts}" th:id="${'contact-'+lead.id}" th:with="lengthy=${lead.message.length() gt 160}">
+    <th:block th:if="${noticeAt == 'contact-'+lead.id}" th:insert="~{:: notice}"></th:block>
     <div class="inquiry-meta"><strong th:text="${lead.state=='WAITING' ? 'Nowe' : (archive ? 'Zamknięte' : 'Czekam na odpowiedź')}"></strong>
       <time th:datetime="${lead.submitted}" th:text="${lead.received()}"></time></div>
     <h3 th:text="${lead.name}"></h3>
     <span th:unless="${lead.offer.empty}" th:text="${lead.offer}"></span>
-    <p class="inquiry-body" th:text="${lead.message}"></p>
-    <div class="mini-actions">
-      <a th:href="${'tel:'+lead.dial()}" th:text="${lead.phone}"></a>
-      <a th:href="${'mailto:'+lead.email}" th:text="${lead.email}"></a>
+    <p class="inquiry-body" th:unless="${lengthy}" th:text="${lead.message}"></p>
+    <details th:if="${lengthy}"><summary th:text="${#strings.abbreviate(lead.message,140)}"></summary>
+      <p class="inquiry-body" th:text="${lead.message}"></p></details>
+    <div class="card-actions">
+      <a class="button primary" th:unless="${archive}" th:href="@{/online/contact/{id}/quote(id=${lead.id})}">Przygotuj wycenę</a>
+      <a class="button secondary" th:href="${'tel:'+lead.dial()}" th:text="${'Zadzwoń '+lead.phone}"></a>
     </div>
-    <a class="button primary" th:unless="${archive}" th:href="@{/online/contact/{id}/quote(id=${lead.id})}">Przygotuj wycenę</a>
     <p th:if="${converted.containsKey(lead.id)}" th:text="${'Przekazano do zgłoszenia nr '+converted[lead.id]}"></p>
+    <details th:open="${archive}"><summary>E-mail i zmiana statusu</summary>
+    <a class="text-link" th:href="${'mailto:'+lead.email}" th:text="${lead.email}"></a>
     <form th:unless="${converted.containsKey(lead.id)}" method="post" data-contact-action th:action="@{/online/contact/{id}(id=${lead.id})}">
       <input type="hidden" name="revision" th:value="${lead.revision}">
-      <button class="button primary" name="state" value="AWAITING_REPLY" th:if="${lead.state=='WAITING'}">Czekam na odpowiedź</button>
+      <input type="hidden" name="page" th:value="${archive ? 0 : page}">
+      <button class="button secondary" name="state" value="AWAITING_REPLY" th:if="${lead.state=='WAITING'}">Czekam na odpowiedź</button>
       <button class="button secondary" name="state" value="WAITING" th:unless="${lead.state=='WAITING'}">Przywróć do nowych</button>
       <button class="button secondary" name="state" value="CLOSED" th:unless="${archive}">Zamknij zapytanie</button>
-    </form>
+    </form></details>
   </article>
   <nav class="mini-actions" aria-label="Strony zapytań">
     <a th:if="${page>0}" th:href="@{/online(page=${page-1},archive=${archive})}+'#contacts'">← Nowsze</a>
     <a th:if="${hasNext}" th:href="@{/online(page=${page+1},archive=${archive})}+'#contacts'">Starsze →</a>
   </nav>
 </section>
+<section th:if="${archive}" id="declined">
+<h2>Odrzucone zgłoszenia o termin</h2>
+<p th:if="${declined.empty}">Brak odrzuconych zgłoszeń.</p>
+<article class="card" th:each="q:${declined}">
+<h3 th:text="${q.customer_name+' · '+q.district}"></h3>
+<p th:text="${q.service+' · zgłoszono '+#temporals.format(q.received.toLocalDate(),'dd.MM.yyyy')}"></p>
+<div class="card-actions"><a class="button secondary" th:href="${'tel:'+q.phone}" th:text="${'Zadzwoń '+q.phone}"></a>
+<form method="post" data-native-post th:action="@{/online/{id}/restore(id=${q.id})}"><button class="button secondary">Przywróć</button></form></div>
+</article>
+</section>
 <section th:unless="${archive}" id="reservations">
 <h2>Terminy i rezerwacje</h2>
+<th:block th:if="${noticeAt == 'reservations'}" th:insert="~{:: notice}"></th:block>
+<p role="alert" th:if="${hours.?[enabled].empty}">Rezerwacje online są wyłączone. <a href="#online-hours">Włącz dni i godziny ↓</a></p>
+<p th:if="${requests.empty}">Brak zgłoszeń o termin.</p>
+<article class="card request" th:each="q:${requests}" th:id="${'request-'+q.id}" th:classappend="${q['open'] ? 'is-open' : ''}">
+<th:block th:if="${noticeAt == 'request-'+q.id}" th:insert="~{:: notice}"></th:block>
+<div class="inquiry-meta"><strong th:text="${q.state == 'WAITING' ? 'Nowe' : 'Czekam na odpowiedź'}"></strong>
+<span th:text="${q.requested == null ? 'Bez terminu' : 'Klient wybrał '+#temporals.format(q.requested,'dd.MM.yyyy HH:mm')+(q['valid'] != null ? '' : ' · już niedostępny')}"></span></div>
+<h3 th:text="${q.customer_name+' · '+q.district}"></h3>
+<p class="request-scope"><span th:text="${q.scope}"></span> <strong th:text="${#numbers.formatDecimal(q.amount,1,2,'COMMA')+' zł'}"></strong></p>
+<p role="alert" th:if="${q['checkArea'] != null}" th:text="${'Sprawdź dzielnicę z klientem. Adres sugeruje obszar '+q.checkArea+', a terminy wyliczono dla '+q.district+'.'}"></p>
+<div class="card-actions">
+<a class="button primary" th:unless="${q['open']}" th:href="@{/online(open=${q.id},page=${page})}+'#request-'+${q.id}" th:text="${q.address == null ? 'Uzupełnij adres' : (q['valid'] != null ? 'Zatwierdź termin' : 'Ustal termin')}"></a>
+<a class="button secondary" th:href="${'tel:'+q.phone}" th:text="${'Zadzwoń '+q.phone}"></a>
+<a class="button secondary" th:if="${q['open']}" th:href="@{/online(page=${page})}+'#request-'+${q.id}">Zwiń</a>
+</div>
+<div class="request-details" th:if="${q['open']}">
+<a th:if="${q.illustrated}" th:href="@{/online/{id}/photo(id=${q.id})}" target="_blank" rel="noopener"><img alt="Zdjęcie od klienta" loading="lazy" th:src="@{/online/{id}/photo(id=${q.id})}"></a>
+<details class="place" th:open="${q.address == null or q['checkArea'] != null}">
+<summary th:text="${q.address == null ? 'Miejsce wizyty · brak adresu' : 'Miejsce wizyty · '+q.address}"></summary>
+<form method="post" data-located th:action="@{/online/{id}/place(id=${q.id})}">
+<input type="hidden" name="oldAddress" th:value="${q.address}"><input type="hidden" name="oldArea" th:value="${q.district_id}">
+<p th:if="${q.address == null}">Podaj pełny adres przed zatwierdzeniem terminu.</p>
+<th:block th:if="${q.address == null}"><button type="button" class="button secondary" th:each="c:${q.candidates}" th:unless="${#strings.isEmpty(c.address)}" th:attr="data-use-address=${c.address}" th:text="${c.name+' · '+c.address}"></button></th:block>
+<label>Adres wizyty<input name="address" maxlength="240" required autocomplete="off" th:value="${q.address}"></label>
+<label>Dzielnica<select name="area" required><option th:each="d:${areas}" th:value="${d.id}" th:selected="${d.id == q.district_id}" th:text="${d.name}"></option></select></label>
+<button class="button" th:classappend="${q.address == null ? 'primary' : 'secondary'}">Zapisz miejsce</button></form></details>
+<p role="status" class="notice" th:if="${q.address == null}">Termin wybierzesz po zapisaniu adresu.</p>
+<form class="accept" th:if="${q.address != null and !q.times.empty}" method="post" th:action="@{/online/{id}(id=${q.id})}">
+<input type="hidden" name="revision" th:value="${q['revision']}">
+<input type="hidden" name="action" value="accept">
+<p th:if="${q['matched'] != null}">Zgodny telefon, imię i adres. Sprawdź wybraną kartotekę.</p>
+<label th:unless="${q.candidates.empty}">Ten numer jest już w CRM
+<select name="customerChoice" required>
+<option value="">Wybierz kartotekę</option>
+<option th:each="c:${q.candidates}" th:value="${c.id}" th:selected="${q['matched'] == c.id}" th:text="${c.name+' · '+c.address+' · #'+c.id}"></option>
+<option value="0">Inna osoba · utwórz nową kartotekę</option>
+</select></label>
+<fieldset th:if="${q['suggestions'] != null and !q.suggestions.empty}" data-route-options>
+<legend>Propozycje do uzgodnienia</legend>
+<small>Dojazd, przygotowanie i pakowanie między wizytami uwzględnione w grafiku.</small>
+<div th:each="pick:${q.suggestions}">
+<button hidden type="button" class="button secondary" th:attr="data-route-time=${pick.time}" th:text="${#temporals.format(pick.time,'dd.MM HH:mm')}"></button>
+<noscript th:text="${#temporals.format(pick.time,'dd.MM HH:mm')}"></noscript>
+<span th:text="${pick.reason}"></span>
+</div>
+</fieldset>
+<label>Uzgodniony termin<select name="time" required>
+<option value="" th:if="${q['valid'] == null}">Uzgodnij termin z klientem</option>
+<option th:each="t:${q.times}" th:value="${t}" th:text="${#temporals.format(t,'dd.MM.yyyy HH:mm')}"></option>
+</select></label>
+<label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" name="price" step="0.01" min="0" required th:value="${q.price}"></label>
+<details><summary>Źródło klienta · tylko dla nowej kartoteki</summary>
+<label>Skąd klient zna NClean?
+<select name="source"><option th:each="src:${acquisitionSources}" th:value="${src.key}" th:text="${src.value}"></option></select>
+</label></details>
+<p>Potwierdź telefonicznie. CRM nie wysyła SMS.</p>
+<button class="button primary">Akceptuj i wpisz do kalendarza</button>
+</form>
+<p th:if="${q.address != null and q.times.empty}">Brak dostępnych godzin. Sprawdź plan i czas usługi.</p>
+<details class="saved-offer" open>
+<summary th:text="${(q['offer'] == null ? 'Zakres z cennika' : (q.revision == 0 ? 'Z cennika' : 'Wycena'))+(q['minutes'] != null ? ' · '+q.minutes+' min' : '')}"></summary>
+<p th:if="${q['offer'] == null}" th:text="${q.service+' · '+q.quantity+' '+q.unit}"></p>
+<th:block th:if="${q['offer'] != null}">
+<p th:each="l:${q.offer.lines}" th:text="${l.name+' · '+l.quantity+' '+l.unit+' × '+l.price+' zł = '+l.amount()+' zł'}"></p>
+<details data-proposal><summary>Wiadomość do klienta</summary>
+<small>Wybierz godzinę powyżej, aby dodać ją do wyceny. Samo kopiowanie nie rezerwuje terminu.</small>
+<textarea readonly rows="6" aria-label="Treść wyceny" th:attr="data-summary=${q.offer.summary()}" th:text="${q.offer.message()}"></textarea>
+<button type="button" class="button secondary" data-copy-quote>Kopiuj wycenę</button>
+<span role="status"></span></details>
+</th:block>
+<a class="button secondary" th:href="@{/online/{id}/quote(id=${q.id})}" th:text="${q['offer'] == null ? 'Przygotuj wycenę' : 'Edytuj wycenę'}"></a>
+</details>
+<details th:if="${q['email'] != null}"><summary>Oryginalne zapytanie</summary>
+<p class="inquiry-body" th:text="${q.original_message}"></p>
+<a class="text-link" th:href="${'mailto:'+q.email}" th:text="${q.email}"></a></details>
+<form method="post" data-native-post th:action="@{/online/{id}/reply(id=${q.id})}">
+<button class="button secondary" name="awaiting" th:value="${q.state == 'WAITING'}"
+ th:text="${q.state == 'WAITING' ? 'Czekam na odpowiedź' : 'Przywróć do nowych'}"></button>
+</form>
+<details><summary>Odrzuć zgłoszenie</summary>
+<form method="post" data-native-post th:action="@{/online/{id}(id=${q.id})}"><input type="hidden" name="revision" th:value="${q['revision']}">
+<input type="hidden" name="action" value="decline"><button class="button secondary">Potwierdź odrzucenie</button></form></details>
+</div>
+</article><h2>Ustawienia rezerwacji</h2>
 <details class="card" th:if="${routing != null}">
 <summary th:text="${'Dojazd i sprzęt · '+routing.gap()+' min między wizytami'}"></summary>
 <form method="post" data-native-post th:action="@{/online/routing}">
@@ -64,7 +163,7 @@
 </fieldset>
 <p>Zmiana ustawień nie przesuwa umówionych wizyt. Sprawdź ostrzeżenia na ekranie Dzisiaj.</p>
 <button class="button primary">Zapisz ustawienia trasy</button></form></details>
-<details class="card" th:open="${hours.?[enabled].empty}">
+<details class="card" id="online-hours" th:open="${hours.?[enabled].empty}">
 <summary>Godziny rezerwacji online</summary>
 <p>Włącz dni, w które przyjmujesz zgłoszenia. Obszary ustawisz w kalendarzu. Dzień bez przydziału obsługuje wszystkie dzielnice. Ręczne wyczyszczenie obszarów wyłącza dzień.</p>
 <form data-native-post th:action="@{/online/hours}" method="post">
@@ -73,67 +172,7 @@
 <input type="time" required th:aria-label="${h.label()+' od'}" th:name="${'from'+h.weekday}" th:value="${h.opens}">
 <input type="time" required th:aria-label="${h.label()+' do'}" th:name="${'to'+h.weekday}" th:value="${h.closes}">
 </div><button class="button primary">Zapisz godziny</button></form></details>
-<p th:if="${requests.empty}">Brak zgłoszeń o termin.</p>
-<article class="card" th:each="q:${requests}" th:id="${'request-'+q.id}">
-<strong th:text="${q.state == 'WAITING' ? 'Nowe' : 'Czekam na odpowiedź'}"></strong>
-<h2 th:text="${q.customer_name+' · '+q.district}"></h2>
-<p th:if="${q['offer'] == null}" th:text="${q.service+' · '+q.quantity+' '+q.unit}"></p>
-<section th:if="${q['offer'] != null}" class="saved-offer">
-<strong th:text="${(q.revision == 0 ? 'Z cennika · ' : 'Wycena · ')+q.offer.total()+' zł'}"></strong>
-<p th:each="l:${q.offer.lines}" th:text="${l.name+' · '+l.quantity+' '+l.unit+' × '+l.price+' zł = '+l.amount()+' zł'}"></p>
-<details data-proposal><summary>Wiadomość do klienta</summary>
-<small>Wybierz godzinę poniżej, aby dodać ją do wyceny. Samo kopiowanie nie rezerwuje terminu.</small>
-<textarea readonly rows="6" aria-label="Treść wyceny" th:attr="data-summary=${q.offer.summary()}" th:text="${q.offer.message()}"></textarea>
-<button type="button" class="button secondary" data-copy-quote>Kopiuj wycenę</button>
-<span role="status"></span></details>
-</section>
-<p th:if="${q['minutes'] != null}" th:text="${'Czas usług · '+q.minutes+' min'}"></p>
-<a class="button secondary" th:href="@{/online/{id}/quote(id=${q.id})}" th:text="${q['offer'] == null ? 'Przygotuj wycenę' : 'Edytuj wycenę'}"></a>
-<details th:if="${q['email'] != null}"><summary>Oryginalne zapytanie</summary>
-<p class="inquiry-body" th:text="${q.original_message}"></p>
-<a th:href="${'mailto:'+q.email}" th:text="${q.email}"></a></details>
-<p th:text="${q.address}"></p>
-<p role="alert" th:if="${q['checkArea'] != null}" th:text="${'Sprawdź dzielnicę z klientem. Adres sugeruje obszar '+q.checkArea+', a terminy wyliczono dla '+q.district+'.'}"></p>
-<a class="button secondary" th:href="${'tel:'+q.phone}" th:text="${'Zadzwoń '+q.phone}"></a>
-<p th:text="${q.requested == null ? 'Zapytanie bez terminu' : 'Klient wybrał '+#temporals.format(q.requested,'dd.MM.yyyy HH:mm')}"></p>
-<a th:if="${q.illustrated}" th:href="@{/online/{id}/photo(id=${q.id})}" target="_blank" rel="noopener"><img alt="Zdjęcie od klienta" loading="lazy" th:src="@{/online/{id}/photo(id=${q.id})}"></a>
-<form method="post" data-native-post th:action="@{/online/{id}/reply(id=${q.id})}">
-<button class="button secondary" name="awaiting" th:value="${q.state == 'WAITING'}"
- th:text="${q.state == 'WAITING' ? 'Czekam na odpowiedź' : 'Przywróć do nowych'}"></button>
-</form>
-<form th:unless="${q.times.empty}" method="post" th:action="@{/online/{id}(id=${q.id})}">
-<input type="hidden" name="revision" th:value="${q['revision']}">
-<input type="hidden" name="action" value="accept">
-<p th:if="${q['matched'] != null}">Zgodny telefon, imię i adres. Sprawdź wybraną kartotekę.</p>
-<label th:unless="${q.candidates.empty}">Ten numer jest już w CRM
-<select name="customerChoice" required>
-<option value="">Wybierz kartotekę</option>
-<option th:each="c:${q.candidates}" th:value="${c.id}" th:selected="${q['matched'] == c.id}" th:text="${c.name+' · '+c.address+' · #'+c.id}"></option>
-<option value="0">Inna osoba · utwórz nową kartotekę</option>
-</select></label>
-<details><summary>Źródło klienta · tylko dla nowej kartoteki</summary>
-<label>Skąd klient zna NClean?
-<select name="source"><option th:each="src:${acquisitionSources}" th:value="${src.key}" th:text="${src.value}"></option></select>
-</label></details>
-<fieldset th:if="${q['suggestions'] != null and !q.suggestions.empty}" data-route-options>
-<legend>Propozycje do uzgodnienia</legend>
-<small th:text="${'Dojazd, przygotowanie i pakowanie między wizytami uwzględnione w grafiku.'}"></small>
-<div th:each="pick:${q.suggestions}">
-<button hidden type="button" class="button secondary" th:attr="data-route-time=${pick.time}" th:text="${#temporals.format(pick.time,'dd.MM HH:mm')}"></button>
-<noscript th:text="${#temporals.format(pick.time,'dd.MM HH:mm')}"></noscript>
-<span th:text="${pick.reason}"></span>
-</div>
-</fieldset>
-<label>Uzgodniony termin<select name="time" required>
-<option value="" th:if="${q['valid'] == null}">Uzgodnij termin z klientem</option>
-<option th:each="t:${q.times}" th:value="${t}" th:text="${#temporals.format(t,'dd.MM.yyyy HH:mm')}"></option>
-</select></label>
-<label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" name="price" step="0.01" min="0" required th:value="${q.price}"></label>
-<p>Potwierdź telefonicznie. CRM nie wysyła SMS.</p>
-<button class="button primary">Akceptuj i wpisz do kalendarza</button>
-</form>
-<p th:if="${q.times.empty}">Brak dostępnych godzin. Sprawdź plan i czas usługi.</p>
-<details><summary>Odrzuć zgłoszenie</summary>
-<form method="post" data-native-post th:action="@{/online/{id}(id=${q.id})}"><input type="hidden" name="revision" th:value="${q['revision']}">
-<input type="hidden" name="action" value="decline"><button class="button secondary">Potwierdź odrzucenie</button></form></details>
-</article></section></main></body></html>
+<nav class="mini-actions"><a th:href="@{/online/results}">Wyniki sprzedaży</a><a th:href="@{/rezerwacja}">Formularz klienta ↗</a><a th:href="@{/calendar}">Kalendarz</a></nav>
+</section></main>
+<th:block th:if="${false}"><div class="inbox-notice" th:fragment="notice"><p class="notice" th:if="${error}" role="alert" th:text="${error}"></p><p class="notice" th:if="${message}" role="status" th:text="${message}"></p></div></th:block>
+</body></html>

@@ -21,7 +21,7 @@ jobs:
           java-version: '17'
           cache: maven
       - name: URL and service-worker isolation checks
-        run: node scripts/test-web-boundaries.cjs
+        run: for check in scripts/test-*.cjs; do node "$check" || exit 1; done
       - name: Unit, MVC and isolated PostgreSQL integration tests
         run: ./mvnw -B -ntp verify
       - name: Known vulnerability checks with documented applicability

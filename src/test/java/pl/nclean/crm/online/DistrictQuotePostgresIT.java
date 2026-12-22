@@ -1,0 +1,170 @@
+package pl.nclean.crm.online;
+
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.*;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.PostgreSQLContainer;
+import pl.nclean.crm.calendar.CalendarService;
+import pl.nclean.crm.records.CrmRecords;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/** A quote needs only the district, a visit needs the address, and the public limit never stops the owner. */
+class DistrictQuotePostgresIT {
+    private static PostgreSQLContainer<?> pg;
+    private static DriverManagerDataSource ds;
+    private static long kept;
+
+    @BeforeAll static void migrateExistingRequests(){
+        pg=new PostgreSQLContainer<>("postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f");
+        pg.start();
+        ds=new DriverManagerDataSource(pg.getJdbcUrl(),pg.getUsername(),pg.getPassword());
+        org.flywaydb.core.Flyway.configure().dataSource(ds).target("34").load().migrate();
+        kept=new JdbcTemplate(ds).queryForObject("""
+            INSERT INTO online_request(token,customer_name,phone,address,district_id,service_id,quantity,requested,photo,state)
+            SELECT gen_random_uuid(),'Sprzed migracji','+48600000009','Stara 1',(SELECT min(id) FROM district),min(id),2,
+                   '2026-01-02 10:00','x','DECLINED' FROM service_definition RETURNING id
+            """,Long.class);
+        org.flywaydb.core.Flyway.configure().dataSource(ds).load().migrate();
+    }
+    @AfterAll static void stop(){ pg.stop(); }
+
+    private JdbcTemplate db;
+    private OnlineService online;
+    private long area,other,service;
+
+    private void scenario(Runnable check){
+        db=new JdbcTemplate(ds);
+        new TransactionTemplate(new DataSourceTransactionManager(ds)).executeWithoutResult(tx->{
+            tx.setRollbackOnly();
+            db.update("UPDATE online_hours SET enabled=true, opens='08:00', closes='19:00'");
+            var ids=db.queryForList("SELECT id FROM district ORDER BY id LIMIT 2",Long.class);
+            area=ids.get(0); other=ids.get(1);
+            var cal=mock(CalendarService.class);
+            when(cal.districts()).thenReturn(List.of(new CalendarService.District(area,"Pierwszy","#000000",true),
+                new CalendarService.District(other,"Drugi","#000000",true)));
+            when(cal.days(any())).thenAnswer(call->{
+                YearMonth month=call.getArgument(0);
+                return month.atDay(1).datesUntil(month.plusMonths(1).atDay(1))
+                    .map(day->new CalendarService.Day(day,List.of())).toList();
+            });
+            var replay=new pl.nclean.crm.persistence.RequestReplay(db,new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules());
+            online=new OnlineService(db,cal,new CrmRecords(replay,db,new pl.nclean.crm.records.ChemistryService(db),null,
+                mock(pl.nclean.crm.costs.EquipmentUsageService.class)));
+            service=(Long)online.services().get(0).get("id");
+            db.update("UPDATE service_definition SET price=100,minutes=60 WHERE id=?",service);
+            check.run();
+        });
+    }
+    private UUID lead(String phone){
+        var id=UUID.randomUUID();
+        online.acceptContacts(List.of(new OnlineService.Inquiry(id,Instant.now(),"Ada",phone,"ada@example.invalid","Meble","Cena?","WAITING",0)));
+        return id;
+    }
+    private long quote(UUID lead,String address){
+        return online.convert(lead,0,"600100101",address,area,Map.of(service,BigDecimal.ONE),Map.of(),Map.of(service,BigDecimal.valueOf(100)));
+    }
+    private void ask(String address){
+        online.submit(UUID.randomUUID(),"Jan","600000000",address,area,service,BigDecimal.ONE,null,null);
+    }
+    private Map<String,Object> open(long id){
+        return online.inbox(id).requests().stream().filter(r->r.get("id").equals(id)).findFirst().orElseThrow();
+    }
+
+    @Test void migrationKeepsRequestsAndTheDatabaseGuardsTheAddress(){
+        scenario(()->{
+            var row=db.queryForMap("SELECT address,quantity,state FROM online_request WHERE id=?",kept);
+            assertEquals("Stara 1",row.get("address"));
+            assertEquals("DECLINED",row.get("state"));
+        });
+        for(var change:List.of("address=NULL","address=' '"))
+            scenario(()->assertThrows(DataIntegrityViolationException.class,
+                ()->db.update("UPDATE online_request SET "+change+" WHERE id=?",kept)));
+        scenario(()->{
+            long id=quote(lead("600100101"),null);
+            assertThrows(DataIntegrityViolationException.class,()->db.update("UPDATE online_request SET state='ACCEPTED' WHERE id=?",id));
+        });
+    }
+
+    @Test void districtOnlyQuoteBecomesAVisitOnlyWithAnAddress(){
+        scenario(()->{
+            long id=quote(lead("600100101")," ");
+            var row=open(id);
+            assertNull(row.get("address"));
+            assertEquals(new BigDecimal("100.00"),row.get("amount"));
+            var time=(LocalDateTime)((List<?>)row.get("times")).get(0);
+            var refused=assertThrows(IllegalArgumentException.class,()->online.decide(id,false,time,null,null,1));
+            assertTrue(refused.getMessage().contains("adres"));
+            assertEquals(0,db.queryForObject("SELECT count(*) FROM booking",Integer.class));
+
+            online.place(id,"Testowa 5",other,"",area);
+            // A second tab still shows the old place and must not overwrite the new one.
+            assertThrows(IllegalArgumentException.class,()->online.place(id,"Inna 1",area,"",area));
+            assertThrows(IllegalArgumentException.class,()->online.place(id,"Inna 1",9999,"Testowa 5",other));
+            assertThrows(IllegalArgumentException.class,()->online.place(id,"x".repeat(241),other,"Testowa 5",other));
+            row=open(id);
+            assertEquals("Testowa 5",row.get("address"));
+            assertEquals(1,row.get("revision"));
+            assertEquals(new BigDecimal("100.00"),((Offer)row.get("offer")).total());
+            long booking=online.decide(id,false,time,null,null,1);
+            assertEquals("Testowa 5",db.queryForObject("SELECT address FROM booking WHERE id=?",String.class,booking));
+            assertEquals(other,db.queryForObject("SELECT route_district_id FROM booking WHERE id=?",Long.class,booking));
+            assertThrows(IllegalArgumentException.class,()->online.place(id,"Inna 1",area,"Testowa 5",other));
+        });
+    }
+
+    @Test void clientNeedsAnAddressOnlyForAChosenHour(){
+        scenario(()->{
+            ask(null);
+            var token=UUID.randomUUID();
+            for(int i=0;i<2;i++) online.submit(token,"Jan","600000000","",area,service,BigDecimal.ONE,null,null);
+            assertEquals(2,online.publicOpen());
+            assertThrows(IllegalArgumentException.class,()->online.submit(token,"Jan","600000000","Inny 1",area,service,BigDecimal.ONE,null,null));
+            var time=online.plan(service,BigDecimal.ONE,area).free().get(0);
+            assertThrows(IllegalArgumentException.class,()->online.submit(UUID.randomUUID(),"Jan","600000000"," ",area,service,BigDecimal.ONE,time,new byte[]{1}));
+            online.submit(UUID.randomUUID(),"Jan","600000000","Testowa 2",area,service,BigDecimal.ONE,time,new byte[]{1});
+            long id=db.queryForObject("SELECT id FROM online_request WHERE address='Testowa 2'",Long.class);
+            assertThrows(IllegalArgumentException.class,()->online.place(id," ",area,"Testowa 2",area));
+        });
+    }
+
+    @Test void publicLimitStopsClientsButNotTheOwner(){
+        scenario(()->{
+            for(int i=1;i<=39;i++) ask("Testowa "+i);
+            assertEquals(39,online.publicOpen());
+            ask("Testowa 40");
+            assertEquals(40,online.publicOpen());
+            for(int i=41;i<=49;i++) ask("Testowa "+i);
+            assertEquals(49,online.publicOpen());
+            // Waiting for an answer still occupies a place in the public queue.
+            online.awaiting((Long)online.inbox(null).requests().get(0).get("id"),true);
+            ask("Testowa 50");
+            assertEquals(50,online.publicOpen());
+            assertThrows(IllegalArgumentException.class,()->ask("Testowa 51"));
+
+            long first=quote(lead("600100101"),null);
+            long second=quote(lead("600100102"),"Biurowa 2");
+            assertEquals(50,online.publicOpen());
+            var all=online.inbox(second);
+            assertEquals(52,all.requests().size());
+            assertEquals(1,all.requests().stream().filter(r->!((List<?>)r.get("times")).isEmpty()).count());
+            assertTrue(((List<?>)open(second).get("times")).size()>60);
+            assertTrue(all.requests().stream().anyMatch(r->r.get("id").equals(first)));
+
+            long closed=(Long)all.requests().get(0).get("id");
+            online.decide(closed,true,null,null,null);
+            assertEquals(49,online.publicOpen());
+            assertTrue(online.declined().stream().anyMatch(r->r.get("id").equals(closed)));
+            ask("Testowa 51");
+            online.restore(closed);
+            assertThrows(IllegalArgumentException.class,()->online.restore(closed));
+            assertThrows(IllegalArgumentException.class,()->ask("Testowa 52"));
+        });
+    }
+}

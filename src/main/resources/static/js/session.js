@@ -14,7 +14,7 @@
   let notice=form.querySelector('.session-form-error,.form-error');if(!notice){notice=document.createElement('p');notice.className='session-form-error form-error';notice.setAttribute('role','alert');form.prepend(notice);}notice.classList.add('session-form-error');notice.setAttribute('role','alert');
   const button=event.submitter||form.querySelector('button[type=submit],button:not([type])');form.dataset.saving='true';form.setAttribute('aria-busy','true');if(button)button.disabled=true;
   try{
-   const quote=form.hasAttribute('data-quote');
+   const quote=form.hasAttribute('data-quote')||form.hasAttribute('data-located');
    const response=await fetch(target.url,quote
      ? {method:'POST',body:new URLSearchParams(body),headers:{'X-Nclean-Quote':'1'}}
      : {method:'POST',body});

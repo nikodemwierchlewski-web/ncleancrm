@@ -74,7 +74,7 @@ def verify_customer_insights(page, base, output):
     page.goto(base + '/orders?' + urlencode({'repeat': first, 'day': day}))
     f = page.locator('#booking-form')
     expect(f.locator('[name=customer_type]:checked')).to_have_value('BUSINESS')
-    f.locator('[name=customer_type][value=PRIVATE]').check()
+    f.locator('.customer-extra').evaluate('e=>e.open=true');f.locator('[name=customer_type][value=PRIVATE]').check()
     f.locator('[name=note]').fill('Prywatna realizacja QA')
     f.locator('input[type=checkbox][required]').check()
     committed = []
@@ -154,6 +154,7 @@ def verify_customer_insights(page, base, output):
     old_version = f.locator('[name=customer_version]').input_value()
     f.locator('[name=note]').fill('Zachowaj tę notatkę QA')
     f.locator('input[type=checkbox][required]').check()
+    f.locator('.customer-extra').evaluate('e=>e.open=true')
     f.locator('[name=customer_type][value=BUSINESS]').check()
     post('/customers', {'id': str(person['id']), 'version': old_version, 'name': 'Firma QA', 'phone': '500004101',
                        'address': 'Adres QA', 'active': 'on', 'customer_type': 'BUSINESS'})

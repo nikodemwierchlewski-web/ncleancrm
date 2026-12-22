@@ -11,6 +11,7 @@ dzielnicę, pusty wyjątek wyłącza dzień. Adres służy do kontaktu i realiza
 Plan uwzględnia ustawiony bufor dojazdu, przygotowania i pakowania. Bliskie dzielnice wpływają na kolejność propozycji.
 
 Klient wybiera godzinę i jedno zdjęcie lub prosi o kontakt bez wskazywania godziny.
+Adres jest wymagany przy wyborze godziny. Samo pytanie o termin wymaga tylko dzielnicy.
 Zgłoszenie czeka w kolejce. Właściciel telefonicznie uzgadnia cenę i termin.
 Akceptacja ponownie sprawdza dostępność pod blokadą zapisu i tworzy zlecenie.
 W przypadku zmiany terminu należy uzgodnić ją z klientem. System nie wysyła SMS.
@@ -71,7 +72,8 @@ Przed publicznym uruchomieniem zweryfikuj na serwerze obie przykładowe konfigur
 `deploy/nginx-crm-path.*.conf.example` oraz `nginx -t`. Limity IP wymagają poprawnego
 adresu klienta na zaufanym proxy. Wyłącz cache formularza i dostępności. Sprawdź
 informacje o przetwarzaniu danych, retencję i usuwanie zdjęć także przy odrzuceniu,
-ochronę przed spamem i docelową ofertę. Kolejka obsługuje 50 otwartych zgłoszeń.
+ochronę przed spamem i docelową ofertę. Klienci mogą mieć razem 50 otwartych zgłoszeń.
+Od 40 skrzynka ostrzega. Wyceny przygotowane przez właściciela z zapytań nie zajmują tego limitu.
 
 Dopiero po decyzji właściciela ustaw `CRM_ONLINE_PUBLIC=true` i dołącz skrypt w CMS lub przez Nginx.
 Aby wycofać integrację, usuń skrypt i przywróć `CRM_ONLINE_PUBLIC=false`

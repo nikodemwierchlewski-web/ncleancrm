@@ -87,7 +87,7 @@ def verify_job_defaults(page, base, output):
     f.locator('.completion-extra').evaluate('(e)=>e.open=true')
     expect(f.locator('[name=minutes]')).to_have_value('')
     expect(f.locator('[name=minutes]')).to_have_attribute('placeholder', f'Standard: {minutes} min')
-    f.locator('[name=chem_0]').select_option('MEASURED')
+    f.locator('.usage-review').evaluate('e=>e.open=true');f.locator('[name=chem_0]').select_option('MEASURED')
     expect(f.locator('[name=usage_0_' + chemical_id + ']')).to_have_value('20.000')
     f.locator('[name=chem_0]').select_option('KEEP')
     f.locator('[name=note]').fill('Wykonanie testowe')
@@ -135,7 +135,7 @@ def verify_job_defaults(page, base, output):
 
     page.goto(job_url)
     f = page.locator('#complete-form')
-    f.locator('[name=chem_0]').select_option('MEASURED')
+    f.locator('.usage-review').evaluate('e=>e.open=true');f.locator('[name=chem_0]').select_option('MEASURED')
     f.locator('[name=usage_0_' + chemical_id + ']').fill('7')
     f.locator('.completion-extra').evaluate('(e)=>e.open=true')
     f.locator('[name=minutes]').fill('17')
