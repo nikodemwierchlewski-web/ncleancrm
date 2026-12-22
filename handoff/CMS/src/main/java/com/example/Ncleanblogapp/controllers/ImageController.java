@@ -28,8 +28,8 @@ public class ImageController {
     private final ThumbnailService thumbnails;
 
     @GetMapping("/images/{id}")
-    public Resource getImage(@PathVariable("id") String imageUri) {
-        return fileService.load(imageUri);
+    public ResponseEntity<Resource> getImage(@PathVariable("id") String imageUri) {
+        return image(fileService.load(imageUri), typeOf(imageUri));
     }
 
     @GetMapping("/uploads/mini/{width:\\d{1,4}}/{name}")
@@ -42,8 +42,17 @@ public class ImageController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         Resource image = small != null ? new FileSystemResource(small) : fileService.load(name);
-        MediaType type = small != null ? MediaType.IMAGE_JPEG
-            : MediaTypeFactory.getMediaType(name).orElse(MediaType.APPLICATION_OCTET_STREAM);
+        return image(image, small != null ? MediaType.IMAGE_JPEG : typeOf(name));
+    }
+
+    private static MediaType typeOf(String name) {
+        // Spring nie zna AVIF, a panel pozwala go wgrać.
+        if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".avif")) return MediaType.valueOf("image/avif");
+        return MediaTypeFactory.getMediaType(name).filter(type -> "image".equals(type.getType()))
+            .orElse(MediaType.APPLICATION_OCTET_STREAM);
+    }
+
+    private static ResponseEntity<Resource> image(Resource image, MediaType type) {
         return ResponseEntity.ok().contentType(type)
             .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic()).body(image);
     }

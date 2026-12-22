@@ -50,4 +50,13 @@ class ThumbnailTest {
         when(files.load("bad.jpg")).thenReturn(new FileSystemResource(dir.resolve("bad.jpg")));
         assertNull(service.get("bad.jpg",320));
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"a.jpg,image/jpeg","a.webp,image/webp","a.avif,image/avif","a.html,application/octet-stream"})
+    void blogImageHasItsOwnTypeAndIsCached(String name, String type) {
+        when(files.load(name)).thenReturn(new org.springframework.core.io.ByteArrayResource(new byte[]{1}));
+        var answer = new com.example.Ncleanblogapp.controllers.ImageController(files, null).getImage(name);
+        assertEquals(type, String.valueOf(answer.getHeaders().getContentType()));
+        assertEquals("max-age=2592000, public", answer.getHeaders().getCacheControl());
+    }
 }

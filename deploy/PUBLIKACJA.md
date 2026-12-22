@@ -39,7 +39,15 @@ PGSERVICE=nclean_cms cms_content.py apply /root/podstrony-przed.json
 
 Uruchamiaj z pełnego repozytorium. Można podać na końcu adres jednej strony, na przykład `pranie-tapicerki-meblowej-wroclaw`. Strona zmieniona w panelu po przygotowaniu treści nie zostanie nadpisana.
 
-7. W panelu popraw cenniki kafelków na stronie głównej, żeby zgadzały się z podstronami. Zapisz najpierw stare wartości:
+7. Sprawdź całość jednym poleceniem. Tylko czyta stronę i na końcu wypisuje, co się nie zgadza:
+
+```bash
+python3 deploy/ops/check_site.py
+```
+
+Przed krokiem 6 dodaj `https://nclean.pl --bez-tresci`. Po publikacji ma być samo „OK”.
+
+8. W panelu popraw cenniki kafelków na stronie głównej, żeby zgadzały się z podstronami. Zapisz najpierw stare wartości:
 
 | Kafelek | Pozycja | Teraz | Ma być |
 | --- | --- | --- | --- |
