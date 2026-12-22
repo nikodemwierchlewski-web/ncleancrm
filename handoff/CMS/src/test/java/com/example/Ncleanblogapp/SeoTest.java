@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest
-@ContextConfiguration(classes={WebSecurityConfig.class,SeoFilter.class,SitemapController.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,SeoFilter.class,SitemapController.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class,FooterLinksAdvice.class})
 class SeoTest {
     static final String FURNITURE="/wroclaw/pranie-tapicerki-meblowej-wroclaw";
     @Autowired MockMvc mvc;
@@ -96,6 +96,15 @@ class SeoTest {
         assertEquals(4,xml.split("<loc>").length-1);
         assertEquals(1,xml.split("<lastmod>").length-1);
         assertFalse(xml.contains("#"));
+    }
+
+    @Test void footerLinksAreShort() throws Exception {
+        when(pages.getPagesForFooter()).thenReturn(List.of(new NcleanAdditionalPagesDto("Pranie tapicerki Gaj – kanapy i auta, dojazd gratis | NCLEAN","gaj"),
+            new NcleanAdditionalPagesDto("Lampy | NCLEAN","lampy")));
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        String html=mvc.perform(get("/blog")).andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains(">Pranie tapicerki Gaj</a>"),html);
+        assertTrue(html.contains(">Lampy</a>"),html);
     }
 
     @Test void districtShowsPricesFromServicePagesAfterItsIntro() throws Exception {

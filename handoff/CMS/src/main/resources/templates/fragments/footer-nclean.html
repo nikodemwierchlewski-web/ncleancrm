@@ -64,14 +64,14 @@
         <a class="footerLinks" 
            th:href="'https://nclean.pl/wroclaw/' + ${footerLinks[i].documentUrl}" 
            th:attr="alt='Przejdź do podstrony '+ ${footerLinks[i].documentTitle} + ' serwisu Nclean'" 
-           th:text="${#strings.trim(#strings.substringBefore(footerLinks[i].documentTitle+'|','|'))}">Nazwa linku</a>
+           th:text="${#strings.trim(#strings.substringBefore(#strings.substringBefore(footerLinks[i].documentTitle+'|','|')+' – ',' – '))}">Nazwa linku</a>
     </td>
 
     <td class="tdFooter" th:if="${i + 1 < footerLinks.size()}">
         <a class="footerLinks" 
            th:href="'https://nclean.pl/wroclaw/' + ${footerLinks[i+1].documentUrl}" 
            th:attr="alt='Przejdź do podstrony '+ ${footerLinks[i+1].documentTitle} + ' serwisu Nclean'" 
-           th:text="${#strings.trim(#strings.substringBefore(footerLinks[i+1].documentTitle+'|','|'))}">Nazwa linku</a>
+           th:text="${#strings.trim(#strings.substringBefore(#strings.substringBefore(footerLinks[i+1].documentTitle+'|','|')+' – ',' – '))}">Nazwa linku</a>
     </td>
     
     <td class="tdFooter" th:if="${i + 1 >= footerLinks.size()}"></td>

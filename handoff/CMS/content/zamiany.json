@@ -103,5 +103,857 @@
    "#1f8f45",
    "#1a7f3c"
   ]
- ]
+ ],
+ "each": {
+  "pranie-tapicerki-biskupin": {
+   "title": [
+    "Pranie Tapicerki Biskupin – z Dojazdem | NCLEAN",
+    "Pranie tapicerki Biskupin – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Biskupin z dojazdem do klienta. Kanapy, narożniki, materace i auta rodzinne. NCLEAN Wrocław – umów mobilne czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Biskupinie, m.in. w okolicy Olszewskiego, Bacciarellego i Spółdzielczej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Masz narożnik, materac albo auto do odświeżenia na Biskupinie?"
+    ],
+    [
+     "section",
+     "krok po kroku</h2>"
+    ],
+    [
+     "section",
+     "1. Zdjęcie i adres"
+    ],
+    [
+     "section",
+     "SCENARIUSZE Z BISKUPINA"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Biskupin – czyste kanapy, narożniki, materace i auta rodzinne</h1>",
+     "Pranie tapicerki Biskupin</h1>"
+    ],
+    [
+     "★★★★★ PRANIE",
+     "PRANIE"
+    ],
+    [
+     "pranie-tapicerki-biskupin_73b5d5d9.webp\" alt=",
+     "pranie-tapicerki-biskupin_73b5d5d9.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-borek": {
+   "title": [
+    "Pranie Tapicerki Samochodowej Borek i Kanapy i Materace | NCLEAN",
+    "Pranie tapicerki Borek – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN czyści tapicerkę samochodową i meblową na Borku. Auto pod domem, jasna kanapa w mieszkaniu, materace i fotele z dojazdem.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Borku, m.in. w okolicy Hallera, Powstańców Śląskich i Sudeckiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "details",
+     "Czy zdjęcie na stronie pokazuje tapicerkę samochodową?"
+    ],
+    [
+     "section",
+     "Chcesz wyczyścić auto albo kanapę na Borku?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Borek – czyste auto pod domem i świeża kanapa bez wynoszenia mebli</h1>",
+     "Pranie tapicerki Borek</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "pranie-tapicerki-borek_a2608445.webp\" alt=",
+     "pranie-tapicerki-borek_a2608445.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-dzielnice-wroclawia": {
+   "title": [
+    "Pranie Tapicerki Wrocław – Dzielnice z Dojazdem | NCLEAN",
+    "Gdzie dojeżdżamy: dzielnice Wrocławia | NCLEAN"
+   ],
+   "description": [
+    "Mobilne pranie tapicerki we Wrocławiu z dojazdem do dzielnic. Kanapy, narożniki, materace i auta. Sprawdź obszar działania NCLEAN.",
+    "Sprawdź, czy dojeżdżamy do Twojej dzielnicy: Krzyki, Leśnica, Jagodno, Psie Pole i inne. Pranie kanap, materacy i foteli w aucie. Dojazd gratis."
+   ],
+   "cut": [
+    [
+     "section",
+     "Mobilne pranie tapicerki ma sens szczególnie"
+    ],
+    [
+     "section",
+     "Dobre rozwiązanie przy praniu tapicerki samochodowej i usługach wykonywanych na osiedlach"
+    ],
+    [
+     "section",
+     "Pranie tapicerki z dojazdem krok po kroku"
+    ],
+    [
+     "section",
+     "Przejdź do konkretnej usługi NCLEAN"
+    ]
+   ],
+   "replace": [
+    [
+     "★★★★★ MOBILNE",
+     "MOBILNE"
+    ],
+    [
+     "REALNY DOJAZD, NIE SZTUCZNE ODDZIAŁY",
+     "NASZA BAZA"
+    ],
+    [
+     " Nie udajemy, że mamy osobny punkt w każdej dzielnicy. Zamiast tego pracujemy mobilnie i przyjeżdżamy",
+     " Przyjeżdżamy"
+    ],
+    [
+     "Zadzwoń — prawdopodobnie i tak dojedziemy. NCLEAN działa mobilnie na terenie całego Wrocławia i okolic, a lista dzielnic może być dalej rozwijana.",
+     "Zadzwoń, prawdopodobnie i tak dojedziemy. Działamy w całym Wrocławiu i okolicach."
+    ],
+    [
+     "Jeśli Twojej lokalizacji nie ma jeszcze na stronie, skontaktuj się z nami",
+     "Jeśli nie ma tu Twojego osiedla, zadzwoń"
+    ],
+    [
+     "Ponad 5 lat doświadczenia",
+     "6 lat doświadczenia"
+    ],
+    [
+     "Wrocław nie jest jedną prostą lokalizacją. Inaczej",
+     "Inaczej"
+    ]
+   ]
+  },
+  "pranie-tapicerki-gaj": {
+   "title": [
+    "Pranie Tapicerki Gaj – Kanapy i Auta z Dojazdem | NCLEAN",
+    "Pranie tapicerki Gaj – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Gaj z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów mobilne czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Gaju, m.in. w okolicy Borowskiej, Świeradowskiej i Krynickiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz wyprać kanapę lub auto na Gaju?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Gaj – kanapa w mieszkaniu i auto pod blokiem bez jeżdżenia po mieście</h1>",
+     "Pranie tapicerki Gaj</h1>"
+    ],
+    [
+     "pranie-tapicerki-gaj_210ff34e.webp\" alt=",
+     "pranie-tapicerki-gaj_210ff34e.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-grabiszyn-grabiszynek": {
+   "title": [
+    "Pranie Tapicerki Grabiszyn i Grabiszynek – Kanapy po Latach | NCLEAN",
+    "Pranie tapicerki Grabiszyn i Grabiszynek – dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie Tapicerki Grabiszyn i Grabiszynek - NCLEAN - dojazd za darmo, wysoka skutecznosc, pranie tapicerki samochodowej i meblowej.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Grabiszynie i Grabiszynku, m.in. w okolicy Grabiszyńskiej, Hallera i Inżynierskiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz odświeżyć kanapę, materac albo auto na Grabiszynie?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Grabiszyn i Grabiszynek – kanapa po latach, materac i auto pod blokiem</h1>",
+     "Pranie tapicerki Grabiszyn i Grabiszynek</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "Pranie kanapy na Grabiszynie – przykład realizacji",
+     "Pranie kanapy – przykład naszej pracy"
+    ],
+    [
+     "REALIZACJA NCLEAN • KANAPA • GRABISZYN",
+     "REALIZACJA NCLEAN • KANAPA"
+    ],
+    [
+     "alt=\"Pranie kanapy Grabiszyn i Grabiszynek - czyszczenie tapicerki meblowej NCLEAN Wrocław\"",
+     "alt=\"Czyszczenie tapicerki meblowej NCLEAN\""
+    ],
+    [
+     "title=\"Pranie tapicerki meblowej Grabiszyn i Grabiszynek - realizacja NCLEAN Wrocław\"",
+     "title=\"Pranie kanapy, realizacja NCLEAN\""
+    ],
+    [
+     ">GRABISZYN</div>",
+     ">WROCŁAW</div>"
+    ],
+    [
+     "pranie-tapicerki-meblowej-wroclaw-stare-miasto_5_bef34194.jpg\" alt=",
+     "pranie-tapicerki-meblowej-wroclaw-stare-miasto_5_bef34194.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-jagodno": {
+   "title": [
+    "Pranie Tapicerki Jagodno – Nowe Osiedla, Garaże i Dojazd | NCLEAN",
+    "Pranie tapicerki Jagodno – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN pierze tapicerkę na Jagodnie: narożniki w nowych mieszkaniach, materace i auta w garażach. Dojazd pod adres, szybka wycena po zdjęciu.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Jagodnie, m.in. w okolicy Buforowej, Kajdasza i Drabika. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz wyprać tapicerkę na Jagodnie bez ruszania się z osiedla?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Jagodno – kanapy, materace i auta bez wyjazdu z osiedla</h1>",
+     "Pranie tapicerki Jagodno</h1>"
+    ],
+    [
+     "Zobacz powiązane usługi i sąsiednie lokalizacje",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "pranie-tapicerki-jagodno_d9aad612.jpg\" alt=",
+     "pranie-tapicerki-jagodno_d9aad612.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-klecina": {
+   "title": [
+    "Mobilne Pranie Tapicerki Klecina – Dom, Garaż i Auto | NCLEAN",
+    "Pranie tapicerki Klecina – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN czyści tapicerkę na Klecinie: narożniki, materace, krzesła i fotele samochodowe. Dojazd pod dom, garaż lub osiedle, wycena po zdjęciu.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Klecinie, m.in. w okolicy Wałbrzyskiej, Karmelkowej i Czekoladowej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "details",
+     "Czy zdjęcie na stronie pokazuje tapicerkę samochodową?"
+    ],
+    [
+     "section",
+     "Masz tapicerkę do odświeżenia na Klecinie?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Klecina – narożnik w domu, materac w sypialni i fotele w aucie pod adresem</h1>",
+     "Pranie tapicerki Klecina</h1>"
+    ],
+    [
+     "Sprawdź usługi i pobliskie lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "pranie-tapicerki-klecina_9e1c159b.webp\" alt=",
+     "pranie-tapicerki-klecina_9e1c159b.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-kleczkow": {
+   "title": [
+    "Pranie Tapicerki Kleczków – z Dojazdem | NCLEAN",
+    "Pranie tapicerki Kleczków – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Kleczków z dojazdem do klienta. Kanapy, narożniki, materace i auta. NCLEAN Wrocław – umów mobilne czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Kleczkowie, m.in. w okolicy Trzebnickiej, Reymonta i Kleczkowskiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Masz kanapę, narożnik albo auto do odświeżenia na Kleczkowie?"
+    ],
+    [
+     "section",
+     "krok po kroku</h2>"
+    ],
+    [
+     "section",
+     "1. Zdjęcie i adres"
+    ],
+    [
+     "section",
+     "SCENARIUSZE Z KLECZKOWA"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Kleczków – kanapy, narożniki, materace i auta z dojazdem</h1>",
+     "Pranie tapicerki Kleczków</h1>"
+    ],
+    [
+     "★★★★★ PRANIE",
+     "PRANIE"
+    ],
+    [
+     "pranie-tapicerki-kleczkow_42ada16e.jpg\" alt=",
+     "pranie-tapicerki-kleczkow_42ada16e.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-kozanow": {
+   "title": [
+    "Pranie Tapicerki Kozanów – Kanapy w Bloku i Auta pod Osiedlem | NCLEAN",
+    "Pranie tapicerki Kozanów – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN pierze tapicerkę na Kozanowie: kanapy w blokach, narożniki, materace i auta pod osiedlem. Dojazd pod adres, wycena po zdjęciu.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Kozanowie, m.in. w okolicy Dokerskiej, Kozanowskiej i Pilczyckiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz wyprać kanapę, narożnik albo auto na Kozanowie?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Kozanów – kanapa w bloku, auto pod osiedlem i czyszczenie bez wożenia mebli</h1>",
+     "Pranie tapicerki Kozanów</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "Pranie tapicerki na Kozanowie – przykład realizacji",
+     "Pranie tapicerki – przykład naszej pracy"
+    ],
+    [
+     "alt=\"Pranie tapicerki Kozanów - czyszczenie tapicerki NCLEAN Wrocław\"",
+     "alt=\"Czyszczenie tapicerki NCLEAN\""
+    ],
+    [
+     "title=\"Pranie tapicerki Kozanów - realizacja NCLEAN Wrocław\"",
+     "title=\"Pranie tapicerki NCLEAN\""
+    ],
+    [
+     ">KOZANÓW</div>",
+     ">WROCŁAW</div>"
+    ],
+    [
+     "REALIZACJA NCLEAN • KOZANÓW",
+     "REALIZACJA NCLEAN"
+    ],
+    [
+     "Zdjęcie pokazuje realizację NCLEAN, którą opisujemy w kontekście Kozanowa: blok, mieszkanie, parking lub auto pod osiedlem.",
+     "Na Kozanowie czyścimy w mieszkaniach w blokach oraz w autach na osiedlowych parkingach."
+    ],
+    [
+     "d75b863e-0a65-4160-ae22-612b34fc6384_13.webp\" alt=",
+     "d75b863e-0a65-4160-ae22-612b34fc6384_13.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-krzyki": {
+   "title": [
+    "Czyszczenie Tapicerki Krzyki – Kanapy, Materace i Auta | NCLEAN",
+    "Pranie tapicerki Krzyki – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Mobilne czyszczenie tapicerki na Krzykach: kanapy, narożniki, materace, fotele i auta. NCLEAN dojeżdża do mieszkań, domów, biur i garaży.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Krzykach, m.in. w okolicy Powstańców Śląskich, Sudeckiej i Sky Tower. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz odświeżyć tapicerkę na Krzykach?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Krzyki – od apartamentu przy Sky Tower po rodzinny dom na południu Wrocławia</h1>",
+     "Pranie tapicerki Krzyki</h1>"
+    ],
+    [
+     "pranie-tapicerki-meblowej-wroclaw-krzyki_8_e2773ecb.jpg\" alt=",
+     "pranie-tapicerki-meblowej-wroclaw-krzyki_8_e2773ecb.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-lesnica": {
+   "title": [
+    "Pranie Tapicerki Leśnica – Kanapy i Auta z Dojazdem bez Wożenia | NCLEAN",
+    "Pranie tapicerki Leśnica – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN pierze tapicerkę w Leśnicy: kanapy, narożniki, materace i auta pod domem. Mobilny dojazd bez wożenia mebli przez Wrocław.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach w Leśnicy, m.in. w okolicy Średzkiej, Dolnobrzeskiej i Marszowickiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz wyprać kanapę, narożnik albo auto w Leśnicy?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Leśnica – kanapa w domu, materac w sypialni i dojazd bez szukania punktu w centrum</h1>",
+     "Pranie tapicerki Leśnica</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "Pranie kanapy w Leśnicy – przykład realizacji",
+     "Pranie kanapy – przykład naszej pracy"
+    ],
+    [
+     "REALIZACJA NCLEAN • KANAPA • LEŚNICA",
+     "REALIZACJA NCLEAN • KANAPA"
+    ],
+    [
+     "alt=\"Pranie kanapy Leśnica - czyszczenie tapicerki meblowej NCLEAN Wrocław\"",
+     "alt=\"Czyszczenie tapicerki meblowej NCLEAN\""
+    ],
+    [
+     "title=\"Pranie tapicerki meblowej Leśnica - realizacja NCLEAN Wrocław\"",
+     "title=\"Pranie kanapy, realizacja NCLEAN\""
+    ],
+    [
+     ">LEŚNICA</div>",
+     ">WROCŁAW</div>"
+    ],
+    [
+     "pranie-tapicerki-meblowej-wroclaw-stare-miasto_10_35e7bde4.jpg\" alt=",
+     "pranie-tapicerki-meblowej-wroclaw-stare-miasto_10_35e7bde4.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-muchobor-wielki": {
+   "title": [
+    "Pranie Tapicerki Muchobór Wielki – Kanapy, Auta | NCLEAN",
+    "Pranie tapicerki Muchobór Wielki – dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN pierze tapicerkę na Muchoborze Wielkim: kanapy w mieszkaniach, auta w garażach, materace i narożniki. Dojazd pod adres i wycena po zdjęciu.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Muchoborze Wielkim, m.in. w okolicy Granicznej, Rakietowej i Mińskiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "details",
+     "Czy zdjęcie na stronie może mieć inną nazwę pliku niż dzielnica?"
+    ],
+    [
+     "section",
+     "Chcesz wyprać kanapę, materac albo auto na Muchoborze Wielkim?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Muchobór Wielki – kanapa w mieszkaniu, auto w garażu i wygodny dojazd NCLEAN</h1>",
+     "Pranie tapicerki Muchobór Wielki</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "Pranie kanapy na Muchoborze Wielkim – przykład realizacji",
+     "Pranie kanapy – przykład naszej pracy"
+    ],
+    [
+     "REALIZACJA NCLEAN • KANAPA • MUCHOBÓR WIELKI",
+     "REALIZACJA NCLEAN • KANAPA"
+    ],
+    [
+     "alt=\"Pranie kanapy Muchobór Wielki - czyszczenie tapicerki meblowej NCLEAN Wrocław\"",
+     "alt=\"Czyszczenie tapicerki meblowej NCLEAN\""
+    ],
+    [
+     "title=\"Pranie tapicerki meblowej Muchobór Wielki - realizacja NCLEAN Wrocław\"",
+     "title=\"Pranie kanapy, realizacja NCLEAN\""
+    ],
+    [
+     ">MUCHOBÓR WIELKI</div>",
+     ">WROCŁAW</div>"
+    ],
+    [
+     "pranie-tapicerki-meblowej-wroclaw-srodmiescie_9_5eab8e08.jpg\" alt=",
+     "pranie-tapicerki-meblowej-wroclaw-srodmiescie_9_5eab8e08.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-nadodrze": {
+   "title": [
+    "Pranie Tapicerki Nadodrze – Mobilnie z Dojazdem | NCLEAN",
+    "Pranie tapicerki Nadodrze – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Nadodrze z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów mobilne czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Nadodrzu, m.in. w okolicy Roosevelta, Jedności Narodowej i Słowiańskiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Masz kanapę, narożnik albo materac do odświeżenia na Nadodrzu?"
+    ],
+    [
+     "section",
+     "krok po kroku</h2>"
+    ],
+    [
+     "section",
+     "1. Zdjęcie i adres"
+    ],
+    [
+     "section",
+     "SCENARIUSZE Z NADODRZA"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Nadodrze – czysta kanapa bez wynoszenia jej z kamienicy</h1>",
+     "Pranie tapicerki Nadodrze</h1>"
+    ],
+    [
+     "★★★★★ PRANIE",
+     "PRANIE"
+    ],
+    [
+     "pranie-tapicerki-meblowej-wroclaw-nadodrze_4d180e54.jpg\" alt=",
+     "pranie-tapicerki-meblowej-wroclaw-nadodrze_4d180e54.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-olbin": {
+   "title": [
+    "Pranie Tapicerki Ołbin – Mobilnie z Dojazdem | NCLEAN",
+    "Pranie tapicerki Ołbin – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Ołbin z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów mobilne czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Ołbinie, m.in. w okolicy Nowowiejskiej, Żeromskiego i Wyszyńskiego. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Masz kanapę, narożnik albo materac do odświeżenia na Ołbinie?"
+    ],
+    [
+     "section",
+     "krok po kroku</h2>"
+    ],
+    [
+     "section",
+     "1. Zdjęcie i adres"
+    ],
+    [
+     "section",
+     "SCENARIUSZE Z OŁBINA"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Ołbin – czyszczenie kanapy, narożnika i materaca z dojazdem</h1>",
+     "Pranie tapicerki Ołbin</h1>"
+    ],
+    [
+     "★★★★★ PRANIE",
+     "PRANIE"
+    ],
+    [
+     "pranie-tapicerki-olbin_ceb1647b.webp\" alt=",
+     "pranie-tapicerki-olbin_ceb1647b.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-oltaszyn": {
+   "title": [
+    "Pranie Tapicerki Ołtaszyn – Narożniki, Materace i Auta | NCLEAN",
+    "Pranie tapicerki Ołtaszyn – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN pierze tapicerkę na Ołtaszynie: narożniki w domach, materace, kanapy po dzieciach i auta pod garażem. Dojazd pod adres.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Ołtaszynie, m.in. w okolicy Ołtaszyńskiej, Zwycięskiej i Kutrzeby. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz wyprać tapicerkę na Ołtaszynie bez wożenia jej przez miasto?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Ołtaszyn – duży narożnik, materac i auto pod domem bez transportu</h1>",
+     "Pranie tapicerki Ołtaszyn</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i pobliskie lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "pranie-tapicerki-oltaszyn_8544f349.webp\" alt=",
+     "pranie-tapicerki-oltaszyn_8544f349.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-oporow": {
+   "title": [
+    "Czyszczenie Tapicerki Samochodowej i Meblowej Oporów | NCLEAN",
+    "Pranie tapicerki Oporów – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN czyści tapicerkę samochodową i meblową na Oporowie. Auto pod domem, kanapa w salonie, dojazd na miejsce i wycena po zdjęciu.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Oporowie, m.in. w okolicy Solskiego, Wiejskiej i Karmelkowej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "details",
+     "Czy zdjęcie na stronie jest związane z czyszczeniem auta?"
+    ],
+    [
+     "section",
+     "Chcesz wyczyścić auto albo tapicerkę w domu na Oporowie?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Oporów – auto pod domem, kanapa w salonie i czyszczenie bez wożenia po mieście</h1>",
+     "Pranie tapicerki Oporów</h1>"
+    ],
+    [
+     "Sprawdź usługi i pobliskie lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "pranie-tapicerki-oporow_8b26afed.webp\" alt=",
+     "pranie-tapicerki-oporow_8b26afed.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-partynice": {
+   "title": [
+    "Pranie Tapicerki Partynice – Dom, Garaż, Auto i Narożniki | NCLEAN",
+    "Pranie tapicerki Partynice – dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN pierze tapicerkę na Partynicach: narożniki, materace, auta pod garażem i kanapy po dzieciach lub zwierzętach. Dojazd pod adres.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Partynicach, m.in. w okolicy Zwycięskiej, Partynickiej i Ołtaszyńskiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Chcesz odświeżyć tapicerkę na Partynicach?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Partynice – narożnik w salonie, auto przy garażu i czyszczenie bez wyjazdu z osiedla</h1>",
+     "Pranie tapicerki Partynice</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "pranie-tapicerki-partynice_928fbc4c.webp\" alt=",
+     "pranie-tapicerki-partynice_928fbc4c.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-plac-grunwaldzki": {
+   "title": [
+    "Pranie Tapicerki Plac Grunwaldzki – z Dojazdem | NCLEAN",
+    "Pranie tapicerki Plac Grunwaldzki – dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Plac Grunwaldzki z dojazdem do klienta. Kanapy, narożniki, materace i auta. NCLEAN Wrocław – umów mobilne czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach przy Placu Grunwaldzkim, m.in. w okolicy Curie-Skłodowskiej, Piastowskiej i Grunwaldzkiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Masz kanapę, materac albo auto do odświeżenia przy Placu Grunwaldzkim?"
+    ],
+    [
+     "section",
+     "krok po kroku</h2>"
+    ],
+    [
+     "section",
+     "1. Zdjęcie i adres"
+    ],
+    [
+     "section",
+     "SCENARIUSZE Z PLACU GRUNWALDZKIEGO"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Plac Grunwaldzki – kanapy, materace i auta z dojazdem</h1>",
+     "Pranie tapicerki Plac Grunwaldzki</h1>"
+    ],
+    [
+     "★★★★★ PRANIE",
+     "PRANIE"
+    ],
+    [
+     "pranie-tapicerki-plac-grunwaldzki_192cd793.jpg\" alt=",
+     "pranie-tapicerki-plac-grunwaldzki_192cd793.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-psie-pole": {
+   "title": [
+    "Pranie Tapicerki Psie Pole – Auto pod Domem i Kanapy | NCLEAN",
+    "Pranie tapicerki Psie Pole – dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "NCLEAN pierze tapicerkę na Psim Polu: auta pod domem, kanapy, narożniki i materace. Dojazd na miejsce, wycena po zdjęciu.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Psim Polu, m.in. w okolicy Krzywoustego, Bora-Komorowskiego i Kiełczowskiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "details",
+     "Czy zdjęcie na stronie pokazuje tapicerkę samochodową?"
+    ],
+    [
+     "section",
+     "Chcesz wyprać auto, kanapę albo materac na Psim Polu?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Psie Pole – auto pod domem, kanapa w mieszkaniu i dojazd bez jazdy przez pół Wrocławia</h1>",
+     "Pranie tapicerki Psie Pole</h1>"
+    ],
+    [
+     "Sprawdź powiązane usługi i lokalizacje NCLEAN",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "Pranie tapicerki samochodowej na Psim Polu – przykład realizacji",
+     "Pranie tapicerki samochodowej – przykład naszej pracy"
+    ],
+    [
+     "alt=\"Pranie tapicerki samochodowej Psie Pole - czyszczenie auta NCLEAN Wrocław\"",
+     "alt=\"Czyszczenie tapicerki samochodowej NCLEAN\""
+    ],
+    [
+     "title=\"Pranie tapicerki samochodowej Psie Pole - realizacja NCLEAN Wrocław\"",
+     "title=\"Pranie tapicerki samochodowej NCLEAN\""
+    ],
+    [
+     ">PSIE POLE</div>",
+     ">WROCŁAW</div>"
+    ],
+    [
+     "REALIZACJA NCLEAN • AUTO • PSIE POLE",
+     "REALIZACJA NCLEAN • AUTO"
+    ],
+    [
+     "2284e658-3087-45f0-b14a-66995b2fdb12_74.webp\" alt=",
+     "2284e658-3087-45f0-b14a-66995b2fdb12_74.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-sepolno": {
+   "title": [
+    "Pranie Tapicerki Sępolno – z Dojazdem | NCLEAN",
+    "Pranie tapicerki Sępolno – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Sępolno z dojazdem do klienta. Kanapy, narożniki, materace i auta rodzinne. NCLEAN Wrocław – umów mobilne czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Sępolnie, m.in. w okolicy Mickiewicza, Kosynierów Gdyńskich i Partyzantów. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "section",
+     "Masz narożnik, materac albo auto do odświeżenia na Sępolnie?"
+    ],
+    [
+     "section",
+     "krok po kroku</h2>"
+    ],
+    [
+     "section",
+     "1. Zdjęcie i adres"
+    ],
+    [
+     "section",
+     "SCENARIUSZE Z SĘPOLNA"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Sępolno – czyste kanapy, narożniki, materace i auta rodzinne</h1>",
+     "Pranie tapicerki Sępolno</h1>"
+    ],
+    [
+     "★★★★★ PRANIE",
+     "PRANIE"
+    ],
+    [
+     "pranie-tapicerki-sepolno_2da01d97.jpg\" alt=",
+     "pranie-tapicerki-sepolno_2da01d97.jpg\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  },
+  "pranie-tapicerki-tarnogaj": {
+   "title": [
+    "Pranie Tapicerki Tarnogaj – Kanapy i Auta z Dojazdem | NCLEAN",
+    "Pranie tapicerki Tarnogaj – kanapy i auta, dojazd gratis | NCLEAN"
+   ],
+   "description": [
+    "Pranie tapicerki Tarnogaj z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów czyszczenie.",
+    "Pierzemy kanapy, narożniki, materace i fotele w autach na Tarnogaju, m.in. w okolicy Nyskiej, Pięknej i Tarnogajskiej. Dojazd gratis, wycena po zdjęciu."
+   ],
+   "cut": [
+    [
+     "details",
+     "Czy zdjęcie na stronie dotyczy tapicerki samochodowej?"
+    ],
+    [
+     "section",
+     "Chcesz odświeżyć tapicerkę na Tarnogaju?"
+    ]
+   ],
+   "replace": [
+    [
+     "Pranie tapicerki Tarnogaj – odśwież kanapę, materac albo fotele w aucie bez wyjazdu z osiedla</h1>",
+     "Pranie tapicerki Tarnogaj</h1>"
+    ],
+    [
+     "Zobacz usługi i sąsiednie lokalizacje",
+     "Inne usługi i dzielnice"
+    ],
+    [
+     "pranie-tapicerki-tarnogaj_f06fa3cd.webp\" alt=",
+     "pranie-tapicerki-tarnogaj_f06fa3cd.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ]
+  }
+ }
 }

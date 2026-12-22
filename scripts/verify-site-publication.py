@@ -36,9 +36,11 @@ for page in json.loads((CONTENT / 'pages.json').read_text(encoding='utf-8')):
                 f"VALUES (true,'Dawny tytuł','Dawny opis','test','{page['url']}',$tresc${body}$tresc$);")
 phrases = json.loads((CONTENT / 'zamiany.json').read_text(encoding='utf-8'))
 for url in phrases['pages']:
+    own = phrases['each'][url]
     body = '<section class="nclean-hero-inner"><h1>Dzielnica</h1></section>' + ''.join(f'<p>{old}</p>' for old, _ in phrases['replace'])
+    body += ''.join(f'<{tag}><p>Do usunięcia</p>{phrase}</{tag}>' for tag, phrase in own['cut'])
     rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
-                f"VALUES (true,'Dzielnica','Opis','test','{url}',$tresc${body}$tresc$);")
+                f"VALUES (true,$t${own['title'][0]}$t$,$t${own['description'][0]}$t$,'test','{url}',$tresc${body}$tresc$);")
 rows.append("INSERT INTO account(is_enabled,id,email,first_name) VALUES (true,1,'test@example.invalid','Test');")
 for post in json.loads((CONTENT / 'posts.json').read_text(encoding='utf-8')):
     before = post['before']
@@ -50,6 +52,8 @@ for number, option in enumerate(('pranie-tapicerki-meblowej', 'czyszczenie-samoc
     rows.append('INSERT INTO offer(id,front_image_mobile,front_image_desktop,front_image_alt,offer_header,offcanvas_header,offcanvas_option,offer_description) '
                 f"VALUES ({number},'/uploads/wpis.jpg','/uploads/wpis.jpg','Usługa','USŁUGA','USŁUGA','{option}','Opis');")
     rows.append(f"INSERT INTO offer_img_rel(offer_id,img_rel) VALUES ({number},'/uploads/wpis.jpg');")
+rows.append("INSERT INTO offer_offcanvas_good_to_know VALUES (5,'Usuwa zapachy'),(5,'Ozonowanie zabija również wirusa Sars-CoV19');")
+rows.append("INSERT INTO offer_qa(offer_id,question,answer) VALUES (5,'1. Jak?','1. Tak.'),(5,'2. Czy ozonowanie zabija koronowirusa?','2. Tak.'),(5,'3. Auta?','3. Tak.');")
 sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
 for name in {'wpis.jpg'} | {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:

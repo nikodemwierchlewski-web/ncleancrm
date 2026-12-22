@@ -93,7 +93,9 @@ def check(base, with_content):
                     problems.append('stary tytuł, treść nie została wgrana')
                 if path in districts and 'class="nclean-quote-box"' not in text:
                     problems.append('brak ramki z cenami')
-                if path in districts and with_content and (text.count('<dl>') != 2 or any(old in text for old, _ in phrases['replace'])):
+                if path in districts and with_content and (text.count('<dl>') != 2 or any(old in text for old, _ in phrases['replace'])
+                                                               or html.unescape(first(r'<title>(.*?)</title>', text)) != phrases['each'][path[9:]]['title'][1]
+                                                               or any(phrase in text for _, phrase in phrases['each'][path[9:]]['cut'])):
                     problems.append('treść nie została wgrana')
             report(f'strona {path}', not problems, ', '.join(problems))
             if code != 200:
@@ -108,6 +110,7 @@ def check(base, with_content):
         home = pages['/'][2].decode('utf-8', 'replace')
         cut = [path for path, page in pages.items() if not page[2].rstrip().endswith(b'</html>')]
         report('strony wczytują się do końca', not cut, ', '.join(cut[:3]))
+        report('bez obietnic o koronawirusie', not with_content or not re.search('koron|sars', home, re.I))
         report('formularz wyceny na stronie głównej', 'id="Kontakt"' in home and 'name="_csrf"' in home)
         chosen = get(base + '/?usluga=auta')[2].decode('utf-8', 'replace')
         report('przycisk wyceny zaznacza usługę', re.search(r'<option[^>]*value="Pranie tapicerki samochodowej"[^>]*selected', chosen) is not None)

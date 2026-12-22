@@ -5,14 +5,17 @@ PGSERVICE=<CMS service> cms_content.py plan                     shows what would
 PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the present pages, then writes all pages or one
 PGSERVICE=<CMS service> cms_content.py undo SAVED.json          puts the saved pages back
 
-Pages from pages.json are replaced whole. In the pages listed in zamiany.json only the given phrases change.
+Pages from pages.json are replaced whole. In the pages listed in zamiany.json the titles, the descriptions and the
+given phrases change, and the sections or questions listed in "cut" disappear.
 In the blog posts from posts.json the titles, the description for Google and the given phrases change.
+In the services from uslugi.json the lists "Warto wiedzieć" and "Pytania i odpowiedzi" change.
 
 A page edited in the panel since the prepared version was written is refused, never overwritten.
 """
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -38,6 +41,25 @@ POST_UPDATE = """
                    FROM input, jsonb_array_elements(v->'posts') e WHERE p.html_url=e->>'url' AND p.body=e->'old'->>'body' RETURNING p.html_url)
         INSERT INTO done_posts SELECT html_url FROM u;
         SELECT 1/(CASE WHEN (SELECT count(*) FROM done_posts)=(SELECT jsonb_array_length(v->'posts') FROM input) THEN 1 ELSE 0 END);
+        """
+
+
+# The lists of a service are replaced whole, only when they still are what was read before.
+OFFER_LISTS = """
+        (SELECT coalesce(jsonb_agg(g.offcanvas_good_to_know ORDER BY g.ctid),'[]') FROM offer_offcanvas_good_to_know g WHERE g.offer_id=o.id) AS good,
+        (SELECT coalesce(jsonb_agg(jsonb_build_array(q.question,q.answer) ORDER BY q.ctid),'[]') FROM offer_qa q WHERE q.offer_id=o.id) AS qa
+        """
+OFFER_UPDATE = """
+        CREATE TEMP TABLE done_offers ON COMMIT DROP AS SELECT x.id, e->'new' AS lists FROM input, jsonb_array_elements(v->'offers') e
+            JOIN (SELECT o.id,o.offcanvas_option,""" + OFFER_LISTS + """ FROM offer o) x
+            ON x.offcanvas_option=e->>'offer' AND x.good=e->'old'->'good' AND x.qa=e->'old'->'qa';
+        SELECT 1/(CASE WHEN (SELECT count(*) FROM done_offers)=(SELECT jsonb_array_length(v->'offers') FROM input) THEN 1 ELSE 0 END);
+        DELETE FROM offer_offcanvas_good_to_know WHERE offer_id IN (SELECT id FROM done_offers);
+        DELETE FROM offer_qa WHERE offer_id IN (SELECT id FROM done_offers);
+        INSERT INTO offer_offcanvas_good_to_know(offer_id,offcanvas_good_to_know)
+            SELECT id,t FROM done_offers, jsonb_array_elements_text(lists->'good') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
+        INSERT INTO offer_qa(offer_id,question,answer)
+            SELECT id,t->>0,t->>1 FROM done_offers, jsonb_array_elements(lists->'qa') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
         """
 
 
@@ -83,11 +105,49 @@ def prepare_posts(only=None):
     return result
 
 
+def offer_state(names):
+    text = sql("SELECT coalesce(json_agg(x),'[]') FROM (SELECT o.offcanvas_option," + OFFER_LISTS + " FROM offer o, input "
+               "WHERE o.offcanvas_option IN (SELECT jsonb_array_elements_text(v->'names'))) x;", names=names)
+    return {row['offcanvas_option']: {'good': row['good'], 'qa': row['qa']} for row in json.loads(text)}
+
+
+def prepare_offers(only=None):
+    """[(name, before or None, after, status)]"""
+    wanted = [o for o in json.loads((CONTENT / 'uslugi.json').read_text('utf-8')) if only in (None, o['offer'])]
+    current = offer_state([o['offer'] for o in wanted])
+    result = []
+    for offer in wanted:
+        row = current.get(offer['offer'])
+        if row is None:
+            result.append((offer['offer'], None, None, 'BRAK USŁUGI'))
+            continue
+        # Pozycje usuwa się po treści, więc dopisane w panelu zostają.
+        gone = [''.join(text.split()) for text in offer['remove']]
+        left = [text for text in row['good'] if ''.join((text or '').split()) not in gone]
+        questions = [pair for pair in row['qa'] if ''.join((pair[0] or '').split()) not in gone]
+        if len(questions) != len(row['qa']):
+            questions = [[re.sub(r'^\s*\d+\.', f'{number}.', text or '') for text in pair] for number, pair in enumerate(questions, 1)]
+        after = {'good': left, 'qa': questions}
+        result.append((offer['offer'], row, after, 'gotowe' if after == row else 'do zmiany'))
+    return result
+
+
+def cut(body, tag, phrase):
+    """Removes the innermost <tag> that holds the phrase."""
+    at = body.find(phrase)
+    if at < 0:
+        return body
+    start, end = body.rfind('<' + tag, 0, at), body.find('</' + tag + '>', at)
+    if start < 0 or end < 0 or '</' + tag + '>' in body[start:at]:
+        raise ValueError('Nie można wyciąć fragmentu: ' + phrase)
+    return body[:start] + body[end + len(tag) + 3:]
+
+
 def prepare(only=None):
     wanted = [p for p in json.loads((CONTENT / 'pages.json').read_text('utf-8')) if only in (None, p['url'])]
     phrases = json.loads((CONTENT / 'zamiany.json').read_text('utf-8'))
     listed = [url for url in phrases['pages'] if only in (None, url)]
-    if not wanted and not listed and not prepare_posts(only):
+    if not wanted and not listed and not prepare_posts(only) and not prepare_offers(only):
         raise ValueError('No such page')
     current = state([p['url'] for p in wanted] + listed)
     result = []
@@ -108,8 +168,19 @@ def prepare(only=None):
         body = row['page_body'] if row else ''
         for old, new in phrases['replace']:
             body = body.replace(old, new)
-        page = {'url': url, 'title': row and row['document_title'], 'description': row and row['document_description']}
-        result.append((page, body, row, 'BRAK STRONY' if row is None else 'gotowe' if body == row['page_body'] else 'do zmiany'))
+        own = phrases['each'][url]
+        for tag, phrase in own['cut'] if row else ():
+            body = cut(body, tag, phrase)
+        for old, new in own['replace']:
+            body = body.replace(old, new)
+        page = {'url': url, 'title': own['title'][1], 'description': own['description'][1]}
+        if row is None:
+            status = 'BRAK STRONY'
+        elif not any(same(row['document_title'], text) for text in own['title']) or not any(same(row['document_description'], text) for text in own['description']):
+            status = 'ZMIENIONA W PANELU'
+        else:
+            status = 'gotowe' if (body, page['title'], page['description']) == (row['page_body'], row['document_title'], row['document_description']) else 'do zmiany'
+        result.append((page, body, row, status))
     return result
 
 
@@ -120,21 +191,25 @@ def plan(only=None):
     posts = prepare_posts(only)
     for url, _, _, status in posts:
         print(status + ': /blog/' + url)
-    return pages, posts
+    offers = prepare_offers(only)
+    for name, _, _, status in offers:
+        print(status + ': usługa ' + name)
+    return pages, posts, offers
 
 
 def apply(saved, only=None):
-    pages, posts = plan(only)
-    if any(status.isupper() for *_, status in pages + posts):
+    pages, posts, offers = plan(only)
+    if any(status.isupper() for *_, status in pages + posts + offers):
         raise ValueError('Nic nie zmieniono. Sprawdź strony wypisane wielkimi literami.')
     changes = [(page, body, row) for page, body, row, status in pages if status != 'gotowe']
     post_changes = [{'post': url, 'before': before, 'written': after} for url, before, after, status in posts if status != 'gotowe']
-    if not changes and not post_changes:
+    offer_changes = [{'offer': name, 'before': before, 'written': after} for name, before, after, status in offers if status != 'gotowe']
+    if not changes and not post_changes and not offer_changes:
         return
     # O_EXCL: an earlier copy is never overwritten.
     with open(os.open(saved, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w', encoding='utf-8') as out:
         json.dump([{'url': page['url'], 'before': row, 'written': {'document_title': page['title'],
-                    'document_description': page['description'], 'page_body': body}} for page, body, row in changes] + post_changes, out)
+                    'document_description': page['description'], 'page_body': body}} for page, body, row in changes] + post_changes + offer_changes, out)
     rows = [{'url': page['url'], 'title': page['title'], 'description': page['description'], 'body': body,
              'keywords': page.get('keywords', ''), 'old': row and row['page_body']} for page, body, row in changes]
     count = sql("""
@@ -148,16 +223,17 @@ def apply(saved, only=None):
             jsonb_to_recordset(v->'rows') AS r(url text,title text,description text,keywords text,body text,old text) WHERE r.old IS NULL;
         SELECT 1/(CASE WHEN (SELECT count(*) FROM done)=(SELECT count(*) FROM input,jsonb_array_elements(v->'rows') e WHERE e->>'old' IS NOT NULL)
                        THEN 1 ELSE 0 END);
-        """ + POST_UPDATE + """
+        """ + POST_UPDATE + OFFER_UPDATE + """
         SELECT jsonb_array_length(v->'rows') FROM input;
-        """, rows=rows, posts=[{'url': p['post'], 'old': p['before'], 'new': p['written']} for p in post_changes])
-    print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + '. Cofnięcie: undo ' + str(saved))
+        """, rows=rows, offers=[{'offer': o['offer'], 'old': o['before'], 'new': o['written']} for o in offer_changes], posts=[{'url': p['post'], 'old': p['before'], 'new': p['written']} for p in post_changes])
+    print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + ', usług: ' + str(len(offer_changes)) + '. Cofnięcie: undo ' + str(saved))
 
 
 def undo(saved):
     everything = json.loads(Path(saved).read_text('utf-8'))
     pages = [p for p in everything if 'url' in p]
     posts = [p for p in everything if 'post' in p]
+    offers = [o for o in everything if 'offer' in o]
     current = state([p['url'] for p in pages])
     for page in pages:
         row = current.get(page['url'])
@@ -168,14 +244,18 @@ def undo(saved):
         row = current.get(post['post'])
         if row is None or any(row[f] != post['written'][f] for f in POST_FIELDS):
             raise ValueError('Wpis ' + post['post'] + ' zmienił się po wgraniu. Nic nie cofnięto.')
+    current = offer_state([o['offer'] for o in offers])
+    for offer in offers:
+        if current.get(offer['offer']) != offer['written']:
+            raise ValueError('Usługa ' + offer['offer'] + ' zmieniła się po wgraniu. Nic nie cofnięto.')
     sql("""
         UPDATE nclean_additional_pages p SET document_title=b->>'document_title',document_description=b->>'document_description',page_body=b->>'page_body'
         FROM input, jsonb_array_elements(v->'pages') e, LATERAL (SELECT e->'before' AS b) x
         WHERE jsonb_typeof(b)='object' AND p.document_url=e->>'url';
         DELETE FROM nclean_additional_pages p USING input, jsonb_array_elements(v->'pages') e
         WHERE jsonb_typeof(e->'before')='null' AND p.document_url=e->>'url';
-        """ + POST_UPDATE, pages=pages, posts=[{'url': p['post'], 'old': p['written'], 'new': p['before']} for p in posts])
-    print('Przywrócono stron: ' + str(len(pages)) + ', wpisów: ' + str(len(posts)))
+        """ + POST_UPDATE + OFFER_UPDATE, pages=pages, offers=[{'offer': o['offer'], 'old': o['written'], 'new': o['before']} for o in offers], posts=[{'url': p['post'], 'old': p['written'], 'new': p['before']} for p in posts])
+    print('Przywrócono stron: ' + str(len(pages)) + ', wpisów: ' + str(len(posts)) + ', usług: ' + str(len(offers)))
 
 
 if __name__ == '__main__':
