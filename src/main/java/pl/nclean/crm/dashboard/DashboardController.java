@@ -38,9 +38,10 @@ public class DashboardController {
         if(month.getYear()<2000||month.getYear()>2100)throw new IllegalArgumentException("Wybierz miesiąc w latach 2000–2100.");
         BusinessDates.period(day,"day");
         var labels=new LinkedHashMap<String,String>();labels.put("MARKETING","Marketing");labels.put("LEASE","Leasing");labels.put("INSURANCE","Ubezpieczenie");labels.put("ACCOUNTING","Księgowość");labels.put("PHONE","Telefon");labels.put("SOFTWARE","Oprogramowanie");labels.put("OTHER","Inne");m.addAttribute("categories",labels);
-        int slots=Math.min(50,Math.max(3,service.monthCosts(month).size()+1));
+        var form=service.monthForm(month);
+        int slots=Math.min(50,Math.max(3,form.costs().size()+1));
         if(m.getAttribute("postedMonth") instanceof Map<?,?> posted)for(int i=0;i<50;i++)if(posted.containsKey("name_"+i))slots=Math.max(slots,i+1);
-        m.addAttribute("slots",slots);m.addAttribute("month",month);m.addAttribute("day",day);m.addAttribute("costs",service.monthCosts(month));m.addAttribute("version",service.monthVersion(month));m.addAttribute("fuel",service.fuel(day));m.addAttribute("defaults",service.fuelDefaults());m.addAttribute("locked",month.isBefore(YearMonth.from(BusinessDates.today())));return "dashboard/costs";
+        m.addAttribute("slots",slots);m.addAttribute("month",month);m.addAttribute("day",day);m.addAttribute("costs",form.costs());m.addAttribute("version",form.version());m.addAttribute("proposedFrom",form.proposedFrom());m.addAttribute("fuel",service.fuel(day));m.addAttribute("defaults",service.fuelDefaults());m.addAttribute("locked",form.locked());return "dashboard/costs";
     }
     @GetMapping("/settings/costs") String costsPage(@RequestParam(required=false) YearMonth month,@RequestParam(required=false) LocalDate day,Model m){return costs(month==null?YearMonth.from(BusinessDates.today()):month,day==null?BusinessDates.today():day,m);}
     @PostMapping("/settings/costs/month") String saveMonth(@RequestParam Map<String,String> p,Model m,HttpServletResponse response){

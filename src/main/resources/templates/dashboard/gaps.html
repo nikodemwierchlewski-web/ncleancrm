@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="gaps(s)" class="result-gaps">
+<strong th:text="${!s.gaps.empty ? 'Wynik niepełny' : (s.estimatedChemistry gt 0 ? 'Dane kompletne, chemia według standardu' : 'Koszty i ceny potwierdzone')}"></strong>
+<ul th:if="${!s.gaps.empty}">
+<li th:each="gap:${s.gaps}">
+<a th:if="${gap.href != null}" th:href="@{${gap.href}}"><span th:text="${gap.text}"></span> <b th:text="${gap.action+' →'}"></b></a>
+<span th:unless="${gap.href != null}" th:text="${gap.text}"></span></li></ul>
+<small th:if="${s.estimatedChemistry gt 0}" th:text="${'Zlecenia z chemią według standardu (szacunek) · '+s.estimatedChemistry}"></small></div>
+</body></html>

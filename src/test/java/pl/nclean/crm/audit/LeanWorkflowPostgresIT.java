@@ -35,6 +35,11 @@ class LeanWorkflowPostgresIT {
     @Autowired CrmRecords records;
     @Autowired WorkService work;
     @Autowired MockMvc mvc;
+    @Autowired ChemistryService chemistry;
+    @Autowired ActualUsageService usage;
+    @Autowired pl.nclean.crm.dashboard.DashboardService dashboard;
+    @Autowired pl.nclean.crm.costs.CostService costs;
+    @Autowired pl.nclean.crm.fuel.FuelJournalService fuel;
     LocalDate today=BusinessDates.today();
     long service(){return db.queryForObject("SELECT min(id) FROM service_definition",Long.class);}
     long book(LocalDate day,String name){return records.book(UUID.randomUUID(),day,LocalTime.NOON,null,name,"500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
@@ -97,6 +102,87 @@ class LeanWorkflowPostgresIT {
         mvc.perform(lookup).andExpect(status().isOk()).andExpect(jsonPath("$[0].district",org.hamcrest.Matchers.nullValue()));
         db.update("UPDATE district SET active=TRUE WHERE id=?",krzyki);db.update("UPDATE booking SET removed_at=CURRENT_TIMESTAMP WHERE id=?",home);
         mvc.perform(lookup).andExpect(status().isOk()).andExpect(jsonPath("$[0].district",org.hamcrest.Matchers.nullValue()));
+    }
+    /** docs/ETAP-32.md describes the same example. Phone 60 zł and advertising 300 zł make 12 zł for each of the 30 days. */
+    @Test void workedExampleGivesTheSameResultForDayWeekAndMonthOnEveryScreen() throws Exception {
+        LocalDate tuesday=LocalDate.of(2026,6,9),wednesday=tuesday.plusDays(1),thursday=tuesday.plusDays(2),friday=tuesday.plusDays(3),saturday=LocalDate.of(2026,6,20);
+        db.update("INSERT INTO dashboard_month(month,configured) VALUES ('2026-06-01',TRUE)");
+        db.update("INSERT INTO dashboard_month_cost(month,name,category,amount) VALUES ('2026-06-01','Telefon','PHONE',60),('2026-06-01','Reklama','MARKETING',300)");
+        long liquid=chemistry.saveMaterial(null,0,"Płyn z przykładu","l","1","25");
+        finish(tuesday,10,"300",Map.of(liquid,new BigDecimal("500")));usage.zero(finish(thursday,10,"250",Map.of()),0,0,"QA");finish(saturday,10,"400",Map.of(liquid,new BigDecimal("800")));
+        bookPriced(friday,10,"500");db.update("UPDATE booking SET status='CANCELLED' WHERE id=?",bookPriced(tuesday,15,"180"));
+        fuel.saveQuickPurchase(new pl.nclean.crm.fuel.FuelJournalService.Purchase(null,0,UUID.randomUUID(),wednesday.atTime(8,0),"CAR","DIESEL","","32","6.25",false,"1000",false,"",null),false,"QA");
+        long machine=((Number)costs.entry(spend(tuesday,"EQUIPMENT_PURCHASE","1000",Map.of())).get("asset_id")).longValue();
+        spend(tuesday,"CHEMISTRY","150",Map.of("chemical_id",""+liquid));spend(tuesday,"MARKETING","40",Map.of());
+        spend(thursday,"EQUIPMENT_SERVICE","80",Map.of("asset_id",""+machine));
+        spend(LocalDate.of(2026,6,15),"OTHER","60",Map.of("covered","on","covered_month","2026-06","covered_category","PHONE"));
+
+        // 300 - chemistry 12.50 - advertising 10 + 40 - phone 2. The machine and the bottle are purchases, not costs of this day.
+        assertResult(tuesday,"day","300.00","64.50","235.50");
+        assertResult(wednesday,"day","0.00","212.00","-212.00");
+        assertResult(thursday,"day","250.00","92.00","158.00");
+        assertResult(friday,"day","0.00","12.00","-12.00");
+        assertResult(tuesday,"week","550.00","416.50","133.50");
+        assertResult(tuesday,"month","950.00","712.50","237.50");
+        assertEquals(new BigDecimal("1000.00"),dashboard.summary(tuesday,"month","actual").investments());
+        for(String page:List.of("/dashboard?date=2026-06-09&range=day","/day-closeout?date=2026-06-09","/today?date=2026-06-09&finance=day"))
+            assertTrue(screen(page).contains(">235,50 zł<"),page);
+        for(String page:List.of("/dashboard?date=2026-06-09&range=week","/today?date=2026-06-09&finance=week"))assertTrue(screen(page).contains(">133,50 zł<"),page);
+        for(String page:List.of("/dashboard?date=2026-06-09&range=month","/today?date=2026-06-09&finance=month"))assertTrue(screen(page).contains(">237,50 zł<"),page);
+        String purchases=screen("/costs?month=2026-06");
+        for(String amount:List.of(">1 530,00 zł<",">1 000,00 zł<",">712,50 zł<"))assertTrue(purchases.contains(amount),amount);
+        for(String page:List.of("/dashboard?date=2026-06-09&range=month","/today?date=2026-06-09&finance=month","/day-closeout?date=2026-06-09"))
+            assertTrue(screen(page).contains("Koszty i ceny potwierdzone"),page);
+        assertFalse(purchases.contains("Zobacz braki"));
+    }
+    @Test void everyGapInTheResultIsNamedAndAnEstimateIsNotAGap() throws Exception {
+        var month=YearMonth.from(today);String name=month.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy",Locale.forLanguageTag("pl-PL")));
+        long id=bookPriced(today,10,"200");db.update("UPDATE booking SET status='DONE' WHERE id=?",id);
+        var gaps=dashboard.summary(today,"day","actual").gaps();
+        assertEquals(List.of("Zlecenia bez potwierdzonej kwoty · 1","Zlecenia bez pełnych danych chemii · 1","Koszty stałe do potwierdzenia · "+name),gaps.stream().map(pl.nclean.crm.dashboard.ResultGap::text).toList());
+        assertEquals("/day-closeout?date="+today+"&order="+id+"#current-review",gaps.get(0).href());
+        for(var gap:gaps)mvc.perform(get("/crm"+gap.href().replaceFirst("#.*","")).contextPath("/crm").with(user("owner").roles("OWNER"))).andExpect(status().isOk());
+        mvc.perform(get("/crm/today").contextPath("/crm").with(user("owner").roles("OWNER"))).andExpect(content().string(containsString("href=\"/crm/settings/costs?month="+month+"\"")));
+
+        // The new month starts from the last confirmed list, but nothing counts before the owner saves it.
+        db.update("INSERT INTO dashboard_month(month,configured) VALUES (?,TRUE)",month.minusMonths(1).atDay(1));
+        db.update("INSERT INTO dashboard_month_cost(month,name,category,amount) VALUES (?,'Telefon firmowy','PHONE',60)",month.minusMonths(1).atDay(1));
+        String form=screen("/settings/costs?month="+month);
+        assertTrue(form.contains("value=\"Telefon firmowy\"")&&form.contains("value=\"60.00\"")&&form.contains("Dopiero zapis dolicza je do wyniku"));
+        assertEquals(0,dashboard.summary(today,"month","actual").fixed().signum());
+        dashboard.saveMonth(month,-1,List.of());
+        assertFalse(screen("/settings/costs?month="+month).contains("Telefon firmowy"),"an empty month confirmed by the owner is not filled again");
+
+        // Confirmed amount and a chemistry standard: nothing is missing, the estimate is said out loud.
+        db.update("UPDATE booking SET final_total=total WHERE id=?",id);
+        db.update("UPDATE booking_item SET actual_defined=TRUE,actual_source='STANDARD' WHERE booking_id=?",id);
+        var estimated=dashboard.summary(today,"day","actual");assertTrue(estimated.gaps().isEmpty());assertFalse(estimated.financialComplete());
+        String day=screen("/day-closeout?date="+today);
+        assertTrue(day.contains("Dane kompletne, chemia według standardu"));assertFalse(day.contains("Wynik niepełny"));
+
+        // A month that ended without confirmation stays unknown and offers no button that cannot work.
+        var closed=dashboard.summary(today.minusMonths(6),"month","actual").gaps();
+        assertEquals(1,closed.size());assertNull(closed.get(0).href());assertTrue(closed.get(0).text().startsWith("Koszty stałe niepotwierdzone w zamkniętym miesiącu"));
+    }
+    private void assertResult(LocalDate day,String range,String revenue,String costs,String remaining) {
+        var result=dashboard.summary(day,range,"actual");
+        assertEquals(List.of(revenue,costs,remaining),List.of(result.revenue().toPlainString(),result.costs().toPlainString(),result.remaining().toPlainString()),day+" "+range);
+        assertTrue(result.gaps().isEmpty(),()->result.gaps().toString());
+    }
+    private String screen(String url) throws Exception {
+        return mvc.perform(get(url).with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString().replace('\u00a0',' ');
+    }
+    private long bookPriced(LocalDate day,int hour,String price) {
+        return records.book(UUID.randomUUID(),day,LocalTime.of(hour,0),null,"Klient z przykładu","500006817","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(service(),new BigDecimal(price)),Map.of(),"UNKNOWN","","Ustalenia QA");
+    }
+    private long finish(LocalDate day,int hour,String price,Map<Long,BigDecimal> used) {
+        long id=bookPriced(day,hour,price);
+        work.complete(id,0,price,"60","",Map.of(),Map.of(),used.isEmpty()?List.of():List.of(new WorkService.Measurement(0,0,used)),"QA");
+        return id;
+    }
+    private long spend(LocalDate day,String category,String amount,Map<String,String> more) {
+        var fields=new HashMap<String,String>(Map.of("token",UUID.randomUUID().toString(),"spent_on",day.toString(),"category",category,"title","Wydatek z przykładu","amount",amount));
+        fields.putAll(more);return costs.save(fields,"QA");
     }
     @Test void samePhoneFindsExactNumberInAnyNotationIncludingInactive() throws Exception {
         long first=records.saveCustomer(null,0,"Pierwsza osoba QA","500006821","Adres 1 QA","",true);

@@ -96,11 +96,9 @@
 <details>
 <summary>Rozbicie kosztów dnia</summary>
 <p th:text="${'Chemia · '+#pl.zl(summary.chemistry)}"></p>
-<p th:if="${summary.estimatedChemistry > 0}" th:text="${'Zlecenia z szacunkiem chemii · '+summary.estimatedChemistry}"></p>
-<p th:if="${summary.missingChemistry > 0}" th:text="${'Niepełne koszty chemii · '+summary.missingChemistry}"></p>
 <p th:text="${'Paliwo · '+#pl.zl(summary.fuel)}"></p>
 <p th:text="${'Pozostałe koszty · '+#pl.zl(summary.costs.subtract(summary.chemistry).subtract(summary.fuel))}"></p></details>
-<p th:if="${!summary.financialComplete()}">Wynik finansowy niepełny. Sprawdź niepotwierdzone ceny i brakujące koszty.</p>
+<div th:replace="~{dashboard/gaps :: gaps(${summary})}"></div>
 <a class="text-link" th:href="@{/fuel(date=${date})}+'#purchase-form'">+ Tankowanie</a>
 <a class="text-link" th:href="@{/costs(spent=${date})}+'#new-cost'">+ Wydatek</a>
 <a class="text-link" th:href="@{/dashboard(date=${date},mode='actual')}">Pełne podsumowanie →</a></div></main></body></html>

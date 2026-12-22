@@ -111,7 +111,8 @@
 <i class="chart-key profit-key" aria-hidden="true"></i>
 <span th:text="${includeDep?'Zysk po amortyzacji':'Zysk operacyjny'}"></span></span>
 <strong class="numeric" data-today-profit th:classappend="${displayedRemaining.signum() lt 0 ? 'negative' : ''}" th:text="${#numbers.formatDecimal(displayedRemaining,1,'WHITESPACE',2,'COMMA')+' zł'}"></strong></div></div>
-<p class="finance-caveat" th:text="${s.financialComplete() ? 'Po uwzględnionych kosztach, przed podatkami.' : 'Wynik orientacyjny — standardy lub niepełne dane cen i kosztów.'}"></p>
+<p class="finance-caveat">Po uwzględnionych kosztach, przed podatkami.</p>
+<div th:replace="~{dashboard/gaps :: gaps(${s})}"></div>
 <details class="finance-more lean-disclosure" th:open="${includeDep}">
 <summary>Wykres, amortyzacja i zasady</summary>
 <form class="economic-toggle" th:action="@{/today}" method="get">
@@ -133,7 +134,6 @@
 <select data-chart-select>
 <option th:each="point,i:${displayedPoints}" th:value="${i.index}" th:text="${#temporals.format(point.day,'dd.MM.yyyy')}" th:attr="data-date=${point.day},data-revenue=${point.revenue},data-profit=${point.profit}"></option></select></label>
 <p data-chart-value class="numeric" role="status"></p></details></div>
-<p class="field-help" th:if="${s.estimatedChemistry gt 0}" th:text="${'Chemia według standardu w '+s.estimatedChemistry+' zleceniach (szacunek kosztu).'}"></p>
 <details class="finance-details">
 <summary>Wartości i zasady liczenia</summary>
 <p>Wykonane = zapłacone. Przychód według dnia usługi. Zysk po zapisanych kosztach zużycia, kosztach stałych i marketingu wybranego okresu, przed podatkami. Koszty miesięczne są rozdzielone na dni. Po włączeniu opcji uwzględniamy również amortyzację ekonomiczną, proporcjonalnie do dni. Całe kwoty tankowań auta i agregatu obniżają wynik w dniu zakupu; spalanie nie tworzy dodatkowego kosztu.</p>

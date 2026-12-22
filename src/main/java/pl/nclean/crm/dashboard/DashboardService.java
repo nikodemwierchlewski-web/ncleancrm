@@ -28,7 +28,7 @@ public class DashboardService {
     public record Slice(String name,String color,BigDecimal amount,BigDecimal percentage){}
     public record Summary(Period period,String mode,List<Map<String,Object>> orders,int planned,int done,int cancelled,
                           BigDecimal revenue,BigDecimal chemistry,BigDecimal fuel,BigDecimal marketing,BigDecimal fixed,
-                          BigDecimal costs,BigDecimal remaining,int missingChemistry,int missingFuel,int missingMonths,List<Slice> slices,BigDecimal operating,BigDecimal investments,int estimatedChemistry){
+                          BigDecimal costs,BigDecimal remaining,int missingChemistry,int missingFuel,int missingMonths,List<Slice> slices,BigDecimal operating,BigDecimal investments,int estimatedChemistry,List<ResultGap> gaps){
         public boolean complete(){return missingChemistry+missingFuel+missingMonths==0;}
         public long unconfirmedPrices(){return mode.equals("actual")?orders.stream().filter(o->"DONE".equals(o.get("status"))&&o.get("final_total")==null).count():0;}
         public boolean financialComplete(){return complete()&&unconfirmedPrices()==0&&estimatedChemistry==0;}
@@ -73,7 +73,7 @@ public class DashboardService {
         var fuels=new HashMap<LocalDate,Map<String,Object>>();for(var row:db.queryForList("SELECT * FROM dashboard_fuel WHERE day BETWEEN ? AND ?",p.start(),p.end()))fuels.put(((java.sql.Date)row.get("day")).toLocalDate(),row);
         var months=new HashMap<LocalDate,Boolean>();for(var row:db.queryForList("SELECT * FROM dashboard_month WHERE month BETWEEN ? AND ?",p.start().withDayOfMonth(1),p.end().withDayOfMonth(1)))months.put(((java.sql.Date)row.get("month")).toLocalDate(),(Boolean)row.get("configured"));
         var monthly=db.queryForList("SELECT month,category,SUM(amount) amount FROM dashboard_month_cost WHERE month BETWEEN ? AND ? GROUP BY month,category",p.start().withDayOfMonth(1),p.end().withDayOfMonth(1));
-        var missingMonths=new HashSet<YearMonth>();
+        var missingMonths=new TreeSet<YearMonth>();
         var journalUsage=journal.usage(p.start(),p.end());
         var fuelSpending=journal.spendingByDay(p.start(),p.end());
         var journalEnabledFrom=db.queryForObject("SELECT min(effective_day) FROM fuel_parameters",java.sql.Date.class);
@@ -98,13 +98,24 @@ public class DashboardService {
         chem=money(chem);fuel=money(fuel);marketing=money(marketing);fixed=money(fixed);var additionalMarketing=money(entries.operatingMarketing(p.start(),p.end()));marketing=marketing.add(additionalMarketing);var operating=money(entries.operating(p.start(),p.end()).subtract(additionalMarketing));var investments=money(entries.investments(p.start(),p.end()));var total=chem.add(fuel).add(marketing).add(fixed).add(operating);var slices=new ArrayList<Slice>();
         String[] names={"Chemia","Paliwo","Marketing","Koszty stałe","Utrzymanie i inne"},colors={"#218DCA","#F1AA42","#9D77CA","#42AC93","#637bb9"};BigDecimal[] amounts={chem,fuel,marketing,fixed,operating};
         for(int i=0;i<amounts.length;i++)slices.add(new Slice(names[i],colors[i],amounts[i],total.signum()==0?BigDecimal.ZERO:amounts[i].multiply(new BigDecimal("100")).divide(total,2,RoundingMode.HALF_UP)));
-        var summary=new Summary(p,mode,orders,planned,done,cancelled,money(revenue),chem,fuel,marketing,fixed,total,money(revenue.subtract(total)),missingChem,missingFuel,missingMonths.size(),slices,operating,investments,estimatedBookings.size());
+        var current=YearMonth.from(today());
+        var gaps=mode.equals("actual")?ResultGap.actual(orders,missingBookings,missingMonths,current):ResultGap.plan(missingChem,missingFuel,missingMonths,current);
+        var summary=new Summary(p,mode,orders,planned,done,cancelled,money(revenue),chem,fuel,marketing,fixed,total,money(revenue.subtract(total)),missingChem,missingFuel,missingMonths.size(),slices,operating,investments,estimatedBookings.size(),gaps);
         var points=new ArrayList<Point>();
         if(chart){entries.operatingByDay(p.start(),p.end()).forEach((day,cost)->costDays.merge(day,cost,BigDecimal::add));
             for(var day=p.start();!day.isAfter(p.end());day=day.plusDays(1)){var earned=money(revenueDays.getOrDefault(day,BigDecimal.ZERO));points.add(new Point(day,earned,money(earned.subtract(costDays.getOrDefault(day,BigDecimal.ZERO)))));}}
         return new Trend(summary,List.copyOf(points));
     }
     public List<Map<String,Object>> monthCosts(YearMonth month){return db.queryForList("SELECT * FROM dashboard_month_cost WHERE month=? ORDER BY id",month.atDay(1));}
+    /** Costs shown in the form: this month's own, or the last confirmed list offered until the owner saves this month. */
+    public record MonthForm(long version,boolean locked,List<Map<String,Object>> costs,String proposedFrom){}
+    public MonthForm monthForm(YearMonth month){
+        long version=monthVersion(month);boolean locked=month.isBefore(YearMonth.from(today()));
+        if(version!=-1||locked)return new MonthForm(version,locked,monthCosts(month),null);
+        var last=db.queryForList("SELECT * FROM dashboard_month_cost WHERE month=(SELECT max(month) FROM dashboard_month WHERE configured AND month<?) ORDER BY id",month.atDay(1));
+        String from=last.isEmpty()?null:ResultGap.label(YearMonth.from(((java.sql.Date)last.get(0).get("month")).toLocalDate()));
+        return new MonthForm(version,false,last,from);
+    }
     public long monthVersion(YearMonth month){var rows=db.queryForList("SELECT version FROM dashboard_month WHERE month=?",month.atDay(1));return rows.isEmpty()?-1:((Number)rows.get(0).get("version")).longValue();}
     public Map<String,Object> fuel(LocalDate day){var rows=db.queryForList("SELECT * FROM dashboard_fuel WHERE day=?",day);return rows.isEmpty()?Map.of("version",-1):rows.get(0);}
     public Map<String,Object> fuelDefaults(){var rows=db.queryForList("SELECT consumption,litre_price FROM dashboard_fuel ORDER BY day DESC LIMIT 1");return rows.isEmpty()?Map.of("consumption","","litre_price",""):rows.get(0);}
