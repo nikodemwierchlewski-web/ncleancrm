@@ -271,7 +271,8 @@ public class OnlineService {
                 row.origin().channel(),row.origin().landing()}).toList());
     }
 
-    public record ContactDraft(Inquiry lead,List<Map<String,Object>> matches,Long area) {}
+    /** areaFromPage: the district comes from the first opened page, not from the customer's words. */
+    public record ContactDraft(Inquiry lead,List<Map<String,Object>> matches,Long area,boolean areaFromPage,Set<Long> suited) {}
 
     public ContactDraft contactDraft(UUID id){
         var lead=openContact(id);
@@ -282,9 +283,33 @@ public class OnlineService {
         }catch(IllegalArgumentException invalid){
             // The website also accepts numbers without a country prefix. Allow correction before saving.
         }
-        var area=WroclawAreas.match(lead.message(),WroclawAreas.options(calendar.districts()))
-            .map(WroclawAreas.Area::id).orElse(null);
-        return new ContactDraft(lead,matches,area);
+        var options=WroclawAreas.options(calendar.districts());
+        var area=WroclawAreas.match(lead.message(),options).map(WroclawAreas.Area::id).orElse(null);
+        String landing=lead.origin().landing();
+        boolean fromPage=area==null && landing!=null && landing.startsWith("/wroclaw/");
+        if(fromPage) area=WroclawAreas.match(landing,options).map(WroclawAreas.Area::id).orElse(null);
+        return new ContactDraft(lead,matches,area,fromPage && area!=null,suited(lead.offer()));
+    }
+
+    /** Services that fit the one chosen on the website, compared by word stems with the service and its category. */
+    private Set<Long> suited(String offer){
+        var wanted=stems(offer);
+        var scores=new LinkedHashMap<Long,Integer>();
+        db.query("SELECT s.id,s.name||' '||c.name FROM service_definition s JOIN service_category c ON s.category_id=c.id",
+            (org.springframework.jdbc.core.RowCallbackHandler) rs->{
+                var common=stems(rs.getString(2));
+                common.retainAll(wanted);
+                if(!common.isEmpty()) scores.put(rs.getLong(1),common.size());
+            });
+        int enough=scores.containsValue(2) || scores.values().stream().anyMatch(n->n>2) ? 2 : 1;
+        scores.values().removeIf(n->n<enough);
+        return scores.keySet();
+    }
+    private static Set<String> stems(String text){
+        var stems=new HashSet<String>();
+        for(String word:WroclawAreas.key(text).split(" "))
+            if(word.length()>3 && !word.equals("pranie")) stems.add(word.substring(0,Math.min(5,word.length())));
+        return stems;
     }
 
     private Inquiry openContact(UUID id){

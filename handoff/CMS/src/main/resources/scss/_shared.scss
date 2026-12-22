@@ -43,6 +43,10 @@
   --scroll-margin-top-mobile: 56px;
   --scroll-margin-top-desktop: 91.4px;
 }
+// Wejście z linkiem do formularza trafia od razu na miejsce, płynne przewijanie działa po wczytaniu.
+html:not(.ready) {
+  scroll-behavior: auto;
+}
 body {
   margin: 0;
   -webkit-font-smoothing: antialiased;

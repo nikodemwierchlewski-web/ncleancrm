@@ -17,7 +17,7 @@ final class WroclawAreas {
         "stare miasto", List.of("Przedmieście Świdnickie","Szczepin"),
         "srodmiescie", List.of("Biskupin","Dąbie","Nadodrze","Ołbin","Plac Grunwaldzki","Sępolno","Zacisze","Zalesie"));
 
-    private static String key(String text) {
+    static String key(String text) {
         return Normalizer.normalize(text.toLowerCase(Locale.ROOT),Normalizer.Form.NFD)
             .replace("ł","l").replaceAll("\\p{M}","").replaceAll("[^a-z0-9]+"," ").strip();
     }

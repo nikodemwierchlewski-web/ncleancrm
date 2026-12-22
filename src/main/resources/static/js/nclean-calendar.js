@@ -71,7 +71,9 @@
       <a data-ask>Zapytaj o inny termin</a>
     </div>
     <p><a href="#Kontakt">Poproś o wycenę przez formularz kontaktowy</a></p>`;
-  hero.after(section);
+  // The site keeps room for both parts, so nothing below them moves.
+  const slot=document.querySelector('[data-calendar-slot]');
+  if(slot)slot.append(section);else hero.after(section);
   const one=selector=>section.querySelector(selector);
   const form=one('form'),load=one('[data-load]'),status=one('[role=status]');
   const day=one('[data-day]'),results=one('[data-results]'),times=one('[data-times]');
@@ -151,7 +153,8 @@
     cta.href='#nc-termin';
     cta.textContent='Sprawdź termin';
     cta.addEventListener('click',open);
-    phone.after(cta);
+    const place=hero.querySelector('[data-calendar-button]');
+    if(place)place.append(cta);else phone.after(cta);
   }
   load.addEventListener('click',open);
   function url(slot){

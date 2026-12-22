@@ -121,6 +121,8 @@ for(const editor of document.querySelectorAll('form[data-quote]')){
       if(match)count++;
       row.hidden=!match && !row.querySelector('input[type=number]').value;
     }
+    const rest=editor.querySelector('.quote-rest');
+    if(rest)rest.hidden=!!query;
     status.textContent=query?'Dopasowania · '+count+'. Wybrane usługi pozostają widoczne.':'';
   });
 }

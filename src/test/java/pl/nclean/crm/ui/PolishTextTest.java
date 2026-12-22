@@ -40,6 +40,7 @@ class PolishTextTest {
     @Test void onlyPolishNumbersAreGrouped(){
         assertEquals("500 005 204",plain(text.phone("+48500005204")));
         assertEquals("501 112 221",plain(text.phone("501112221")));
+        assertEquals("501 112 221",plain(text.phone("+48 501-112 221")));
         assertEquals("+4915112345678",text.phone("+4915112345678"));
         assertEquals("",text.phone(null));
     }

@@ -121,7 +121,12 @@ public class OnlineController {
             var lead=draft.lead();
             model.addAttribute("draft",draft);
             model.addAttribute("areas",calendar.districts());
-            model.addAttribute("editor",new OnlineService.Editor(lead.name(),lead.revision(),online.services()));
+            // The asked service goes first, the rest of the price list stays below.
+            var services=new ArrayList<>(online.services());
+            services.sort(Comparator.comparing(s->!draft.suited().contains(s.get("id"))));
+            long suited=services.stream().filter(s->draft.suited().contains(s.get("id"))).count();
+            model.addAttribute("suited",suited);
+            model.addAttribute("editor",new OnlineService.Editor(lead.name(),lead.revision(),services));
             model.addAttribute("id",id);
             return "online/quote";
         }catch(IllegalArgumentException ex){

@@ -1184,3 +1184,27 @@ main {
     word-break: normal;
   }
 }
+
+// Wysokość kalendarza i przycisku z CRM (nclean-calendar.css), zarezerwowana przed ich wczytaniem.
+.calendarButtonSlot {
+  display: flex;
+  min-height: 70px;
+}
+.calendarSlot {
+  display: flow-root;
+  min-height: 300px;
+  @media (max-width: 389px) {
+    min-height: 351px;
+  }
+}
+
+// Karuzela od razu ma szerokość kart jak po starcie Swipera (slidesPerView i spaceBetween w nclean.html).
+.mySwiper:not(.swiper-initialized) .swiper-slide {
+  margin-right: 50px;
+  @media (min-width: 768px) {
+    width: calc((100% - 50px) / 2);
+  }
+  @media (min-width: 960px) {
+    width: calc((100% - 100px) / 3);
+  }
+}

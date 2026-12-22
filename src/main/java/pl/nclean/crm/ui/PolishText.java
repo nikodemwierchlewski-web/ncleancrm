@@ -60,7 +60,8 @@ public final class PolishText {
     /** Polish numbers in groups of three; other prefixes stay as saved. */
     public String phone(Object value){
         String text=value==null ? "" : value.toString().strip();
-        String digits=text.startsWith("+48") ? text.substring(3) : text;
+        String bare=text.replaceAll("[ ()-]","");
+        String digits=bare.startsWith("+48") ? bare.substring(3) : bare;
         return digits.matches("\\d{9}")
             ? digits.substring(0,3)+HARD_SPACE+digits.substring(3,6)+HARD_SPACE+digits.substring(6) : text;
     }

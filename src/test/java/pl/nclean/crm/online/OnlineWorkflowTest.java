@@ -33,13 +33,16 @@ class OnlineWorkflowTest {
         var lead=new OnlineService.Inquiry(id,Instant.now(),"Ada","600000001",
             "ada@example.invalid","Meble","Cena <b>test</b>","WAITING",0,Origin.UNKNOWN);
         when(online.contactDraft(id)).thenReturn(new OnlineService.ContactDraft(lead,
-            List.of(Map.of("name","Ada","address","Test 9")),1L));
+            List.of(Map.of("name","Ada","address","Test 9")),1L,true,Set.of(2L)));
         when(calendar.districts()).thenReturn(List.of(new pl.nclean.crm.calendar.CalendarService.District(1,"Krzyki","",true)));
-        when(online.services()).thenReturn(List.of(Map.of("id",1L,"price",BigDecimal.TEN,"name","Kanapa","unit","szt")));
+        when(online.services()).thenReturn(List.of(Map.of("id",1L,"price",BigDecimal.TEN,"name","Bagażnik","unit","szt"),
+            Map.of("id",2L,"price",BigDecimal.TEN,"name","Kanapa","unit","szt")));
         mvc.perform(get(url).with(user("a").roles("EMPLOYEE"))).andExpect(status().isForbidden());
         mvc.perform(get(url).with(user("a").roles("OWNER"))).andExpect(status().isOk())
             .andExpect(content().string(containsString("action=\""+url+"\"")))
             .andExpect(content().string(containsString("data-use-address=\"Test 9\"")))
+            .andExpect(content().string(containsString("Dzielnica strony, od której klient zaczął.")))
+            .andExpect(content().string(org.hamcrest.Matchers.stringContainsInOrder("Kanapa ·","Pozostałe usługi","Bagażnik ·")))
             .andExpect(content().string(containsString("Cena &lt;b&gt;test&lt;/b&gt;")));
         mvc.perform(post(url).with(user("a").roles("OWNER"))).andExpect(status().isForbidden());
         when(online.convert(id,0,lead.phone(),"Test 9",1L,Map.of(1L,BigDecimal.ONE),Map.of(),Map.of(1L,BigDecimal.TEN))).thenReturn(32L);

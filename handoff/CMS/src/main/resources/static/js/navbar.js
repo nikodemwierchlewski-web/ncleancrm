@@ -18,3 +18,5 @@ document.addEventListener("DOMContentLoaded", function () {
       bsNavOffcanvas.toggle();
     });
 });
+// Płynne przewijanie dopiero po wczytaniu (_shared.scss).
+window.addEventListener('load', () => setTimeout(() => document.documentElement.classList.add('ready')));

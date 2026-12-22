@@ -7,17 +7,20 @@ import lombok.Setter;
 @Getter
 @Setter
 public class NcleanEmail {
-    @NotBlank @Size(max=120)
-    @Pattern(regexp="[^\\r\\n]+")
+    private static final String PHONE="Podaj numer telefonu, np. 600 700 800.";
+
+    @NotBlank(message="Podaj imię lub nazwę firmy.") @Size(max=120, message="Skróć nazwę do 120 znaków.")
+    @Pattern(regexp="[^\\r\\n]*", message="Wpisz nazwę w jednym wierszu.")
     private String name;
-    @NotBlank @Email @Size(max=254)
+    @NotBlank(message="Podaj adres e-mail.") @Email(message="Sprawdź adres e-mail, np. jan@poczta.pl.")
+    @Size(max=254, message="Sprawdź adres e-mail, jest za długi.")
     private String email;
-    @NotBlank @Size(max=30)
-    @Pattern(regexp="[+]?(?:[ ()-]*[0-9]){9,15}[ ()-]*")
+    @NotNull(message=PHONE) @Size(max=30, message=PHONE)
+    @Pattern(regexp="[+]?(?:[ ()-]*[0-9]){9,15}[ ()-]*", message=PHONE)
     private String telephone;
     @Size(max=160)
     private String offer;
-    @NotBlank @Size(max=4000)
+    @NotBlank(message="Napisz krótko, co mamy wyczyścić.") @Size(max=4000, message="Skróć wiadomość do 4000 znaków.")
     private String message;
     /** Źródło wejścia w postaci KANAŁ~/strona. Zła wartość jest pomijana i nie blokuje zapytania. */
     private String origin;

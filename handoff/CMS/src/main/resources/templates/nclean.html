@@ -93,9 +93,12 @@
             ZADZWOŃ <br />
             696 857 244</a
           >
+          <!--/* Miejsce na przycisk i kalendarz z CRM, żeby strona nie skakała po ich dołączeniu. */-->
+          <div th:if="${calendarEnabled}" class="calendarButtonSlot" data-calendar-button></div>
           <p class="home_company_paragraf">Codziennie od 9:00. Wycena tego samego dnia.</p>
         </div>
       </div>
+      <div th:if="${calendarEnabled}" class="calendarSlot" data-calendar-slot></div>
       <section id="Uslugi">
         <div class="container">
           <h2 class="mainHeading reveal">
@@ -231,6 +234,8 @@
     rootMargin: '0px 0px -150px 0px',
     threshold: 0
   }
+  // Płynne przewijanie dopiero po wczytaniu (_shared.scss).
+  window.addEventListener('load', () => setTimeout(() => document.documentElement.classList.add('ready')));
   const revealElements = () => {
     const observer = new IntersectionObserver((entries, observer) => {
       entries.forEach(entry => {
@@ -360,6 +365,7 @@
     window.addEventListener('hashchange', handleUrlHash);
       });
     </script>
-    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js"></script>
+    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js"
+      onerror="document.querySelectorAll('[data-calendar-button],[data-calendar-slot]').forEach(slot=>slot.remove())"></script>
   </body>
 </html>

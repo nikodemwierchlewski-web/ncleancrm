@@ -92,6 +92,35 @@ class DistrictQuotePostgresIT {
         });
     }
 
+    private OnlineService.ContactDraft draft(String offer,String message,String landing){
+        var id=UUID.randomUUID();
+        online.acceptContacts(List.of(new OnlineService.Inquiry(id,Instant.now(),"Ada","600100102","ada@example.invalid",offer,message,"WAITING",0,new Origin("GOOGLE_SEO",landing))));
+        return online.contactDraft(id);
+    }
+    private Set<String> suited(String offer){
+        var ids=draft(offer,"Cena?","/").suited();
+        return new TreeSet<>(online.services().stream().filter(s->ids.contains(s.get("id"))).map(s->s.get("name").toString()).toList());
+    }
+
+    @Test void askedServiceAndDistrictPagePrepareTheQuote(){
+        scenario(()->{
+            assertEquals(Set.of("Bagażnik","Całe wnętrze samochodu","Fotel samochodowy","Komplet siedzeń"),suited("Pranie tapicerki samochodowej"));
+            assertEquals(5,suited("Pranie tapicerki meblowej").size());
+            assertEquals(Set.of("Narożnik"),suited("Pranie narożnika"));
+            assertEquals(Set.of("Pranie dywanu","Pranie wykładziny"),suited("Pranie dywanów i wykładzin"));
+            assertEquals(Set.of("Sprzątanie biura","Sprzątanie mieszkania / domu"),suited("Sprzątanie mieszkań i biur"));
+            assertEquals(Set.of(),suited("Inne zapytanie"));
+            assertEquals(Set.of(),suited(""));
+            var page=draft("","Cena?","/wroclaw/pranie-tapicerki-drugi");
+            assertEquals(other,page.area());
+            assertTrue(page.areaFromPage());
+            var words=draft("","Pierwszy, cena?","/wroclaw/pranie-tapicerki-drugi");
+            assertEquals(area,words.area());
+            assertFalse(words.areaFromPage());
+            assertNull(draft("","Cena?","/blog/lampy-drugi").area());
+        });
+    }
+
     @Test void districtOnlyQuoteBecomesAVisitOnlyWithAnAddress(){
         scenario(()->{
             long id=quote(lead("600100101")," ");

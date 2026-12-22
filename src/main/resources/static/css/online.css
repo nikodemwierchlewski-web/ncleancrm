@@ -42,6 +42,7 @@
 .inbox .inquiry-meta,.inbox .inquiry form{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .inbox .inquiry-meta{justify-content:space-between;font-size:.88rem}
 .inbox .inquiry h3{margin:.65rem 0 .25rem}
+.inbox .inquiry>small{display:block;margin-top:2px}
 .inbox .inquiry-body{white-space:pre-wrap;line-height:1.55}
 .inbox .inquiry .mini-actions a{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .inbox .inquiry form{margin-top:1rem}
@@ -63,6 +64,7 @@
   .inbox .quote-line input {scroll-margin-bottom:175px}
 }
 .inbox .quote-line[hidden] {display:none!important}
+.inbox .quote-rest {margin:22px 0 8px}
 .inbox .quote-search {display:grid;gap:6px;margin-block:12px}
 .inbox .quote-search input {width:100%;min-height:44px}
 

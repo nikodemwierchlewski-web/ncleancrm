@@ -102,6 +102,18 @@ class CrmBridgeTest {
         verifyNoInteractions(mail,accounts);
     }
 
+    @Test void contactErrorsArePlainPolish() throws Exception {
+        var answer=mvc.perform(post("/send-email").with(csrf()).param("name","").param("telephone","123")
+            .param("email","ania").param("message"," ").param("offer","Pranie narożnika")
+            .with(r->{r.setRemoteAddr("192.0.2.77");return r;})).andReturn();
+        var errors=(org.springframework.validation.BindingResult)answer.getFlashMap().get("org.springframework.validation.BindingResult.ncleanEmail");
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("Podaj imię lub nazwę firmy.","Podaj numer telefonu, np. 600 700 800.",
+            "Sprawdź adres e-mail, np. jan@poczta.pl.","Napisz krótko, co mamy wyczyścić."),
+            new java.util.HashSet<>(errors.getFieldErrors().stream().map(e->e.getDefaultMessage()).toList()));
+        org.junit.jupiter.api.Assertions.assertEquals(4,errors.getErrorCount());
+        verifyNoInteractions(mail);
+    }
+
     @Test void throttleContactWithoutSendingMail() throws Exception {
         for(int i=0;i<5;i++)
             mvc.perform(post("/send-email").with(csrf())
