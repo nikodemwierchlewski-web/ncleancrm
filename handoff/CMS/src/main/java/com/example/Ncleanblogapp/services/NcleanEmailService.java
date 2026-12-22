@@ -42,6 +42,13 @@ public class NcleanEmailService {
     @Value("${spring.mail.username}")
     private String fromMail;
 
+    // Prywatny adres właściciela ustawia się na serwerze, nie w kodzie.
+    @Value("${nclean.alert-email:}")
+    private String alertMail = "";
+
+    private final com.google.common.cache.Cache<String,Boolean> warned = com.google.common.cache.CacheBuilder.newBuilder()
+        .expireAfterWrite(java.time.Duration.ofHours(1)).maximumSize(1000).build();
+
     private String footerEmail = "<br><br><br><div style="+"font-size:6px;font-weight:200;color:gray"+">Otrzymujesz ta wiadomosc poniewaz jestes subskrybentem POLONARKO. W przypadku, w ktorym nie chcesz juz otrzymywac wiadomosci mozesz odwiedzic link w celu cofniecia subskrypcji: <a href="+"https://polonarko.com/marketingowe-cofanie/"+">Cofnij subskrybcje</a>. W przypadku w ktorym chcesz zmodyfikowac swoje dane wejdz w link: <a href="+"https://polonarko.com/marketingowe-zmiana/"+">Zmien dane osobowe"+"</div>";
 
 
@@ -102,13 +109,19 @@ public class NcleanEmailService {
 
         @Async
         public void sendWarningMessage(FishWebEmail mailStructure){
-            String setToMail = "kamilkarp22@gmail.com";
-            String subjectMail = "Jakaś kurwa próbuje naruszyć NcleanBloga!";
+            if (alertMail.isBlank()) {
+                org.slf4j.LoggerFactory.getLogger(NcleanEmailService.class).warn("Zablokowano logowanie do panelu. Brak adresu CMS_ALERT_EMAIL, nie wysłano ostrzeżenia.");
+                return;
+            }
+            // Jedna wiadomość na godzinę z danego adresu, bez względu na liczbę prób.
+            if (warned.asMap().putIfAbsent(String.valueOf(mailStructure.getIp()), true) != null) return;
             SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
             simpleMailMessage.setFrom(fromMail);
-            simpleMailMessage.setSubject(subjectMail);
-            simpleMailMessage.setText("Czołem Kierowniku! \n\n" + "Jakaś kurwa o adresie IP: "+mailStructure.getIp()+ "\n\n Liczba naruszeń: "+mailStructure.getAccessNumbers()+"\n\n");
-            simpleMailMessage.setTo(setToMail);
+            simpleMailMessage.setSubject("NCLEAN: zablokowano logowanie do panelu strony");
+            simpleMailMessage.setText("Ktoś wielokrotnie podał złe hasło do panelu nclean.pl.\n\nAdres IP: " + mailStructure.getIp()
+                + "\nLiczba prób do blokady: " + mailStructure.getAccessNumbers()
+                + "\n\nTen adres jest zablokowany na dobę od ostatniej próby. Jeśli to nie Ty, nie musisz nic robić.");
+            simpleMailMessage.setTo(alertMail);
             mailSender.send(simpleMailMessage);
         }
 

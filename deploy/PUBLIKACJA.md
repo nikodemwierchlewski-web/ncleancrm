@@ -4,12 +4,13 @@ Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokumen
 
 ## 1. Przed terminem
 
-1. Właściciel potwierdził ceny usług, adres i godziny. Zostały zdjęcia dywanów, zobacz `docs/seo/ETAP-14.md`.
+1. Właściciel potwierdził ceny usług, adres i godziny. Podstrona dywanów rusza bez zdjęć realizacji, można je dodać później w panelu.
 2. Zapisz obecny obraz lub JAR strony, jej zmienne, konfigurację proxy i numer wersji CRM. Bez tego nie ma do czego wrócić.
 3. Strona trzyma zdjęcia w `./uploads` względem katalogu startowego. W Dockerze jest to `/app/uploads`. Sprawdź, że to trwały katalog lub wolumen. Inaczej nowy kontener wystartuje bez zdjęć.
 4. Proxy musi wysyłać do strony `X-Forwarded-Proto` i prawdziwy adres gościa w `X-Forwarded-For`. Strona ufa im tylko z sieci prywatnej. Bez tego limity i blokada logowania działają wspólnie dla wszystkich gości.
-5. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam.
-6. Zrób i odtwórz obie kopie na próbę:
+5. Ustaw na stronie zmienną `CMS_ALERT_EMAIL` z prywatnym adresem właściciela. Tam trafią ostrzeżenia o zablokowanym logowaniu. Adresu nie wpisuj do repozytorium.
+6. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam.
+7. Zrób i odtwórz obie kopie na próbę:
 
 ```bash
 crm_ops.py --config /etc/nclean-crm/ops.json backup

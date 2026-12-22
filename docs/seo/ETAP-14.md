@@ -43,6 +43,4 @@ Potwierdzone 22 grudnia 2026:
 - Dywany 20 zł/m², wykładziny 15 zł/m², tak jak w cenniku CRM.
 - Adres i godziny ze stopki zgodne z wizytówką Google.
 
-Zostało:
-
-- Prawdziwe zdjęcia prania dywanów. Obecne z kafelka nie zostały użyte, bo nie ma pewności, że pokazują własne realizacje.
+Podstrona dywanów rusza bez zdjęć realizacji. Właściciel może je dodać później. Zdjęcia z obecnego kafelka nie zostały użyte, bo nie ma pewności, że pokazują własne realizacje.
