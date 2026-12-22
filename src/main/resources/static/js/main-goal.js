@@ -19,7 +19,7 @@
  }
  function render(){for(const card of cards){const compact=card.dataset.compact==='true',content=card.querySelector('[data-goal-content]');content.replaceChildren();card.dataset.goalId=goal?.id||'';card.classList.toggle('is-achieved',Boolean(goal?.completed));
   const caption=card.querySelector('[data-goal-caption]');if(caption)caption.textContent=goal?'Cel · '+goal.title+(goal.total?' · '+goal.done+'/'+goal.total:''):'Wybierz główny cel';
-  if(!goal){if(!compact){content.append(node('small','MAŁE KROKI, DUŻY EFEKT','goal-eyebrow'),node('h2','Co chcesz osiągnąć?'),node('p','Wybierz jeden główny cel. Będziesz widzieć jego prawdziwy postęp.'));}content.append(link('Wybierz w Notatkach i celach →','/notes'));continue;}
+  if(!goal){card.classList.add('is-empty');content.append(link('Wybierz główny cel →','/notes'));continue;}
   const body=node('div',null,'goal-body');if(!compact){const graphic=node('div',null,'goal-art');graphic.append(ring(goal));const img=node('img',null,'goal-cleaner');img.src=Nclean.url('/pixel/goal-cleaner.svg');img.width=96;img.height=88;img.alt='';graphic.append(img);content.append(graphic);body.append(node('small',goal.completed?'CEL OSIĄGNIĘTY':'TWÓJ GŁÓWNY CEL','goal-eyebrow'),node('h2',goal.title));}
   const count=goal.total?goal.done+' z '+goal.total+' kroków':goal.completed?'Ukończony przez Ciebie.':'Cel bez kroków — ukończenie zaznaczasz samodzielnie.';body.append(node('p',count,'goal-count'));
   if(goal.total){const progress=node('progress');progress.max=goal.total;progress.value=goal.done;progress.setAttribute('aria-label','Postęp głównego celu');body.append(progress);window.NcleanMotion?.progress(progress,'main-goal:'+goal.id);}
