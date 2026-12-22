@@ -1,7 +1,8 @@
 {
-  "forbiddenFeatures": ["XsltView", "SseEmitter", "ServerSentEvent", "FragmentsRendering", "text/event-stream"],
+  "forbiddenFeatures": ["XsltView", "SseEmitter", "ServerSentEvent", "FragmentsRendering", "text/event-stream", "htmlEscape", "HtmlEscape", "EscapedErrors"],
   "exceptions": [
     {"id":"GHSA-j9f9-w8pj-32f8","package":"org.springframework:spring-webmvc","version":"6.2.19","reviewBy":"2027-01-24","reason":"Requires SSE view fragments. CRM uses Thymeleaf HTML responses; these APIs are prohibited by this scan. Maven Central has no fixed Spring 6.2 release as of 2026-12-22."},
-    {"id":"GHSA-pc63-qcmh-9cmg","package":"org.springframework:spring-webmvc","version":"6.2.19","reviewBy":"2027-01-24","reason":"Requires XsltView and implicit wildcard view mapping. CRM uses explicitly named Thymeleaf views. XSLT is prohibited by this scan. No open-source 6.2 patch is published as of 2026-12-22 (6.2.20 is enterprise-only); reassess rather than upgrade Spring alone to 7."}
+    {"id":"GHSA-pc63-qcmh-9cmg","package":"org.springframework:spring-webmvc","version":"6.2.19","reviewBy":"2027-01-24","reason":"Requires XsltView and implicit wildcard view mapping. CRM uses explicitly named Thymeleaf views. XSLT is prohibited by this scan. No open-source 6.2 patch is published as of 2026-12-22 (6.2.20 is enterprise-only); reassess rather than upgrade Spring alone to 7."},
+    {"id":"GHSA-549f-4rpc-3rw9","package":"org.springframework:spring-web","version":"6.2.19","reviewBy":"2027-01-24","reason":"CVE-2026-59281. Requires Spring HTML escaping of Errors and rendering of no-argument getFieldErrors()/getFieldError(). CRM never enables that escaping (prohibited by this scan) and renders messages through Thymeleaf th:text. No open-source 6.2 patch is published as of 2026-12-22 (6.2.20 is enterprise-only); reassess rather than upgrade Spring alone to 7."}
   ]
 }
