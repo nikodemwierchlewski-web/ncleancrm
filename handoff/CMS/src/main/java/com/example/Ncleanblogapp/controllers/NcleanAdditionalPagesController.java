@@ -17,6 +17,7 @@ import org.springframework.validation.BindingResult;
 import com.example.Ncleanblogapp.models.NcleanAdditionalPages;
 import com.example.Ncleanblogapp.services.FileService;
 import com.example.Ncleanblogapp.services.NcleanAdditionalPagesService;
+import com.example.Ncleanblogapp.services.ServicePages;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -186,7 +187,16 @@ public class NcleanAdditionalPagesController {
         NcleanAdditionalPages searchedPage = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(documentUrl);
         if (searchedPage == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         model.addAttribute("ncleanAdditionalPages", searchedPage);
-        model.addAttribute("structuredData", com.example.Ncleanblogapp.services.ServicePages.page(searchedPage));
+        model.addAttribute("structuredData", ServicePages.page(searchedPage));
+        if (searchedPage.getPageBody() != null && ServicePages.isDistrict(documentUrl)) {
+            var prices = new java.util.LinkedHashMap<ServicePages.ServicePage, java.util.List<ServicePages.Price>>();
+            for (var service : java.util.List.of(ServicePages.FURNITURE, ServicePages.CARS)) {
+                NcleanAdditionalPages page = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(service.slug());
+                if (page != null) prices.put(service, ServicePages.prices(page.getPageBody()));
+            }
+            model.addAttribute("districtPrices", prices);
+            model.addAttribute("introEnd", ServicePages.introEnd(searchedPage.getPageBody()));
+        }
         model.addAttribute("loggedUser", loggedUser);
         return "nclean-additional-page";
     }

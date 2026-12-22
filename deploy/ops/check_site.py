@@ -68,7 +68,9 @@ def check(base, with_content):
 
     prepared = json.loads(CONTENT.read_text(encoding='utf-8'))
     wanted = {'/wroclaw/' + page['url']: page for page in prepared}
-    paths = ['/', '/blog'] + (list(wanted) if with_content else [])
+    phrases = json.loads((CONTENT.parent / 'zamiany.json').read_text(encoding='utf-8'))
+    districts = ['/wroclaw/' + url for url in phrases['pages']]
+    paths = ['/', '/blog'] + (list(wanted) if with_content else []) + districts
     images = {}
     with ThreadPoolExecutor(4) as pool:
         pages = dict(zip(paths, pool.map(lambda path: get(base + path), paths)))
@@ -87,6 +89,10 @@ def check(base, with_content):
                     problems.append('zablokowana dla Google')
                 if path in wanted and first(r'<title>(.*?)</title>', text) != wanted[path]['title']:
                     problems.append('stary tytuł, treść nie została wgrana')
+                if path in districts and 'class="nclean-quote-box"' not in text:
+                    problems.append('brak ramki z cenami')
+                if path in districts and with_content and (text.count('<dl>') != 2 or any(old in text for old, _ in phrases['replace'])):
+                    problems.append('treść nie została wgrana')
             report(f'strona {path}', not problems, ', '.join(problems))
             if code != 200:
                 continue

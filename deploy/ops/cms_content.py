@@ -5,6 +5,8 @@ PGSERVICE=<CMS service> cms_content.py plan                     shows what would
 PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the present pages, then writes all pages or one
 PGSERVICE=<CMS service> cms_content.py undo SAVED.json          puts the saved pages back
 
+Pages from pages.json are replaced whole. In the pages listed in zamiany.json only the given phrases change.
+
 A page edited in the panel since the prepared version was written is refused, never overwritten.
 """
 import json
@@ -38,9 +40,11 @@ def state(urls):
 
 def prepare(only=None):
     wanted = [p for p in json.loads((CONTENT / 'pages.json').read_text('utf-8')) if only in (None, p['url'])]
-    if not wanted:
+    phrases = json.loads((CONTENT / 'zamiany.json').read_text('utf-8'))
+    listed = [url for url in phrases['pages'] if only in (None, url)]
+    if not wanted and not listed:
         raise ValueError('No such page')
-    current = state([p['url'] for p in wanted])
+    current = state([p['url'] for p in wanted] + listed)
     result = []
     for page in wanted:
         row = current.get(page['url'])
@@ -54,6 +58,13 @@ def prepare(only=None):
         else:
             status = 'do zmiany'
         result.append((page, body, row, status))
+    for url in listed:
+        row = current.get(url)
+        body = row['page_body'] if row else ''
+        for old, new in phrases['replace']:
+            body = body.replace(old, new)
+        page = {'url': url, 'title': row and row['document_title'], 'description': row and row['document_description']}
+        result.append((page, body, row, 'BRAK STRONY' if row is None else 'gotowe' if body == row['page_body'] else 'do zmiany'))
     return result
 
 

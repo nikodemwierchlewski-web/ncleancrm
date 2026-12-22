@@ -1,0 +1,107 @@
+{
+ "pages": [
+  "pranie-tapicerki-biskupin",
+  "pranie-tapicerki-borek",
+  "pranie-tapicerki-dzielnice-wroclawia",
+  "pranie-tapicerki-gaj",
+  "pranie-tapicerki-grabiszyn-grabiszynek",
+  "pranie-tapicerki-jagodno",
+  "pranie-tapicerki-klecina",
+  "pranie-tapicerki-kleczkow",
+  "pranie-tapicerki-kozanow",
+  "pranie-tapicerki-krzyki",
+  "pranie-tapicerki-lesnica",
+  "pranie-tapicerki-muchobor-wielki",
+  "pranie-tapicerki-nadodrze",
+  "pranie-tapicerki-olbin",
+  "pranie-tapicerki-oltaszyn",
+  "pranie-tapicerki-oporow",
+  "pranie-tapicerki-partynice",
+  "pranie-tapicerki-plac-grunwaldzki",
+  "pranie-tapicerki-psie-pole",
+  "pranie-tapicerki-sepolno",
+  "pranie-tapicerki-tarnogaj"
+ ],
+ "replace": [
+  [
+   "LEŚNICA I DOMKNIĘCIE HUBA",
+   "LEŚNICA I ZACHÓD WROCŁAWIA"
+  ],
+  [
+   "PSIE POLE I DOMKNIĘCIE HUBA",
+   "PSIE POLE I PÓŁNOC WROCŁAWIA"
+  ],
+  [
+   " Poniżej znajdziesz główne usługi oraz sąsiednie lokalizacje, które wzmacniają lokalny hub NCLEAN.",
+   " Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   "Główny hub lokalnych podstron NCLEAN.",
+   "Sprawdź, gdzie dojeżdżamy."
+  ],
+  [
+   "Główny hub obszaru działania NCLEAN.",
+   "Sprawdź, gdzie dojeżdżamy."
+  ],
+  [
+   "Kanapy w blokach, auta pod osiedlem i zachodni klaster NCLEAN.",
+   "Kanapy w blokach i auta pod osiedlem."
+  ],
+  [
+   " Dzięki temu użytkownik trafia do właściwej podstrony, a linkowanie wewnętrzne wzmacnia cały lokalny klaster.",
+   ""
+  ],
+  [
+   "Kozanów domyka zachodni klaster lokalnych podstron NCLEAN razem z Muchoborem Wielkim, Grabiszynem i Leśnicą. Poniższe linki prowadzą do głównych usług, huba dzielnicowego oraz sąsiednich lokalizacji.",
+   "Z Kozanowa mamy blisko na Muchobór Wielki, Grabiszyn i do Leśnicy. Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   "Leśnica domyka zachodnią część lokalnego huba NCLEAN. Poniższe linki prowadzą do głównych usług, huba dzielnicowego oraz lokalizacji, które spinają strukturę linkowania wewnętrznego.",
+   "Do Leśnicy i na całą zachodnią stronę Wrocławia dojeżdżamy gratis. Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   "Muchobór Wielki dobrze łączy się z Grabiszynem, Kozanowem i Leśnicą w zachodnim klastrze lokalnych podstron NCLEAN. Poniższe linki prowadzą do głównych usług oraz sąsiednich lokalizacji.",
+   "Z Muchoboru Wielkiego mamy blisko na Grabiszyn, Kozanów i do Leśnicy. Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   "Psie Pole domyka większy zasięg lokalnych podstron NCLEAN poza ścisłym centrum. Poniżej znajdziesz główne usługi, hub dzielnicowy oraz lokalizacje, które spinają całą strukturę linkowania.",
+   "Na Psie Pole i okoliczne osiedla dojeżdżamy gratis. Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   " Sprawdź też główne usługi NCLEAN i lokalny hub dzielnic.",
+   " Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   " Poniżej znajdziesz lokalne podstrony NCLEAN, które spinają cały obszar działania w jeden czytelny hub.",
+   " Wybierz swoją okolicę z listy poniżej."
+  ],
+  [
+   "możesz od razu przejść do głównej podstrony usługi. Dzielnice pomagają wybrać lokalizację, a strony usługowe pokazują dokładny zakres prac.",
+   "przejdź od razu do strony usługi. Znajdziesz tam ceny i dokładny zakres prac."
+  ],
+  [
+   "usługi realizujemy szerzej niż sama lista podstron dzielnicowych.",
+   "dojeżdżamy też w inne miejsca."
+  ],
+  [
+   " Jeśli chcesz sprawdzić pełny zakres usług lub inne lokalizacje, przejdź do powiązanych podstron NCLEAN.",
+   " Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   " Jeśli chcesz sprawdzić pełny zakres usług NCLEAN lub inne lokalizacje, poniżej znajdziesz najważniejsze podstrony.",
+   " Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   " Jeśli chcesz sprawdzić pełny zakres usług NCLEAN albo inne lokalne podstrony, przejdź do powiązanych sekcji.",
+   " Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   " Jeśli interesuje Cię pełny zakres usług lub sąsiednie lokalizacje, poniżej znajdziesz najważniejsze podstrony NCLEAN.",
+   " Zobacz też, co i gdzie jeszcze czyścimy."
+  ],
+  [
+   "#1f8f45",
+   "#1a7f3c"
+  ]
+ ]
+}

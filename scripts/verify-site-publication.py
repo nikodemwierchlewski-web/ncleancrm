@@ -34,6 +34,11 @@ for page in json.loads((CONTENT / 'pages.json').read_text(encoding='utf-8')):
     assert '$tresc$' not in body
     rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
                 f"VALUES (true,'Dawny tytuł','Dawny opis','test','{page['url']}',$tresc${body}$tresc$);")
+phrases = json.loads((CONTENT / 'zamiany.json').read_text(encoding='utf-8'))
+for url in phrases['pages']:
+    body = '<section class="nclean-hero-inner"><h1>Dzielnica</h1></section>' + ''.join(f'<p>{old}</p>' for old, _ in phrases['replace'])
+    rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
+                f"VALUES (true,'Dzielnica','Opis','test','{url}',$tresc${body}$tresc$);")
 sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
 for name in {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:

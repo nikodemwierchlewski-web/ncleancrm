@@ -98,6 +98,25 @@ class SeoTest {
         assertFalse(xml.contains("#"));
     }
 
+    @Test void districtShowsPricesFromServicePagesAfterItsIntro() throws Exception {
+        String slug="pranie-tapicerki-gaj";
+        var district=page(slug,"Pranie Gaj | NCLEAN");
+        district.setPageBody("<div><section class=\"nclean-hero-inner\"><h1>Gaj</h1></section><section>DALEJ</section></div>");
+        var furniture=page("pranie-tapicerki-meblowej-wroclaw","Meble | NCLEAN");
+        furniture.setPageBody("<div class=\"nclean-facts\"><a href=\"#k\"><span>Kanapa</span><br><strong>od 120 zł</strong></a><div><span>Fotel</span><br><strong>od 70 zł</strong></div><div><span>Dojazd</span><strong>gratis</strong></div></div>");
+        when(pages.getAdditionalPageByDocumentUrl(slug)).thenReturn(district);
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-samochodowej-wroclaw")).thenReturn(page("pranie-tapicerki-samochodowej-wroclaw","Auta | NCLEAN"));
+        String html=mvc.perform(get("/wroclaw/"+slug)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int box=html.indexOf("nclean-quote-box");
+        assertTrue(html.indexOf("<h1>Gaj</h1></section>")<box && box<html.indexOf("DALEJ"),html);
+        assertTrue(html.contains("<dt>Kanapa</dt><dd>od 120 zł</dd>"),html);
+        assertTrue(html.contains("<dt>Fotel</dt><dd>od 70 zł</dd>"),html);
+        assertFalse(html.contains("<dt>Dojazd</dt>"));
+        assertTrue(html.contains("href=\"/?usluga=meble#Kontakt\"") && html.contains("href=\"/?usluga=auta#Kontakt\""),html);
+        assertFalse(mvc.perform(get("/wroclaw/pranie-tapicerki-meblowej-wroclaw")).andReturn().getResponse().getContentAsString().contains("nclean-quote-box"));
+    }
+
     @Test void homeAndBlogHaveOneCanonicalAddress() throws Exception {
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
         when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());

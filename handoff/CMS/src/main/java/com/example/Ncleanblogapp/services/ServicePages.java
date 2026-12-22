@@ -16,6 +16,7 @@ public final class ServicePages {
     public record ServicePage(String key, String slug, String name) {
         public String path() { return "/wroclaw/" + slug; }
     }
+    public record Price(String name, String amount) { }
 
     public static final ServicePage FURNITURE = new ServicePage("meble", "pranie-tapicerki-meblowej-wroclaw", "Pranie tapicerki meblowej");
     public static final ServicePage CARS = new ServicePage("auta", "pranie-tapicerki-samochodowej-wroclaw", "Pranie tapicerki samochodowej");
@@ -49,6 +50,27 @@ public final class ServicePages {
             else heading.tagName("h2");
         }
         return document.body().html();
+    }
+
+    /** Strona dzielnicy albo lista dzielnic, a nie strona usługi. */
+    public static boolean isDistrict(String slug) {
+        return slug.startsWith("pranie-tapicerki-") && ALL.stream().noneMatch(s -> s.slug().equals(slug));
+    }
+
+    /** Ceny z kafelków na górze strony usługi. Pusta lista, gdy strona ich nie ma. */
+    public static List<Price> prices(String body) {
+        if (body == null) return List.of();
+        return org.jsoup.Jsoup.parseBodyFragment(body).select(".nclean-facts > *").stream()
+            .filter(tile -> tile.selectFirst("span") != null && tile.selectFirst("strong") != null)
+            .map(tile -> new Price(tile.selectFirst("span").text(), tile.selectFirst("strong").text()))
+            .filter(price -> price.amount().contains("zł")).toList();
+    }
+
+    /** Miejsce zaraz za wstępem strony albo jej koniec. */
+    public static int introEnd(String body) {
+        int intro = body.indexOf("nclean-hero-inner");
+        int end = intro < 0 ? -1 : body.indexOf("</section>", intro);
+        return end < 0 ? body.length() : end + "</section>".length();
     }
 
     public static String business() {

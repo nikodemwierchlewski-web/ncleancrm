@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <!-- Ramka na stronach dzielnic. Ceny pochodzą ze stron usług, tutaj się ich nie wpisuje. -->
+    <section th:fragment="prices(services)" class="nclean-quote-box">
+      <h2>Ile kosztuje pranie tapicerki?</h2>
+      <p>Dojazd gratis. Dokładną cenę podamy po zdjęciach.</p>
+      <div class="nclean-quote-services">
+        <div th:each="s : ${services}">
+          <h3 th:text="${s.key.name()}">Usługa</h3>
+          <dl th:unless="${s.value.isEmpty()}">
+            <div th:each="p : ${s.value}"><dt th:text="${p.name()}">Kanapa</dt><dd th:text="${p.amount()}">od 0 zł</dd></div>
+          </dl>
+          <a class="nclean-quote-button" th:href="@{/(usluga=${s.key.key()})} + '#Kontakt'">Poproś o wycenę</a>
+          <a class="nclean-quote-link" th:href="@{${s.key.path()}}" th:text="|${s.key.name()}: cały cennik|">Cały cennik</a>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>
