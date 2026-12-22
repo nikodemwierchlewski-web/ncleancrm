@@ -20,7 +20,7 @@ class OwnerShortcutsTest {
         var loader = new ClassLoaderTemplateResolver();
         loader.setPrefix("templates/");
         loader.setSuffix(".html");
-        engine.setTemplateResolver(loader);
+        engine.setTemplateResolver(loader);engine.addDialect(new pl.nclean.crm.ui.PolishTextDialect());
         request.setContextPath("/crm");
         request.setRequestURI("/crm/customers");
         var exchange=JakartaServletWebApplication.buildApplication(servlet)

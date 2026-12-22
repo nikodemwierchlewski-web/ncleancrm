@@ -6,7 +6,9 @@
 .public-form .demo {background:#fff1cd;color:#60400e;padding:10px;font-size:14px}
 .public-form form,.public-form section {padding:clamp(16px,4vw,30px);margin:18px 0;background:white;box-shadow:0 6px 26px #1338470c;border-radius:20px}
 .public-form label,.inbox article label {display:grid;gap:6px;margin:12px 0;font-weight:600;min-width:0}
-.public-form :is(input:not([type=radio]),select,button) {color:inherit;width:100%;min-width:0;max-width:100%;background:#fafcfe;font:inherit;border:1px solid #aebfcc;border-radius:10px;padding:12px}
+.public-form header a {display:inline-flex;align-items:center;gap:6px;min-height:44px;color:inherit;font-weight:600;text-decoration:none}
+.public-form :is(input:not([type=radio]),select) {color:inherit;width:100%;min-width:0;max-width:100%;background:#fafcfe;font:inherit;border:1px solid #aebfcc;border-radius:10px;padding:12px}
+.public-form button {color:inherit;width:100%;background:#fafcfe;font:inherit;border:1px solid #aebfcc;border-radius:10px;padding:12px}
 .public-form form button {border:none;background:#006ab5;color:white;font-weight:700;margin-top:16px;cursor:pointer}
 .public-form .pair,.public-form .slots {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
 .public-form .slots {grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
@@ -77,3 +79,14 @@
 .inbox .inbox-notice p {margin:0 0 10px}
 .inbox .request-details > form {margin-top:12px}
 .inbox #online-hours {scroll-margin-top:80px}
+
+/* Seventeen services fit in a few screens: a correction appears once the service has a quantity. */
+@media(max-width:940px){
+  .inbox .quote-line {margin:0;padding:8px 12px;display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:0 12px;align-items:center}
+  .inbox .quote-line .quote-fields {display:contents}
+  .inbox .quote-line label {margin:0;gap:2px;font-size:12px}
+  .inbox .quote-line label+label,.inbox .quote-line output {grid-column:1/-1}
+  .inbox .quote-line label+label {margin-top:8px}
+  .inbox .quote-line output:not(:empty) {padding-top:8px}
+  .inbox .quote-line label:has(input:placeholder-shown)+label:has(input:placeholder-shown) {display:none}
+}

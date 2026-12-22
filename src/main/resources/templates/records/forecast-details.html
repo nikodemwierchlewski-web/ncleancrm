@@ -1,5 +1,5 @@
 <!doctype html><html xmlns:th="http://www.thymeleaf.org"><body>
-<details class="forecast-history" th:fragment="details(order,usages)"><summary>Prognoza chemii: <span th:text="${order.chemical_cost == null ? 'Nie określono lub niepełna' : order.chemical_cost + ' zł'}"></span></summary>
+<details class="forecast-history" th:fragment="details(order,usages)"><summary>Prognoza chemii: <span th:text="${order.chemical_cost == null ? 'Nie określono lub niepełna' : #pl.zl(order.chemical_cost)}"></span></summary>
  <p>Prognoza zapisana przy umawianiu — bez późniejszego przeliczania według cennika.</p>
- <ul><li th:each="usage:${usages}" th:text="|${usage.service_name} · ${usage.name}: ${usage.quantity} ${usage.unit} · ${usage.amount} zł|"></li></ul>
+ <ul><li th:each="usage:${usages}" th:text="|${usage.service_name} · ${usage.name}: ${#pl.qty(usage.quantity)} ${usage.unit} · ${#pl.zl(usage.amount)}|"></li></ul>
 </details></body></html>

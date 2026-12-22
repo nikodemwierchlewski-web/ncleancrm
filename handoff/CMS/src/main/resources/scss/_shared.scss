@@ -10,7 +10,7 @@
   --main-gradient-color: linear-gradient(to top right, #59d7dd, #004aad)
     border-box;
   --font-family-main: "Montserrat", Sans-serif;
-  --main-blue-color: #208be3;
+  --main-blue-color: #1874c2;
   --main-white-color: white;
   --main-grey-color: #f2f2f2;
   --main-black-color: #000000;
@@ -187,7 +187,17 @@ a {
   word-break: break-all;
 }
 .footerLinks:hover {
-  color: #208be3;
+  color: #8cc8ff;
+}
+@media screen and (max-width: 767px) {
+  .footerLinks,
+  a.tdFooter {
+    display: inline-block;
+    padding: 8px 0;
+  }
+  .footerTable td {
+    vertical-align: middle;
+  }
 }
 
 .linkFooterMedia {
@@ -291,4 +301,8 @@ a {
 .postPhoto {
   width: 100%;
   aspect-ratio: auto 1 / 1;
+}
+
+.card-footer .link-secondary {
+  color: #565e64 !important;
 }

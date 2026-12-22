@@ -22,7 +22,7 @@
           <button class="button secondary" name="delay" value="1">Odłóż do jutra</button>
         </form>
       </article>
-      <a th:href="@{/callbacks}">Wszystkie kontakty →</a>
+      <a class="text-link" th:href="@{/callbacks}">Wszystkie kontakty →</a>
     </section>
   </div>
   <section class="card day-openings" th:if="${availability != null}">
@@ -54,6 +54,6 @@
       <button class="button secondary" th:text="${task.awaiting?'Przywróć do nowych':'Czekam na odpowiedź'}"></button>
     </form>
   </article>
-  <a th:href="@{/online}" th:text="${count>items.size()?'Pełna skrzynka · więcej zgłoszeń →':'Skrzynka →'}"></a>
+  <a class="text-link" th:href="@{/online}" th:text="${count>items.size()?'Pełna skrzynka · więcej zgłoszeń →':'Skrzynka →'}"></a>
 </section>
 </body></html>

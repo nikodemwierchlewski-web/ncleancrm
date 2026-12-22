@@ -38,8 +38,8 @@ public class NoteService {
     public Page list(String state,String query,boolean pinned,int page){return list(state,query,pinned,false,page);}
     public Page list(String state,String query,boolean pinned,boolean todayPinned,int page){
         if(!Set.of("active","done","archived").contains(state)||page<0||page>200000||query==null||query.length()>120)throw new IllegalArgumentException("Sprawdź filtr lub wyszukiwanie.");
-        String filter=" WHERE (CASE WHEN ?='archived' THEN archived WHEN ?='done' THEN completed AND NOT archived ELSE NOT completed AND NOT archived END) AND (NOT ? OR pinned) AND (NOT ? OR today_pinned) AND (position(lower(?) in lower(title))>0 OR position(lower(?) in lower(content))>0)";
-        Object[] args={state,state,pinned,todayPinned,query.strip(),query.strip()};long total=db.queryForObject("SELECT count(*) FROM memo_entry"+filter,Long.class,args);
+        String filter=" WHERE (CASE WHEN ?='archived' THEN archived WHEN ?='done' THEN completed AND NOT archived ELSE NOT completed AND NOT archived END) AND (NOT ? OR pinned) AND (NOT ? OR today_pinned) AND "+pl.nclean.crm.shared.SearchText.matches("title||' '||content");
+        Object[] args={state,state,pinned,todayPinned,pl.nclean.crm.shared.SearchText.words(query)};long total=db.queryForObject("SELECT count(*) FROM memo_entry"+filter,Long.class,args);
         var parameters=new ArrayList<>(Arrays.asList(args));parameters.add(page*50);
         var entries=db.queryForList("SELECT * FROM memo_entry"+filter+" ORDER BY pinned DESC,due NULLS LAST,updated_at DESC,id DESC LIMIT 50 OFFSET ?",parameters.toArray()).stream().map(this::read).toList();return new Page(entries,total,page);
     }

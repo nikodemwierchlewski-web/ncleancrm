@@ -64,7 +64,7 @@ class VisitResultTest {
         var engine=new SpringTemplateEngine();
         var loader=new ClassLoaderTemplateResolver();
         loader.setPrefix("templates/");loader.setSuffix(".html");
-        engine.setTemplateResolver(loader);
+        engine.setTemplateResolver(loader);engine.addDialect(new pl.nclean.crm.ui.PolishTextDialect());
         var context = new Context(Locale.forLanguageTag("pl"));
         item.put("actual_source","STANDARD");
         context.setVariable("visitResult",calculate());

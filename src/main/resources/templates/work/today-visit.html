@@ -14,7 +14,7 @@
 <img src="/pixel/navigate.svg" th:src="@{/pixel/navigate.svg}" width="28" height="28" alt="">
 <span>Nawiguj</span></a>
 <a class="text-link missing-address" th:if="${o.navigation == null}" th:href="@{/work/{id}(id=${o.id})}+'#visit-address'">Uzupełnij adres</a>
-<p class="next-price" th:if="${primary}" th:text="${'Uzgodniona wycena: '+o.total+' zł'}"></p>
+<p class="next-price" th:if="${primary}" th:text="${'Uzgodniona wycena: '+#pl.zl(o.total)}"></p>
 <p class="next-note" th:if="${primary and !#strings.isEmpty(#strings.trim(o.work_note))}">
 <strong>Ustalenia:</strong>
 <span th:text="${o.work_note}"></span></p>

@@ -107,7 +107,7 @@ def verify_lean_workflow(page,base,output):
     # Results follow typing, a stale answer never wins and a lost connection is said aloud.
     field=page.locator('#customer-query');field.fill('');field.press_sequentially('nie ma takiej osoby',delay=5);expect(page.locator('#live-results')).to_contain_text('Brak klientów na tej liście.')
     page.route('**/customers?query=**',lambda r:r.abort(),times=1);field.fill('zerwane połączenie');expect(page.locator('#live-results')).to_contain_text('Nie udało się odświeżyć wyników.')
-    field.fill(person['phone'][-9:]);row=page.locator('.customer-row').first;expect(row).to_contain_text(person['phone']);assert page.url.endswith('query='+person['phone'][-9:])
+    field.fill(person['phone'][-9:]);row=page.locator('.customer-row').first;digits=person['phone'][-9:];expect(row).to_contain_text(f'{digits[:3]} {digits[3:6]} {digits[6:]}');assert page.url.endswith('query='+person['phone'][-9:])
     page.goto(base+'/search');field=page.locator('#crm-search');field.press_sequentially(person['phone'][-9:],delay=5);expect(page.locator('.context-result').first).to_be_visible();fit('search')
     field.fill('5');expect(page.locator('.context-result')).to_have_count(0);page.goto(base+'/customers?query='+person['phone'][-9:]);row=page.locator('.customer-row').first
     row.locator('.customer-open').click();expect(page).to_have_url(base+'/customers/'+str(person['id']));page.get_by_role('link',name='Edytuj kartotekę',exact=True).click()
@@ -144,7 +144,7 @@ def verify_lean_workflow(page,base,output):
     expect(f.locator('[name=note]')).to_have_value('');expect(f.locator('[name=phone]')).to_have_value('');assert f.locator('[name=token]').input_value()!=token
     expect(f.locator('.history-mode')).to_be_visible();fit('history')
     saved=parse_qs(urlparse(page.url).query)['saved'][0];page.goto(base+'/work/'+saved)
-    expect(page.locator('main')).to_contain_text('Zapłacono · 80.00 zł')
+    expect(page.locator('main')).to_contain_text('Zapłacono · 80,00 zł')
     expect(page.locator('#complete-form [name=minutes]')).to_have_value('')
     # Context-sensitive save language, including the undecided case.
     page.goto(base+'/work/'+ids[4]);f=page.locator('#complete-form');expect(f.locator('[type=submit]')).to_be_hidden();expect(f.locator('[data-skip]')).to_be_visible()

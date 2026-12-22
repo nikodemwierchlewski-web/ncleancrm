@@ -16,7 +16,7 @@
               <img
                 th:src="@{'/image/profile.png'}"
                 class="rounded-circle roundedImg"
-                alt="Zdjęcie profilowe opiniodawcy z mediów Nclean"
+                alt=""
               />
             </div>
             <div class="authorAndRating d-flex flex-column">
@@ -41,9 +41,10 @@
             <p class="reviewDescription" th:text="${op.description}"></p>
             <a
               class="reviewsDescriptionLink"
-              alt="Przejdź do opinii na temat usługi firmy Nclean!"
+              th:attr="aria-label=${'Zobacz opinię: '+op.author}"
+              th:if="${not #strings.isEmpty(op.link)}"
               th:href="${op.link}"
-              >Czytaj więcej</a
+              >Zobacz opinię</a
             >
           </div>
           <div th:if="${op.source == 'fb'}" class="reviewsMedium d-flex">
@@ -64,22 +65,12 @@
           </div>
         </div>
       </div>
-      <button
-        class="carousel-control-prev"
-        type="button"
-        data-bs-target="#opinionCarousel"
-        data-bs-slide="prev"
-      >
-        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-      </button>
-      <button
-        class="carousel-control-next"
-        type="button"
-        data-bs-target="#opinionCarousel"
-        data-bs-slide="next"
-      >
-        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-      </button>
     </div>
   </div>
+  <button class="carousel-control-prev" type="button" data-bs-target="#opinionCarousel" data-bs-slide="prev" aria-label="Poprzednie opinie">
+    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+  </button>
+  <button class="carousel-control-next" type="button" data-bs-target="#opinionCarousel" data-bs-slide="next" aria-label="Następne opinie">
+    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+  </button>
 </div>

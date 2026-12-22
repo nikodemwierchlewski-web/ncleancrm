@@ -35,7 +35,7 @@
   if(pending){
    reminderLink.href=reminderUrl(reminder);reminderLink.title=reminder.message;
    reminderHeading.textContent=equipment?'Przeglądy sprzętu':'Dokończ dzień';
-   reminderDetail.textContent=equipment?reminder.message:reminder.missing>0?'Do uzupełnienia: '+reminder.missing+' · '+reminder.date:'Dane uzupełnione · zamknij dzień';
+   reminderDetail.textContent=equipment?reminder.message:reminder.missing>0?'Do uzupełnienia: '+reminder.missing+' · '+reminder.date.split('-').reverse().join('.'):'Dane uzupełnione · zamknij dzień';
   }
   document.dispatchEvent(new Event('ncleanek:reminder-layout'));
   launch.querySelector('.ncleanek-dot').hidden=!pending;

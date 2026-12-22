@@ -27,7 +27,7 @@
 <a th:unless="${#strings.isEmpty(person.phone)}" class="button secondary" th:href="'tel:'+${person.phone}">Zadzwoń</a>
 <a class="button secondary" th:href="@{/customers/{id}/edit(id=${person.id})}">Edytuj kartotekę</a></div>
 <p role="status" class="notice" th:if="${param.saved != null}">Zapisano. Kartoteka i historia wizyt są poniżej.</p>
-<p th:text="${person.phone}"></p>
+<p th:text="${#pl.phone(person.phone)}"></p>
 <p th:text="${person.address}"></p>
 <p class="field-help" th:text="${'Rodzaj klienta: '+T(pl.nclean.crm.records.CustomerType).LABELS.get(person.customer_type)+' · '+T(pl.nclean.crm.context.ContextService).SOURCES.get(person.source)+ (person.referral_note != '' ? ' · '+person.referral_note : '')}"></p>
 <p class="visit-note" th:unless="${#strings.isEmpty(person.notes)}" th:text="${person.notes}"></p>
@@ -37,7 +37,7 @@
 <summary th:text="${'Wiadomości po wizytach · '+followups.size()}"></summary>
 <p th:each="entry:${followups}">
 <a th:href="@{/work/{id}(id=${entry.booking})}+'#aftercare'"
- th:text="${entry.recorded+' · '+(entry.kind.name()=='CARE'?'Podziękowanie i zalecenia':'Prośba o opinię Google')+' · wizyta nr '+entry.booking}"></a></p></details>
+ th:text="${#pl.date(entry.recorded)+' · '+(entry.kind.name()=='CARE'?'Podziękowanie i zalecenia':'Prośba o opinię Google')+' · wizyta nr '+entry.booking}"></a></p></details>
 <details class="card" th:if="${person.active and (!orders.?[status == 'DONE'].empty or person['callbacks_paused'] == true)}" th:open="${person.callbacks_paused}">
 <summary th:text="${person.callbacks_paused ? 'Kontakt wstrzymany' : 'Ustaw termin kontaktu'}"></summary>
 <form method="post" th:action="@{/callbacks/{id}(id=${person.id})}">
@@ -67,7 +67,7 @@
 <a th:if="${!orders.empty}" class="text-link" th:href="@{/orders(customer=${person.id},list=true)}">Filtruj zlecenia po dacie →</a>
 <p id="visit-count" role="status" hidden></p>
 <article class="card" th:attr="data-visit-status=${o.status}" th:each="o:${orders}" th:id="${'visit-'+o.id}">
-<h3 th:text="${o.day+' · '+(o.status == 'DONE' ? 'Wykonane' : (o.status == 'CANCELLED' ? 'Anulowane' : 'Zaplanowane'))}"></h3>
+<h3 th:text="${#pl.date(o.day)+' · '+(o.status == 'DONE' ? 'Wykonane' : (o.status == 'CANCELLED' ? 'Anulowane' : 'Zaplanowane'))}"></h3>
 <p th:text="${o.service_label}"></p>
 <details th:if="${!#strings.isEmpty(o.work_note) or !#strings.isEmpty(o.completion_note) or o.completion_no_notes}">
 <summary>Ustalenia i uwagi</summary>
@@ -78,7 +78,7 @@
 <strong>Po wykonaniu: </strong>
 <span th:text="${o.completion_no_notes ? 'Bez uwag' : o.completion_note}"></span></p></details>
 <p th:text="${o.address}"></p>
-<p th:text="${'Cena '+(o.final_total != null ? o.final_total : o.total)+' zł'+(o.status == 'DONE' ? ' · zapłacono' : '')}"></p>
+<p th:text="${'Cena '+#pl.zl(o.final_total != null ? o.final_total : o.total)+(o.status == 'DONE' ? ' · zapłacono' : '')}"></p>
 <div class="actions">
 <a class="button secondary" th:href="@{/work/{id}(id=${o.id})}">Szczegóły zlecenia</a>
 <a class="button primary" th:if="${person.active}" th:href="@{/orders(repeat=${o.id})}">Umów ponownie</a></div></article>

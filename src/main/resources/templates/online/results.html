@@ -7,7 +7,7 @@
 <link rel="stylesheet" th:href="@{/css/online.css}"></head>
 <body><header th:replace="~{fragments/navigation :: header('more')}"></header>
 <main id="main-content" class="main records inbox">
-<a th:href="@{/online}">← Zgłoszenia</a>
+<a class="text-link" th:href="@{/online}">← Zgłoszenia</a>
 <h1>Wyniki sprzedaży</h1>
 <p>Wybierz okres dla zgłoszeń online i wszystkich wykonanych wizyt.</p>
 <nav class="mini-actions" aria-label="Zakres raportu">
@@ -21,7 +21,7 @@
 </form>
 <p th:if="${error != null}" role="alert" th:text="${error}"></p>
 <th:block th:if="${total != null}">
-<a href="#completed-sales">Przejdź do wyników wykonanych wizyt ↓</a>
+<a class="text-link" href="#completed-sales">Przejdź do wyników wykonanych wizyt ↓</a>
 <h2>Zgłoszenia online</h2>
 <p>Liczymy od dnia otrzymania zgłoszenia i pokazujemy jego obecny status, również po zakończeniu wybranego okresu.</p>
 <p th:if="${total.requests == 0}">Brak zgłoszeń w wybranym okresie.</p>

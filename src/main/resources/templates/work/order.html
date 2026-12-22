@@ -61,11 +61,11 @@
 <button class="button secondary">Zapisz dane wizyty</button>
   </form></details>
 <div class="actions">
-<a class="button secondary" th:if="${!#strings.isEmpty(order.phone)}" th:href="'tel:'+${order.phone}" th:text="${order.phone}"></a>
+<a class="button secondary" th:if="${!#strings.isEmpty(order.phone)}" th:href="'tel:'+${order.phone}" th:text="${#pl.phone(order.phone)}"></a>
 <a class="button secondary" th:if="${navigation != null}" th:href="${navigation}" target="_blank" rel="noopener noreferrer">Nawiguj</a>
 <a class="button secondary" th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}">Klient</a></div>
 <section th:replace="~{work/aftercare :: panel}"></section>
-<p class="notice" id="settlement" th:if="${order.status == 'DONE'}" th:text="${'Zapłacono · '+order.paid+' zł · w dniu usługi'}"></p>
+<p class="notice" id="settlement" th:if="${order.status == 'DONE'}" th:text="${'Zapłacono · '+#pl.zl(order.paid)+' · w dniu usługi'}"></p>
 <p class="field-help" th:if="${order.status == 'DONE' and order.final_total == null}">Cena końcowa niepotwierdzona — podsumowanie korzysta z wyceny. Uzupełnij kwotę w wykonaniu zlecenia.</p>
 <nav class="visit-shortcuts" aria-label="Działania zlecenia">
 <a th:href="@{/today(date=${date})}+'#today-order-'+${order.id}">Plan dnia</a>
@@ -83,8 +83,8 @@
 <section th:replace="~{notifications/editor :: editor('BOOKING',${order.id})}"></section>
 <details class="card scope-disclosure">
 <summary>Zakres i uzgodniona wycena</summary>
-<p th:each="i:${items}" th:text="${i.name+' · '+i.quantity+' '+i.unit+' · '+i.amount+' zł'}"></p>
-<strong th:text="${'Uzgodniona wycena: '+order.total+' zł'}"></strong></details>
+<p th:each="i:${items}" th:text="${i.name+' · '+#pl.qty(i.quantity)+' '+i.unit+' · '+#pl.zl(i.amount)}"></p>
+<strong th:text="${'Uzgodniona wycena: '+#pl.zl(order.total)}"></strong></details>
 <details id="visit-timer" class="card timer-disclosure" th:if="${order.status == 'PLANNED'}" th:attr="open=${order.timer_started != null ? 'open' : null}">
 <summary>Czas pracy
 <span th:text="${order.timer_started != null ? 'Pomiar trwa' : (order.work_minutes != null ? order.work_minutes+' min' : 'Rozpocznij pomiar')}"></span></summary>
@@ -108,7 +108,7 @@
 <span th:text="${payments.size()}"></span></summary>
 <p class="field-help">Historia tylko do odczytu. Nie jest doliczana do wyniku: wykonane zlecenie oznacza zapłaconą kwotę w dniu usługi.</p>
 <article class="payment-entry" th:each="p:${payments}">
-<strong th:text="${p.paid_on+' · '+p.amount+' zł · '+(p.method == 'CASH' ? 'Gotówka' : (p.method == 'CARD' ? 'Karta' : 'Przelew'))}"></strong>
+<strong th:text="${#pl.date(p.paid_on)+' · '+#pl.zl(p.amount)+' · '+(p.method == 'CASH' ? 'Gotówka' : (p.method == 'CARD' ? 'Karta' : 'Przelew'))}"></strong>
 <p th:text="${p.note}"></p>
 <small th:if="${p.reverses != null}">Korekta wcześniejszej wpłaty</small>
 <small th:if="${p.reversed}">Wpłata skorygowana</small></article></details>
@@ -127,7 +127,7 @@
 <details class="card" th:if="${!chemistryHistory.empty}">
 <summary>Historia zużycia chemii</summary>
 <article class="payment-entry" th:each="a:${chemistryHistory}">
-<p th:text="${a.created_at+' · '+a.actor}"></p>
+<p th:text="${#pl.stamp(a.created_at)+' · '+a.actor}"></p>
 <p th:text="${a.action == 'ZERO' ? 'Nie użyto chemii' : a.action == 'STANDARD' ? 'Przyjęto standard' : 'Wpisano własne zużycie'}"></p>
 <p>Przed:
 <span th:text="${a.before_usage != null ? a.before_usage : 'brak ilości'}"></span></p>
@@ -136,5 +136,5 @@
 <form th:replace="~{fragments/removal :: action('booking',${order.id},${order.version},${order.customer_name},false)}"></form>
 <details class="card">
 <summary>Historia zmian wykonania</summary>
-<p th:each="a:${audit}" th:text="${a.created_at+' · '+a.status+' · cena końcowa '+(a.final_total != null ? a.final_total+' zł' : 'niepotwierdzona')+' · '+(a.work_minutes != null ? a.work_minutes+' min' : 'brak czasu')}"></p></details>
+<p th:each="a:${audit}" th:text="${#pl.stamp(a.created_at)+' · '+(a.status == 'DONE' ? 'Wykonane' : a.status == 'CANCELLED' ? 'Anulowane' : 'Zaplanowane')+' · cena końcowa '+(a.final_total != null ? #pl.zl(a.final_total) : 'niepotwierdzona')+' · '+(a.work_minutes != null ? a.work_minutes+' min' : 'brak czasu')}"></p></details>
 <section th:replace="~{equipment/job-fragment :: summary(${equipmentJob})}"></section></main></body></html>

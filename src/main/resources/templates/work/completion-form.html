@@ -46,8 +46,8 @@
 <button type="button" class="button secondary" data-zero-missing hidden>Potwierdzam brak chemii w nieuzupełnionych pozycjach</button>
 <p class="field-help">Bez własnego wpisu przyjmiemy standard zapisany przy umawianiu (szacunek). Możesz zmienić ilości lub potwierdzić brak użycia. Jeśli brak standardu, poprosimy o uzupełnienie danych.</p>
 <article class="review-chem" th:each="i:${items}" th:with="values=${actualFields.get(order.id+':'+i.position)}">
-<strong th:text="${i.name+' · '+i.quantity+' '+i.unit}"></strong>
-<small class="field-help" th:if="${i.forecast_defined and !i.actual_defined and i.chemical_cost != null}" th:text="${'Standard · '+i.chemical_cost+' zł'}"></small>
+<strong th:text="${i.name+' · '+#pl.qty(i.quantity)+' '+i.unit}"></strong>
+<small class="field-help" th:if="${i.forecast_defined and !i.actual_defined and i.chemical_cost != null}" th:text="${'Standard · '+#pl.zl(i.chemical_cost)}"></small>
 <input type="hidden" th:name="${'actualVersion_'+i.position}" th:value="${i.actual_version}">
 <label>Potwierdzenie
 <select th:name="${'chem_'+i.position}" data-chem-mode th:attr="data-unset=${!i.actual_defined and !i.forecast_defined}">

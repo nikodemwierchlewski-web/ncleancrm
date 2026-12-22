@@ -35,7 +35,7 @@ public class PostDto {
         String plainText = Jsoup.parse(post.getBody()).text();
         this.body = plainText.length() > 200 ? plainText.substring(0, 200) : plainText;
         this.htmlUrl = post.getHtmlUrl();
-        this.formattedCreatedAt = post.getCreatedAt().format(DateTimeFormatter.ofPattern("dd MMM"));
+        this.formattedCreatedAt = post.getCreatedAt().format(DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.forLanguageTag("pl")));
         this.formattedUpdatedAt = post.getUpdatedAt().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"));
         this.imageFilePath = post.getImageFilePath();
         this.images = post.getImages();

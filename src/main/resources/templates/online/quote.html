@@ -7,8 +7,8 @@
 <link rel="stylesheet" th:href="@{/css/online.css}"><script defer th:src="@{/js/quote.js}"></script></head>
 <body><header th:replace="~{fragments/navigation :: header('more')}"></header>
 <main id="main-content" class="main records inbox">
-<a th:if="${draft != null}" th:href="@{/online}+'#contacts'">← Zapytania</a>
-<a th:unless="${draft != null}" th:href="@{/online(open=${id})}+'#request-'+${id}">← Zgłoszenie</a>
+<a class="text-link" th:if="${draft != null}" th:href="@{/online}+'#contacts'">← Zapytania</a>
+<a class="text-link" th:unless="${draft != null}" th:href="@{/online(open=${id})}+'#request-'+${id}">← Zgłoszenie</a>
 <h1 th:text="${'Wycena · '+editor.customer}"></h1>
 <p role="alert" th:if="${error}" th:text="${error}"></p>
 <p>Wpisz ilość przy wybranych usługach. Usuń ilość, aby usunąć pozycję. Korekta dotyczy jednej jednostki. Wpisz np. −10 dla rabatu lub 15 dla dopłaty.</p>
@@ -36,10 +36,10 @@
 
 <input type="hidden" name="revision" th:value="${editor.revision}">
 <article class="card quote-line" th:each="s:${editor.items}" th:attr="data-base=${s.price}">
-<strong th:text="${s.name+' · '+s.price+' zł / '+s.unit}"></strong>
+<strong th:text="${s.name+' · '+#pl.zl(s.price)+' / '+s.unit}"></strong>
 <div class="quote-fields">
-<label>Ilość<input type="number" min="0.01" max="9999" step="0.01" th:name="${'amount_'+s.id}" th:value="${s['qty']}"></label>
-<label>Korekta (zł)<input type="number" step="0.01" th:min="${-s.price}" placeholder="0" th:name="${'change_'+s.id}" th:value="${s['change']}"></label>
+<label>Ilość<input type="number" placeholder="0" inputmode="decimal" min="0.01" max="9999" step="0.01" th:name="${'amount_'+s.id}" th:value="${s['qty']}"></label>
+<label>Korekta (zł)<input type="number" inputmode="numeric" step="0.01" th:min="${-s.price}" placeholder="0" th:name="${'change_'+s.id}" th:value="${s['change']}"></label>
 </div><input type="hidden" th:name="${'base_'+s.id}" th:value="${s.price}"><output></output>
 </article>
 <div class="card quote-summary"><output aria-live="polite"></output>

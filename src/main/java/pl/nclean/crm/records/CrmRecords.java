@@ -25,13 +25,13 @@ public class CrmRecords {
  public static void validateCompletionDay(LocalDate day){if(day==null||day.isAfter(BusinessDates.today()))throw new IllegalArgumentException("Przyszła wizyta pozostaje zaplanowana. Najpierw popraw termin.");}
  public List<Map<String,Object>> customers(String query){
   String q=query==null?"":query.strip();
-  return db.queryForList("SELECT * FROM crm_customer WHERE erased_at IS NULL AND (position(lower(?) in lower(name))>0 OR position(? in phone)>0) ORDER BY active DESC,name,id",q,q.replaceAll("[\\s()-]",""));
+  return db.queryForList("SELECT * FROM crm_customer WHERE erased_at IS NULL AND ("+pl.nclean.crm.shared.SearchText.matches("name")+" OR position(? in phone)>0) ORDER BY active DESC,name,id",pl.nclean.crm.shared.SearchText.words(q),q.replaceAll("[\\s()-]",""));
  }
  public Map<String,Object> customer(long id){return db.queryForList("SELECT * FROM crm_customer WHERE id=?",id).stream().findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));}
  public Map<String,Object> booking(long id){return db.queryForList("SELECT * FROM booking WHERE removed_at IS NULL AND id=?",id).stream().findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));}
  public List<Map<String,Object>> customerPage(String query,int page,boolean activeOnly){
   if(query==null||query.length()>120||page<0||page>100000)throw new IllegalArgumentException("Sprawdź wyszukiwanie i numer strony.");String q=query.strip();
-  return db.queryForList("SELECT * FROM crm_customer WHERE erased_at IS NULL AND (NOT ? OR active) AND (position(lower(?) in lower(name))>0 OR position(? in phone)>0) ORDER BY active DESC,name,id LIMIT ? OFFSET ?",activeOnly,q,q.replaceAll("[\\s()-]",""),activeOnly?50:26,activeOnly?0:page*25);
+  return db.queryForList("SELECT * FROM crm_customer WHERE erased_at IS NULL AND (NOT ? OR active) AND ("+pl.nclean.crm.shared.SearchText.matches("name")+" OR position(? in phone)>0) ORDER BY active DESC,name,id LIMIT ? OFFSET ?",activeOnly,pl.nclean.crm.shared.SearchText.words(q),q.replaceAll("[\\s()-]",""),activeOnly?50:26,activeOnly?0:page*25);
  }
  /** Exact match after the same normalization as saving; an incomplete number simply has no match. */
  public List<Map<String,Object>> customersWithPhone(String value){

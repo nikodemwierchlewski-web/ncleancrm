@@ -1,7 +1,7 @@
 /* ncLEAN pixel presentation. Business controls retain native HTML semantics. */
 @font-face {
   font-family: Pixelify;
-  src: url('../font/PixelifySans.ttf') format('truetype');
+  src: url('../font/NCLEANPixel.woff2') format('woff2');
   font-weight: 400 700;
   font-display: swap;
 }
@@ -40,7 +40,7 @@ h2 { letter-spacing: -.2px; }
 }
 .app-header .brand { position: relative; align-items: center; gap: 8px; padding-bottom: 10px; }
 .app-header .brand > span { color: #eef8e7; font-size: 32px; line-height: 1; }
-.app-header .brand > b { color: #17455c; background: #8ed5d0; border-radius: 2px; font-size: 9px; padding: 4px; }
+.app-header .brand > b { color: #17455c; background: #8ed5d0; border-radius: 2px; font-size: 12px; padding: 4px; }
 .tycoon-edition { position: absolute; left: 0; bottom: -2px; white-space: nowrap; font-size: 8px; font-weight: 600; letter-spacing: 1.4px; color: #acd6c9; }
 .app-header .record-nav a { border: 1px solid transparent; color: #c7e0da; border-radius: 3px; }
 .app-header .record-nav a:hover { background: #315866; }
@@ -116,7 +116,7 @@ input[type=checkbox], input[type=radio] { accent-color: #087eb8; box-shadow: non
 /* Calendar board: the user's colors and the readable white order surface stay distinct. */
 .daily .planner { overflow: visible; }
 .daily .planner-toolbar { border: 2px solid #acc1bb; border-radius: 4px; background: #e6eddf; padding: 10px; }
-.daily .calendar-weekdays { padding: 14px 4px 8px; color: #4d6c6d; font-size: 11px; font-weight: 700; }
+.daily .calendar-weekdays { padding: 14px 4px 8px; color: #4d6c6d; font-size: 12px; font-weight: 700; }
 .daily .calendar-grid { background: transparent; gap: 7px; padding: 2px 4px 7px 1px; }
 .daily .calendar-day {
   min-height: 104px;
@@ -186,12 +186,12 @@ progress::-webkit-progress-value { background: #64a991; }
   background: #e9efdf; border: 2px solid #b5c9b7; border-radius: 4px;
   box-shadow: var(--pixel-shadow); overflow: hidden;
 }
-.tycoon-base-kicker { color: #547c76; font-size: 10px; font-weight: 700; letter-spacing: 1.7px; }
+.tycoon-base-kicker { color: #547c76; font-size: 12px; font-weight: 700; letter-spacing: 1.7px; }
 .tycoon-base strong { display: block; font-size: 30px; line-height: 1.15; color: #28536a; margin-top: 8px; }
 .tycoon-base img { width: 100%; height: 176px; display: block; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
-.tycoon-base figcaption { position: absolute; left: 24px; bottom: 12px; color: #5a756e; font-size: 10px; }
+.tycoon-base figcaption { position: absolute; left: 24px; bottom: 12px; color: #5a756e; font-size: 12px; }
 .memo-pin { border-radius: 2px; border: 1px solid #b5ccad; background: #e4f0d6; color: #406b57; }
-.memo-kind { text-transform: uppercase; font-size: 10px; letter-spacing: .7px; }
+.memo-kind { text-transform: uppercase; font-size: 12px; letter-spacing: .7px; }
 .tycoon-saved { animation: tycoon-confirm 240ms ease-out; }
 @keyframes tycoon-confirm { from { transform: translateY(3px); opacity: .4; } to { transform: translateY(0); opacity: 1; } }
 @media (max-width: 1100px) {
@@ -205,7 +205,7 @@ progress::-webkit-progress-value { background: #64a991; }
   .tycoon-base img { height: 100px; }
   .tycoon-base-kicker { font-size: 8px; letter-spacing: .8px; }
   .tycoon-base strong { font-size: 22px; margin-top: 4px; }
-  .tycoon-base figcaption { position: static; grid-column: 1 / -1; font-size: 9px; }
+  .tycoon-base figcaption { position: static; grid-column: 1 / -1; font-size: 12px; }
   .daily .planner { border: none; }
   #day-agenda { border: 0; box-shadow: none; background: transparent; }
   #day-agenda > header { border-bottom: 1px dashed #b4c7b6; background: transparent; }
@@ -220,7 +220,7 @@ progress::-webkit-progress-value { background: #64a991; }
   .app-header .brand > b { display: none; }
   .app-header .global-search { font-size: 12px; }
   .app-header .record-nav { background: #f7f8ed; border-top: 2px solid #98b6ad; box-shadow: 0 -3px 0 #d7e3d5; }
-  .app-header .record-nav a { color: #466a70; font-size: 11px; padding: 8px 4px; }
+  .app-header .record-nav a { color: #466a70; font-size: 12px; padding: 8px 4px; }
   .app-header .record-nav a[aria-current] { background: #cce9df; color: #1c535c; border: 1px solid #87b4ad; box-shadow: inset 0 -3px 0 #9ec8bb; }
   .records input, .records select, .records textarea { font-size: 16px; }
   .review-hero h2 { font-size: 21px !important; }
@@ -305,9 +305,9 @@ progress::-webkit-progress-value { background: #64a991; }
 @keyframes pixel-van{25%{transform:translateY(-2px)}75%{transform:translateY(1px)}}
 .tycoon-motion-off .tycoon-world *, .tycoon-hidden .tycoon-world *, .tycoon-world.pixel-paused *{animation:none!important}
 .tycoon-progress{grid-column:1/-1;background:var(--surface);border:2px solid #92b1a9;border-radius:4px;padding:16px;box-shadow:3px 4px 0 #b6c9b8;min-width:0}
-.tycoon-progress>header{display:flex;align-items:center;justify-content:space-between;gap:8px}.tycoon-progress h2{margin:0}.tycoon-progress p{font-size:12px;margin:6px 0}.tycoon-progress progress{width:100%;max-width:600px}.tycoon-progress [data-tycoon-goal]{margin:12px 0;padding-top:10px;border-top:1px dashed var(--line)}.tycoon-progress small{font-size:11px}.tycoon-progress details>summary{min-height:44px;cursor:pointer;display:flex;align-items:center}.tycoon-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tycoon-badge{display:grid;gap:6px;padding:12px;border:1px solid #b6c8ba;background:#f5f6eb;min-width:0;overflow-wrap:anywhere}.tycoon-badge img{image-rendering:pixelated;opacity:.4}.tycoon-badge.is-earned img{opacity:1}.tycoon-badge strong{font-size:13px}.tycoon-badge small{color:#4c695f;line-height:1.5}.tycoon-toast{position:fixed;right:16px;top:80px;max-width:calc(100vw - 32px);width:320px;z-index:70;display:flex;gap:12px;justify-content:space-between;align-items:center;background:#f2f9e4;border:2px solid #3d7d6a;box-shadow:4px 5px 0 #8eb19d;padding:14px;animation:tycoon-confirm 200ms ease-out}.tycoon-toast small,.tycoon-toast strong{display:block}.tycoon-toast small{font-size:11px;margin-bottom:5px}.tycoon-toast strong{font-size:15px}.tycoon-toast button{flex-shrink:0}.tycoon-motion-settings{margin:12px 0}.tycoon-hidden .tycoon-toast{visibility:hidden}
+.tycoon-progress>header{display:flex;align-items:center;justify-content:space-between;gap:8px}.tycoon-progress h2{margin:0}.tycoon-progress p{font-size:12px;margin:6px 0}.tycoon-progress progress{width:100%;max-width:600px}.tycoon-progress [data-tycoon-goal]{margin:12px 0;padding-top:10px;border-top:1px dashed var(--line)}.tycoon-progress small{font-size:12px}.tycoon-progress details>summary{min-height:44px;cursor:pointer;display:flex;align-items:center}.tycoon-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tycoon-badge{display:grid;gap:6px;padding:12px;border:1px solid #b6c8ba;background:#f5f6eb;min-width:0;overflow-wrap:anywhere}.tycoon-badge img{image-rendering:pixelated;opacity:.4}.tycoon-badge.is-earned img{opacity:1}.tycoon-badge strong{font-size:13px}.tycoon-badge small{color:#4c695f;line-height:1.5}.tycoon-toast{position:fixed;right:16px;top:80px;max-width:calc(100vw - 32px);width:320px;z-index:70;display:flex;gap:12px;justify-content:space-between;align-items:center;background:#f2f9e4;border:2px solid #3d7d6a;box-shadow:4px 5px 0 #8eb19d;padding:14px;animation:tycoon-confirm 200ms ease-out}.tycoon-toast small,.tycoon-toast strong{display:block}.tycoon-toast small{font-size:12px;margin-bottom:5px}.tycoon-toast strong{font-size:15px}.tycoon-toast button{flex-shrink:0}.tycoon-motion-settings{margin:12px 0}.tycoon-hidden .tycoon-toast{visibility:hidden}
 @media(min-width:768px){.tycoon-base svg.tycoon-world{height:136px}}
-@media(max-width:767px){.tycoon-base svg.tycoon-world{height:98px}.dashboard .tycoon-base svg.tycoon-world{height:84px}.tycoon-badges{grid-template-columns:repeat(2,minmax(0,1fr))}.tycoon-progress>header{align-items:start}.tycoon-progress [data-motion-toggle]{font-size:11px}.tycoon-toast{top:auto;bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media(max-width:767px){.tycoon-base svg.tycoon-world{height:98px}.dashboard .tycoon-base svg.tycoon-world{height:84px}.tycoon-badges{grid-template-columns:repeat(2,minmax(0,1fr))}.tycoon-progress>header{align-items:start}.tycoon-progress [data-motion-toggle]{font-size:12px}.tycoon-toast{top:auto;bottom:calc(80px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.tycoon-world *, .tycoon-toast{animation:none!important}}
 
 .tycoon-motion-off *, .tycoon-motion-off *::before, .tycoon-motion-off *::after, .tycoon-hidden .tycoon-saved, .tycoon-hidden .tycoon-toast{animation:none!important;transition:none!important}

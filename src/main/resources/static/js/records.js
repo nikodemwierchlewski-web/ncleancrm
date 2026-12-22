@@ -30,6 +30,8 @@
       } catch (exception) {
         error.textContent = exception.message;
         error.scrollIntoView({block:'nearest'});
+        // A rejected phone number is far above the message, so lead straight to the field.
+        if (/telefon/i.test(exception.message)) form.querySelector('[name=phone]')?.focus();
       } finally {
         if (form.dataset.saved !== 'true') {
           delete form.dataset.saving;

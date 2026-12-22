@@ -62,7 +62,7 @@ def verify_equipment(page, base, output):
     page.goto(asset_url)
     expect(page.locator('.equipment-plan')).to_contain_text('201.00')
     assert page.locator('.equipment-row').filter(has_text='Serwis QA').count() == 1
-    expect(page.locator('main')).to_contain_text('80.50 zł')
+    expect(page.locator('main')).to_contain_text('80,50 zł')
     page.get_by_role('button', name='Archiwizuj', exact=True).click()
     expect(page.get_by_role('button', name='Przywróć aktywność', exact=True)).to_be_visible()
     expect(page.locator('main')).to_contain_text('Serwis QA')

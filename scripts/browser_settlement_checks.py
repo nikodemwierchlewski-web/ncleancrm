@@ -22,10 +22,10 @@ def verify_automatic_settlement(page, base, output):
     f.get_by_role('button',name='Potwierdź wykonanie i kwotę',exact=True).click();expect(f.get_by_role('button',name='Potwierdź wykonanie i kwotę',exact=True)).to_be_enabled();assert committed==[200]
     # The acknowledged state is unknown: deliberate retry must not duplicate revenue.
     f.get_by_role('button',name='Potwierdź wykonanie i kwotę',exact=True).click();expect(f.locator('.review-error')).to_contain_text('innym oknie')
-    page.reload();expect(page.locator('#settlement')).to_contain_text('Zapłacono · 600.00 zł')
+    page.reload();expect(page.locator('#settlement')).to_contain_text('Zapłacono · 600,00 zł')
     expect(page.locator('#payments')).to_have_count(0)
     page.goto(base+'/today?date=2026-10-10&finance=month');assert amount('[data-today-revenue]')==before+Decimal('600');expect(page.locator('.today-dues')).to_have_count(0)
-    page.goto(base+'/work/'+job);f=page.locator('#complete-form');f.locator('[name=final_total]').fill('550');f.get_by_role('button',name='Potwierdź wykonanie i kwotę',exact=True).click();expect(page.locator('#settlement')).to_contain_text('550.00 zł')
+    page.goto(base+'/work/'+job);f=page.locator('#complete-form');f.locator('[name=final_total]').fill('550');f.get_by_role('button',name='Potwierdź wykonanie i kwotę',exact=True).click();expect(page.locator('#settlement')).to_contain_text('550,00 zł')
     page.goto(base+'/today?date=2026-10-10&finance=month');assert amount('[data-today-revenue]')==before+Decimal('550')
     for path in ['/work/'+job,'/dashboard?date=2026-10-10&range=month&mode=actual','/today?date=2026-10-10&finance=month']:
         page.goto(base+path)

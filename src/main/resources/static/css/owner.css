@@ -32,14 +32,14 @@ body .main .lean-menu a.card {padding:16px;margin:0}
 body .main [role=alert]:not(:empty) {color:#93262a;background:#fff0ee;border-radius:3px;padding:10px}
 @media(max-width:940px){
   body .app-header .record-nav {position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;background:var(--surface);gap:2px;padding:6px 5px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:80}
-  body .app-header .record-nav a {display:flex;justify-content:center;align-items:center;font-size:clamp(10px,2.95vw,13px);padding:4px 0;color:#465e72;min-height:48px}
+  body .app-header .record-nav a {display:flex;justify-content:center;align-items:center;font-size:clamp(12px,2.95vw,13px);padding:4px 0;color:#465e72;min-height:48px}
   html body {padding-bottom:calc(78px + env(safe-area-inset-bottom))}
   body .app-header .global-search {margin-left:auto}
   body .app-header form {margin-left:0}
 }
 @media(max-width:600px){
   body .main .today-shortcuts,.money-tabs {gap:4px}
-  body .main .today-shortcuts a,.money-tabs a {font-size:clamp(11px,3.2vw,13px);padding:6px 3px}
+  body .main .today-shortcuts a,.money-tabs a {font-size:clamp(12px,3.2vw,13px);padding:6px 3px}
   body .main .simple-fuel-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   body .main .simple-fuel-fields label:nth-child(-n+2) {grid-column:1/-1}
   body .main .simple-fuel-fields label {min-width:0}
@@ -80,8 +80,11 @@ body .main [data-visit-status] summary {min-height:44px;display:flex;align-items
   body .main .simple-fuel-fields label {display:flex;flex-direction:column;justify-content:flex-end}
   body .main .simple-fuel-fields label input {margin-top:auto}
 }
-body .main .cost-kpis section:last-child {flex-wrap:wrap}
-body .main .cost-kpis p {margin:0;flex-basis:100%}
+@media(max-width:600px){
+  body .main .cost-kpis section:last-child {flex-wrap:wrap}
+  body .main .cost-kpis p {flex-basis:100%}
+}
+body .main .cost-kpis p {margin:0}
 body .main .cost-kpis strong {white-space:normal}
 body .main .cost-kpis section:last-child strong {flex-shrink:0;max-width:100%}
 body .main .booking-contact h3,body dialog .booking-contact h3 {scroll-margin-top:70px}
@@ -142,7 +145,7 @@ body .app-header :focus-visible {outline-color:#ffc457}
   dialog :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select):focus {font-size:16px}
 }
 body #booking-form .quote-jump {min-height:44px;text-align:left;border:0;box-shadow:none;padding:2px 6px;cursor:pointer;color:var(--ink);font:inherit;font-size:12px}
-#booking-form .quote-jump small {display:block;text-decoration:underline;color:var(--muted);font-size:11px}
+#booking-form .quote-jump small {display:block;text-decoration:underline;color:var(--muted);font-size:12px}
 body #booking-form .quote-jump:focus-visible {outline:3px solid var(--action)}
 body:has(.quick-menu[open]) {overflow:hidden}
 .callback .contact-actions,.callback-rule {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:12px}
@@ -154,3 +157,22 @@ body:has(.quick-menu[open]) {overflow:hidden}
 .callback summary {padding-block:12px;cursor:pointer}
 
 #booking-form :is([data-copy-customer-note],[data-copy-last-visit]) {min-height:44px}
+
+/* Four customer actions keep equal width instead of one three-line button. */
+@media(max-width:600px){
+  .records > .contact-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .records > .contact-actions .button {max-width:none;width:100%;white-space:normal}
+  .records > .contact-actions .button:only-child {grid-column:1/-1}
+}
+.records small {font-size:max(12px,.83em)}
+.records .text-link:not(p .text-link) {display:inline-flex;align-items:center;min-height:44px}
+.records .date-disclosure>summary {min-height:44px}
+
+/* Results use the same + and − as every other expandable section. */
+.lean-dashboard details>summary {display:flex;align-items:center;gap:8px;min-height:44px}
+.lean-dashboard details>summary::-webkit-details-marker {display:none}
+.lean-dashboard details>summary::after {content:'+';margin-left:auto;font:600 22px/1 Pixelify,monospace;color:#4d777b}
+.lean-dashboard details[open]>summary::after {content:'−'}
+
+/* The mascot never shines through a save button in an open window. */
+body:has(dialog[open]) .ncleanek-dock.is-yielding {opacity:0}

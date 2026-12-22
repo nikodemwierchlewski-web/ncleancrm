@@ -40,14 +40,14 @@
 }
 .btn_sort_search {
   background-color: var(--main-blue-color);
-  color: black;
+  color: white;
   padding: 0.4rem;
   text-align: center;
   border-radius: 5%;
 }
 .btn_sort_clean {
-  background-color: #7f828b;
-  color: black;
+  background-color: #5d6166;
+  color: white;
   padding: 0.4rem;
   text-align: center;
   border-radius: 5%;
@@ -74,9 +74,10 @@
   padding: 1rem;
   font-size: var(--main-font-size-header);
   background-color: var(--main-blue-color);
-  text-shadow: 1px 1px #7f828b;
+  color: white;
 }
 .main_button:hover {
+  color: white;
   background-color: var(--main-blue-color);
 }
 /* END HOME BLOG PAGE */

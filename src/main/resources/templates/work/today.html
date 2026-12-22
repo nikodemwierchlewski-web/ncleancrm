@@ -149,8 +149,8 @@
 <tbody>
 <tr th:each="point:${displayedPoints}">
 <th scope="row" th:text="${#temporals.format(point.day,'dd.MM')}"></th>
-<td th:text="${point.revenue+' zł'}"></td>
-<td th:text="${point.profit+' zł'}"></td></tr></tbody></table></div></details></details></section></div></div>
+<td th:text="${#pl.zl(point.revenue)}"></td>
+<td th:text="${#pl.zl(point.profit)}"></td></tr></tbody></table></div></details></details></section></div></div>
 <div class="day-tools">
 <a class="text-link" th:href="@{/dashboard(date=${date})}">Szczegóły rozliczeń →</a></div>
 <th:block th:unless="${#lists.isEmpty(equipmentAttention)}">

@@ -38,7 +38,7 @@
 <article class="card customer-row" th:each="person:${customers}">
 <a class="customer-open" th:href="@{/customers/{id}(id=${person.id})}">
 <h2 th:text="${person.name}"></h2>
-<span th:text="${person.phone+(person.active ? '' : ' · Nieaktywny')}"></span>
+<span th:text="${#pl.phone(person.phone)+(person.active ? '' : ' · Nieaktywny')}"></span>
 <small th:unless="${#strings.isEmpty(person.address)}" th:text="${person.address}"></small></a>
 <a class="button secondary" th:unless="${#strings.isEmpty(person.phone)}" th:href="'tel:'+${person.phone}" th:attr="aria-label=${'Zadzwoń: '+person.name}">Zadzwoń</a></article>
 <nav class="actions pagination" th:if="${page gt 0 or hasNext}" aria-label="Strony wyników">

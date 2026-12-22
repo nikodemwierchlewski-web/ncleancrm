@@ -10,7 +10,7 @@
         const active=qty.value && qty.validity.valid && change.validity.valid;
         const price=active?cents(row.dataset.base)+cents(change.value):0n;
         const amount=active?(price*cents(qty.value)+50n)/100n:0n;
-        row.querySelector('output').textContent=active?money(price)+' × '+qty.value+' = '+money(amount):'';
+        row.querySelector('output').textContent=active?money(price)+' × '+Number(qty.value).toLocaleString('pl-PL')+' = '+money(amount):'';
         total+=amount;
       }
       form.querySelector('.quote-summary output').textContent='Razem '+money(total);

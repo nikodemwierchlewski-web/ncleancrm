@@ -6,10 +6,10 @@
   <p role="status" class="notice" th:if="${param.followup != null and param.followup[0]=='undone'}">Cofnięto wpis w historii.</p>
   <p role="alert" class="notice" th:if="${param.followup != null and param.followup[0]=='stale'}">Nie zmieniono wpisu. Sprawdź aktualny status.</p>
   <p th:text="${aftercare.reminder}"></p>
-  <a th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}+'#callback-settings'">Kontakt i historia klienta →</a>
+  <a class="text-link" th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}+'#callback-settings'">Kontakt i historia klienta →</a>
   <th:block th:unless="${aftercare.paused}">
     <p class="field-help">Sprawdź zalecenia i skopiuj tekst do własnej aplikacji. CRM nie wysyła wiadomości.</p>
-    <p th:if="${!#strings.isEmpty(order.phone)}" th:text="${'Telefon z wizyty · '+order.phone}"></p>
+    <p th:if="${!#strings.isEmpty(order.phone)}" th:text="${'Telefon z wizyty · '+#pl.phone(order.phone)}"></p>
   </th:block>
   <details th:each="d:${aftercare.drafts}" th:if="${!aftercare.paused or d.sent != null}"
            th:open="${d.kind=='CARE' and d.sent==null}">

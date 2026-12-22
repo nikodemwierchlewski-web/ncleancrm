@@ -2,6 +2,7 @@ package pl.nclean.crm.context;
 
 import pl.nclean.crm.records.CustomerAcquisitionSource;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.SearchText;
 import java.time.*;
 import java.time.format.*;
 import java.util.*;
@@ -60,9 +61,10 @@ public class ContextService {
     public byte[] image(UUID id){return db.query("SELECT image FROM booking_photo WHERE id=?",(r,n)->r.getBytes(1),id).stream().findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));}
     @Transactional public void delete(long booking,UUID id,String actor){lock(booking);if(db.update("DELETE FROM booking_photo WHERE id=? AND booking_id=?",id,booking)!=1)throw new IllegalArgumentException("Zdjęcie nie istnieje.");recalculate(booking,actor);}
     public record Result(String type,long id,String title,String detail){}
-    public List<Result> search(String value){String q=value==null?"":value.strip();if(q.length()<2)return List.of();if(q.length()>120)q=q.substring(0,120);String phone=q.replaceAll("[\\s()+-]","");var result=new ArrayList<Result>();
-        db.query("SELECT id,name,phone,address FROM crm_customer WHERE position(lower(?) in lower(name||' '||address))>0 OR (?<>'' AND position(? in regexp_replace(phone,'[^0-9]','','g'))>0) ORDER BY name,id LIMIT 15",r->{result.add(new Result("customer",r.getLong("id"),r.getString("name"),r.getString("phone")+" · "+r.getString("address")));},q,phone,phone);
-        db.query("SELECT id,day,customer_name,address FROM booking WHERE removed_at IS NULL AND (position(lower(?) in lower(customer_name||' '||address))>0 OR (?<>'' AND position(? in regexp_replace(phone,'[^0-9]','','g'))>0)) ORDER BY day DESC,starts LIMIT 20",r->{result.add(new Result("order",r.getLong("id"),r.getString("customer_name"),r.getDate("day")+" · "+r.getString("address")));},q,phone,phone);return result;
+    private static final pl.nclean.crm.ui.PolishText TEXT=new pl.nclean.crm.ui.PolishText();
+    public List<Result> search(String value){String q=value==null?"":value.strip();if(q.length()<2)return List.of();if(q.length()>120)q=q.substring(0,120);String phone=q.replaceAll("[\\s()+-]","");String words=SearchText.words(q);var result=new ArrayList<Result>();
+        db.query("SELECT id,name,phone,address FROM crm_customer WHERE "+SearchText.matches("name||' '||address")+" OR (?<>'' AND position(? in regexp_replace(phone,'[^0-9]','','g'))>0) ORDER BY name,id LIMIT 15",r->{result.add(new Result("customer",r.getLong("id"),r.getString("name"),TEXT.phone(r.getString("phone"))+" · "+r.getString("address")));},words,phone,phone);
+        db.query("SELECT id,day,customer_name,address FROM booking WHERE removed_at IS NULL AND ("+SearchText.matches("customer_name||' '||address")+" OR (?<>'' AND position(? in regexp_replace(phone,'[^0-9]','','g'))>0)) ORDER BY day DESC,starts LIMIT 20",r->{result.add(new Result("order",r.getLong("id"),r.getString("customer_name"),TEXT.date(r.getDate("day"))+" · "+r.getString("address")));},words,phone,phone);return result;
     }
     public List<Map<String,Object>> contacts(long customer){return db.queryForList("SELECT * FROM customer_contact WHERE customer_id=? ORDER BY id DESC LIMIT 30",customer);}
     public static final Map<String,String> OUTCOMES=Map.of(

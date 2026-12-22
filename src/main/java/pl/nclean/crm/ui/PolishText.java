@@ -1,0 +1,67 @@
+package pl.nclean.crm.ui;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+
+import pl.nclean.crm.shared.BusinessDates;
+
+/**
+ * One spelling of amounts, quantities, dates and phone numbers for every screen; templates use it as #pl.
+ * Text it cannot read, such as a rejected form value or a ready label, is shown unchanged instead of failing the page.
+ */
+public final class PolishText {
+    private static final char HARD_SPACE='\u00a0';
+    private static final DateTimeFormatter DAY=DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter STAMP=DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
+    /** Two decimals, or up to four when a unit price needs them. */
+    public String zl(Object value){
+        if(value==null)return "—";
+        return number(value,2,4)+HARD_SPACE+"zł";
+    }
+    public String qty(Object value){
+        return value==null ? "—" : number(value,0,4);
+    }
+    private static String number(Object value,int least,int most){
+        BigDecimal read;
+        try{read=new BigDecimal(value.toString().strip().replace(',','.'));}
+        catch(NumberFormatException exception){return value.toString();}
+        var exact=read.setScale(most,RoundingMode.HALF_UP).stripTrailingZeros();
+        String text=exact.setScale(Math.max(least,exact.scale())).abs().toPlainString();
+        int dot=text.indexOf('.');
+        String whole=dot<0 ? text : text.substring(0,dot);
+        return (exact.signum()<0 ? "−" : "")+whole.replaceAll("(?<=\\d)(?=(\\d{3})+$)",String.valueOf(HARD_SPACE))
+            +(dot<0 ? "" : ","+text.substring(dot+1));
+    }
+    public String date(Object value){
+        if(value==null)return "—";
+        if(value instanceof java.sql.Date day)return DAY.format(day.toLocalDate());
+        if(value instanceof LocalDate day)return DAY.format(day);
+        var time=local(value);
+        return time==null ? value.toString() : DAY.format(time);
+    }
+    public String stamp(Object value){
+        if(value==null)return "—";
+        var time=local(value);
+        return time==null ? value.toString() : STAMP.format(time);
+    }
+    private static LocalDateTime local(Object value){
+        if(value instanceof java.sql.Timestamp stamp)return stamp.toInstant().atZone(BusinessDates.WARSAW).toLocalDateTime();
+        if(value instanceof OffsetDateTime stamp)return stamp.atZoneSameInstant(BusinessDates.WARSAW).toLocalDateTime();
+        if(value instanceof java.time.Instant stamp)return stamp.atZone(BusinessDates.WARSAW).toLocalDateTime();
+        if(value instanceof LocalDateTime stamp)return stamp;
+        if(value instanceof LocalDate day)return day.atStartOfDay();
+        return null;
+    }
+    /** Polish numbers in groups of three; other prefixes stay as saved. */
+    public String phone(Object value){
+        String text=value==null ? "" : value.toString().strip();
+        String digits=text.startsWith("+48") ? text.substring(3) : text;
+        return digits.matches("\\d{9}")
+            ? digits.substring(0,3)+HARD_SPACE+digits.substring(3,6)+HARD_SPACE+digits.substring(6) : text;
+    }
+}

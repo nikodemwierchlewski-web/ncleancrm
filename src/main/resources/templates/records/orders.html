@@ -36,23 +36,23 @@
 <label>Dzień
 <input name="day" type="date" required min="2000-01-01" max="2100-12-31" th:value="${day}"></label>
 <button class="button secondary">Pokaż dzień</button>
-<a href="/orders" th:href="@{/orders(list=true)}">Wszystkie zlecenia</a></form>
+<a class="text-link" href="/orders" th:href="@{/orders(list=true)}">Wszystkie zlecenia</a></form>
 <p th:if="${orders.isEmpty()}">Brak zapisanych zleceń.</p>
 <article class="card" th:each="order:${orders}" th:id="${'order-'+order.id}">
 <a class="button primary" th:href="@{/work/{id}(id=${order.id})}">Realizacja</a>
 <h2>
-<span th:text="${order.day}"></span> ·
+<span th:text="${#pl.date(order.day)}"></span> ·
 <span th:text="${order.starts}"></span></h2>
 <p>
 <strong th:text="${order.customer_name}"></strong> ·
-<span th:text="${order.phone}"></span></p>
+<span th:text="${#pl.phone(order.phone)}"></span></p>
 <p class="field-help" th:text="${'Rodzaj klienta: '+T(pl.nclean.crm.records.CustomerType).LABELS.get(order.customer_type)}"></p>
 <p th:text="${order.address}"></p>
 <ul>
 <li th:each="line:${lines.get(order.id)}">
-<span th:text="|${line.name}: ${line.quantity} ${line.unit} × ${line.price} zł = ${line.amount} zł|"></span></li></ul>
+<span th:text="|${line.name}: ${#pl.qty(line.quantity)} ${line.unit} × ${#pl.zl(line.price)} = ${#pl.zl(line.amount)}|"></span></li></ul>
 <p>
-<strong th:text="|Razem: ${order.total} zł|"></strong></p>
+<strong th:text="|Razem: ${#pl.zl(order.total)}|"></strong></p>
 <section th:replace="~{records/forecast-details :: details(${order},${bookingChemicals.get(order.id)})}"></section>
 <section th:replace="~{records/actual-details :: details(${order})}"></section>
 <details>
@@ -76,5 +76,5 @@
 <details class="removed-items" id="removed-orders">
 <summary>Usunięte zlecenia</summary>
 <div class="removed-item" th:each="r:${removedOrders}">
-<span th:text="${r.day+' · '+r.customer_name}"></span>
+<span th:text="${#pl.date(r.day)+' · '+r.customer_name}"></span>
 <form th:replace="~{fragments/removal :: action('booking',${r.id},${r.version},${r.customer_name},true)}"></form></div></details></main></body></html>

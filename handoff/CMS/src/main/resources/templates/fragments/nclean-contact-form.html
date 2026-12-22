@@ -5,7 +5,7 @@
     <div class="d-flex flex-column contactFirstCol">
       <p class="contactFormHeader reveal">ZAMÓW USŁUGĘ</p>
       <p class="contactFormDescription reveal up">
-        Wyślij formularz skontaktujemy się z Tobą w sprawie wyceny sprzątania
+        Wyślij formularz. Skontaktujemy się z Tobą w sprawie wyceny.
       </p>
       <p class="contactFormDescription reveal up">Lub</p>
       <a class="contactFormDescription reveal up" href="tel:+48696857244"
@@ -28,6 +28,8 @@
           <input
             class="form-control"
             placeholder="Imię i nazwisko lub nazwa firmy"
+            aria-label="Imię i nazwisko lub nazwa firmy"
+            autocomplete="name"
             type="text"
             name="name"
             id="name"
@@ -43,7 +45,9 @@
         <div class="formDiv">
           <input
             class="form-control"
-            placeholder="Twój E-mail"
+            placeholder="Twój e-mail"
+            aria-label="Twój e-mail"
+            autocomplete="email"
             type="email"
             name="email"
             id="email"
@@ -60,6 +64,8 @@
           <input
             class="form-control"
             placeholder="Twój numer telefonu"
+            aria-label="Twój numer telefonu"
+            autocomplete="tel"
             type="tel"
             name="telephone"
             id="telephone"
@@ -71,9 +77,7 @@
             th:if="${#fields.hasErrors('telephone')}"
             th:errors="*{telephone}"
           ></div>
-          <label class="form-label checkbox-contact-label" for="custom-checkbox"
-            >Rodzaj oferty:</label
-          >
+          <p class="form-label checkbox-contact-label">Rodzaj oferty:</p>
         </div>
         <div class="custom-control custom-checkbox formDiv" th:if="${chosenService != null}">
           <input class="form-check-input" type="radio" th:field="*{offer}" id="chosenService" th:value="${chosenService}" />
@@ -121,7 +125,8 @@
         <div class="formDiv">
           <textarea
             class="form-control"
-            placeholder="Treść wiadomości"
+            placeholder="Co mamy wyczyścić? Podaj też dzielnicę."
+            aria-label="Treść wiadomości"
             name="message"
             id="message"
             th:field="*{message}" maxlength="4000"
@@ -140,7 +145,7 @@
             name="submit"
             class="btn btn-primary my-1 reveal"
           >
-            Wyślij!
+            Wyślij zapytanie
           </button>
         </div>
       </form>

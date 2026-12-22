@@ -26,7 +26,7 @@
 .AmainBorder {
   width: 10%;
   margin: auto;
-  border-top: 4px solid #208be3;
+  border-top: 4px solid #1874c2;
 }
 .spanMainHeading {
   font-size: var(--main-font-size-header);
@@ -494,7 +494,7 @@ img.hoverShadow {
 }
 
 .companyOfferButton {
-  background-color: #208be3;
+  background-color: #1874c2;
   color: var(--main-grey-color);
   box-shadow: var(--main-box-shadow);
   text-decoration: none;
@@ -577,7 +577,7 @@ img.hoverShadow {
 //   border-radius: 15%;
 // }
 // .newsButton {
-//   background-color: #208be3;
+//   background-color: #1874c2;
 //   border: 2px solid #fff;
 //   border-radius: 15%;
 //   box-shadow: var(--main-box-shadow);
@@ -605,7 +605,7 @@ img.hoverShadow {
 /* PAGE MODULE */
 
 .unauthorized {
-  background-color: #208be3;
+  background-color: #1874c2;
   height: 100vh;
 }
 .unathorizedMessage {
@@ -867,7 +867,7 @@ img.hoverShadow {
 .customerOfferButton {
   margin-top: 2rem;
   margin-bottom: 2rem;
-  background-color: #208be3;
+  background-color: #1874c2;
   color: var(--main-grey-color);
   box-shadow: var(--main-box-shadow);
   text-decoration: none;
@@ -881,8 +881,8 @@ img.hoverShadow {
 }
 .customerOfferButton:hover {
   background: white;
-  color: #208be3;
-  border: 5px solid #208be3;
+  color: #1874c2;
+  border: 5px solid #1874c2;
 }
 @media screen and (min-width: 300px) {
   .customersSecCol {
@@ -982,7 +982,7 @@ img.hoverShadow {
   font-weight: 700;
 }
 .companyOfferButton {
-  background-color: #208be3;
+  background-color: #1874c2;
   color: var(--main-grey-color);
   box-shadow: var(--main-box-shadow);
   text-decoration: none;
@@ -998,8 +998,8 @@ img.hoverShadow {
 }
 .companyOfferButton:hover {
   background: white;
-  color: #208be3;
-  border: 5px solid #208be3;
+  color: #1874c2;
+  border: 5px solid #1874c2;
 }
 @media screen and (min-width: 996px) {
   #OfertaDlaFirm {
@@ -1222,5 +1222,63 @@ main {
 @media (min-width: 1400px) {
   .customersSecCol {
     flex-basis: 37.6%;
+  }
+}
+
+/* Telefon: mniej pustego miejsca, opinie i zalety mieszczą się na jednym ekranie. */
+.reviewsDescriptionLink {
+  color: #14609f;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.reviewData,
+.sentByP {
+  color: #5d6166;
+}
+@media screen and (max-width: 767px) {
+  #Home,
+  #ONas,
+  #Uslugi,
+  #OfertaIndywidualna,
+  #OfertaDlaFirm,
+  #Kontakt {
+    margin-bottom: 4rem;
+  }
+  .whyWe .row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+    margin: 0;
+  }
+  .whyWe .flipCard {
+    width: 100%;
+    max-width: 200px;
+    height: auto;
+    aspect-ratio: 20 / 21;
+    margin: 0 auto;
+    padding: 0;
+  }
+}
+@media screen and (max-width: 499px) {
+  .opinionWrapperRow {
+    gap: 12px;
+  }
+  .itemReview {
+    height: auto;
+  }
+  #opinionCarousel {
+    padding-bottom: 64px;
+  }
+  #opinionCarousel .carousel-control-prev,
+  #opinionCarousel .carousel-control-next {
+    top: auto;
+    bottom: 0;
+    height: 56px;
+    opacity: 1;
+  }
+  #opinionCarousel .carousel-control-prev-icon,
+  #opinionCarousel .carousel-control-next-icon {
+    filter: brightness(0) invert(1);
   }
 }
