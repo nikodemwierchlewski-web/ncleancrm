@@ -24,11 +24,11 @@ public class ContactIntake {
         // Commit locally before handing off to the existing asynchronous mailer.
         if (enabled) {
             db.update("""
-                INSERT INTO nclean_contact_outbox(id,customer_name,phone,email,offer,message)
-                VALUES (?,?,?,?,?,?)
+                INSERT INTO nclean_contact_outbox(id,customer_name,phone,email,offer,message,origin)
+                VALUES (?,?,?,?,?,?,?)
                 """, UUID.randomUUID(), form.getName().strip(), form.getTelephone().strip(),
                 form.getEmail().strip(), form.getOffer()==null ? "" : form.getOffer().strip(),
-                form.getMessage().strip());
+                form.getMessage().strip(), form.cleanOrigin());
         }
         try {
             mail.sendEmail(form);

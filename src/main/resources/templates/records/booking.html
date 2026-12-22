@@ -114,12 +114,7 @@
 
 <label id="booking-source">Skąd klient do nas trafił? — opcjonalnie
 <select name="source">
-<option value="UNKNOWN">Nieustalone</option>
-<option value="GOOGLE">Google / Mapy</option>
-<option value="FACEBOOK">Facebook</option>
-<option value="REFERRAL">Polecenie</option>
-<option value="OLX">OLX</option>
-<option value="OTHER">Inne</option></select></label>
+<option th:each="s:${T(pl.nclean.crm.context.ContextService).SOURCES}" th:value="${s.key}" th:text="${s.value}"></option></select></label>
 
 <label id="booking-referral" hidden>Polecenie — od kogo
 <input name="referral_note" maxlength="200"></label>

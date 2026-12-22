@@ -63,6 +63,7 @@ public class OnlineController {
         m.addAttribute("area",area);
         m.addAttribute("qty",qty);
         m.addAttribute("token",UUID.randomUUID());
+        m.addAttribute("origin",Origin.parse(params.get("_z")));
         if(service!=null && area!=null) {
             try {
                 var extras=values(params,"extra_");
@@ -92,8 +93,7 @@ public class OnlineController {
             var time=slot.equals("ask")?null:LocalDateTime.parse(slot);
             var extras=values(params,"extra_");
             byte[] image=photo==null||photo.isEmpty()?null:photos.normalize(photo);
-            if(extras.isEmpty()) online.submit(token,name,phone,address,area,service,qty,time,image);
-            else online.submit(token,name,phone,address,area,service,qty,time,image,extras);
+            online.submit(token,name,phone,address,area,service,qty,time,image,extras,Origin.parse(params.get("_z")));
             flash.addFlashAttribute("submitted",true);
             flash.addFlashAttribute("requestedTime",time);
             return "redirect:/rezerwacja?sent=1";

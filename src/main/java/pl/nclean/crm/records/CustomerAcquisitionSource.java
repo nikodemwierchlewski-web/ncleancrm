@@ -6,7 +6,8 @@ import java.util.Map;
 
 /** Customer-owned vocabulary used by booking, customer editing and contact screens. */
 public enum CustomerAcquisitionSource {
-    UNKNOWN("Nieustalone"), GOOGLE("Google / Mapy"), FACEBOOK("Facebook"),
+    UNKNOWN("Nieustalone"), GOOGLE_SEO("Google, wyszukiwarka"), GOOGLE_MAPS("Mapy Google"),
+    GOOGLE_ADS("Reklama Google"), GOOGLE("Google, nie wiem skąd"), FACEBOOK("Facebook"),
     REFERRAL("Polecenie"), OLX("OLX"), OTHER("Inne");
 
     private final String label;

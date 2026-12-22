@@ -64,7 +64,7 @@ class CustomerSourcePostgresIT {
     @Test void emptyPeriodHasAllSourcesAndNoInvalidPercentages(){
         var report=report();assertEquals(0,report.clients());assertEquals(0,report.bookings());amount("0",report.revenue());
         for(var series:report.series()){
-            assertEquals(6,series.bars().size());
+            assertEquals(9,series.bars().size());
             for(var bar:series.bars()){amount("0",bar.value());amount("0",bar.percentage());}
         }
     }

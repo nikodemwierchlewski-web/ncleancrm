@@ -31,7 +31,7 @@ class OnlineWorkflowTest {
         var id=UUID.randomUUID();
         var url="/online/contact/"+id+"/quote";
         var lead=new OnlineService.Inquiry(id,Instant.now(),"Ada","600000001",
-            "ada@example.invalid","Meble","Cena <b>test</b>","WAITING",0);
+            "ada@example.invalid","Meble","Cena <b>test</b>","WAITING",0,Origin.UNKNOWN);
         when(online.contactDraft(id)).thenReturn(new OnlineService.ContactDraft(lead,
             List.of(Map.of("name","Ada","address","Test 9")),1L));
         when(calendar.districts()).thenReturn(List.of(new pl.nclean.crm.calendar.CalendarService.District(1,"Krzyki","",true)));
@@ -59,6 +59,7 @@ class OnlineWorkflowTest {
         row.put("times",List.of(time));
         row.put("suggestions",List.of(new OnlineService.Suggestion(time,"Wolny dzień")));
         row.put("checkArea","Fabryczna");
+        row.put("origin",new Origin("GOOGLE_ADS","/polerowanie"));
         row.put("open",true); row.put("scope","Kanapa"); row.put("amount",BigDecimal.TEN); row.put("district_id",1L);
         row.put("candidates",List.of(Map.of("name","Ania","address","Test","id",33)));
         var policy=new VisitRouting(20,5,10,0,Set.of("1_2"));
@@ -69,6 +70,8 @@ class OnlineWorkflowTest {
             .andExpect(content().string(containsString("data-route-time=\"2028-04-01T13:30\"")))
             .andExpect(content().string(containsString("Adres sugeruje obszar Fabryczna")))
             .andExpect(content().string(containsString("35 min między wizytami")))
+            .andExpect(content().string(containsString("Skąd przyszło · Reklama Google · wejście: /polerowanie")))
+            .andExpect(content().string(containsString("value=\"GOOGLE_ADS\" selected=\"selected\"")))
             .andExpect(content().string(containsString("Kopiuj wycenę")))
             .andExpect(content().string(containsString("Przywróć do nowych")))
             .andExpect(content().string(containsString("Ania · Test · #33")));
@@ -97,12 +100,12 @@ class OnlineWorkflowTest {
         when(online.plan(1,BigDecimal.ONE,2)).thenReturn(new OnlineService.Plan(30,List.of(
             new OnlineService.Slot(time.minusHours(1),true),new OnlineService.Slot(time,true))));
         doThrow(new IllegalArgumentException("Telefon")).when(online).submit(any(),anyString(),anyString(),
-            anyString(),anyLong(),anyLong(),any(),any(),any());
+            anyString(),anyLong(),anyLong(),any(),any(),any(),anyMap(),eq(new Origin("GOOGLE_MAPS","/")));
         for(String slot:List.of("ask",time.toString())){
             mvc.perform(multipart("/rezerwacja").with(user("a").roles("OWNER")).with(csrf())
-                .param("token",UUID.randomUUID().toString()).param("slot",slot).param("service","1")
+                .param("_z","GOOGLE_MAPS~/").param("token",UUID.randomUUID().toString()).param("slot",slot).param("service","1")
                 .param("area","2").param("qty","1").param("name","Anna").param("address","Test").param("phone","123"))
-                .andExpect(content().string(containsString("data-names=\"krzyki|"))).andExpect(status().isOk()).andExpect(model().attribute("suggestion",slot.equals("ask")?org.hamcrest.Matchers.nullValue():org.hamcrest.Matchers.is(time)));
+                .andExpect(content().string(containsString("data-names=\"krzyki|"))).andExpect(content().string(containsString("name=\"_z\" value=\"GOOGLE_MAPS~/\""))).andExpect(status().isOk()).andExpect(model().attribute("suggestion",slot.equals("ask")?org.hamcrest.Matchers.nullValue():org.hamcrest.Matchers.is(time)));
         }
     }
 

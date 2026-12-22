@@ -45,6 +45,16 @@ public class NcleanEmailService {
     private String footerEmail = "<br><br><br><div style="+"font-size:6px;font-weight:200;color:gray"+">Otrzymujesz ta wiadomosc poniewaz jestes subskrybentem POLONARKO. W przypadku, w ktorym nie chcesz juz otrzymywac wiadomosci mozesz odwiedzic link w celu cofniecia subskrypcji: <a href="+"https://polonarko.com/marketingowe-cofanie/"+">Cofnij subskrybcje</a>. W przypadku w ktorym chcesz zmodyfikowac swoje dane wejdz w link: <a href="+"https://polonarko.com/marketingowe-zmiana/"+">Zmien dane osobowe"+"</div>";
 
 
+    private static final java.util.Map<String,String> SOURCES = java.util.Map.of(
+        "GOOGLE_SEO", "Google, wyszukiwarka", "GOOGLE_MAPS", "Mapy Google", "GOOGLE_ADS", "Reklama Google",
+        "SEARCH", "Inna wyszukiwarka", "META", "Facebook / Instagram", "WEBSITE", "Inna strona lub link",
+        "DIRECT", "Wejście bezpośrednie");
+
+    static String source(String origin) {
+        String[] parts = origin.split("~", 2);
+        return SOURCES.containsKey(parts[0]) ? "\n\nSkąd przyszło: " + SOURCES.get(parts[0]) + ", pierwsza strona: " + parts[1] : "";
+    }
+
         @Async
         public void sendEmail(NcleanEmail mailStructure){
         String setToMail = "nicodetailingwroclaw@gmail.com";
@@ -52,7 +62,7 @@ public class NcleanEmailService {
         SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
         simpleMailMessage.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
         simpleMailMessage.setSubject(subjectMail);
-        simpleMailMessage.setText("Czołem niewolniku! \n\n"+ "Twój nowy Pan "+mailStructure.getName() +" napisał wiadomość \n\n" +"Adres Email: "+mailStructure.getEmail()+"\n\nNumer telefonu: "+mailStructure.getTelephone()+"\n\nRodzaj oferty: "+mailStructure.getOffer()+"\n\nWiadomość: "+mailStructure.getMessage()+"\n\nZbierz dupę w troki i szybciutko zacznij pucować lampę!!\n\n" + "Pozdrawiamy,\nTwój jedyny i niepowtarzalny\nZespół FishWeB");
+        simpleMailMessage.setText("Czołem niewolniku! \n\n"+ "Twój nowy Pan "+mailStructure.getName() +" napisał wiadomość \n\n" +"Adres Email: "+mailStructure.getEmail()+"\n\nNumer telefonu: "+mailStructure.getTelephone()+"\n\nRodzaj oferty: "+mailStructure.getOffer()+"\n\nWiadomość: "+mailStructure.getMessage()+source(mailStructure.cleanOrigin())+"\n\nZbierz dupę w troki i szybciutko zacznij pucować lampę!!\n\n" + "Pozdrawiamy,\nTwój jedyny i niepowtarzalny\nZespół FishWeB");
         simpleMailMessage.setTo(setToMail);
 
         EmailClients emailClients = new EmailClients();

@@ -17,18 +17,20 @@ public class SalesBreakdown {
     public record Segment(String groupName,String label,long visits,BigDecimal revenue,
                           BigDecimal remaining,long missing,long estimated,long unpriced,
                           long clients,long returning,long unlinked) {}
-    public record Report(Segment total,List<Segment> services,List<Segment> districts,List<Segment> sources) {}
+    public record Report(Segment total,List<Segment> services,List<Segment> districts,List<Segment> sources,
+                         List<Segment> channels) {}
 
     // Group items before rolling up a visit. Never spread a mixed invoice by catalogue prices.
     public Report completed(LocalDate from,LocalDate to){
         var rows=db.query("""
             WITH visits AS (
                 SELECT b.id,b.customer_id,b.final_total,coalesce(c.source,'UNKNOWN') AS source,
-                       coalesce(d.name,'Bez dzielnicy') AS district,
+                       coalesce(d.name,'Bez dzielnicy') AS district,q.channel,
                        EXISTS (SELECT 1 FROM booking old WHERE old.customer_id=b.customer_id
                            AND old.status='DONE' AND old.removed_at IS NULL AND old.day<?) AS returning_client
                 FROM booking b LEFT JOIN crm_customer c ON c.id=b.customer_id
                 LEFT JOIN district d ON d.id=b.route_district_id
+                LEFT JOIN online_request q ON q.booking_id=b.id
                 WHERE b.status='DONE' AND b.removed_at IS NULL AND b.day BETWEEN ? AND ?
             ), items AS (
                 SELECT i.booking_id,i.service_id,s.name,i.final_amount,i.actual_source='STANDARD' AS estimated,
@@ -53,7 +55,7 @@ public class SalesBreakdown {
             ), segments AS (
                 SELECT v.id,k.kind,k.label,v.final_total AS money,t.cost,t.estimated
                 FROM visits v JOIN totals t ON t.id=v.id
-                CROSS JOIN LATERAL (VALUES ('all','Razem'),('district',v.district),('source',v.source)) k(kind,label)
+                CROSS JOIN LATERAL (VALUES ('all','Razem'),('district',v.district),('source',v.source),('channel',v.channel)) k(kind,label)
                 UNION ALL
                 SELECT v.id,'service',CASE WHEN t.services=1 OR t.split THEN i.name ELSE 'Bez podziału ceny' END,
                        CASE WHEN t.services>1 AND t.split THEN sum(i.final_amount) ELSE v.final_total END,
@@ -69,17 +71,18 @@ public class SalesBreakdown {
                    count(DISTINCT v.customer_id) FILTER(WHERE v.returning_client) AS returning_clients,
                    count(*) FILTER(WHERE v.customer_id IS NULL) AS unlinked
             FROM segments k JOIN visits v ON v.id=k.id GROUP BY k.kind,k.label
-            ORDER BY k.kind,CASE WHEN k.kind='source' AND count(k.money)=count(*) AND count(k.cost)=count(*)
+            ORDER BY k.kind,CASE WHEN k.kind IN ('source','channel') AND count(k.money)=count(*) AND count(k.cost)=count(*)
                 THEN sum(k.money-k.cost) END DESC NULLS LAST,sum(k.money) DESC NULLS LAST,k.label
             """,(r,i)->{
                 String kind=r.getString("kind"),label=r.getString("label");
                 if("source".equals(kind))label=CustomerAcquisitionSource.LABELS.getOrDefault(label,"Nieustalone");
+                if("channel".equals(kind))label=label==null?"Bez zgłoszenia online":Origin.LABELS.get(label);
                 return new Segment(kind,label,r.getLong("visits"),r.getBigDecimal("revenue"),r.getBigDecimal("remaining"),
                     r.getLong("missing"),r.getLong("estimated"),r.getLong("unpriced"),r.getLong("clients"),
                     r.getLong("returning_clients"),r.getLong("unlinked"));
             },from,from,to);
         return new Report(rows.stream().filter(r->r.groupName().equals("all")).findFirst().orElse(null),
-            select(rows,"service"),select(rows,"district"),select(rows,"source"));
+            select(rows,"service"),select(rows,"district"),select(rows,"source"),select(rows,"channel"));
     }
 
     private static List<Segment> select(List<Segment> rows,String kind){

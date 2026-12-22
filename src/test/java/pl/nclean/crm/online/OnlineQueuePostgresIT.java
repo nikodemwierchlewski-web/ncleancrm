@@ -40,7 +40,7 @@ class OnlineQueuePostgresIT {
             var baseline=online.counts();
             var contactId=UUID.randomUUID();
             var contacts=List.of(new OnlineService.Inquiry(contactId,Instant.now(),"Test","600000001",
-                "a@example.invalid","","Cena?","WAITING",0));
+                "a@example.invalid","","Cena?","WAITING",0,Origin.UNKNOWN));
             online.acceptContacts(contacts);
             online.acceptContacts(contacts);
             assertEquals(baseline.fresh()+1,online.counts().fresh());
@@ -191,7 +191,7 @@ class OnlineQueuePostgresIT {
         assertTrue(times.contains(day.atTime(14,0)));
         var leadId=UUID.randomUUID();
         var lead=new OnlineService.Inquiry(leadId,Instant.now(),"Ada","600 100 101",
-            "ada@example.invalid","Meble","Proszę o cenę","WAITING",0);
+            "ada@example.invalid","Meble","Proszę o cenę","WAITING",0,Origin.parse("GOOGLE_ADS~/polerowanie"));
         long customer=db.queryForObject("""
             INSERT INTO crm_customer(name,phone,address) VALUES('Ada','+48600100101','Test 9') RETURNING id
             """,Long.class);
@@ -207,6 +207,7 @@ class OnlineQueuePostgresIT {
         var active=online.inbox(request).requests().stream().filter(r->r.get("id").equals(request)).findFirst().orElseThrow();
         assertEquals(customer,active.get("matched"));
         assertEquals(lead.message(),active.get("original_message"));
+        assertEquals(lead.origin(),active.get("origin"));
         var proposed=(LocalDateTime)((List<?>)active.get("times")).get(0);
         long job=online.decide(request,false,proposed,null,customer,1,"OLX");
         assertEquals("UNKNOWN",db.queryForObject("SELECT source FROM crm_customer WHERE id=?",String.class,customer));

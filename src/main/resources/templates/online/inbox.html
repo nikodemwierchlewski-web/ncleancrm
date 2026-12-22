@@ -28,6 +28,7 @@
       <time th:datetime="${lead.submitted}" th:text="${lead.received()}"></time></div>
     <h3 th:text="${lead.name}"></h3>
     <span th:unless="${lead.offer.empty}" th:text="${lead.offer}"></span>
+    <small th:if="${lead.origin.known()}" th:text="${lead.origin.text()}"></small>
     <p class="inquiry-body" th:unless="${lengthy}" th:text="${lead.message}"></p>
     <details th:if="${lengthy}"><summary th:text="${#strings.abbreviate(lead.message,140)}"></summary>
       <p class="inquiry-body" th:text="${lead.message}"></p></details>
@@ -79,6 +80,7 @@
 <a class="button secondary" th:if="${q['open']}" th:href="@{/online(page=${page})}+'#request-'+${q.id}">Zwiń</a>
 </div>
 <div class="request-details" th:if="${q['open']}">
+<p th:if="${q['origin'] != null and q.origin.known()}" th:text="${'Skąd przyszło · '+q.origin.text()}"></p>
 <a th:if="${q.illustrated}" th:href="@{/online/{id}/photo(id=${q.id})}" target="_blank" rel="noopener"><img alt="Zdjęcie od klienta" loading="lazy" th:src="@{/online/{id}/photo(id=${q.id})}"></a>
 <details class="place" th:open="${q.address == null or q['checkArea'] != null}">
 <summary th:text="${q.address == null ? 'Miejsce wizyty · brak adresu' : 'Miejsce wizyty · '+q.address}"></summary>
@@ -114,9 +116,9 @@
 <option th:each="t:${q.times}" th:value="${t}" th:text="${#temporals.format(t,'dd.MM.yyyy HH:mm')}"></option>
 </select></label>
 <label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" name="price" step="0.01" min="0" required th:value="${q.price}"></label>
-<details><summary>Źródło klienta · tylko dla nowej kartoteki</summary>
+<details><summary th:text="${'Źródło klienta · tylko dla nowej kartoteki'+(q['origin'] != null and q.origin.customerSource() != 'UNKNOWN' ? ' · '+acquisitionSources[q.origin.customerSource()] : '')}"></summary>
 <label>Skąd klient zna NClean?
-<select name="source"><option th:each="src:${acquisitionSources}" th:value="${src.key}" th:text="${src.value}"></option></select>
+<select name="source"><option th:each="src:${acquisitionSources}" th:value="${src.key}" th:text="${src.value}" th:selected="${q['origin'] != null and src.key == q.origin.customerSource()}"></option></select>
 </label></details>
 <p>Potwierdź telefonicznie. CRM nie wysyła SMS.</p>
 <button class="button primary">Akceptuj i wpisz do kalendarza</button>

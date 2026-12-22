@@ -19,4 +19,10 @@ public class NcleanEmail {
     private String offer;
     @NotBlank @Size(max=4000)
     private String message;
+    /** Źródło wejścia w postaci KANAŁ~/strona. Zła wartość jest pomijana i nie blokuje zapytania. */
+    private String origin;
+
+    public String cleanOrigin() {
+        return origin != null && origin.matches("[A-Z_]{1,12}~/[A-Za-z0-9/._%-]{0,199}") ? origin : "";
+    }
 }

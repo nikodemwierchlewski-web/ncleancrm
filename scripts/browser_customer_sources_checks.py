@@ -118,7 +118,7 @@ def verify_customer_sources(page, base, output):
             page.locator('[name=source-metric][value=' + metric + ']').check()
             chart = page.locator('[data-source-series=' + metric + ']')
             expect(chart).to_be_visible()
-            assert chart.locator('li').count() == 6
+            assert chart.locator('li').count() == 9
             for width in [360, 390, 768, 1440]:
                 page.set_viewport_size({'width': width, 'height': 844})
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (mode, metric, width)

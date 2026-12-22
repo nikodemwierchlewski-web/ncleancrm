@@ -23,3 +23,7 @@ W osobnej, pustej bazie demo83cms na 127.0.0.1 port 55432 wykonaj deploy/cms-con
 Na jednorazowej bazie włącz dni robocze 09–17. Użyj początkowego cennika z aktywną usługą nr 3 i dzielnicą nr 1. Po teście `contact.py verify` i przed wyłączeniem środowiska uruchom `python crm/scripts/booking-e2e/owner.py` z tym samym kontem testowym. Skrypt tworzy wycenę z jednego aktywnego zapytania i zmienia godziny poniedziałku. Powtórz z drugim zapytaniem po dodaniu 13 przykładowych usług do testowego cennika liczącego 17 pozycji. Test sprawdza widoczność przycisku na telefonie, filtr usług, zapis, zmianę ilości, ochronę przed starszą wersją i wybór dnia.
 
 Scenariusz rezerwacji test.py sprawdza też ostatni wolny start dnia. Używa dwóch różnych fikcyjnych numerów. Każde pełne uruchomienie wymaga pustej bazy testowej.
+
+## Źródło zapytania
+
+Na tej samej jednorazowej bazie, po `contact.py verify`, uruchom `python crm/scripts/booking-e2e/origin.py` z TEST_LOGIN i TEST_PASSWORD. Test sprawdza rozpoznanie wejścia z Google, Map, reklam i Facebooka, przejście przez formularz i kalendarz, kartotekę oraz raport sprzedaży. Uruchom go raz na bazę.

@@ -21,10 +21,10 @@ public class SalesController {
         model.addAttribute("to",to);
         model.addAttribute("today",today);
         try{
-            var rows=sales.results(from,to);
+            var report=sales.results(from,to);
             model.addAttribute("completed",breakdown.completed(from,to));
-            model.addAttribute("total",rows.get(0));
-            model.addAttribute("services",rows.subList(1,rows.size()));
+            model.addAttribute("total",report.total());
+            model.addAttribute("leads",report);
         }catch(IllegalArgumentException ex){
             model.addAttribute("error",ex.getMessage());
         }

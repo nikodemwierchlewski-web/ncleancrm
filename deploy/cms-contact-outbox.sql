@@ -6,6 +6,9 @@ CREATE TABLE nclean_contact_outbox (
   phone varchar(30) NOT NULL,
   email varchar(254) NOT NULL,
   offer varchar(160) NOT NULL,
-  message varchar(4000) NOT NULL
+  message varchar(4000) NOT NULL,
+  origin varchar(220) NOT NULL DEFAULT ''
 );
+-- A queue created before stage 16 needs only this line, run before the new CMS and CRM start:
+-- ALTER TABLE nclean_contact_outbox ADD COLUMN IF NOT EXISTS origin varchar(220) NOT NULL DEFAULT '';
 CREATE INDEX nclean_outbox_order ON nclean_contact_outbox(submitted_at,id);

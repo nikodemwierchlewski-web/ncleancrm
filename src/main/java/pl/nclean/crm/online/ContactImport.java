@@ -49,10 +49,10 @@ public class ContactImport {
     // No ambient transaction: target commits before the independent CMS acknowledgement.
     static void transfer(JdbcTemplate source, OnlineService target) {
         var rows=source.query("""
-            SELECT id, submitted_at, customer_name, phone, email, offer, message
+            SELECT id, submitted_at, customer_name, phone, email, offer, message, origin
             FROM nclean_contact_outbox ORDER BY submitted_at,id LIMIT 50
             """,(rs,i)->new OnlineService.Inquiry(rs.getObject(1,UUID.class),rs.getTimestamp(2).toInstant(),
-            rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),"WAITING",0));
+            rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),"WAITING",0,Origin.parse(rs.getString(8))));
         if(rows.isEmpty()) return;
         target.acceptContacts(rows);
         source.batchUpdate("DELETE FROM nclean_contact_outbox WHERE id=?",

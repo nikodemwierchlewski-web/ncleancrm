@@ -139,7 +139,11 @@ public class OnlineService {
     static final int PUBLIC_LIMIT=50;
     @Transactional public void submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
                                        LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras){
-        request(token,name,phone,address,area,service,qty,time,photo,extras,null);
+        submit(token,name,phone,address,area,service,qty,time,photo,extras,Origin.UNKNOWN);
+    }
+    @Transactional public void submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
+                                       LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,Origin origin){
+        request(token,name,phone,address,area,service,qty,time,photo,extras,null,origin);
     }
     private static String address(String value){
         if(value==null || value.isBlank()) return null;
@@ -147,7 +151,7 @@ public class OnlineService {
         return value.strip();
     }
     private void request(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
-                         LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,UUID contact){
+                         LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,UUID contact,Origin origin){
         lock();
         var all=scope(service,qty,extras);
         if(name.isBlank()||name.length()>120) throw new IllegalArgumentException("Podaj imię.");
@@ -177,9 +181,9 @@ public class OnlineService {
         var plan=plan(schedule,offer,area);
         if(time!=null && !plan.free().contains(time)) throw new IllegalArgumentException("Termin jest już niedostępny. Wybierz inny.");
         long id=db.queryForObject("""
-            INSERT INTO online_request(token,customer_name,phone,address,district_id,service_id,quantity,requested,photo,contact_id)
-            VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id
-            """,Long.class,token,name.strip(),normalizedPhone,place,area,service,qty,time,photo,contact);
+            INSERT INTO online_request(token,customer_name,phone,address,district_id,service_id,quantity,requested,photo,contact_id,channel,landing)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id
+            """,Long.class,token,name.strip(),normalizedPhone,place,area,service,qty,time,photo,contact,origin.channel(),origin.landing());
         if(!extras.isEmpty()) store(id,0,offer);
     }
     public int publicOpen(){
@@ -250,7 +254,7 @@ public class OnlineService {
     }
 
     public record Inquiry(UUID id,Instant submitted,String name,String phone,String email,
-                          String offer,String message,String state,int revision) {
+                          String offer,String message,String state,int revision,Origin origin) {
         public String received(){
             return java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
                 .withZone(BusinessDates.WARSAW).format(submitted);
@@ -260,10 +264,11 @@ public class OnlineService {
 
     @Transactional public void acceptContacts(List<Inquiry> rows){
         db.batchUpdate("""
-            INSERT INTO contact_inquiry(id,submitted_at,customer_name,phone,email,offer,message)
-            VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING
+            INSERT INTO contact_inquiry(id,submitted_at,customer_name,phone,email,offer,message,channel,landing)
+            VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING
             """,rows.stream().map(row->new Object[]{row.id(),java.sql.Timestamp.from(row.submitted()),
-                row.name(),row.phone(),row.email(),row.offer(),row.message()}).toList());
+                row.name(),row.phone(),row.email(),row.offer(),row.message(),
+                row.origin().channel(),row.origin().landing()}).toList());
     }
 
     public record ContactDraft(Inquiry lead,List<Map<String,Object>> matches,Long area) {}
@@ -284,7 +289,7 @@ public class OnlineService {
 
     private Inquiry openContact(UUID id){
         return db.query("""
-            SELECT id,submitted_at,customer_name,phone,email,offer,message,state,revision
+            SELECT id,submitted_at,customer_name,phone,email,offer,message,state,revision,channel,landing
             FROM contact_inquiry WHERE id=? AND state<>'CLOSED'
             """,this::readInquiry,id).stream().findFirst()
             .orElseThrow(()->new IllegalArgumentException("Zapytanie jest już zamknięte lub przekazane do wyceny."));
@@ -293,7 +298,7 @@ public class OnlineService {
     private Inquiry readInquiry(java.sql.ResultSet rs,int index) throws java.sql.SQLException {
         return new Inquiry(rs.getObject(1,UUID.class),rs.getTimestamp(2).toInstant(),
             rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),
-            rs.getString(8),rs.getInt(9));
+            rs.getString(8),rs.getInt(9),new Origin(rs.getString(10),rs.getString(11)));
     }
 
     public Map<UUID,Long> converted(List<Inquiry> page){
@@ -314,7 +319,7 @@ public class OnlineService {
         extras.remove(first.service());
         UUID token=UUID.randomUUID();
         if(!contactState(id,revision,"CLOSED")) throw new IllegalArgumentException("Zapytanie się zmieniło. Otwórz je ponownie.");
-        request(token,lead.name(),phone,address,area,first.service(),first.quantity(),null,null,extras,id);
+        request(token,lead.name(),phone,address,area,first.service(),first.quantity(),null,null,extras,id,lead.origin());
         long request=db.queryForObject("""
             UPDATE online_request SET revision=1, state=? WHERE token=? RETURNING id
             """,Long.class,lead.state(),token);
@@ -325,7 +330,7 @@ public class OnlineService {
     public List<Inquiry> contacts(boolean archive,int page){
         String filter=archive ? "state='CLOSED'" : "state<>'CLOSED'";
         return db.query("""
-            SELECT id,submitted_at,customer_name,phone,email,offer,message,state,revision
+            SELECT id,submitted_at,customer_name,phone,email,offer,message,state,revision,channel,landing
             FROM contact_inquiry WHERE %s ORDER BY submitted_at DESC,id LIMIT 11 OFFSET ?
             """.formatted(filter),this::readInquiry,10L*page);
     }
@@ -472,7 +477,7 @@ public class OnlineService {
     public Inbox inbox(Long open){
         var rows=db.queryForList("""
             SELECT q.id,q.revision,q.state,q.customer_name,q.phone,q.address,q.service_id,q.district_id,q.requested,q.quantity,
-              lead.email,lead.message AS original_message,q.photo IS NOT NULL AS illustrated,d.name AS district,s.name AS service,s.unit,s.price
+              lead.email,lead.message AS original_message,q.channel,q.landing,q.photo IS NOT NULL AS illustrated,d.name AS district,s.name AS service,s.unit,s.price
             FROM online_request q JOIN district d ON q.district_id=d.id JOIN service_definition s ON s.id=q.service_id
             LEFT JOIN contact_inquiry lead ON lead.id=q.contact_id
             WHERE q.state IN ('WAITING','AWAITING_REPLY') ORDER BY (q.state='AWAITING_REPLY'),q.created_at,q.id
@@ -492,6 +497,7 @@ public class OnlineService {
             long district=(Long)row.get("district_id");
             WroclawAreas.match((String)row.get("address"),areas)
                 .filter(a->a.id()!=district).ifPresent(a->row.put("checkArea",a.label()));
+            row.put("origin",new Origin((String)row.get("channel"),(String)row.get("landing")));
             var offer=saved.get(row.get("id"));
             row.put("offer",offer);
             boolean unfolded=row.get("id").equals(open);

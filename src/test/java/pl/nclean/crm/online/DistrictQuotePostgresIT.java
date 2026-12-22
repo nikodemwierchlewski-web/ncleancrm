@@ -64,7 +64,7 @@ class DistrictQuotePostgresIT {
     }
     private UUID lead(String phone){
         var id=UUID.randomUUID();
-        online.acceptContacts(List.of(new OnlineService.Inquiry(id,Instant.now(),"Ada",phone,"ada@example.invalid","Meble","Cena?","WAITING",0)));
+        online.acceptContacts(List.of(new OnlineService.Inquiry(id,Instant.now(),"Ada",phone,"ada@example.invalid","Meble","Cena?","WAITING",0,Origin.UNKNOWN)));
         return id;
     }
     private long quote(UUID lead,String address){

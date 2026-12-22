@@ -25,6 +25,7 @@
 <p>Wybierz usługę i dzielnicę. Pokażemy terminy, w których zdążymy wykonać całą usługę.</p>
 <p role="alert" th:if="${error}" th:text="${error}"></p>
 <form method="get" th:action="@{/rezerwacja}+'#terminy'">
+<input type="hidden" name="_z" th:if="${origin.known()}" th:value="${origin.code()}">
 <label>Usługa<select name="service" required><option value="">Wybierz usługę</option>
 <option th:each="s:${services}" th:value="${s.id}" th:selected="${service == s.id}" th:text="${s.name+' · '+s.unit}"></option></select></label>
 <div class="pair">
@@ -43,6 +44,7 @@
 <form id="terminy" th:if="${plan != null}" th:action="@{/rezerwacja}" method="post" enctype="multipart/form-data">
 <input th:each="e:${extras}" type="hidden" th:name="${'extra_'+e.key}" th:value="${e.value}">
 <input type="hidden" name="token" th:value="${token}">
+<input type="hidden" name="_z" th:if="${origin.known()}" th:value="${origin.code()}">
 <input type="hidden" name="service" th:value="${service}"><input type="hidden" name="area" th:value="${area}"><input type="hidden" name="qty" th:value="${qty}">
 <h2 th:text="${'Najbliższe 21 dni · '+plan.minutes+' min'}"></h2>
 <p th:if="${retrySlot != null and retrySlot != 'ask'}">Przy wyborze terminu dodaj zdjęcie ponownie.</p>

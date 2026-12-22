@@ -198,4 +198,20 @@ class CrmBridgeTest {
             .param("message","Fotel")).andExpect(flash().attributeExists("contactError","ncleanEmail"))
             .andExpect(flash().attributeCount(2));
     }
+
+    @Test void inquiryCarriesSourceAndBadSourceNeverBlocksIt() throws Exception {
+        for (String origin : new String[]{"GOOGLE_ADS~/blog", "<script>", ""}) {
+            var saved=mock(org.springframework.jdbc.core.JdbcTemplate.class);
+            var form=new NcleanEmail();
+            form.setName("Anna"); form.setTelephone("600000001"); form.setEmail("a@example.invalid");
+            form.setMessage("Fotel"); form.setOrigin(origin);
+            new ContactIntake(saved,mail,true).receive(form);
+            verify(saved).update(contains("origin"),any(),eq("Anna"),eq("600000001"),eq("a@example.invalid"),eq(""),eq("Fotel"),
+                eq(origin.startsWith("GOOGLE")?origin:""));
+        }
+        mvc.perform(post("/send-email").with(csrf()).with(r->{r.setRemoteAddr("192.0.2.46");return r;})
+            .param("name","Anna").param("telephone","600000001").param("email","a@example.invalid")
+            .param("message","Fotel").param("origin","x".repeat(3000)))
+            .andExpect(flash().attribute("contactSaved",true));
+    }
 }

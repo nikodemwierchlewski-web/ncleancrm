@@ -240,12 +240,13 @@ class FieldVisitPostgresIT {
             SELECT id,revision,service_id,'Test',1,'szt',75,75 FROM online_request WHERE contact_id=?
             """,lead);
         var report=sales.results(day,day);
-        assertEquals(2,report.get(0).requests());
-        assertEquals(1,report.get(0).waiting());
-        assertEquals(1,report.get(0).pendingQuotes());
-        assertEquals(0,report.get(0).declined());
-        assertEquals("Formularz kontaktowy",report.get(1).service());
-        assertEquals(0,sales.results(day.plusDays(1),day.plusDays(1)).get(0).requests());
+        assertEquals(2,report.total().requests());
+        assertEquals(1,report.total().waiting());
+        assertEquals(1,report.total().pendingQuotes());
+        assertEquals(0,report.total().declined());
+        assertEquals("Formularz kontaktowy",report.forms().get(0).label());
+        assertEquals("Nie wybrano usługi",report.services().get(0).label());
+        assertEquals(0,sales.results(day.plusDays(1),day.plusDays(1)).total().requests());
     }
 
     @Test void completedBreakdownReconcilesMixedVisitsAndChemistry() throws Exception {
@@ -278,13 +279,13 @@ class FieldVisitPostgresIT {
         assertEquals(2,r.total().visits());
         assertEquals(1,r.total().clients());
         assertEquals(1,r.total().returning());
-        assertEquals("Google / Mapy",r.sources().get(0).label());
+        assertEquals("Google, nie wiem skąd",r.sources().get(0).label());
         assertEquals(new BigDecimal("380.00"),r.sources().get(0).remaining());
         assertEquals(new BigDecimal("400.00"),r.districts().get(0).revenue());
         assertEquals(new BigDecimal("240.00"),r.services().get(0).revenue());
         assertEquals(new BigDecimal("140.00"),r.services().get(1).remaining());
         mvc.perform(get("/online/results").with(user("owner").roles("OWNER")).param("from",day.toString()).param("to",end.toString()))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Google / Mapy")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Google, nie wiem skąd")))
             .andExpect(content().string(containsString("Powracający · 1")))
             .andExpect(content().string(containsString("Po chemii · 380,00 zł")));
         db.update("UPDATE booking_item SET final_amount=NULL,actual_defined=false WHERE booking_id IN (SELECT id FROM booking WHERE day=?)",day);
@@ -297,6 +298,54 @@ class FieldVisitPostgresIT {
         var incomplete=breakdown.completed(day,end);
         assertEquals(1,incomplete.total().unpriced());
         assertEquals(new BigDecimal("200.00"),incomplete.total().revenue());
+    }
+
+    @Test void customerSourceAndInquirySourceStaySeparateAndVisitCountsOnce() throws Exception {
+        var day=BusinessDates.today().minusDays(2);
+        var received=day.atStartOfDay(BusinessDates.WARSAW).toOffsetDateTime();
+        long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
+        long customer=records.saveCustomer(null,0,"Anna","700000009","Test","",true);
+        db.update("UPDATE crm_customer SET source='REFERRAL' WHERE id=?",customer);
+        long visit=records.book(UUID.randomUUID(),day,LocalTime.NOON,customer,null,null,"Test",
+            Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
+        long byPhone=records.book(UUID.randomUUID(),day,LocalTime.of(16,0),customer,null,null,"Test",
+            Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
+        db.update("UPDATE booking SET status='DONE',final_total=300 WHERE id IN (?,?)",visit,byPhone);
+        var lead=UUID.randomUUID();
+        // The same person wrote twice. One message became a quote and then the visit.
+        db.update("""
+            INSERT INTO contact_inquiry(id,submitted_at,customer_name,phone,email,offer,message,state,channel,landing)
+            VALUES (?,?,'Anna','700 000 009','a@example.invalid','Pranie tapicerki meblowej','','CLOSED','GOOGLE_ADS','/meble'),
+                   (gen_random_uuid(),?,'Anna','+48700000009','a@example.invalid','','','CLOSED','GOOGLE_SEO','/')
+            """,lead,received,received);
+        db.update("""
+            INSERT INTO online_request(token,contact_id,created_at,customer_name,phone,address,district_id,service_id,quantity,
+                state,revision,booking_id,channel,landing)
+            SELECT gen_random_uuid(),?,?,'Anna','+48700000009','Test',min(id),?,1,'ACCEPTED',2,?,'GOOGLE_ADS','/meble' FROM district
+            """,lead,received,service,visit);
+        for(int revision:List.of(1,2)) db.update("""
+            INSERT INTO online_quote_line(request_id,revision,service_id,name,quantity,unit,price,base)
+            SELECT id,?,service_id,'Test',1,'szt',900,900 FROM online_request WHERE contact_id=?
+            """,revision,lead);
+        var report=sales.results(day,day);
+        assertEquals(2,report.total().requests());
+        assertEquals(1,report.total().phones());
+        assertEquals(new BigDecimal("300.00"),report.total().revenue());
+        var ads=report.channels().stream().filter(r->r.label().equals("Reklama Google")).findFirst().orElseThrow();
+        assertEquals(1,ads.requests());
+        assertEquals(new BigDecimal("300.00"),ads.revenue());
+        assertEquals(Set.of("/meble","Strona główna"),report.landings().stream().map(r->r.label()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(Set.of("Pranie tapicerki meblowej","Nie wybrano usługi"),
+            report.services().stream().map(r->r.label()).collect(java.util.stream.Collectors.toSet()));
+        var done=breakdown.completed(day,day);
+        assertEquals(new BigDecimal("600.00"),done.total().revenue());
+        assertEquals("Polecenie",done.sources().get(0).label());
+        assertEquals(2,done.sources().get(0).visits());
+        assertEquals(Map.of("Reklama Google",1L,"Bez zgłoszenia online",1L),
+            done.channels().stream().collect(java.util.stream.Collectors.toMap(r->r.label(),r->r.visits())));
+        mvc.perform(get("/online/results").with(user("owner").roles("OWNER")).param("from",day.toString()).param("to",day.toString()))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Różne numery telefonu · 1")))
+            .andExpect(content().string(containsString("Bez zgłoszenia online")));
     }
 
     @Test void onlineSalesCountWholeRequestsAndConfirmedRevenueOnly() throws Exception {
@@ -327,16 +376,18 @@ class FieldVisitPostgresIT {
                 VALUES(?,?,'Test','700000000','Test',?,?,1,?,?)
                 """,UUID.randomUUID(),state.equals("OUTSIDE")?start.plusDays(1):start,district,a,request,id);
         }
-        var rows=sales.results(day,day);
-        assertEquals(2,rows.size());
-        var total=rows.get(0);
+        var report=sales.results(day,day);
+        assertEquals(1,report.services().size());
+        var total=report.total();
+        assertEquals(1,total.phones());
         assertEquals(7,total.requests());
         assertEquals(4,total.booked());
         assertEquals(1,total.cancelled());
         assertEquals(2,total.completed());
         assertEquals(1,total.unconfirmed());
         assertEquals(new BigDecimal("1250.14"),total.revenue());
-        assertEquals(total.revenue(),rows.get(1).revenue());
+        for(var rows:List.of(report.services(),report.channels(),report.landings(),report.forms()))
+            assertEquals(total.revenue(),rows.get(0).revenue());
         assertEquals("57,1%",total.conversion());
         mvc.perform(get(url).with(owner).param("from",day.toString()).param("to",day.toString()))
             .andExpect(status().isOk()).andExpect(content().string(containsString("57,1%")))

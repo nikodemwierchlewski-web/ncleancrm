@@ -16,11 +16,11 @@ Druga część ujmuje wszystkie nieusunięte wykonane wizyty według dnia usług
 
 - Jedna usługa otrzymuje pełną potwierdzoną kwotę. Przy wielu usługach wszystkie ceny końcowe pozycji muszą sumować się do kwoty wizyty. W przeciwnym razie wizyta trafia do grupy „Bez podziału ceny”.
 - Ranking dzielnic używa obszaru zapisanego przy zleceniu. Adres bez przypisanej dzielnicy trafia do „Bez dzielnicy”.
-- Źródło pochodzi z bieżącej kartoteki. Przy akceptacji zgłoszenia możesz ustawić je dla nowego klienta. Wybór istniejącej osoby zachowuje jej źródło. Zmiana źródła w kartotece wpływa także na wcześniejsze okresy.
+- Źródło klienta pochodzi z bieżącej kartoteki, a źródło zapytania ze zgłoszenia, z którego powstała wizyta. Przy akceptacji zgłoszenia możesz ustawić je dla nowego klienta. Wybór istniejącej osoby zachowuje jej źródło. Zmiana źródła w kartotece wpływa także na wcześniejsze okresy.
 - Nowy klient pierwszy raz skorzystał z usługi w okresie raportu. Powracający miał wykonaną wizytę jeszcze przed początkiem okresu. Identyfikatorem jest kartoteka. Nie sumuj liczby klientów z poszczególnych usług lub dzielnic.
 
 ## Interpretacja wyniku
 
 Przychód pomija zlecenia bez potwierdzonej ceny. Wynik po chemii jest dostępny wyłącznie dla grup z pełnymi cenami i danymi zużycia. Raport oznacza użycie norm. Źródła z policzonym wynikiem są sortowane malejąco według kwoty po chemii. Przy brakach pokazujemy dostępny przychód.
 
-Paliwo, czas pracy, wydatki na pozyskanie klienta, utrzymanie i podatki nie są dzielone między źródła. Google i Mapy stanowią jedną kategorię. Raport nie przypisuje sprzedaży do konkretnego słowa kluczowego ani nie mierzy zwrotu z SEO lub reklam.
+Paliwo, czas pracy, wydatki na pozyskanie klienta, utrzymanie i podatki nie są dzielone między źródła. Google ma osobne źródła dla wyszukiwarki, Map i reklam, opis w `ETAP-16.md`. Raport nie przypisuje sprzedaży do konkretnego słowa kluczowego ani nie mierzy zwrotu z SEO lub reklam.

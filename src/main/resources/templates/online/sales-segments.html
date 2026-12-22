@@ -18,4 +18,21 @@
     </li>
   </ol>
 </section>
+<details th:fragment="leads(title,description,rows,unfolded)" class="card sales-ranking" th:open="${unfolded}">
+  <summary><strong th:text="${title}"></strong></summary>
+  <p th:text="${description}"></p>
+  <ol>
+    <li th:each="r:${rows}">
+      <div>
+        <strong th:text="${r.label}"></strong>
+        <span th:text="${'Zgłoszenia · '+r.requests+' · Przyjęte · '+r.booked+' ('+r.conversion()+')'}"></span>
+      </div>
+      <div>
+        <span th:text="${'Wykonane · '+r.completed+' ('+r.completion()+')'}"></span>
+        <strong th:text="${'Przychód · '+#numbers.formatDecimal(r.revenue,1,'WHITESPACE',2,'COMMA')+' zł'}"></strong>
+      </div>
+      <small th:if="${r.unconfirmed>0}" th:text="${'Bez potwierdzonej ceny · '+r.unconfirmed}"></small>
+    </li>
+  </ol>
+</details>
 </body></html>

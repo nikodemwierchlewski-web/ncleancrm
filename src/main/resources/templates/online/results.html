@@ -28,6 +28,7 @@
 <th:block th:if="${total.requests > 0}">
 <section class="card">
 <h2 th:text="${'Zgłoszenia · '+total.requests}"></h2>
+<p th:if="${total.phones < total.requests}" th:text="${'Różne numery telefonu · '+total.phones+'. Część osób napisała więcej niż raz.'}"></p>
 <p th:text="${'Nowe '+total.waiting+' · Czekam na odpowiedź '+total.replies+' · Odrzucone lub zamknięte '+total.declined}"></p>
 <p th:text="${'W tym zapisane wyceny oczekujące na odpowiedź · '+total.pendingQuotes}"></p>
 <p><strong th:text="${'Przyjęte '+total.booked+' ('+total.conversion()+')'}"></strong></p>
@@ -37,17 +38,14 @@
 <p th:if="${total.unconfirmed > 0}" class="notice" th:text="${'Wykonane bez potwierdzonej ceny · '+total.unconfirmed+' (pominięte w przychodzie)'}"></p>
 </section>
 <p>Oba odsetki liczymy od wszystkich zgłoszeń. Przyjęte obejmują też późniejsze anulowania i usunięcia.</p>
-<h2>Skąd przyszły zgłoszenia</h2>
-<p>Zgłoszenia z kalendarza grupujemy według głównej usługi. Zapytania z formularza kontaktowego liczymy raz, również po przekazaniu do wyceny.</p>
-<article class="card" th:each="s:${services}">
-<h3 th:text="${s.service}"></h3>
-<p th:text="${'Zgłoszenia '+s.requests+' · Przyjęte '+s.booked+' ('+s.conversion()+') · Wykonane '+s.completed+' ('+s.completion()+')'}"></p>
-<p th:text="${'Przychód · '+#numbers.formatDecimal(s.revenue,1,'WHITESPACE',2,'COMMA')+' zł'}"></p>
-</article>
+<details th:replace="~{online/sales-segments :: leads('Skąd przyszło zapytanie','Źródło wejścia na stronę, z którego klient wysłał to zapytanie. Mapy wymagają oznaczonego linku w wizytówce Google.',${leads.channels},true)}"></details>
+<details th:replace="~{online/sales-segments :: leads('Strona wejścia','Pierwsza strona nclean.pl, którą klient otworzył przed wysłaniem zapytania.',${leads.landings},false)}"></details>
+<details th:replace="~{online/sales-segments :: leads('Usługa','Usługa wybrana przez klienta w zapytaniu.',${leads.services},false)}"></details>
+<details th:replace="~{online/sales-segments :: leads('Formularz','Zapytanie z formularza liczymy raz, również po przekazaniu do wyceny.',${leads.forms},false)}"></details>
 </th:block>
 <section id="completed-sales">
 <h2>Wykonane wizyty ze wszystkich kanałów</h2>
-<p>Tu zakres dat dotyczy dnia wykonania usługi. Kwoty mogą się różnić od wyników zgłoszeń online.</p>
+<p>Tu zakres dat dotyczy dnia wykonania usługi. To te same pieniądze liczone inaczej, więc nie dodawaj ich do przychodu ze zgłoszeń online.</p>
 <p th:if="${completed.total==null}">Brak wykonanych wizyt w wybranym okresie.</p>
 <th:block th:if="${completed.total!=null}" th:with="allVisits=${completed.total}">
 <div class="card">
@@ -63,7 +61,8 @@
 <p>Przychód obejmuje wyłącznie potwierdzone ceny. Wynik po chemii pomija paliwo, pracę, reklamę, podatki i koszty stałe. Kreska oznacza brak pełnych danych. Wynik oparty na normie zużycia jest szacunkowy.</p>
 <section th:replace="~{online/sales-segments :: ranking('Usługi','Przy kilku usługach cena musi być rozpisana na pozycje zgodnie z sumą wizyty. Inaczej cała kwota trafia do grupy bez podziału. Jedna wizyta może wystąpić przy kilku usługach.',${completed.services})}"></section>
 <section th:replace="~{online/sales-segments :: ranking('Dzielnice','Według dzielnicy zapisanej przy wizycie, od największego przychodu.',${completed.districts})}"></section>
-<section th:replace="~{online/sales-segments :: ranking('Źródła klientów','Według aktualnej kartoteki klienta. Najpierw pełne wyniki po chemii, dalej grupy z brakami. Google i Mapy są liczone łącznie.',${completed.sources})}"></section>
+<section th:replace="~{online/sales-segments :: ranking('Źródła klientów','Skąd klient pierwszy raz trafił do NClean, według jego kartoteki. Najpierw pełne wyniki po chemii, dalej grupy z brakami.',${completed.sources})}"></section>
+<section th:replace="~{online/sales-segments :: ranking('Źródła zapytań','Skąd przyszło zapytanie, z którego powstała ta wizyta. Stały klient może wrócić inną drogą niż za pierwszym razem. Każda wizyta jest tu raz.',${completed.channels})}"></section>
 </th:block>
 </section>
 </th:block></main></body></html>
