@@ -1,0 +1,26 @@
+[
+    {
+        "id": 1,
+        "imgSrc": "iczaloga.webp",
+        "header": "WYKWALIFIKOWANA ZAŁOGA",
+        "description": "Nasi pracownicy posiadają wieloletnie doświadczenie w sprzątaniu. Posiadamy kadrę, która jest odpowiednio wyszkolona."
+    },
+    {
+        "id": 2,
+        "imgSrc": "icdetergent.webp",
+        "header": "PROFESJONALNE DETERGENTY",
+        "description": "Korzystamy tylko z chemii przeznaczonej do zadań profesjonalnych. Odpowiednio dobieramy produkty do czyszczenia, które posiadają atesty i certyfikaty."
+    },
+    {
+        "id": 3,
+        "imgSrc": "ichome.webp",
+        "header": "KOMPLEKSOWA OCHRONA",
+        "description": "Nasz szeroki wybór usług jest odpowiednio dostosowany do indywidualnych potrzeb."
+    },
+    {
+        "id": 4,
+        "imgSrc": "icsamochod.webp",
+        "header": "DOJAZD GRATIS",
+        "description": "W obrębie miasta dojeżdżamy za darmo. Nie musisz się martwić o dodatkowe koszta."
+    }
+]

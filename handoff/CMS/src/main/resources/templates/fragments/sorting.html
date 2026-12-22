@@ -1,0 +1,10 @@
+    <div class="home_sorting_link" th:fragment="sortingpost(field,label)">
+        <p class="home_sorting_text">Sortuj po: </p>
+        <a th:href="@{'/?' + ${keyword!=null && keyword!=''? 'keyword=' + keyword + '&' : ''}
+                + 'page=' + ${currentPage} + '&size=' + ${pageSize}
+                + ${sortField!=null ? '&sort=' + field + ',' + (sortField == field ? reverseSortDirection : sortDirection) : ''}}">
+    [[${label}]] </a>
+  <span th:if="${sortField == field}"
+    th:class="${sortDirection == 'asc' ? 'bi bi-arrow-up' : 'bi bi-arrow-down'}"></span>
+
+    </div>

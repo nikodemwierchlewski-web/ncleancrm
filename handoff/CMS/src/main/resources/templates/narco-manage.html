@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+  lang="pl"
+>
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" th:href="@{/css/bootstrap-icons.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"></noscript>
+    <link rel="preload" th:href="@{/font/Montserrat-VariableFont_wght.ttf}" as="font" type="truetype" crossorigin>
+
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/favicon-16x16.png}"
+    />
+
+    <link rel="stylesheet" th:href="@{/css/nclean-blog-admin.css}" />
+    <title>POLONARKO TABELA</title>
+    <meta
+      name="description"
+      content="POLONARKO TABELE"
+    />
+    <meta name="author" content="FishWeb" />
+  </head>
+  <body style="display: flex; flex-direction: column; align-items: center">
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div class="container user_posts_container">
+      <h1 class="user_posts_header">NEWSLETTER POLONARKO</h1>
+      <div class="col-1 mb-3 mt-1" style="border: 2px solid white"></div>
+      <div class="user_posts_table_container">
+        <div class="table-responsive user_posts_table_div">
+          <table class="table table-hover table-bordered">
+            <thead>
+              <tr>
+                <td>Lp:</td>
+                <td>Imię</td>
+                <td>Email</td>
+                <td>Numer telefonu</td>
+                <td>Akcje</td>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr th:each="emailNarcoClient : ${emailNarcoClients}">
+                <td th:text="${emailNarcoClient.id}" />
+                <td th:text="${emailNarcoClient.name}" />
+                <td th:text="${emailNarcoClient.email}" />
+                <td th:text="${emailNarcoClient.telephone}" />
+                <td>
+                  <div class="d-flex align-self-center justify-content-evenly">
+                    <details class="text-start" sec:authorize="hasRole('ADMIN')">
+                  <summary class="btn btn-outline-danger">Usuń</summary>
+                  <form class="mt-2" method="post" th:action="@{/narko-clients/delete/{id}(id=${emailNarcoClient.id})}">
+                    <p class="mb-2">Usunąć kontakt z newslettera nr <span th:text="${emailNarcoClient.id}"></span>? Tej operacji nie można cofnąć.</p>
+                    <button class="btn btn-danger" type="submit">Tak, usuń</button>
+                  </form>
+                </details>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
+    <script th:src="@{/js/narco-manage.js}"></script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition:
+    opacity 1s ease-out,
+    transform 0.8s cubic-bezier(0.2, 1, 0.3, 1);
+  transition-delay: 0.1s;
+}
+.up {
+  opacity: 0;
+  transform: translateY(-30px);
+  transition:
+    opacity 1s ease-out,
+    transform 0.8s cubic-bezier(0.2, 1, 0.3, 1);
+  transition-delay: 0.1s;
+}
+.right {
+  opacity: 0;
+  transform: translateX(-30px);
+  transition:
+    opacity 1s ease-out,
+    transform 0.8s cubic-bezier(0.2, 1, 0.3, 1);
+  transition-delay: 0.1s;
+}
+.left {
+  opacity: 0;
+  transform: translateX(30px);
+  transition:
+    opacity 1s ease-out,
+    transform 0.8s cubic-bezier(0.2, 1, 0.3, 1);
+  transition-delay: 0.1s;
+}
+.reveal.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+.up.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+.right.active {
+  opacity: 1;
+  transform: translateX(0);
+}
+.left.active {
+  opacity: 1;
+  transform: translateX(0);
+}

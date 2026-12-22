@@ -1,0 +1,43 @@
+@import "base";
+@import "shared";
+
+.nclean-manage-form-main {
+  background: var(--main-gradient-color);
+  color: var(--main-white-color) !important;
+  font-family: var(--font-family-main);
+  padding: 0;
+  height: 100%;
+}
+.nclean-additional-page-header-container {
+  border: 2px solid white;
+  padding: 0.5rem;
+  color: white !important;
+}
+.nclean-additional-body-container {
+  color: white !important;
+}
+.nclean-additional-image {
+  width: 100%;
+  max-height: 400px;
+}
+.offcanvasOrderNowButton {
+  width: 50%;
+  height: 100px;
+  background-color: var(--main-grey-color);
+  color: var(--main-black-color);
+  font-family: var(--font-family-main);
+  font-size: var(--font-size-offcanvas-order-now-button);
+  border-radius: 15%;
+  border: 2px solid var(--main-blue-color);
+  text-decoration: none;
+  word-break: keep-all;
+  margin-top: 2rem;
+  text-align: center;
+  text-shadow: var(--main-text-shadow);
+  box-shadow: var(--main-box-shadow);
+}
+.offcanvasOrderNowButton:hover {
+  background-color: var(--main-white-color);
+  color: var(--main-blue-color);
+  border: 5px solid var(--main-blue-color);
+}

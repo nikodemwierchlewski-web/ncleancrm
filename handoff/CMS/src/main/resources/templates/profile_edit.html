@@ -1,0 +1,127 @@
+<!doctype html>
+<html
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="preload"
+      th:href="@{/css/bootstrap-icons.min.css}"
+      as="style"
+      onload="
+        this.onload = null;
+        this.rel = 'stylesheet';
+      "
+    />
+    <noscript
+      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
+    /></noscript>
+    <link
+      rel="preload"
+      th:href="@{/font/Montserrat-VariableFont_wght.ttf}"
+      as="font"
+      type="truetype"
+      crossorigin
+    />
+    <script
+      src="https://cdn.tiny.cloud/1/3ephg47qvjohz6tmwuqjkbubohgbt1k81yqnu6tmoe4n8zey/tinymce/6/tinymce.min.js"
+      referrerpolicy="origin"
+    ></script>
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/favicon-16x16.png}"
+    />
+
+    <link rel="stylesheet" th:href="@{/css/nclean-blog-admin.css}" />
+    <title>Nclean Blog - Edytuj Profil</title>
+    <meta name="description" content="Edytuj profil Nclean Blog" />
+    <meta name="author" content="FishWeb" />
+  </head>
+  <body>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div class="container profile_container">
+      <h1 class="profile_account_name mt-3" style="color: white">
+        Edytuj profil
+        <span th:text="${accountEdit.firstName}">Nazwa profilu</span>
+      </h1>
+      <div class="col-2 mb-5" style="border-top: 3px solid white"></div>
+      <div class="profile_main">
+        <form
+          action="#"
+          th:action="@{'/user/{id}' (id=${accountEdit.id})}"
+          th:object="${accountEdit}"
+          enctype="multipart/form-data"
+          method="POST"
+          class="container-fluid"
+        >
+          <div class="" style="">
+            <label class="form-label">Imię profilowe</label>
+            <input
+              class="form-control"
+              th:value="${accountEdit.firstName}"
+              th:field="*{firstName}"
+            />
+          </div>
+          <div class="">
+            <label class="form-label">Nazwisko profilowe</label>
+            <input
+              class="form-control"
+              th:value="${accountEdit.lastName}"
+              th:field="*{lastName}"
+            />
+          </div>
+          <div class="form-group">
+            <input
+              class="form-control"
+              type="hidden"
+              th:value="${accountEdit.email}"
+              th:field="*{email}"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Bio użytkownika</label>
+            <textarea
+              th:field="*{accountBio}"
+              style="width: 100%; height: 450px"
+            ></textarea>
+            <script>
+              tinymce.init({
+                selector: "#accountBio",
+                plugins: "link lists media code emoticons",
+                toolbar:
+                  "alignleft aligncenter alignright alignjustify | formatselect | bullist numlist | outdent indent | link code | emoticons",
+                toolbar_mode: "floating",
+                paste_as_text: true,
+                entity_encoding: "raw",
+              });
+            </script>
+          </div>
+          <div class="d-flex flex-row-reverse mt-3 mb-3">
+            <button class="btn btn_posts_forms" type="submit">Wyślij</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div
+      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
+    ></div>
+    <script th:src="@{/js/navbar.js}"></script>
+  </body>
+</html>

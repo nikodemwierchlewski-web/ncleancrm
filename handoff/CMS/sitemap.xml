@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+   <url>
+
+      <loc>https://nclean.pl/</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <changefreq>monthly</changefreq>
+
+      <priority>0.8</priority>
+
+   </url>
+
+   <url>
+
+      <loc>https://nclean.pl/#ONas</loc>
+
+      <changefreq>monthly</changefreq>
+
+   </url>
+
+   <url>
+
+      <loc>https://nclean.pl/#Uslugi</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <changefreq>weekly</changefreq>
+
+   </url>
+
+      <url>
+
+      <loc>https://nclean.pl/blog</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <changefreq>weekly</changefreq>
+
+   </url>
+
+    <url>
+
+      <loc>https://nclean.pl/#pranie-tapicerki-meblowej</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <priority>0.7</priority>
+
+   </url>
+
+    <url>
+
+      <loc>https://nclean.pl/#czyszczenie-samochodów</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <priority>0.7</priority>
+
+   </url>
+
+    <url>
+
+      <loc>https://nclean.pl/#pranie-dywanów-i-wykładzin</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <priority>0.7</priority>
+
+   </url>   
+
+    <url>
+
+      <loc>https://nclean.pl/#polerowanie-reflektorów</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <priority>0.7</priority>
+
+   </url>
+   
+    <url>
+
+      <loc>https://nclean.pl/#sprzątanie-mieszkań-i-biur</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <priority>0.7</priority>
+
+   </url>
+
+    <url>
+
+      <loc>https://nclean.pl/#ozonowanie</loc>
+
+      <lastmod>2026-04-11T10:00:51.590Z</lastmod>
+
+      <priority>0.7</priority>
+
+   </url>   
+   
+   <url>
+
+      <loc>https://nclean.pl/#Kontakt</loc>
+
+      <lastmod>2026-04-11T:00:51.590Z</lastmod>
+
+      <priority>0.4</priority>
+
+   </url>
+
+</urlset>

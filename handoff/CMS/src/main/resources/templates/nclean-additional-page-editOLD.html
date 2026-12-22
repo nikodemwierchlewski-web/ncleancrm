@@ -1,0 +1,349 @@
+<!doctype html>
+<html
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head>
+    <head>
+      <meta charset="utf-8" />
+      <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>Edytuj podstronę Nclean</title>
+      <meta tag="description" content="Strona edytująca podstronę Nclean" />
+      <link
+        rel="apple-touch-icon"
+        sizes="180x180"
+        th:href="@{/favicon/nclean-apple-touch-icon.png}"
+      />
+      <link
+        rel="icon"
+        type="image/png"
+        sizes="32x32"
+        th:href="@{/favicon/nclean-favicon-32x32.png}"
+      />
+      <link
+        rel="icon"
+        type="image/png"
+        sizes="16x16"
+        th:href="@{/favicon/nclean-favicon-16x16.png}"
+      />
+      <link
+        rel="preload"
+        th:href="@{/css/bootstrap-icons.min.css}"
+        as="style"
+        onload="
+          this.onload = null;
+          this.rel = 'stylesheet';
+        "
+      />
+      <noscript
+        ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
+      /></noscript>
+      <link
+        rel="preload"
+        th:href="@{/font/Montserrat-VariableFont_wght.ttf}"
+        as="font"
+        type="truetype"
+        crossorigin
+      />
+      <script
+        src="https://cdn.tiny.cloud/1/3ephg47qvjohz6tmwuqjkbubohgbt1k81yqnu6tmoe4n8zey/tinymce/6/tinymce.min.js"
+        referrerpolicy="origin"
+      ></script>
+      <link rel="stylesheet" th:href="@{/css/nclean-manage.css}" />
+      <meta name="author" content="FishWeb" />
+    </head>
+  </head>
+  <body>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div class="container-fluid nclean-manage-form-main">
+      <div class="nclean-manage-form-header">
+        <div class="container">
+          <p>Edytujesz podstronę NCLEAN</p>
+        </div>
+      </div>
+      <div class="container mt-2 mb-2">
+        <ol>
+          <li>Podstrona musi posiadać nazwę dokumentu!!</li>
+          <li>
+            Podstrona musi posiadać wypełniony adres URL podstrony który jest
+            unikalny co oznacza że żadna inna podstrona nie posiada takiego
+            adresu url!
+          </li>
+          <li>Podstrona musi posiadać opis dokumentu (meta-description)</li>
+          <li>Podstrona musi posiadać keywordsy dokumentu (keywords)</li>
+        </ol>
+        <div
+          th:if="${error}"
+          class="alert alert-danger alert-dismissible fade show"
+          role="alert"
+        >
+          <strong>Błąd!</strong> <span th:text="${error}">Komunikat błędu</span>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close"
+          ></button>
+        </div>
+        <form
+          th:action="@{/manage/nclean/sites/update/{id}(id=${ncleanAdditionalPages.id})}"
+          th:object="${ncleanAdditionalPages}"
+          method="POST"
+          enctype="multipart/form-data"
+        >
+          <h2>Meta tagi podstrony (sekcja head)</h2>
+          <div class="row main-edit-row mt-2 mb-5">
+            <div class="col-12 offer-box">
+              <div class="d-flex flex-column form-column">
+                <div class="d-flex flex-column form-column">
+                  <label for="documentTitle" class="form-label"
+                    >Nazwa podstrony (tag title)</label
+                  >
+                  <div
+                    class="alert alert-warning"
+                    th:if="${#fields.hasErrors('documentTitle')}"
+                    th:errors="*{documentTitle}"
+                  ></div>
+                  <input
+                    type="text"
+                    class="form-control"
+                    th:field="*{documentTitle}"
+                    id="documentTitle"
+                    name="documentTitle"
+                    placeholder="Pranie tapicerki meblowej Wrocław krzyki NCLEAN"
+                  />
+                </div>
+                <div class="d-flex flex-column form-column">
+                  <label for="documentUrl" class="form-label"
+                    >Preferowany adres URL podstrony (SEO):
+                    https://nclean.pl/wroclaw/URL</label
+                  >
+                  <input
+                    type="text"
+                    class="form-control"
+                    th:field="*{documentUrl}"
+                    id="documentUrl"
+                    name="documentUrl"
+                    placeholder="Promocja-Nclean-Wroclaw-Krzyki"
+                  />
+                </div>
+                <div class="d-flex flex-column form-column">
+                  <label for="documentDescription" class="form-label"
+                    >Opis podstrony (meta description)</label
+                  >
+                  <div
+                    class="alert alert-warning"
+                    th:if="${#fields.hasErrors('documentDescription')}"
+                    th:errors="*{documentDescription}"
+                  ></div>
+                  <textarea
+                    class="form-control"
+                    id="documentDescription"
+                    name="documentDescription"
+                    th:field="*{documentDescription}"
+                    placeholder="Profesjonalne pranie tapicerki samochodowej wykonane przez NCLEAN we Wrocławiu. Zdjęcie przedstawia fotel samochodowy przed i po czyszczeniu – usunięcie zabrudzeń, osadów oraz przywrócenie naturalnego koloru tapicerki. Mobilne czyszczenie wnętrza."
+                    style="height: 100px"
+                  ></textarea>
+                </div>
+                <div class="d-flex flex-column form-column">
+                  <label for="documentKeywords" class="form-label"
+                    >Wybrane Keywords dla tagu (meta keywords)</label
+                  >
+                  <div
+                    class="alert alert-warning"
+                    th:if="${#fields.hasErrors('documentKeywords')}"
+                    th:errors="*{documentKeywords}"
+                  ></div>
+                  <textarea
+                    class="form-control"
+                    id="documentKeywords"
+                    name="documentKeywords"
+                    th:field="*{documentKeywords}"
+                    placeholder="Czyszczenie tapicerki,Czyszczenie Tapicerki Wrocław,Tanie usługi sprzątające Wrocław"
+                    style="height: 100px"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+          <h2>Panel strony</h2>
+          <div class="row main-edit-row mt-2 mb-5">
+            <div class="col-12 flex-column offer-box mt-2 mb-2">
+              <label for="pageTitle" class="form-label"
+                >Nagłówek H1 na podstronie</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                th:field="*{pageTitle}"
+                id="pageTitle"
+                name="pageTitle"
+                placeholder="Promocja Nclean Wroclaw Krzyki"
+              />
+            </div>
+            <div class="col-12 flex-column offer-box mt-2 mb-2">
+              <label for="pageTags" class="form-label">Tagi strony</label>
+              <input
+                type="text"
+                class="form-control"
+                th:field="*{pageTags}"
+                id="pageTags"
+                name="pageTags"
+                placeholder="Promocja Nclean Wroclaw Krzyki"
+              />
+            </div>
+            <div
+              class="col-12 col-lg-3 d-flex flex-column align-items-center offer-box mt-2 mb-2"
+            >
+              <div class="d-flex flex-column form-column">
+                <img
+                  th:src="${ncleanAdditionalPages.pageMobileImage}"
+                  class="img-thumbnail rounded mb-2"
+                />
+                <label for="pageMobileImage" class="form-label"
+                  >Zdjęcie mobilne (WEBP) Orientacja pozioma</label
+                >
+                <label for="pageMobileImage" class="form-label"
+                  >Rozmiar: 600px - 350px</label
+                >
+                <input
+                  class="form-control"
+                  type="file"
+                  id="pageMobileImage"
+                  name="fileMobile"
+                />
+              </div>
+            </div>
+            <div
+              class="col-12 col-lg-3 d-flex flex-column align-items-center offer-box mt-2 mb-2"
+            >
+              <div class="d-flex flex-column form-column">
+                <img
+                  th:src="${ncleanAdditionalPages.pageDesktopImage}"
+                  class="img-thumbnail rounded mb-2"
+                />
+                <label for="pageDesktopImage" class="form-label"
+                  >Zdjęcie Stacjonarne (WEBP) Orientacja pozioma</label
+                >
+                <label for="pageDesktopImage" class="form-label"
+                  >Rozmiar: 900px - 400px</label
+                >
+                <input
+                  class="form-control"
+                  type="file"
+                  id="pageDesktopImage"
+                  name="fileDesktop"
+                />
+              </div>
+            </div>
+            <div
+              class="col-12 col-lg-6 d-flex flex-column align-items-center offer-box mt-2 mb-2"
+            >
+              <div class="d-flex flex-column form-column w-100">
+                <label for="pageImageAlt" class="form-label"
+                  >Opis zdjęcia (ALT) grafiki w kafelku</label
+                >
+                <textarea
+                  class="form-control"
+                  id="pageImageAlt"
+                  name="pageImageAlt"
+                  th:field="*{pageImageAlt}"
+                  placeholder="Zdjęcie reprezentujące usługę prania tapicerki mobilnej firmy Nclean"
+                  style="height: 100px; width: 100%"
+                ></textarea>
+              </div>
+            </div>
+            <div
+              class="col-12 col-lg-4 flex-column align-items-center offer-box mt-2 mb-2"
+            >
+              <div class="d-flex flex-column form-column">
+                <label for="pageButtonText">Tekst przycisku</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  th:field="*{pageButtonText}"
+                  id="pageButtonText"
+                  name="pageButtonText"
+                  placeholder="ZADZWOŃ TERAZ!"
+                />
+              </div>
+            </div>
+            <div
+              class="col-12 col-lg-4 flex-column align-items-center offer-box mt-2 mb-2"
+            >
+              <div class="d-flex flex-column form-column">
+                <label for="pageButtonNumber"
+                  >Przycisk: Numer telefonu do wykręcenia</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  th:field="*{pageButtonNumber}"
+                  id="pageButtonNumber"
+                  name="pageButtonNumber"
+                  placeholder="+48111222333"
+                />
+              </div>
+            </div>
+            <div
+              class="col-12 col-lg-4 flex-column align-items-center offer-box mt-2 mb-2"
+            >
+              <div class="d-flex flex-column form-column">
+                <span>Wyświetlanie linku w stopce serwisu</span>
+                <div
+                  class="btn-group"
+                  role="group"
+                  aria-label="Checkbox for showing link in footer"
+                >
+                  <input
+                    type="checkbox"
+                    class="btn-check"
+                    name="showLinkInFooter"
+                    id="showLinkInFooter"
+                    autocomplete="off"
+                    th:checked="${ncleanAdditionalPages.showLinkInFooter}"
+                  />
+                  <label class="btn btn-outline-light" for="showLinkInFooter"
+                    >Wyświetlić link w stopce?</label
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="col-12 d-flex flex-column offer-box mt-2 mb-2">
+              <label for="pageBody" class="form-label"
+                >Treść strony (body) *TINYMCE</label
+              >
+              <textarea
+                id="pageBody"
+                name="pageBody"
+                th:field="*{pageBody}"
+                style="height: 450px; width: 100%"
+              ></textarea>
+              <script>
+                tinymce.init({
+                  selector: "#pageBody",
+                  plugins: "link lists media code emoticons",
+                  toolbar:
+                    "alignleft aligncenter alignright alignjustify | formatselect | bullist numlist | outdent indent | link code | emoticons",
+                  toolbar_mode: "floating",
+                  paste_as_text: true,
+                  entity_encoding: "raw",
+                });
+              </script>
+            </div>
+          </div>
+          <div class="d-flex mt-2 mb-5">
+            <button class="btn btn-primary w-100" type="submit">
+              Edytuj podstronę!
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div
+      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
+    ></div>
+    <script th:src="@{/js/navbar.js}"></script>
+  </body>
+</html>

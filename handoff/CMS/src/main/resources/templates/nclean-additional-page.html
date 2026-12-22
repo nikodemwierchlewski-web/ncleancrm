@@ -1,0 +1,51 @@
+<!doctype html>
+<html
+  lang="pl"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" th:href="@{/css/bootstrap-icons.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"></noscript>
+    <link rel="preload" th:href="@{/font/Montserrat-VariableFont_wght.ttf}" as="font" type="truetype" crossorigin>
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/nclean-apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/nclean-favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/nclean-favicon-16x16.png}"
+    />
+    <link rel="stylesheet" th:href="@{/css/nclean-pages.css}" />
+    <title>[[${ncleanAdditionalPages.documentTitle}]]</title>
+    <meta name="description" th:attr="content=${ncleanAdditionalPages.documentDescription}"/>
+    <link rel="canonical" th:href="@{https://nclean.pl/wroclaw/{documentUrl}(documentUrl=${ncleanAdditionalPages.documentUrl})}"/>
+    <meta name="keywords" th:attr="content=${ncleanAdditionalPages.documentKeywords}"/>
+    <meta name="author" content="FishWeb" />
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
+  </head>
+  <body>
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+      <div class="container-fluid nclean-additional-main pt-4 pb-4">
+        <div class="nclean-additional-body-container pb-5">
+          <p th:utext="${ncleanAdditionalPages.pageBody}">Ciało podstrony</p>
+          <h2 class="semanticHeader" th:text="${ncleanAdditionalPages.pageTags}">
+        </div>
+      </div>
+    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
+    <script th:src="@{/js/navbar.js}"></script>
+  </body>
+</html>

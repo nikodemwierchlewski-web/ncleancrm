@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pl">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" th:href="@{/css/bootstrap-icons.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"></noscript>
+    <link rel="preload" th:href="@{/font/Montserrat-VariableFont_wght.ttf}" as="font" type="truetype" crossorigin>
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/favicon-16x16.png}"
+    />
+
+    <link rel="stylesheet" th:href="@{/css/nclean-blog-admin.css}" />
+    <title>Panel Zarządzania Nclean</title>
+    <meta
+      name="description"
+      content="Pobierz liste osób z formularza"
+    />
+    <meta name="author" content="FishWeb" />
+  </head>
+<body>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div class="container profile_container">
+        <div class="profile_main">
+            <h1 class="profile_account_name">Panel zarządzania Nclean</h1>
+            <div class="table-responsive" style="margin-top:4rem;margin-bottom:4rem;padding:0.8rem;">
+                <table class="table table-hover table-bordered">
+                    <thead>
+                        <tr>
+                            <th scope="col">Lp.</th>
+                            <th scope="col">Nazwa procesu</th>
+                            <th scope="col">Akcja</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">1.</th>
+                            <td>Pobierz tabelę klientów korzystających z formularza(Nclean)</td>
+                            <td>
+                                <a  th:href="@{'/export-to-excel'}" class="btn btn-primary">Pobierz plik
+                                    excel</a>
+                                </td>
+                        </tr>
+                        <tr>
+                            <th scope="row">2.</th>
+                            <td>Pobierz tabelę klientów korzystających z formularza(PoloNarko)</td>
+                            <td>
+                                <a  th:href="@{'/export-to-excel-polo'}" class="btn btn-primary">Pobierz plik
+                                    excel</a>
+                                </td>
+                        </tr>                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
+    <script th:src="@{/js/navbar.js}"></script>
+</body>
+
+</html>

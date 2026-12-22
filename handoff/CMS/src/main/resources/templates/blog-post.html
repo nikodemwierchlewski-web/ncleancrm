@@ -1,0 +1,300 @@
+<!doctype html>
+<html
+  lang="pl"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="preload"
+      th:href="@{/css/bootstrap-icons.min.css}"
+      as="style"
+      onload="
+        this.onload = null;
+        this.rel = 'stylesheet';
+      "
+    />
+    <noscript
+      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
+    /></noscript>
+    <link
+      rel="preload"
+      th:href="@{/font/Montserrat-VariableFont_wght.ttf}"
+      as="font"
+      type="truetype"
+      crossorigin
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/favicon-16x16.png}"
+    />
+    <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
+    <title>Nclean - [[${post.htmlTitle}]]</title>
+    <meta name="description" th:attr="content=${post.htmlDescription}" />
+    <link
+      rel="canonical"
+      th:href="@{https://nclean.pl/blog/{htmlUrl}(htmlUrl=${post.htmlUrl})}"
+    />
+    <meta name="keywords" th:attr="content=${post.postTag}" />
+    <meta name="author" content="FishWeb" />
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
+  </head>
+
+  <body>
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div class="container blog-post-container">
+      <main>
+        <div class="row justify-content-center">
+          <div class="col-md-7 col-lg-4 mb-5 mb-lg-0 wow fadeIn">
+            <div class="card border-0 shadow">
+              <img
+                th:src="@{'/images/' + ${post.imageFilePath}}"
+                decoding="async"
+                fetchpriority="high"
+                th:attr="alt=${post.imageAlt}"
+              />
+              <div class="card-body p-1-9">
+                <div class="mb-4">
+                  <h1 class="h4 mb-4 blog-post-header" th:text="${post.title}">
+                    Pranie foteli samochodowych brudnych zakażonych pleśnią
+                  </h1>
+                  <div
+                    class="d-flex justify-content-between align-items-center blog-post-author"
+                  >
+                    <a
+                      th:href="@{'/account/' + ${post.account.firstName}}"
+                      class="blog-post-author-link"
+                      aria-label="Przejdź do profilu firmy Nclean"
+                    >
+                      <img
+                        th:src="@{'/image/nclean-profile.png'}"
+                        class="rounded-3"
+                        width="50"
+                        height="50"
+                        th:attr="alt=${post.imageAlt}"
+                      />
+                      <span
+                        class="text-primary"
+                        th:text="'Napisany przez: ' +${post.account.firstName}"
+                      >
+                        Nclean
+                      </span>
+                    </a>
+                    <span
+                      class="text-primary"
+                      th:text="${#temporals.format(post.createdAt, 'dd-MM-yyyy HH:mm')}"
+                      >08-02-2026 00:28</span
+                    >
+                  </div>
+                </div>
+                <div
+                  class="blog-post-owner pt-2 pb-2"
+                  sec:authorize="isAuthenticated()"
+                  th:if="${post.account.email} == ${loggedUser.name}"
+                >
+                  <a
+                    class="btn btn-primary"
+                    th:href="@{'/posts/' + ${post.id} + '/edit'}"
+                    >Edytuj</a
+                  >
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#exampleModalDelete"
+                  >
+                    Usuń
+                  </button>
+                </div>
+                <p class="blog-post-form-sideheader">Znajdź nas!</p>
+                <ul class="social-icon-style2 ps-0">
+                  <li>
+                    <a
+                      href="https://www.facebook.com/nicodetaiiing"
+                      class="rounded-3"
+                      aria-label="Przejdź do profilu facebook firmy Nclean"
+                      ><i class="bi bi-facebook"></i
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://www.instagram.com/ncleanwroclaw/"
+                      class="rounded-3"
+                      aria-label="Przejdź do profilu instagram firmy Nclean"
+                      ><i class="bi bi-instagram"></i
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://www.youtube.com/@nicodetailing5706"
+                      class="rounded-3"
+                      aria-label="Przejdź na kanał youtube firmy Nclean"
+                      ><i class="bi bi-youtube"></i
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://www.google.com/maps/place/NicoDetailing+-+pranie+tapicerki,+polerowanie+reflektorów,+czyszczenie+samochodu/@51.0752071,17.0031156,15z/data=!4m5!3m4!1s0x0:0x674197298b2c8d2f!8m2!3d51.0752071!4d17.0031156"
+                      class="rounded-3"
+                      aria-label="Zobacz jak dojechać do Nclean"
+                      ><i class="bi bi-geo-alt-fill"></i
+                    ></a>
+                  </li>
+                </ul>
+                <div class="mt-4 mb-4">
+                  <p class="blog-post-form-sideheader">Galeria</p>
+                  <div
+                    class="row"
+                    id="preview-gallery-container"
+                    th:if="${!post.images.isEmpty()}"
+                  >
+                    <div
+                      class="col-4"
+                      th:each="image, iterStat : ${post.images}"
+                    >
+                      <div
+                        class="gallery-thumb-wrapper"
+                        style="cursor: pointer"
+                        th:onclick="|openModalWithImage(${iterStat.index})|"
+                      >
+                        <img
+                          th:src="@{'/uploads/' + ${image}}"
+                          decoding="async"
+                          loading="lazy"
+                          class="imgModalGallery"
+                          width="150"
+                          height="150"
+                          th:attr="alt=${post.imageAlt}"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    class="text-center"
+                    th:unless="${!post.images.isEmpty()}"
+                  >
+                    <span class="text-primary">Brak zdjęć</span>
+                  </div>
+                </div>
+                <div class="mt-4 mb-4">
+                  <ul class="social-icon-style2 ps-0">
+                    <li class="blog-li-sideheader">Tagi:</li>
+                    <li class="blog-li-sideheader">
+                      <h4>
+                        Pranie tapicerki samochodowej Wrocław, czyszczenie
+                        brudnego fotela, pranie ekstrakcyjne
+                      </h4>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-8">
+            <div class="ps-lg-1-6 ps-xl-5">
+              <div>
+                <p class="posts_paragraf_body" th:utext="${post.body}"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div
+      class="modal fade"
+      id="myModal"
+      tabindex="-1"
+      aria-labelledby="myModal"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark text-white">
+          <div class="modal-header border-0">
+            <div class="numberText ms-2"></div>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body p-0 position-relative">
+            <div id="modalDynamicContent"></div>
+            <button
+              type="button"
+              class="prev btn position-absolute top-50 start-0 translate-middle-y"
+              onclick="changeSlide(-1)"
+            >
+              &#10094;
+            </button>
+            <button
+              type="button"
+              class="next btn position-absolute top-50 end-0 translate-middle-y"
+              onclick="changeSlide(1)"
+            >
+              &#10095;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="modal fade"
+      id="exampleModalDelete"
+      tabindex="-1"
+      aria-labelledby="exampleModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <p class="modal-title fs-5" id="exampleModalLabel">
+              Potwierdź operację usunięcia wpisu!
+            </p>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <p>Czy na pewno chcesz usunąć ten post?</p>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Zamknij
+            </button>
+            <form method="post" th:action="@{'/posts/' + ${post.id} + '/delete'}"><button type="submit" class="btn btn-danger">Usuń</button></form>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
+    ></div>
+    <script th:src="@{/js/blog-post.js}"></script>
+  </body>
+</html>

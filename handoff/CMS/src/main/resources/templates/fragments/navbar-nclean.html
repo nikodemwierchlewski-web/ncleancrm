@@ -1,0 +1,281 @@
+<div th:fragment="nav_nclean">
+  <nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container d-flex justify-content-between">
+      <h4 class="semanticHeader">Nawigacja główna serwisu Nclean</h4>
+      <a class="navbar-brand" th:href="@{/}">NCLEAN</a>
+      <a
+        class="navbar-toggler"
+        id="openNavOffcanvas"
+        type="button"
+        aria-label="Przycisk otwierający nawigację mobilną."
+      >
+        <span class="navbar-toggler-icon"></span>
+      </a>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link active" aria-current="page" th:href="@{'/'}"
+              >STRONA GŁÓWNA</a
+            >
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{'/#ONas'}">O NAS</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{'/#Uslugi'}">USŁUGI</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{'/blog'}">BLOG</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{'/#Kontakt'}">KONTAKT</a>
+          </li>
+        </ul>
+        <ul class="navbar-nav">
+          <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+            <a
+              class="nav-link dropdown-toggle"
+              role="button"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              sec:authentication="name"
+            >
+              Nazwa użytkownika
+            </a>
+            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="hasRole('CRM_BLOG')">
+              <li><a class="dropdown-item" href="/panel-blog">Moje wpisy</a></li>
+              <li><a class="dropdown-item" href="/posts/new">Dodaj wpis</a></li>
+              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean">Usługi</a></li>
+              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/sites">Podstrony</a></li>
+              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/homepage/sections">Strona główna</a></li>
+              <li><a class="dropdown-item" href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
+            </ul>
+            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="!hasRole('CRM_BLOG')">
+              <li>
+                <a class="dropdown-item" th:href="@{'/profile'}">Mój Profil</a>
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/nclean/homepage/sections'}">Nclean Sekcje</a>
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/nclean'}"
+                  >Nclean Offcanvy</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/nclean/sites'}"
+                  >Nclean Podstrony</a
+                >
+              </li>
+              <li>
+                <a class="dropdown-item" th:href="@{'/posts/new'}">Nowy post</a>
+              </li>
+              <li>
+                <a
+                  class="dropdown-item"
+                  th:href="@{'/user/posts/' + ${loggedUser.name}}"
+                  >Moje posty</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/profile/manage'}"
+                  >Zarządzanie</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/narco-clients'}"
+                  >Lista Newsletter</a
+                >
+              </li>
+
+              <li></li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/narko-newsletter'}"
+                  >Email Newsletter</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/narko-mailing'}"
+                  >Mailowanie</a
+                >
+              </li>
+              <li>
+                <hr class="dropdown-divider nclean-divider" />
+              </li>
+              <li>
+                <form th:action="@{/logout}" method="POST">
+                  <button class="dropdown-item nclean-nav-button" type="submit">
+                    Wyloguj
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <div
+    class="offcanvas offcanvas-start offCanvasNav"
+    data-bs-scroll="true"
+    data-bs-backdrop="false"
+    tabindex="-1"
+    id="offcanvasExample"
+    aria-labelledby="offcanvasExampleLabel"
+  >
+    <div class="offcanvas-header">
+      <div class="d-flex justify-content-between align-self-center navMedia">
+        <div class="d-flex">
+          <a
+            class="nav-link offcanvasFb"
+            href="https://www.facebook.com/nicodetaiiing"
+            alt="Profil facebook firmy Nclean"
+            ><i class="bi bi-facebook"></i
+          ></a>
+        </div>
+        <div class="d-flex">
+          <a
+            class="nav-link offcanvasInst"
+            href="www.instagram.com/ncleanwroclaw/"
+            alt="Profil instagram firmy Nclean"
+            ><i class="bi bi-instagram"></i
+          ></a>
+        </div>
+      </div>
+      <button
+        id="navbarOffcanvaCloseButton"
+        type="button"
+        class="btn-close"
+        data-bs-dismiss="offcanvas"
+        aria-label="Close"
+      ></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="d-flex flex-column justify-content-center align-items-center">
+        <ul class="navbar-nav text-center">
+          <li class="nav-item">
+            <a
+              class="nav-link active"
+              aria-current="page"
+              href="/"
+              onclick="navLinkChoice()"
+              >STRONA GŁÓWNA</a
+            >
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/#ONas" onclick="navLinkChoice()">O NAS</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/#Uslugi" onclick="navLinkChoice()"
+              >USŁUGI</a
+            >
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{'/blog'}">BLOG</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/#Kontakt" onclick="navLinkChoice()"
+              >KONTAKT</a
+            >
+          </li>
+          <li
+            class="nav-item dropdown offcanvas_nav_account"
+            sec:authorize="isAuthenticated()"
+          >
+            <a
+              class="nav-link dropdown-toggle"
+              href="#"
+              role="button"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              sec:authentication="name"
+            >
+              Nazwa użytkownika
+            </a>
+            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="hasRole('CRM_BLOG')">
+              <li><a class="dropdown-item" href="/panel-blog">Moje wpisy</a></li>
+              <li><a class="dropdown-item" href="/posts/new">Dodaj wpis</a></li>
+              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean">Usługi</a></li>
+              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/sites">Podstrony</a></li>
+              <li sec:authorize="hasRole('CRM_SITE')"><a class="dropdown-item" href="/manage/nclean/homepage/sections">Strona główna</a></li>
+              <li><a class="dropdown-item" href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
+            </ul>
+            <ul class="dropdown-menu nclean-nav-dropdown" sec:authorize="!hasRole('CRM_BLOG')">
+              <li>
+                <a class="dropdown-item" th:href="@{'/profile'}">Mój Profil</a>
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/nclean/homepage/sections'}">Nclean Sekcje</a>
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/nclean'}"
+                  >Nclean Offcanvy</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/nclean/sites'}"
+                  >Nclean Podstrony</a
+                >
+              </li>
+              <li>
+                <a class="dropdown-item" th:href="@{'/posts/new'}">Nowy post</a>
+              </li>
+              <li>
+                <a
+                  class="dropdown-item"
+                  th:href="@{'/user/posts/' + ${loggedUser.name}}"
+                  >Moje posty</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/profile/manage'}"
+                  >Zarządzanie</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/manage/narco-clients'}"
+                  >Lista Newsletter</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/narko-newsletter'}"
+                  >Email Newsletter</a
+                >
+              </li>
+              <li sec:authorize="hasRole('ADMIN')">
+                <a class="dropdown-item" th:href="@{'/narko-mailing'}"
+                  >Mailowanie</a
+                >
+              </li>
+              <li>
+                <hr class="dropdown-divider nclean-divider" />
+              </li>
+              <li>
+                <form th:action="@{/logout}" method="POST">
+                  <button class="dropdown-item nclean-nav-button" type="submit">
+                    Wyloguj
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item mx-auto">
+            <a
+              class="nav-link d-flex align-items-center nclean-fish-nav-link"
+              href="https://www.facebook.com/profile.php?id=100084920133269"
+              style=""
+            >
+              Created by:
+              <img
+                th:src="@{/image/fishweb_logotyp.svg}"
+                width="100"
+                height="100"
+                alt="Przejdź do profilu firmy FishWeb"
+              />
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

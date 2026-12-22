@@ -1,0 +1,398 @@
+<!doctype html>
+<html
+  lang="pl"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" th:href="@{/css/swiper-bundle.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" th:href="@{/css/swiper-bundle.min.css}"></noscript>
+    <link rel="preload" th:href="@{/css/bootstrap-icons.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"></noscript>
+    <link
+  rel="preload"
+  th:href="@{/css/blog-4.css}"
+  as="style"
+  onload="this.onload=null;this.rel='stylesheet'"
+/>
+<noscript>
+  <link rel="stylesheet" th:href="@{/css/blog-4.css}" />
+</noscript>
+    <link rel="preload" th:href="@{/font/Montserrat-VariableFont_wght.ttf}" as="font" type="truetype" crossorigin>
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/nclean-apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/nclean-favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/nclean-favicon-16x16.png}"
+    />
+
+    <link rel="stylesheet" th:href="@{/css/nclean.css}" />
+    <title>
+      Najlepsze pranie tapicerki Wrocław – jeśli szukasz prania tapicerki
+      meblowej, prania tapicerki samochodowej lub czyszczenia dywanów we
+      Wrocławiu i okolicach NCLEAN oferuje mobilne czyszczenie z dojazdem do
+      klienta.
+    </title>
+    <meta
+      name="description"
+      content="Pranie tapicerki meblowej i samochodowej, polerowanie reflektorów. Wrocław i okolice z dojazdem do klienta."
+    />
+    <meta
+      name="keywords"
+      content="Pranie tapicerki samochodowej Wrocław, czyszczenie samochodow Wrocław, polerowanie reflektorów wrocław, pranie tapicerki wroclaw, pranie tapicerki samochodowej wrocław, polerowanie reflektorów z dojazdem do klienta."
+    />
+    <meta name="author" content="FishWeb" />
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head('GTM-WD9GZ7Q5')}"></div>
+  </head>
+
+  <body>
+    <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
+    <h1 class="semanticHeader">Pranie tapicerki Wrocław</h1>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+
+    <main>
+      <div class="container d-flex flex-column flex-md-row justify-content-around mainSectionOne mt-5" id="Home">
+        <img
+          th:src="@{'/image/logoM.webp'}"
+          decoding="async"
+          fetchpriority="high"
+          class="img-fluid"
+          alt="Nclean Company logo"
+        />
+        <div class="d-flex flex-column home_buttons_div">
+          <div>
+            <p class="home_company_paragraf">
+              Mobilne pranie tapicerki meblowej, samochodowej oraz czyszczenie
+              dywanów we Wrocławiu.
+            </p>
+            <p class="home_company_paragraf">
+              Skutecznie usuwamy plamy, zapachy i alergeny, przywracając świeżość
+              meblom oraz wnętrzu auta. Usługę realizujemy z dojazdem do klienta.
+            </p>
+          </div>
+          <a
+            class="d-flex buttonMainSectionOne justify-content-center align-items-center"
+            href="tel:+48696857244"
+          >
+            ZADZWOŃ <br />
+            696857244</a
+          >
+        </div>
+      </div>
+      <p th:if="${not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></p>
+      <section id="ONas">
+        <h3 class="semanticHeader">Czym sie zajmujemy?</h3>
+        <div class="container aboutUs">
+            <p class="mainHeading reveal">
+              CZYM SIĘ <span class="spanMainHeading">ZAJMUJEMY?</span>
+            </p>
+            <div class="col-4 col-xl-2 mainBorder reveal left"></div>
+          <p class="whatAreWeDoing">
+            Potrzebujesz zadbać o czystość w Twoim otoczeniu? My zadbamy o to
+            kompleksowo. Pranie tapicerki. Czyszczenie samochodów. Pranie
+            dywanów. Ozonowanie pomieszczeń. Sprzątanie mieszkania i biura.
+            <strong> Posiadamy 6 – letnie </strong>doświadczenie w usługach
+            sprzątających oraz dziesiątki pozytywnych opinii.
+          </p>
+          <div th:replace="~{fragments/five-star.html :: five_star}"></div>
+        </div>
+      </section>
+      <section id="Uslugi">
+        <div class="container">
+          <h3 class="semanticHeader">Nasze usługi</h3>
+            <p class="mainHeading reveal">
+              NASZE <span class="spanMainHeading">USŁUGI</span>
+            </p>
+            <div class="col-4 col-xl-2 mainBorder reveal right"></div>
+        </div>
+        <div th:replace="~{fragments/nclean-offer-box.html :: offerOffcanvas(${offers})}"></div>
+      </section>
+      <section id="DlaczegoMy">
+        <h3 class="semanticHeader">Dlaczego my?</h3>
+        <div class="container whyWe">
+            <p class="mainHeading reveal">
+              DLACZEGO <span class="spanMainHeading">MY?</span>
+            </p>
+            <div class="col-4 col-xl-2 mainBorder reveal left"></div>
+          <div class="d-flex justify-content-center align-self-center">
+            <div class="row d-flex justify-content-evenly align-items-center">
+                <div
+                  th:replace="~{fragments/flipped-box.html :: flippedBox(${flippedBoxes})}"
+                ></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="Opinie">
+        <h3 class="semanticHeader">Co mówią o nas nasi klienci?</h3>
+        <div class="container speakCustomer">
+            <p class="mainHeading reveal">
+              CO MÓWIĄ O NAS <span class="spanMainHeading">NASI KLIENCI</span>
+            </p>
+            <div class="col-4 col-lg-4 mainBorder reveal right"></div>
+          <div th:replace="~{fragments/nclean-opinion-carousel.html :: opinionCarousel(${opinionSlides})}">OpinionBOX WRAPPERY</p>
+        </div>
+      </section>
+      <section id="Aktualnosci">
+        <h3 class="semanticHeader">Dowiedz się więcej o naszych usługach!</h3>
+        <div class="container aboutUs">
+            <p class="mainHeading reveal">
+              DOWIEDZ SIĘ <span class="spanMainHeading"
+              >WIĘCEJ O NASZYCH USŁUGACH</span>
+            </p>
+            <div class="col-4 col-lg-2 mainBorder reveal left"></div>
+          <div th:replace="~{fragments/nclean-posts-carousel.html :: nclean-news(${posts})}"></div>
+        </div>
+      </section>
+      <section id="OfertaIndywidualna">
+        <h3 class="semanticHeader">Nclean Oferta Indywidualna</h3>
+        <div class="container indOffer">
+            <p class="mainHeading reveal">
+              OFERTA <span class="spanMainHeading">INDYWIDUALNA</span>
+            </p>
+            <div class="col-4 col-lg-2 mainBorder reveal right"></div>
+          <div
+            th:replace="~{fragments/nclean-customer-offer.html :: nclean_customer}"
+          ></div>
+        </div>
+      </section>
+      <section id="OfertaDlaFirm">
+        <h3 class="semanticHeader">Nclean Oferta Dla Firm</h3>
+        <div class="container indOffer">
+            <p class="mainHeading reveal">
+              OFERTA DLA <span class="spanMainHeading">FIRM</span>
+            </p>
+            <div class="col-4 col-lg-2 mainBorder reveal left"></div>
+          <div
+            th:replace="~{fragments/nclean-company-offer.html :: nclean_company}"
+          ></div>
+        </div>
+      </section>
+      <section id="Kontakt">
+        <h3 class="semanticHeader">Kontakt</h3>
+        <article style="display: none">
+          <h5 class="semanticHeader">
+            Numer telefonu nclean: +48573379778. Adres email:
+            nicodetailingwroclaw@gmail.com
+          </h5>
+        </article>
+        <article style="display: none">
+          <h5 class="semanticHeader">
+            Profil facebook: https://www.facebook.com/nicodetaiiing Profil
+            instagram:
+            https://www.instagram.com/nicodetailingwroclaw/?fbclid=IwAR0vxBzsta8pdcSq4sKkDzuqMKaIBCA6ICV0xRJcJ265QsJyy-ggnt_zZwQ
+            Wizytówka google:
+            https://www.google.com/maps/place/NCLEAN+-+pranie+tapicerki+meblowej,+polerowanie+reflektor%C3%B3w,+pranie+tapicerki+samochodowej/@51.1074338,17.1394843,15z/data=!4m2!3m1!1s0x0:0x674197298b2c8d2f?sa=X&ved=2ahUKEwj_7f7WiO-CAxX8GxAIHeztCpcQ_BJ6BAhVEAA
+          </h5>
+        </article>
+        <div
+          th:replace="~{fragments/nclean-contact-form.html :: nclean_contact}"
+        ></div>
+      </section>
+      <div th:replace="~{fragments/nclean-seo-section.html :: nclean_seo_section}"></div>
+    </main>
+
+    <div
+      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
+    ></div>
+        <!-- ####################### -->
+    <div
+      class="modal fade"
+      id="myModal"
+      tabindex="-1"
+      aria-labelledby="myModal"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark text-white">
+          <div class="modal-header border-0 offer-box-gallery-header">
+            <div class="numberText ms-2"></div>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body p-0 position-relative offer-box-gallery-modal-body">
+            <div id="modalDynamicContent"></div>
+            <button
+              type="button"
+              class="prev btn position-absolute top-50 start-0 translate-middle-y"
+              onclick="changeSlide(-1)"
+            >
+              &#10094;
+            </button>
+            <button
+              type="button"
+              class="next btn position-absolute top-50 end-0 translate-middle-y"
+              onclick="changeSlide(1)"
+            >
+              &#10095;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+<script type="text/javascript">
+  let currentImages = [];
+  let currentImageIndex = 0;
+  const options = {
+    rootMargin: '0px 0px -150px 0px',
+    treshold: 0.2,
+  }
+  const revealElements = () => {
+    const observer = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting) {
+          entry.target.classList.add('active');
+          observer.unobserve(entry.target);
+        }
+      });
+    },options);
+    const targets = document.querySelectorAll('.reveal');
+    targets.forEach(target => {
+      observer.observe(target);
+    })
+  }
+function openModalWithImage(index, imagesArray) {
+    // 1. Ustawiamy tablicę zdjęć tylko dla tej konkretnej oferty
+    currentImages = imagesArray;
+    // 2. Ustawiamy index
+    currentImageIndex = index;
+    
+    const modalElement = document.getElementById("myModal");
+    const myModal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    
+    renderSlide();
+    myModal.show();
+}
+  function renderSlide(){
+    const content = document.getElementById("modalDynamicContent");
+    const numberText = document.querySelector(".numberText");
+    if(currentImages.length > 0) {
+      content.innerHTML = `
+            <img src="${currentImages[currentImageIndex]}"
+                 class="d-block w-100 animate__animated animate__fadeIn"
+                 style="max-height: 80vh; object-fit: contain;">
+        `;
+      numberText.innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
+
+    }
+  }
+  function changeSlide(direction) {
+    currentImageIndex += direction;
+         if (currentImageIndex >= currentImages.length) currentImageIndex = 0;
+        if (currentImageIndex < 0) currentImageIndex = currentImages.length - 1;
+        renderSlide();   
+  }
+  function fillImagesArray() {
+    // Pobiera wszystkie src z obrazków wewnątrz Twojej galerii
+    const images = document.querySelectorAll('.gallery-thumb-wrapper img');
+    currentImages = Array.from(images).map(img => img.src);
+}
+      function navLinkChoice() {
+      const timeOut = setTimeout(navCloseClick, 500);
+    }
+  function navCloseClick(){
+      let offCanvaButtonClose = document.getElementById('navbarOffcanvaCloseButton');
+      offCanvaButtonClose.click();
+  }
+  function offerLinkChoice() {
+      const timeOut = setTimeout(closeOfferOffcanvas,500);
+  }
+  function closeOfferOffcanvas() {
+      let offerOffcanvasClose = document.querySelectorAll('#offerOffcanvasClose');
+      offerOffcanvasClose.forEach(button => {
+        button.click();
+      })
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    revealElements();
+    fillImagesArray();
+    let navOffcanvas = document.getElementById('offcanvasExample');
+    let bsNavOffcanvas = new bootstrap.Offcanvas(navOffcanvas);
+
+    document.getElementById("openNavOffcanvas").addEventListener('click',function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      bsNavOffcanvas.toggle();
+    });
+
+        document.addEventListener('show.bs.offcanvas', function(event) {
+          const offerOffcanvas = event.target;
+          const iframe = offerOffcanvas.querySelector('.youtube-lazy-iframe');           
+            if(iframe) {
+              const currentSrc = iframe.getAttribute('src');
+              const realSrc = iframe.getAttribute('data-src');
+              if (!currentSrc || currentSrc === 'about:blank' || currentSrc === 'null') {
+            console.log("Ładuję YouTube:", realSrc);
+            
+            if (realSrc) {
+                iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                iframe.setAttribute('src', realSrc);
+            }
+        }
+            }
+        });
+
+        document.addEventListener('hide.bs.offcanvas', function(event) {
+         const iframe = event.target.querySelector('.youtube-lazy-iframe');
+        if (iframe) {
+            iframe.setAttribute('src', 'about:blank');
+        }
+        });
+    // 3. Inicjalizacja Swipera (Przeniesiona wyżej, żeby zawsze działała)
+    const swiperElement = document.querySelector(".mySwiper");
+    if (swiperElement) {
+        new Swiper(".swiper", {
+            slidesPerView: 1,
+            spaceBetween: 50,
+            breakpoints: {
+                576: { slidesPerView: 1 },
+                768: { slidesPerView: 2 },
+                960: { slidesPerView: 3 },
+                1500: { slidesPerView: 3 },
+            },
+            navigation: { nextEl: ".swiper-button-next", prevEl: ".swiper-button-prev" },
+            pagination: { el: ".swiper-pagination", clickable: true },
+        });
+    }
+
+    const handleUrlHash = () => {
+        const rawHash = window.location.hash;
+        if (!rawHash) return; // Teraz return przerywa tylko tę funkcję, a nie cały skrypt
+
+        const hash = decodeURIComponent(rawHash);
+        console.log("Próba otwarcia z URL:", hash);
+
+        const selector = `[data-bs-target="${hash}"], [href="${hash}"]`;
+        const triggerButton = document.querySelector(selector);
+
+        if (triggerButton) {
+            setTimeout(() => {
+                triggerButton.click();
+            }, 500); // Zwiększone do 500ms dla pewności
+        }
+    };
+    handleUrlHash();
+    window.addEventListener('hashchange', handleUrlHash);
+      });
+    </script>
+    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js"></script>
+  </body>
+</html>

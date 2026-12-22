@@ -1,0 +1,43 @@
+.imgModalGallery {
+  width: 100%;
+  height: auto;
+  margin-bottom: 5px;
+}
+.gallery-thumb-wrapper {
+  transition: transform 0.2s ease;
+  overflow: hidden;
+  border-radius: 8px;
+
+  &:hover {
+    transform: scale(1.05);
+    .hover-opacity {
+      filter: brightness(0.8);
+    }
+  }
+}
+#myModal {
+  .modal-content {
+    background-color: rgba(0, 0, 0, 0.9);
+    border: none;
+  }
+
+  .prev,
+  .next {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    font-size: 2rem;
+    padding: 1rem;
+    border-radius: 0;
+    height: 100%;
+    transition: background 0.3s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+}
+.numberText {
+  font-size: 0.9rem;
+  color: #ccc;
+  font-family: sans-serif;
+}

@@ -1,0 +1,984 @@
+<!doctype html>
+<html
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Edytuj usługę Nclean</title>
+    <meta tag="description" content="Strona edytująca usługę Nclean" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/nclean-apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/nclean-favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/nclean-favicon-16x16.png}"
+    />
+    <link
+      rel="preload"
+      th:href="@{/css/bootstrap-icons.min.css}"
+      as="style"
+      onload="
+        this.onload = null;
+        this.rel = 'stylesheet';
+      "
+    />
+    <noscript
+      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
+    /></noscript>
+    <link
+      rel="preload"
+      th:href="@{/font/Montserrat-VariableFont_wght.ttf}"
+      as="font"
+      type="truetype"
+      crossorigin
+    />
+    <link rel="stylesheet" th:href="@{/css/nclean-manage.css}" />
+    <meta name="description" content="Edytuj usługę nclean" />
+    <meta name="author" content="FishWeb" />
+  </head>
+  <body>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div class="container-fluid nclean-manage-form-main">
+      <div class="nclean-manage-form-header">
+        <div class="container">
+          <p>Edytujesz: Pranie tapicerki meblowej</p>
+        </div>
+      </div>
+      <div class="container mt-2 mb-2">
+        <ol>
+          <li>W panelu edycji wszystkie operacje są pojedyńcze!!!!</li>
+          <li>
+            W panelu kafelka podczas edycji zdjęć najpierw wybierasz plik w
+            pierwszym inpucie i po jego wyborze musisz to zatwierdzić
+            przyciskiem "Zapisz!"
+          </li>
+          <li>
+            W panelu Offcanva "Pełny link do filmiku YouTube" masz wkleić cały
+            link z playera Youtube, który uzyskujesz po wejściu na youtubie w
+            dany filmik i wybraniu opcji "Udostępnij"
+          </li>
+          <li>
+            W panelach złożonych takich jak dobrze wiedzieć czy pytania i
+            odpowiedzi lub cennik po naciśnięciu przycisków "Usuń" lub "Dodaj
+            nowy" zatwierdzasz te zmiany naciśnięciem przycisku "Zapisz"
+          </li>
+          <li>
+            W panelu rozsuwanym Realizacje pod każdym zdjęciem posiadasz
+            przycisk "Usuń" i jest to jedyne miejsce gdzie jego naciśnięcie
+            zaskutkuje natychmiastowym usunięciem tego JEDNEGO zdjęcia
+          </li>
+          <li>
+            W panelu rozsuwanym Realizacje po naciśnięciu inputu od wyboru
+            zdjęcia również musisz go zatwierdzić klikając przycisk "Zapisz!"
+          </li>
+          <li style="color: red; font-weight: 700">
+            MASZ KATEGORYCZNY ZAKAZ DODAWANIA JAKIEGOŚ GÓWNA Z CHATU GPT,
+            PIERDOLONYCH EMOTEK, I KAŻDEGO INNEGO KURESTWA HTMLOWEGO KTÓRE
+            WYBIERZESZ Z CHUJWIELANDII!!! WE WSZYSTKIE TE POLA WPISUJESZ SAM
+            TEKST
+          </li>
+        </ol>
+        <h2>Panel Kafelka</h2>
+        <div class="row main-edit-row">
+          <div
+            class="col-12 col-lg-4 d-flex flex-column align-items-center offer-box mt-2 mb-2"
+          >
+            <img
+              th:src="${offer.frontImageMobile}"
+              class="img-thumbnail rounded mb-2"
+            />
+            <form
+              th:action="@{/manage/nclean/front-image/update/{id}(id=${offer.id})}"
+              enctype="multipart/form-data"
+              method="POST"
+            >
+              <div class="d-flex flex-column form-column">
+                <label for="frontImage" class="form-label"
+                  >Zdjęcie w kafelku Mobilne (WEBP)</label
+                >
+                <label for="frontImage" class="form-label"
+                  >Rozmiar: 213px - 160px</label
+                >
+                <input
+                  class="form-control"
+                  type="file"
+                  id="file"
+                  name="file"
+                  required
+                />
+                <button class="btn btn-primary" type="submit">Zapisz!</button>
+              </div>
+            </form>
+          </div>
+          <div
+            class="col-12 col-lg-4 d-flex flex-column align-items-center offer-box mt-2 mb-2"
+          >
+            <img
+              th:src="${offer.frontImageDesktop}"
+              class="img-thumbnail rounded mb-2"
+            />
+            <form
+              th:action="@{/manage/nclean/front-image-desktop/update/{id}(id=${offer.id})}"
+              enctype="multipart/form-data"
+              method="POST"
+            >
+              <div class="d-flex flex-column form-column">
+                <label for="frontImageDesktop" class="form-label"
+                  >Zdjęcie w kafelku Stacjonarne (WEBP)</label
+                >
+                <label for="frontImageDesktop" class="form-label"
+                  >Rozmiar: 400px - 300px</label
+                >
+                <input
+                  class="form-control"
+                  type="file"
+                  id="file"
+                  name="file"
+                  required
+                />
+                <button class="btn btn-primary" type="submit">Zapisz!</button>
+              </div>
+            </form>
+          </div>
+          <div
+            class="col-12 col-lg-4 d-flex flex-column align-items-center offer-box mt-2 mb-2"
+          >
+            <form
+              th:action="@{/manage/nclean/front-image-alt/update/{id}(id=${offer.id})}"
+              method="POST"
+              style="width: 100%"
+            >
+              <div class="d-flex flex-column form-column">
+                <label for="frontImageAlt" class="form-label"
+                  >Opis zdjęcia (ALT) grafiki w kafelku</label
+                >
+                <textarea
+                  class="form-control"
+                  id="frontImageAlt"
+                  name="frontImageAlt"
+                  th:value="${offer.frontImageAlt}"
+                  placeholder="Zdjęcie reprezentujące usługę prania tapicerki mobilnej firmy Nclean"
+                  style="height: 100px"
+                ></textarea>
+                <button class="btn btn-primary" type="submit">Zmień</button>
+              </div>
+            </form>
+            <form
+              th:action="@{/manage/nclean/front-button/update/{id}(id=${offer.id})}"
+              method="POST"
+              style="width: 100%"
+            >
+              <div class="d-flex flex-column form-column">
+                <label for="frontTextButton" class="form-label"
+                  >Tekst w środku przycisku kafelka</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="frontTextButton"
+                  name="frontTextButton"
+                  th:value="${offer.frontTextButton}"
+                  placeholder="ZOBACZ SZCZEGÓŁY I CENNIK"
+                />
+                <button class="btn btn-primary" type="submit">Zapisz!</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="container mt-5 mb-2">
+        <h2>Panel Offcanva</h2>
+        <div class="row main-edit-row mt-2 mb-5">
+          <div class="col-12 col-lg-6 offer-box">
+            <div class="d-flex flex-column form-column">
+              <form
+                th:action="@{/manage/nclean/offer-header/update/{id}(id=${offer.id})}"
+                enctype="multipart/form-data"
+                method="POST"
+              >
+                <div class="d-flex flex-column form-column">
+                  <label for="offerHeader" class="form-label"
+                    >Nazwa usługi</label
+                  >
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="offerHeader"
+                    name="offerHeader"
+                    th:value="${offer.offerHeader}"
+                    placeholder="Pranie tapicerki meblowej"
+                  />
+                  <button class="btn btn-primary" type="submit">Zapisz!</button>
+                </div>
+              </form>
+              <form
+                th:action="@{/manage/nclean/offcanva-yt/update/{id}(id=${offer.id})}"
+                method="POST"
+              >
+                <div class="d-flex flex-column form-column">
+                  <label for="offcanvasYoutubeUrl" class="form-label"
+                    >Pełny link do filmiku YouTube</label
+                  >
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="offcanvasYoutubeUrl"
+                    name="offcanvasYoutubeUrl"
+                    placeholder="Wklej dowolny link (np. https://www.youtube.com/watch?v=...)"
+                  />
+                  <div
+                    class="form-text mt-1"
+                    th:if="${offer.offcanvasYoutubeUrl}"
+                  >
+                    Aktualne ID filmu:
+                    <code th:text="${offer.offcanvasYoutubeUrl}"></code>
+                  </div>
+                  <button class="btn btn-primary" type="submit">Zapisz!</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6 offer-box">
+            <form
+              th:action="@{/manage/nclean/offcanva-desc/update/{id}(id=${offer.id})}"
+              method="POST"
+            >
+              <div class="d-flex flex-column form-column">
+                <label for="offerDescription" class="form-label"
+                  >Opis usługi (Opis w offcanvas)</label
+                >
+                <textarea
+                  class="form-control"
+                  id="offerDescription"
+                  name="offerDescription"
+                  th:text="${offer.offerDescription}"
+                  placeholder="Opis usługi"
+                  style="height: 200px"
+                ></textarea>
+                <button class="btn btn-primary" type="submit">Zapisz!</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <h2>Panel rozsuwany "Jak przebiega czyszczenie?"</h2>
+        <div class="row main-edit-row mt-2 mb-5">
+          <div class="col-12 col-lg-6 d-flex flex-column offer-box">
+            <form
+              th:action="@{/manage/nclean/offcanva-how/update/{id}(id=${offer.id})}"
+              method="POST"
+            >
+              <label class="form-label">Jak czyścimy (kroki):</label>
+              <div id="steps-container">
+                <div
+                  th:each="step : ${offer.offcanvasHowWeClean}"
+                  class="input-group mb-2"
+                >
+                  <input
+                    type="text"
+                    name="steps"
+                    th:value="${step}"
+                    class="form-control"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    onclick="this.parentElement.remove()"
+                  >
+                    Usuń
+                  </button>
+                </div>
+                <div
+                  th:if="${#lists.isEmpty(offer.offcanvasHowWeClean)}"
+                  class="input-group mb-2"
+                >
+                  <input
+                    type="text"
+                    name="steps"
+                    class="form-control"
+                    placeholder="Np. Odkurzanie..."
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    onclick="this.parentElement.remove()"
+                  >
+                    Usuń
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                onclick="addStepField()"
+              >
+                + Dodaj kolejny krok
+              </button>
+              <div class="d-flex mt-2 mb-5">
+                <button class="btn btn-primary w-100" type="submit">
+                  Zapisz!
+                </button>
+              </div>
+            </form>
+          </div>
+          <div class="col-12 col-lg-6 d-flex flex-column offer-box">
+            <form
+              th:action="@{/manage/nclean/offcanva-good/update/{id}(id=${offer.id})}"
+              method="POST"
+            >
+              <label class="form-label">Dobrze wiedzieć!:</label>
+              <div id="stepsKnow-container">
+                <div
+                  th:each="know : ${offer.offcanvasGoodToKnow}"
+                  class="input-group mb-2"
+                >
+                  <input
+                    type="text"
+                    name="knows"
+                    th:value="${know}"
+                    class="form-control"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    onclick="this.parentElement.remove()"
+                  >
+                    Usuń
+                  </button>
+                </div>
+                <div
+                  th:if="${#lists.isEmpty(offer.offcanvasGoodToKnow)}"
+                  class="input-group mb-2"
+                >
+                  <input
+                    type="text"
+                    name="knows"
+                    class="form-control"
+                    placeholder="Np. Odkurzanie..."
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    onclick="this.parentElement.remove()"
+                  >
+                    Usuń
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                onclick="addStepKnowField()"
+              >
+                + Dodaj kolejny krok
+              </button>
+              <div class="d-flex mt-2 mb-5">
+                <button class="btn btn-primary w-100" type="submit">
+                  Zapisz!
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <h2>Panel rozsuwany "Pytania i odpowiedzi"</h2>
+        <div class="row main-edit-row d-flex flex-column mt-2 mb-5">
+          <form
+            th:action="@{/manage/nclean/offcanva-qa/update/{id}(id=${offer.id})}"
+            th:object="${offer}"
+            method="POST"
+          >
+            <input type="hidden" th:field="*{id}" />
+            <label class="form-label">Najczęstsze pytania (Q&A):</label>
+            <div id="qa-container">
+              <div
+                th:each="item, iter : ${offer.offerqa}"
+                class="qa-row border p-2 mb-2 rounded"
+              >
+                <div class="mb-1">
+                  <input
+                    type="text"
+                    th:name="|offerqa[${iter.index}].question|"
+                    th:value="${item.question}"
+                    class="form-control"
+                    placeholder="Pytanie"
+                  />
+                </div>
+                <div class="mb-1">
+                  <textarea
+                    th:name="|offerqa[${iter.index}].answer|"
+                    class="form-control"
+                    placeholder="Odpowiedź"
+                    th:text="${item.answer}"
+                  ></textarea>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  onclick="this.parentElement.remove()"
+                >
+                  Usuń parę
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              onclick="addQaField()"
+            >
+              + Dodaj pytanie i odpowiedź
+            </button>
+            <div class="d-flex mt-2 mb-5">
+              <button class="btn btn-primary w-100" type="submit">
+                Zapisz!
+              </button>
+            </div>
+          </form>
+        </div>
+        <h2>Panel rozsuwany "Realizacje"</h2>
+        <div class="row main-edit-row mt-2 mb-5">
+          <div
+            th:each="imagePath : ${offer.imgRel}"
+            class="col-12 col-lg-3 offer-box d-flex flex-column align-items-center"
+          >
+            <img th:src="${imagePath}" class="img-thumbnail rounded" />
+            <form
+              th:action="@{/manage/nclean/delete-image/{id}(id=${offer.id})}"
+              method="POST"
+            >
+              <input type="hidden" name="imagePath" th:value="${imagePath}" />
+              <div class="d-flex">
+                <button class="btn btn-danger" type="submit">Usuń</button>
+              </div>
+            </form>
+          </div>
+          <div
+            th:if="${#lists.isEmpty(offer.imgRel)}"
+            class="col-12 text-center text-muted"
+          >
+            <p>Brak zdjęć w galerii realizacji.</p>
+          </div>
+        </div>
+        <div class="card p-3 shadow-sm mb-5">
+          <form
+            th:action="@{/manage/nclean/update-images/{id}(id=${offer.id})}"
+            method="POST"
+            enctype="multipart/form-data"
+          >
+            <label class="form-label fw-bold"
+              >Dodaj nowe zdjęcia do realizacji:</label
+            >
+            <div class="input-group">
+              <input
+                class="form-control"
+                type="file"
+                name="imageFiles"
+                id="formFile"
+                accept="image/*"
+                multiple
+              />
+              <button class="btn btn-primary" type="submit">
+                <i class="bi bi-upload"></i> Wgraj zdjęcia
+              </button>
+            </div>
+            <small class="text-muted">Możesz wybrać wiele plików naraz</small>
+          </form>
+        </div>
+        <h2>Panel rozsuwany "Cennik</h2>
+        <div class="row main-edit-row mt-2 mb-2 pb-5">
+          <form
+            th:action="@{/manage/nclean/offcanva-price/update/{id}(id=${offer.id})}"
+            th:object="${offer}"
+            method="POST"
+          >
+            <input type="hidden" th:field="*{id}" />
+            <label class="form-label">Cennik usług:</label>
+            <div id="price-container">
+              <div
+                th:each="pItem, iter : ${offer.price}"
+                class="price-row row g-2 mb-2 align-items-center"
+              >
+                <div class="col-12 col-md-7">
+                  <input
+                    type="text"
+                    th:name="|price[${iter.index}].itemName|"
+                    th:value="${pItem.itemName}"
+                    class="form-control"
+                    placeholder="Nazwa usługi (np. Fotel)"
+                  />
+                </div>
+                <div class="col-12 col-md-5">
+                  <input
+                    type="text"
+                    th:name="|price[${iter.index}].itemPrice|"
+                    th:value="${pItem.itemPrice}"
+                    class="form-control"
+                    placeholder="Cena (np. od 70zł)"
+                  />
+                </div>
+                <div class="col-12 col-lg-2">
+                  <button
+                    type="button"
+                    class="btn btn-danger w-100"
+                    onclick="this.closest('.price-row').remove()"
+                  >
+                    Usuń
+                  </button>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm mt-2"
+              onclick="addPriceField()"
+            >
+              <i class="bi bi-plus-circle"></i> + Dodaj pozycję do cennika
+            </button>
+            <div class="d-flex mt-5 mb-5">
+              <button class="btn btn-primary w-100" type="submit">
+                Zapisz pozycje cennika!
+              </button>
+            </div>
+            <div class="d-flex justify-content-center my-4">
+            <button
+              type="button"
+              class="btn btn-info btn-lg"
+              id="btn-live-preview"
+              data-bs-toggle="offcanvas"
+              data-bs-target="#livePreviewOffcanvas"
+            >
+              <i class="bi bi-eye"></i> Zobacz podgląd offcanvy na żywo
+            </button>
+          </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ####################### -->
+    <div class="offcanvas offcanvas-start offerOffcanvas" tabindex="-1" id="livePreviewOffcanvas">
+      <div class="offcanvas-header headerOfferOfcanvas">
+        <h5 class="offcanvas-title" id="preview-offcanvasHeader">
+          Nagłówek usługi
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="offcanvas"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="offcanvas-body">
+        <div class="row">
+          <div class="col-12 col-lg-6 offerOffcanvasIframe">
+            <iframe
+              class="frame"
+              id="preview-youtube"
+              width="100%"
+              height="415"
+              src=""
+              frameborder="0"
+              allowfullscreen
+            ></iframe>
+            <div class="iframeTextDiv">
+              <p class="iframeTextDescription">
+                KLIKNIJ POWYŻEJ I ZOBACZ FILM Z USŁUGI
+              </p>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6 offcanvasAccordion">
+            <div class="offcanvasOfferDescription">
+              <p class="offerDescription" id="preview-offerDescription">
+                Opis usługi pojawi się tutaj...
+              </p>
+            </div>
+
+            <div
+              class="accordion offcanvasOfferAccordion"
+              id="accordionPreview"
+            >
+              <div class="accordion-item offcanvasOfferAccordionItem">
+                <h2 class="accordion-header">
+                  <button
+                    class="accordion-button collapsed"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#previewCollapseOne"
+                  >
+                    JAK PRZEBIEGA CZYSZCZENIE?
+                  </button>
+                </h2>
+                <div
+                  id="previewCollapseOne"
+                  class="accordion-collapse collapse"
+                  data-bs-parent="#accordionPreview"
+                >
+                  <div class="accordion-body">
+                    <div class="firstAccordionRow">
+                      <div class="col-12 cleanHowClean">
+                        <ul
+                          class="cleanHowCleanUl"
+                          id="preview-howWeCleanList"
+                        ></ul>
+                      </div>
+                      <div class="col-12 cleanHowClean">
+                        <p class="firstLiHowClean">WARTO WIEDZIEC!</p>
+
+                        <ul
+                          class="cleanHowCleanUl"
+                          id="preview-goodToKnowList"
+                        ></ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="accordion-item offcanvasOfferAccordionItem">
+                <h2 class="accordion-header">
+                  <button
+                    class="accordion-button collapsed"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#previewCollapseTwo"
+                  >
+                    PYTANIA I ODPOWIEDZI
+                  </button>
+                </h2>
+                <div
+                  id="previewCollapseTwo"
+                  class="accordion-collapse collapse"
+                  data-bs-parent="#accordionPreview"
+                >
+                  <div class="accordion-body">
+                    <div id="preview-qaList" class="qa-card"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="accordion-item offcanvasOfferAccordionItem">
+                <h2 class="accordion-header">
+                  <button
+                    class="accordion-button collapsed"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#previewCollapseThree"
+                  >
+                    REALIZACJE
+                  </button>
+                </h2>
+                <div
+                  id="previewCollapseThree"
+                  class="accordion-collapse collapse"
+                  data-bs-parent="#accordionPreview"
+                >
+                  <div class="accordion-body">
+                    <div class="row" id="preview-gallery-container"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="accordion-item offcanvasOfferAccordionItem">
+                <h2 class="accordion-header">
+                  <button
+                    class="accordion-button collapsed"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#previewCollapseFour"
+                  >
+                    CENNIK
+                  </button>
+                </h2>
+                <div
+                  id="previewCollapseFour"
+                  class="accordion-collapse collapse"
+                  data-bs-parent="#accordionPreview"
+                >
+                  <div class="accordion-body">
+                    <div class="table-responsive-sm offerPriceTable">
+                      <table class="table offerPriceTable">
+                        <tbody id="preview-priceTableBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <a
+              class="offcanvasOrderNowButton d-flex justify-content-center align-items-center align-self-center mx-auto"
+              href="#Kontakt"
+            >
+              KLIKNIJ I ZAMÓW
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- ####################### -->
+    <div
+      class="modal fade"
+      id="myModal"
+      tabindex="-1"
+      aria-labelledby="myModal"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark text-white">
+          <div class="modal-header border-0">
+            <div class="numberText ms-2"></div>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body p-0 position-relative">
+            <div id="modalDynamicContent"></div>
+            <button
+              type="button"
+              class="prev btn position-absolute top-50 start-0 translate-middle-y"
+              onclick="changeSlide(-1)"
+            >
+              &#10094;
+            </button>
+            <button
+              type="button"
+              class="next btn position-absolute top-50 end-0 translate-middle-y"
+              onclick="changeSlide(1)"
+            >
+              &#10095;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
+    ></div>
+    <script th:inline="javascript">
+      /*<![CDATA[*/
+      let currentIndexImage = 0;
+let currentImages = [];
+function navLinkChoice(){
+    const timeOut = setTimeout(navCloseClick, 500);
+};
+function navCloseClick(){
+    let offCanvaNavbarButtonClose = document.getElementById("navbarOffcanvaCloseButton");
+    offCanvaNavbarButtonClose.click(); 
+};
+function addStepField() {
+    const container = document.getElementById("steps-container");
+    const div = document.createElement("div");
+    div.className = "input-group mb-2";
+    div.innerHTML = `
+    <input type="text" name="steps"  class="form-control" placeholder="Nowy krok...">
+    <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">Usuń</button>`;
+    container.appendChild(div);
+};
+function addStepKnowField() {
+    const container = document.getElementById("stepsKnow-container");
+    const div = document.createElement("div");
+    div.className = "input-group mb-2";
+    div.innerHTML = `
+    <input type="text" name="knows" class="form-control" placeholder="Nowy krok...">
+    <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">Usuń</button>`;
+    container.appendChild(div);
+};
+let qaIndex = [[${offer.offerqa != null ? offer.offerqa.size() : 0}]];
+function addQaField() {
+    const container = document.getElementById("qa-container");
+    const div = document.createElement("div");
+    div.className = "qa-row border p-2 mb-2 rounded";
+    div.innerHTML = `
+    <div class="mb-1">
+        <input type="text" name="offerqa[${qaIndex}].question" class="form-control" placeholder="Pytanie">
+    </div>
+    <div class="mb-1">
+        <textarea name="offerqa[${qaIndex}].answer" class="form-control" placeholder="Odpowiedź"></textarea>
+    </div>
+    <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">Usuń parę</button>`;
+    container.appendChild(div);
+    qaIndex++;
+};
+let priceIndex = [[${offer.price != null ? offer.price.size() : 0}]];
+function addPriceField() {
+    const container = document.getElementById("price-container");
+    const div = document.createElement("div");
+    div.className = "price-row row g-2 mb-2 align-items-center";
+    div.innerHTML = `
+    <div class="col-7">
+        <input type="text" name="price[${priceIndex}].itemName" class="form-control" placeholder="Nazwa usługi">
+    </div>
+    <div class="col-3">
+        <input type="text" name="price[${priceIndex}].itemPrice" class="form-control" placeholder="Cena">
+    </div>
+    <div class="col-2">
+        <button type="button" class="btn btn-danger w-100" onclick="this.closest('.price-row').remove()">Usuń</button>
+    </div>`;
+    container.appendChild(div);
+    priceIndex++;
+};
+function openModalWithImage(index) {
+    currentIndexImage = index;
+    const myModal = new bootstrap.Modal(document.getElementById("myModal"));
+    renderSlide();
+    myModal.show();
+};
+function renderSlide() {
+    const content = document.getElementById("modalDynamicContent");
+    const numberText = document.querySelector(".numberText");
+    if (currentImages.length > 0) {
+        content.innerHTML = `<img src="${currentImages[currentIndexImage]}"
+                 class="d-block w-100 animate__animated animate__fadeIn"
+                 style="max-height: 80vh; object-fit: contain;">
+        `;
+        numberText.innerText = `${currentIndexImage + 1} / ${currentImages.length}`;
+    };   
+};
+function changeSlide(direction){
+    currentIndexImage += direction;
+    if (currentIndexImage >= currentImages.length) currentIndexImage = 0;
+    if (currentIndexImage < 0) currentIndexImage = currentImages.length - 1;
+    renderSlide();
+};
+document.addEventListener("DOMContentLoaded", function() {
+    let navOffcanvas = document.getElementById("offcanvasExample");
+    let bsNavOffcanvas = new bootstrap.Offcanvas(navOffcanvas);
+    const previewBtn = document.getElementById("btn-live-preview");
+    document.getElementById("openNavOffcanvas").addEventListener("click", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        bsNavOffcanvas.toggle();
+    });
+
+    function extractYoutubeId(url) {
+        if (!url) return null;
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+        const match = url.match(regExp);
+        return (match && match[2].length === 11) ? match[2] : url;
+    };
+    function refreshAllPreviews() {
+        const headerVal = document.querySelector('input[name="offerHeader"]').value;
+        const descVal = document.querySelector('textarea[name="offerDescription"]').value;
+        
+        document.getElementById("preview-offcanvasHeader").innerText = headerVal || "Nagłówek usługi";
+        document.getElementById("preview-offerDescription").innerText = descVal || "Brak opisu...";
+
+        const ytInput = document.querySelector('input[name="offcanvasYoutubeUrl"]');
+        const iframe = document.getElementById("preview-youtube");
+        if (ytInput && ytInput.value && iframe) {
+            const videoId = extractYoutubeId(ytInput.value);
+            iframe.src = "https://www.youtube.com/embed/" + videoId;
+        }
+        const steps = document.querySelectorAll('input[name="steps"]');
+        const previewSteps = document.getElementById("preview-howWeCleanList");
+        previewSteps.innerHTML = "";
+        steps.forEach(s => {
+            if(s.value.trim() !== "") {
+                const li = document.createElement("li");
+                li.className = "howCleanLi";
+                li.innerHTML = `<i class="bi bi-check-lg howCleanIcons"></i> ${s.value}`;
+                previewSteps.appendChild(li);
+            }
+        });
+        const knows = document.querySelectorAll('input[name="knows"]');
+        const previewKnows = document.getElementById("preview-goodToKnowList");
+        previewKnows.innerHTML = "";
+        knows.forEach(k => {
+            if(k.value.trim() !== "") {
+                const li = document.createElement("li");
+                li.className = "howCleanLi";
+                li.innerHTML += `<i class="bi bi-check-lg howCleanIcons"></i> ${k.value}`;
+                previewKnows.appendChild(li);
+            }
+        });
+        const previewQa = document.getElementById("preview-qaList");
+        previewQa.innerHTML = "";
+        const qaRows = document.querySelectorAll("#qa-container .qa-row");
+        qaRows.forEach(row => {
+            const q = row.querySelector('input').value;
+            const a = row.querySelector('textarea').value;
+            if(q || a) {
+                const div = document.createElement("div");
+                div.className = "qa-item";
+                div.innerHTML = `<div class="question"><p class="questionText">${q}</p></div><div class="answer"><p class="answerText">${a}</p></div>`;
+                previewQa.appendChild(div);
+            }
+        });
+        const galleryContainer = document.getElementById('preview-gallery-container');
+        if(galleryContainer){
+            galleryContainer.innerHTML = "";
+            currentImages = [];
+
+            const existingImages = document.querySelectorAll('.main-edit-row img.img-thumbnail');
+            existingImages.forEach((img,index) => {
+                if (!img.closest('.col-lg-4')) {
+                    currentImages.push(img.src);
+                    const currentIndex = currentImages.length - 1;
+                    const col = document.createElement("div");
+                    col.className = "col-3";
+                    col.innerHTML = `
+                    <div class="gallery-thumb-wrapper" style="cursor:pointer;" onclick="openModalWithImage(${currentIndex})">
+                        <img src="${img.src}" class="imgModalGallery" width="150" height="150" alt="Zdjecie wykonanych usług firmy Nclean">
+                    </div>
+                    `;
+                    galleryContainer.appendChild(col);
+                }
+            });
+
+            const galleryInput = document.querySelectorAll(`input[name="imageFiles"]`);
+            if (galleryInput && galleryInput.files) {
+                Array.from(galleryInput.files).forEach((file,index) => {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const b64 = e.target.result;
+                        currentImages.push(b64);
+                        const currentIndex = currentImages.length - 1;
+                        const col = document.createElement("div");
+                        col.className = "col-3";
+                        col.innerHTML = `
+                            <div class="gallery-thumb-wrapper" style="cursor:pointer" onclick="openModalWithImage(${currentIndex})">
+                            <img src="${b64}" class="imgModalGallery" width="150" height="150" alt="Zdjęcie wykonanych usług Nclean">
+                            </div>
+                        `;
+                        galleryContainer.appendChild(col);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+        const previewPrice = document.getElementById("preview-priceTableBody");
+        previewPrice.innerHTML = "";
+        const priceRows = document.querySelectorAll("#price-container .price-row");
+        priceRows.forEach(row => {
+            const name = row.querySelector('input[name*="itemName"]').value;
+            const price = row.querySelector('input[name*="itemPrice"]').value;
+            if(name || price) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `<td class="offerPriceTableTd">${name}</td><td class="offerPriceTableTd">${price}</td>`;
+                previewPrice.appendChild(tr);
+            }
+        });
+    };
+    if (previewBtn) {
+        previewBtn.addEventListener("click", refreshAllPreviews);
+    }
+
+})
+      
+      
+      /*]]>*/
+    </script>
+  </body>
+</html>

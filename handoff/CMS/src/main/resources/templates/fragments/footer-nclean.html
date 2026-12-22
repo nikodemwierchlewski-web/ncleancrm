@@ -1,0 +1,101 @@
+ <footer th:fragment="nclean_html_footer">
+  <div class="container-fluid mainFooter">
+    <div class="container footerContainer">
+        <div class="row">
+            <div class="col-12 col-md-6 col-lg-4 firstColFooter">
+                <p class="footerHeading">Kontakt</p>
+                <p class="tdFooter mb-0">NCLEAN - Mobilne Pranie Tapicerki<br/>NIP: 8993002651</p>
+                <a class="tdFooter mb-3" href="https://www.google.com/maps/search/Melchiora+Wa%C5%84kowicza+62,+54-622+Wroc%C5%82aw?entry=gmail&source=g">Melchiora Wańkowicza 62, 54-622 Wrocław</a>
+                <p class="tdFooter mt-3">Godziny pracy:<br/>Poniedziałek - Sobota: 09:00 - 20:00<br/>Niedziela: 09:00 - 17:00</p>
+                <table class="table table-sm footerTable">
+                    <caption style="display:none">Dane kontaktowe firmy Nclean</caption>
+                    <tbody class="tableBody">
+                        <tr>
+                            <td class="tdFooter"><i class="bi bi-telephone"></i></td>
+                            <td class="tdFooter"><a class="footerLinks" href="tel:+48696857244" alt="Numer kontaktowy Nclean">+48 696 857 244</a></td>
+                        </tr>
+                        <tr>
+                            <td class="tdFooter"><i class="bi bi-envelope-at-fill"></i></td>
+                            <td class="tdFooter"><a class="footerLinks" href="mailto:nicodetailingwroclaw@gmail.com" style="word-break:break-all;" alt="Wyślij email do nclean!">nicodetailingwroclaw@gmail.com</a></td>
+                        </tr>
+                        <tr>
+                            <td class="tdFooter"><i class="bi bi-geo-alt-fill"></i></td>
+                            <td class="tdFooter"><a class="footerLinks" href="https://www.google.com/maps/place/NicoDetailing+-+pranie+tapicerki,+polerowanie+reflektorów,+czyszczenie+samochodu/@51.0752071,17.0031156,15z/data=!4m5!3m4!1s0x0:0x674197298b2c8d2f!8m2!3d51.0752071!4d17.0031156" alt="Link do wizytówki google firmy Nclean">Wrocław i okolice</td></a>
+                        </tr>
+                    </tbody>
+                </table>            
+            </div>
+            <div class="col-12 col-md-6 col-lg-3 secondColFooter">
+                <p class="footerHeading">Odwiedź nas</p>
+                <div class="row">
+                    <div class="col-6">
+                        <a class="linkFooterMedia" href="https://www.facebook.com/nicodetaiiing" style="text-decoration:none;" aria-label="Profil facebook firmy Nclean"><i class="bi bi-facebook"></i></a>
+                    </div>
+                    <div class="col-6">
+                        <a class="linkFooterMedia linkFooterInsta" href="https://www.instagram.com/ncleanwroclaw/" aria-label="Profil instagram firmy Nclean"><i class="bi bi-instagram"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-lg-5 thirdColFooter">
+                <p class="footerHeading">Usługi</p>
+                <table class="table table-sm footerTable">
+                    <tbody class="d-flex flex-column w-100">
+                        <tr class="d-flex flex-column flex-lg-row justify-content-between">
+                            <td class="tdFooter"><a class="footerLinks" href="https://nclean.pl/#pranie-tapicerki-meblowej" alt="Przejdź do szczegółowych informacji na temat usługi prania tapicerki meblowej firmy Nclean">Pranie tapicerki meblowej</a></td>
+                            <td class="tdFooter"><a class="footerLinks" href="https://nclean.pl/#czyszczenie-samochodów" alt="Przejdź do szczegółowych informacji na temat usługi czyszczenia samochodu firmy Nclean">Czyszczenie samochodu</a></td>
+                        </tr>
+                        <tr class="d-flex flex-column flex-lg-row justify-content-between">
+                            <td class="tdFooter"><a class="footerLinks" href="https://nclean.pl/#polerowanie-reflektorów" alt="Przejdź do szczegółowych informacji na temat usługi polerowania reflektorów firmy Nclean">Polerowanie reflektorów</a></td>
+                            <td class="tdFooter"><a class="footerLinks" href="https://nclean.pl/#pranie-dywanów-i-wykladzin" alt="Przejdź do szczegółowych informacji na temat usługi prania dywanów i wykładzin firmy Nclean">Pranie dywanów i wykładzin</a></td>
+                        </tr>
+                        <tr class="d-flex flex-column flex-lg-row justify-content-between">
+                            <td class="tdFooter"><a class="footerLinks" href="https://nclean.pl/#ozonowanie" alt="Przejdź do szczegółowych informacji usługi na temat prania tapicerki meblowej firmy Nclean">Ozonowanie</a></td>
+                            <td class="tdFooter"><a class="footerLinks" href="https://nclean.pl/#sprzątanie-mieszkań-i-biur" alt="Przejdź do szczegółowych informacji na temat usługi sprzątania mieszkań i biur firmy Nclean">Sprzątanie mieszkań i biur</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="footerHeading">Przydatne linki</p>
+                <table class="table table-sm footerTable">
+                    <tbody class="d-flex flex-column w-100">
+<tr class="d-flex flex-column flex-lg-row justify-content-between" 
+    th:each="i : ${#lists.isEmpty(footerLinks) ? {} : #numbers.sequence(0, footerLinks.size() - 1, 2)}">
+    
+    <td class="tdFooter">
+        <a class="footerLinks" 
+           th:href="'https://nclean.pl/wroclaw/' + ${footerLinks[i].documentUrl}" 
+           th:attr="alt='Przejdź do podstrony '+ ${footerLinks[i].documentTitle} + ' serwisu Nclean'" 
+           th:text="${footerLinks[i].documentTitle}">Nazwa linku</a>
+    </td>
+
+    <td class="tdFooter" th:if="${i + 1 < footerLinks.size()}">
+        <a class="footerLinks" 
+           th:href="'https://nclean.pl/wroclaw/' + ${footerLinks[i+1].documentUrl}" 
+           th:attr="alt='Przejdź do podstrony '+ ${footerLinks[i+1].documentTitle} + ' serwisu Nclean'" 
+           th:text="${footerLinks[i+1].documentTitle}">Nazwa linku</a>
+    </td>
+    
+    <td class="tdFooter" th:if="${i + 1 >= footerLinks.size()}"></td>
+</tr>
+                        <tr th:unless="${!#lists.isEmpty(footerLinks)}" class="d-flex flex-column flex-lg-row justify-content-between">
+                            <td class="tdFooter"><span class="footerLinks">Brak linków, zapraszamy wkrótce!</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="fishFooter">
+            <p class="m-0 text-center fish-foot-paragraf">
+                Created by:
+                <a href="https://www.facebook.com/profile.php?id=100084920133269" alt="Przejdź do profilu firmy Fishweb która tworzy witryny internetowe!">
+                    <img th:src="@{/image/fishweb_logotyp.svg}" alt="Logo firmy FishWeb" width="150" />
+                </a>
+            </p>
+        </div>
+    </div>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+      crossorigin="anonymous"
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.js"></script>
+</footer>

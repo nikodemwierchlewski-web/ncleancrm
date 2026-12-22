@@ -1,0 +1,54 @@
+:root {
+  --main-gradient-color: linear-gradient(to top right, #59d7dd, #004aad)
+    border-box;
+  --font-family-main: "Montserrat", Sans-serif;
+  --main-blue-color: #208be3;
+  --main-white-color: white;
+  --main-grey-color: #f2f2f2;
+  --main-black-color: #000000;
+  --main-turkusowy-color: #35a0ce;
+  --main-text-shadow: 1px 1px #7f828b;
+  --main-box-shadow: -5px 6px 5px -5px rgba(67, 63, 63, 0.75);
+  --main-accord-item-color: #444444;
+  --main-font-size-header: clamp(2rem, 1.8846rem + 0.6154vw, 2.5rem);
+  --main-font-size-descriptions: clamp(1rem, 0.8846rem + 0.6154vw, 1.5rem);
+  --font-size-offcanvas-button: clamp(0.875rem, 0.754rem + 0.6452vw, 1.5rem);
+  --font-size-offcanvas-order-now-button: clamp(
+    1.0625rem,
+    0.7743rem + 1.5372vw,
+    2.25rem
+  );
+  --font-size-ouroffer-overlay: clamp(1rem, 0.6359rem + 1.9417vw, 2.5rem);
+  --font-size-contact-header: clamp(2.25rem, 1.3398rem + 4.8544vw, 6rem);
+  --font-size-contact-descriptions: clamp(1.5rem, 1.318rem + 0.9709vw, 2.25rem);
+  --bs-table-bg: red;
+  --main-background-color-offcanvas: #444444;
+  --font-size-footer-header: 1.2rem;
+  --facebook-color-hover: #4267b2;
+  --instagram-color-hover: #e1306c;
+  --scroll-margin-top-mobile: 56px;
+  --scroll-margin-top-desktop: 91.4px;
+}
+
+.nclean-additional-main {
+  background: var(--main-gradient-color);
+  color: var(--main-white-color);
+  padding: 0;
+  height: 100%;
+}
+.nclean-additional-page-header-container {
+  border: 2px solid white;
+  padding: 0.5rem;
+}
+.nclean-additional-image {
+  width: 100%;
+  max-height: 300px;
+}
+.nclean-additional-body-container {
+  border: 2px solid white;
+  padding: 1rem;
+  text-align: left;
+}
+.semanticHeader {
+  display: none;
+}

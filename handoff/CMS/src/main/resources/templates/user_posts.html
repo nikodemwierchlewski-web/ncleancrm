@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pl">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" th:href="@{/css/bootstrap-icons.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"></noscript>
+    <link rel="preload" th:href="@{/font/Montserrat-VariableFont_wght.ttf}" as="font" type="truetype" crossorigin>
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      th:href="@{/favicon/apple-touch-icon.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      th:href="@{/favicon/favicon-32x32.png}"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      th:href="@{/favicon/favicon-16x16.png}"
+    />
+
+    <link rel="stylesheet" th:href="@{/css/nclean-blog-admin.css}" />
+    <title>Nclean Blog - Wpisy użytkownika</title>
+    <meta
+      name="description"
+      content="Wpisy użytkownika NcleanBlog"
+    />
+    <meta name="author" content="FishWeb" />
+  </head>
+<body style="display:flex;flex-direction:column;align-items:center">
+  <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+  <div class="container user_posts_container">
+    <h1 class="user_posts_header">Twoje posty</h1>
+    <nav aria-label="Narzędzia bloga">
+      <a class="btn btn-primary" th:href="@{/posts/new}">Dodaj wpis</a>
+      <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
+        <a class="btn btn-secondary" th:href="@{/manage/nclean}">Usługi</a>
+        <a class="btn btn-secondary" th:href="@{/manage/nclean/sites}">Podstrony</a>
+        <a class="btn btn-secondary" th:href="@{/manage/nclean/homepage/sections}">Strona główna</a>
+      </th:block>
+      <a class="btn btn-secondary" th:if="${crmOwner}" href="/crm/more">Wróć do CRM</a>
+    </nav>
+    <div class="col-1 mb-3 mt-1" style="border:2px solid white"></div>
+    <div class="user_posts_table_container">
+      <div class="table-responsive user_posts_table_div">
+        <table class="table table-hover table-bordered">
+          <thead>
+            <tr>
+              <td>Lp:</td>
+              <td>Nazwa Posta</td>
+              <td>Data Utworzenia</td>
+              <td>Data Modyfikacji</td>
+              <td>Akcje:</td>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr th:each="post, iStat : ${postPage.content}" th:style="${iStat.odd}? 'font-weight: bold;'"
+              th:alt-title="${iStat.even}? 'even' : 'odd'">
+              <td th:text="${post.id}" />
+              <td th:text="${post.title}" />
+              <td th:text="${#temporals.format(post.createdAt, 'dd-MM-yyyy HH:mm')}" />
+              <td th:text="${#temporals.format(post.updatedAt, 'dd-MM-yyyy HH:mm')}" />
+              <td>
+                <div class="d-flex align-self-center justify-content-evenly">
+                  <a class="link-primary" th:href="@{'/posts/' + ${post.id}}">
+                    <i class="bi bi-eye"></i></a>
+                  <a class="link-primary" th:href="@{'/posts/' + ${post.id} + '/edit'}">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <a class="link-primary" data-bs-toggle="modal" data-bs-target="#exampleModal">
+                    <i class="bi bi-trash"></i></a>
+                  <!-- Modal -->
+                  <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
+                    aria-hidden="true">
+                    <div class="modal-dialog">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h1 class="modal-title fs-5" id="exampleModalLabel">
+                            Potwierdź operację usunięcia wpisu!
+                          </h1>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                          <p>Czy na pewno chcesz usunąć ten post?</p>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            Zamknij
+                          </button>
+                          <form method="post" th:action="@{'/posts/' + ${post.id} + '/delete'}"><button type="submit" class="btn btn-danger">Usuń</button></form>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+
+        </table>
+
+        <nav aria-label="Page navigation example">
+          <ul class="pagination justify-content-center">
+            <li th:if="${postPage.totalPages > 0}" class="page-item"
+              th:class="${pageNumber==postPage.number + 1} ? active" th:each="pageNumber : ${pageNumbers}">
+              <a th:href="@{/panel-blog(size=${postPage.size}, page=${pageNumber})}"
+                th:text="${pageNumber}" class="page-link"></a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+
+    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
+
+  <script th:src="@{/js/navbar.js}"></script>
+</body>
+
+</html>
