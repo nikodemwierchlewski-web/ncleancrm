@@ -124,3 +124,5 @@ Style i skrypty mają w adresie skrót treści i są zapamiętywane przez przegl
 ## Gęstość list i analizy na żądanie
 
 Lista klientów pokazuje jeden wiersz na osobę: cały wiersz otwiera kartotekę, obok jest „Zadzwoń”. Edycja i status „Aktywny” są w `/customers/{id}/edit`. W Podsumowaniu amortyzacja, źródła klientów oraz wartości i powroty są w zwiniętych sekcjach; włączony filtr lub amortyzacja otwiera swoją sekcję. W Tankowaniach formularz zakupu jest przed jednorazowym stanem początkowym, a link `/fuel#parameters` nadal go rozwija.
+
+Wyszukiwanie w `/search` i `/customers` odświeża wyniki w trakcie pisania (`live-results.js`). To ten sam formularz GET i ten sam widok serwera; bez JavaScriptu działa przycisk „Szukaj”.
