@@ -82,6 +82,10 @@ jobs:
         run: npm ci && npm run build
       - name: Site tests on a disposable database
         run: sh mvnw -B -ntp verify
+      - name: Known vulnerability checks for the site libraries
+        run: |
+          sh mvnw -B -ntp dependency:list -DincludeScope=runtime -DoutputFile="$PWD/target/runtime-dependencies.txt"
+          python3 ../../scripts/check-dependencies.py target/runtime-dependencies.txt handoff/CMS
       - name: Build the site image
         run: docker build --tag nclean-site-ci:${{ github.sha }} .
       - name: Publish, check and undo the content on the disposable database

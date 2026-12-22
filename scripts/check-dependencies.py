@@ -1,6 +1,8 @@
-"""Check exact resolved runtime versions against OSV; fail closed on network/error/new advisories."""
+"""Check exact resolved runtime versions against OSV; fail closed on network/error/new advisories.
+Usage: check-dependencies.py <dependency list> [project directory, e.g. handoff/CMS; the CRM by default]"""
 import datetime,json,pathlib,re,sys,urllib.request
 root=pathlib.Path(__file__).resolve().parents[1]
+project=root/(sys.argv[2] if len(sys.argv)>2 else '')
 queries=[]
 for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
     m=re.match(r'\s+([^: ]+):([^: ]+):jar:([^: ]+):(compile|runtime)',line)
@@ -8,7 +10,8 @@ for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
 if not queries:raise SystemExit('No resolved runtime dependencies found')
 # No compatible Spring 6.2 patches are published for these two feature-specific advisories.
 exceptions=json.loads((root/'config/dependency-applicability.json').read_text())
-main=root/'src/main'
+main=project/'src/main'
+if not main.is_dir():raise SystemExit('No sources in '+str(main))
 for marker in exceptions['forbiddenFeatures']:
     if any(marker in p.read_text(errors='replace') for p in main.rglob('*') if p.is_file() and p.suffix in ('.java','.yml','.xml','.html','.properties')):
         raise SystemExit('Dependency applicability must be re-evaluated: '+marker)
@@ -23,6 +26,6 @@ for q,r in zip(queries,result['results']):
         if entry and today<=datetime.date.fromisoformat(entry['reviewBy']):accepted.append(item)
         else:unresolved.append(item)
 evidence={'checkedOn':str(today),'dependencies':len(queries),'unresolved':unresolved,'documentedNotApplicable':accepted}
-out=root/'target/dependency-security.json';out.parent.mkdir(exist_ok=True);out.write_text(json.dumps(evidence,indent=2)+'\n')
+out=project/'target/dependency-security.json';out.parent.mkdir(exist_ok=True);out.write_text(json.dumps(evidence,indent=2)+'\n')
 print(json.dumps(evidence,indent=2))
 if unresolved:raise SystemExit('Unresolved vulnerability advisories; see target/dependency-security.json')

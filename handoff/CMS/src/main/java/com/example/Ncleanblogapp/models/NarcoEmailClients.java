@@ -1,6 +1,5 @@
 package com.example.Ncleanblogapp.models;
 import lombok.*;
-import net.sf.jsqlparser.expression.DateTimeLiteralExpression.DateTime;
 
 import java.time.LocalDateTime;
 

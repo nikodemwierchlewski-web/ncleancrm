@@ -1,6 +1,5 @@
 package com.example.Ncleanblogapp.eventListeners;
 
-import org.checkerframework.checker.units.qual.K;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
