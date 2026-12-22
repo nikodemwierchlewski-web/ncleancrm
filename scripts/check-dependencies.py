@@ -10,6 +10,8 @@ for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
 if not queries:raise SystemExit('No resolved runtime dependencies found')
 # No compatible Spring 6.2 patches are published for these two feature-specific advisories.
 exceptions=json.loads((root/'config/dependency-applicability.json').read_text())
+for marker in exceptions['forbiddenDependencies']:
+    if any(marker in q['package']['name'] for q in queries):raise SystemExit('Dependency applicability must be re-evaluated: '+marker)
 main=project/'src/main'
 if not main.is_dir():raise SystemExit('No sources in '+str(main))
 for marker in exceptions['forbiddenFeatures']:

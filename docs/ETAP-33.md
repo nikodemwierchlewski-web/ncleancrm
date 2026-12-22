@@ -11,7 +11,17 @@ Zrobione w kodzie, bez publikacji. Bez nowej migracji i bez zmian w wyglądzie.
 
 ## Wyjątki w skanie
 
-Zostają te same trzy wpisy w `config/dependency-applicability.json`, ważne do 24 stycznia 2027. Darmowej poprawki dla Spring 6.2 nadal nie ma. Każda z tych luk wymaga funkcji, której nie używa ani CRM, ani strona. Skan pilnuje obu kodów i zatrzyma się, gdy taka funkcja się pojawi.
+W `config/dependency-applicability.json` jest pięć wpisów, ważnych do 24 stycznia 2027. Dwa są nowe, bo te luki trafiły do bazy w dniu prac. Poprawki dla naszej linii Spring są już tylko płatne. Darmowe są dopiero w Spring Boot 4.
+
+| Luka | Kiedy grozi | U nas |
+| --- | --- | --- |
+| CVE-2026-47889 | aplikacja WebFlux na serwerze Jetty 12 | CRM i strona działają na Tomcacie, bez WebFlux |
+| CVE-2026-59414 | reguły dostępu zbudowane przez `PathRequest` lub `EndpointRequest` | obie aplikacje mają adresy wypisane wprost |
+| Trzy wcześniejsze | funkcje opisane w pliku wyjątków | nieużywane |
+
+Skan pilnuje obu kodów i listy bibliotek. Zatrzyma się, gdy pojawi się którakolwiek z tych funkcji.
+
+**Następny krok w bibliotekach to przejście na Spring Boot 4, najlepiej przed 24 stycznia.** Każda kolejna luka w obecnej linii będzie już bez darmowej poprawki. To osobne zadanie, bo dotyka całej aplikacji.
 
 ## Sprawdzone
 
