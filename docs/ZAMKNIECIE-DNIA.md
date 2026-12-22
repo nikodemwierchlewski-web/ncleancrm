@@ -60,3 +60,9 @@ Nie testowano fizycznej klawiatury iOS/Android na urządzeniu. Testy Chromium pr
 Wygenerowany z aktualnych odpowiedzi Thymeleaf oraz CSS/JS. Wszystkie kontakty, pomiary i zdjęcia są syntetyczne. Pozwala uzupełniać przykładowe karty, obserwować postęp i zamknąć dzień w pamięci podglądu. Można przechodzić do kalendarza, klientów i ustawień. Po odświeżeniu pliku stan demonstracji resetuje się; finanse są przykładowymi wartościami, bez przeliczenia bazy. Inne formularze wykonują wyłącznie zapis demonstracyjny.
 
 Sprawdzono zwykły podgląd oraz zagnieżdżony iframe `sandbox="allow-scripts"`: uzupełnienie pięciu kart, postęp 2/7 → 7/7, błąd niekompletnego dnia, zamknięcie i nawigację bez błędów JavaScript. Środowisko nie udostępnia publicznego podglądu serwera (`capabilities: []`); trwały zapis i zabezpieczenia sprawdzono w rzeczywistej aplikacji, a nie w pliku HTML.
+
+## Szybkie zakończenie wizyty
+
+- „Start pracy” na karcie najbliższej wizyty uruchamia pomiar i zostawia Cię na ekranie Dzisiaj. Zapis wykonania kończy pomiar i zapisuje czas.
+- „Bez uwag i bez zdjęć” zaznacza Bez uwag i wpisuje powód braku zdjęć tylko w puste pola. Nic nie jest zapisane, dopóki nie potwierdzisz wykonania.
+- Wykres, amortyzacja i zasady liczenia na ekranie Dzisiaj są w jednej zwiniętej sekcji.

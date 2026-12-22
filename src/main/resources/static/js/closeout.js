@@ -33,6 +33,16 @@
       form.addEventListener('submit',event=>{if(!mismatch())return;event.preventDefault();event.stopImmediatePropagation();explain();form.querySelector('.completion-extra').open=true;allocations.open=true;fields.find(n=>n.name.startsWith('amount_'))?.focus();warning.scrollIntoView({block:'nearest'});},true);
     }
   }
+  // One-tap explanations. They fill only empty fields and still wait for the owner's explicit save.
+  if(form){
+    const reasons=text=>{for(const name of ['before_exception','after_exception']){const input=form.elements[name];if(input&&input.dataset.missingPhoto==='true'&&!input.value.trim()){input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));}}};
+    const plain=form.elements.no_notes;
+    form.querySelectorAll('.quick-reasons').forEach(node=>node.hidden=false);
+    form.addEventListener('click',event=>{
+      const reason=event.target.closest('[data-photo-reason]');if(reason)reasons(reason.dataset.photoReason);
+      if(event.target.closest('[data-finish-plain]')){reasons('Nie zrobiono zdjęć');if(!form.elements.note.value.trim()&&!plain.checked){plain.checked=true;plain.dispatchEvent(new Event('change',{bubbles:true}));}form.querySelector('.review-save [type=submit]').focus();}
+    });
+  }
   update();document.addEventListener('change',event=>{if(event.target.matches('[name=outcome],[data-chem-mode]'))update();});
   document.addEventListener('click',event=>{
     const link=event.target.closest('[data-completion-photos]');if(!link)return;

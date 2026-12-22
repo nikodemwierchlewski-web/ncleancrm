@@ -102,6 +102,15 @@ class LeanWorkflowPostgresIT {
         mvc.perform(get("/crm/pixel/van.svg").contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("max-age=86400")));
         mvc.perform(get("/crm/sw.js").contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("no-store")));
     }
+    @Test void timerStartedFromTodayReturnsThereAndEmptyDayHasNoClosingPrompt() throws Exception {
+        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(not(containsString("lean-next-action"))));
+        long id=book(today,"Pomiar QA");
+        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Start pracy")));
+        mvc.perform(post("/work/"+id+"/timer").param("version","0").param("action","start").param("return_to","today").with(user("owner").roles("OWNER")).with(csrf()))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/today"));
+        assertNotNull(records.booking(id).get("timer_started"));
+        mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("Trwa pomiar czasu"))).andExpect(content().string(not(containsString("Start pracy"))));
+    }
     @Test void todayShowsEscapedArrangementsOnlyOnTheNextVisit() throws Exception {
         long customer=records.saveCustomer(null,0,"Klient dnia QA","500006813","Adres QA","",true);
         records.book(UUID.randomUUID(),today,LocalTime.of(9,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Winda <b>QA</b>");
