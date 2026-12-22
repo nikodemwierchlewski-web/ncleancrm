@@ -1061,22 +1061,22 @@ class CalendarPostgresIT {
         long booking=workBooking("Motyw nie zmienia danych",DashboardService.today());
         var original=jdbc.queryForMap("SELECT * FROM booking WHERE id=?",booking);
         var classic=app.browser();classic.login();
-        assertTrue(classic.get("/calendar").body().contains("/css/tycoon.css"));
-        assertTrue(classic.get("/dashboard").body().contains("/pixel/base.svg"));
+        assertTrue(asset(classic.get("/calendar").body(),"css/tycoon.css"));
+        assertTrue(asset(classic.get("/dashboard").body(),"pixel/base.svg"));
         app.close();app=RunningApp.start(true);jdbc=app.context().getBean(JdbcTemplate.class);
         assertEquals(302,app.browser().get("/calendar").statusCode());
         var experiment=app.browser();experiment.login();
         for(String path:List.of("/calendar","/today","/customers","/settings","/settings/areas","/settings/services","/settings/costs","/dashboard","/fuel","/costs","/notes","/day-closeout","/work/"+booking)){
             var page=experiment.get(path);assertEquals(200,page.statusCode(),path);
-            assertTrue(page.body().contains("/css/tycoon.css"),path);assertTrue(page.body().contains("/js/tycoon.js"),path);
+            assertTrue(asset(page.body(),"css/tycoon.css"),path);assertTrue(asset(page.body(),"js/tycoon.js"),path);
             assertTrue(page.body().contains("ncLEANEK"),path);assertFalse(page.body().contains(">TYCOON<"),path);
         }
-        assertTrue(experiment.get("/dashboard").body().contains("/pixel/base.svg"));
+        assertTrue(asset(experiment.get("/dashboard").body(),"pixel/base.svg"));
         assertEquals(200,experiment.get("/pixel/base.svg").statusCode());
         assertEquals(403,experiment.settings("/customers",Map.of("name","Bez CSRF","phone","500000099"),false).statusCode());
         assertEquals(original,jdbc.queryForMap("SELECT * FROM booking WHERE id=?",booking));
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);
-        var restored=app.browser();restored.login();assertTrue(restored.get("/calendar").body().contains("/css/tycoon.css"));
+        var restored=app.browser();restored.login();assertTrue(asset(restored.get("/calendar").body(),"css/tycoon.css"));
         assertEquals(original,jdbc.queryForMap("SELECT * FROM booking WHERE id=?",booking));
     }
 
@@ -1363,7 +1363,7 @@ class CalendarPostgresIT {
         var good=browser.settings(path+"/complete",Map.of("version","0","final_total","150","minutes","30"),true);assertEquals(302,good.statusCode());
         var page=browser.get(path+"?saved=1");assertEquals(200,page.statusCode());assertTrue(page.body().contains("name=\"crm-confirmed\""));assertTrue(page.body().contains("data-kind=\"completed\""));assertTrue(page.body().contains("data-order=\""+id+"\""));
         assertFalse(browser.get(path+"?saved=1").body().contains("name=\"crm-confirmed\""));
-        assertTrue(page.body().contains("/js/tycoon-motion.js"));
+        assertTrue(asset(page.body(),"js/tycoon-motion.js"));
     }
 
     @Test void leanNavigationSeparatesWorkFromSettingsAndUsesAuthoritativeDayReview() throws Exception {
@@ -1429,7 +1429,7 @@ class CalendarPostgresIT {
 
     @Test void sessionEndpointAndPublicThemeNeverExposePrivateData() throws Exception {
         var anonymous=app.browser();assertEquals(302,anonymous.get("/session").statusCode());
-        assertEquals(200,anonymous.get("/login").statusCode());assertTrue(anonymous.get("/login").body().contains("/css/tycoon.css"));
+        assertEquals(200,anonymous.get("/login").statusCode());assertTrue(asset(anonymous.get("/login").body(),"css/tycoon.css"));
         assertEquals(200,anonymous.get("/font/PixelifySans.ttf").statusCode());
         assertEquals(302,anonymous.get("/photos/00000000-0000-0000-0000-000000000001").statusCode());
         var owner=app.browser();owner.login();var session=owner.get("/session");assertEquals(200,session.statusCode());assertTrue(session.headers().firstValue("Cache-Control").orElse("").contains("no-store"));assertTrue(session.body().contains("token"));assertFalse(session.body().contains(PASSWORD));
@@ -1757,4 +1757,6 @@ class CalendarPostgresIT {
 
         private static String encode(String value) { return URLEncoder.encode(value, StandardCharsets.UTF_8); }
     }
+    /** Template links carry a content hash, see AssetCaching. */
+    private static boolean asset(String page,String file){int dot=file.lastIndexOf('.');return java.util.regex.Pattern.compile("/"+java.util.regex.Pattern.quote(file.substring(0,dot))+"-[0-9a-f]{32}\\"+file.substring(dot)).matcher(page).find();}
 }

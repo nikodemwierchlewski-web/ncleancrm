@@ -49,6 +49,7 @@
 
   const form = $('#booking-form');
   if (!form) return;
+  const historical = form.querySelector('#booking-historical');
   const lines = [...form.querySelectorAll('.service-line')];
   const categories = [...form.querySelectorAll('[data-category-choice]')];
   const summary = $('#booking-summary');
@@ -92,8 +93,11 @@
   }
 
   function filter(category) {
+    const frequent = category === 'frequent';
+    // The most often booked services keep their rank; other tabs keep the catalogue order.
+    lines[0]?.parentElement.append(...(frequent ? [...lines].sort((a, b) => Number(a.dataset.frequent ?? 99) - Number(b.dataset.frequent ?? 99)) : lines));
     for (const line of lines) {
-      line.hidden = line.dataset.category !== category;
+      line.hidden = frequent ? line.dataset.frequent === undefined : line.dataset.category !== category;
       // Hidden categories keep enabled inputs: every selected quantity is submitted.
     }
     for (const button of categories) button.setAttribute('aria-pressed', String(button.dataset.categoryChoice === category));
@@ -125,6 +129,45 @@
     if (line) { filter(line.dataset.category); line.scrollIntoView({block: 'nearest'}); }
   }, true);
   total();
+
+  // Hours of the chosen day: one tap sets the time, occupied hours stay visible but are never blocked.
+  const hours = $('#booking-hours'), hourChoices = hours.querySelector('.hour-choices'), starts = form.elements.starts, dayField = form.elements.day;
+  let dayPlan = [], planSequence = 0;
+  for (let hour = 8; hour <= 19; hour++) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.hour = String(hour).padStart(2, '0');
+    button.textContent = `${hour}:00`;
+    button.addEventListener('click', () => { starts.value = button.dataset.hour + ':00'; starts.dispatchEvent(new Event('input', {bubbles: true})); });
+    hourChoices.append(button);
+  }
+  function showHours() {
+    for (const button of hourChoices.children) {
+      const busy = dayPlan.some(visit => visit.starts.startsWith(button.dataset.hour));
+      button.classList.toggle('is-busy', busy);
+      button.setAttribute('aria-pressed', String(starts.value === button.dataset.hour + ':00'));
+      button.setAttribute('aria-label', button.textContent + (busy ? ' — masz już wizytę' : ''));
+    }
+    const clash = dayPlan.some(visit => visit.starts === starts.value) ? 'O tej godzinie masz już wizytę. ' : '';
+    hours.querySelector('p').textContent = clash + (dayPlan.length ? 'Tego dnia: ' + dayPlan.map(visit => `${visit.starts} ${visit.name || 'bez nazwy'}`).join(' · ') : 'Ten dzień jest wolny.');
+  }
+  async function loadDay() {
+    const current = ++planSequence, day = dayField.value;
+    hours.hidden = true;
+    if (!day || historical.checked) return;
+    try {
+      const response = await fetch(Nclean.url('/orders/day?day=' + encodeURIComponent(day)), {headers: {Accept: 'application/json'}});
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+      const visits = await response.json();
+      if (current !== planSequence) return;
+      dayPlan = visits.sort((a, b) => a.starts.localeCompare(b.starts));
+      showHours();
+      hours.hidden = false;
+    } catch (_) { /* The hint is optional; booking works without it. */ }
+  }
+  starts.addEventListener('input', showHours);
+  dayField.addEventListener('change', loadDay);
+  form.addEventListener('booking:day', loadDay);
 
   const search = $('#customer-search');
   const results = $('#customer-results');
@@ -240,7 +283,6 @@
   });
   $('#edit-contact').addEventListener('click', () => { fields.hidden = !fields.hidden; if (!fields.hidden) contactName.focus(); });
 
-  const historical=form.querySelector('#booking-historical');
   const historicalState=()=>{
     const active=historical.checked;
     contactName.required=false;
@@ -251,7 +293,7 @@
     form.elements.history_final_total.disabled=!active;
     form.querySelector('[data-history-next]').hidden=!active;
   };
-  historical.addEventListener('change',()=>{samePhone.hide();historicalState();});historicalState();
+  historical.addEventListener('change',()=>{samePhone.hide();historicalState();loadDay();});historicalState();
   const sourceGroup=document.querySelector('#booking-source'),referralGroup=document.querySelector('#booking-referral');
   const sourceState=()=>{if(sourceGroup)sourceGroup.hidden=!!customer.value;if(referralGroup)referralGroup.hidden=!!customer.value||form.elements.source.value!=='REFERRAL';};
   new MutationObserver(sourceState).observe(fields,{attributes:true,attributeFilter:['hidden']});form.elements.source?.addEventListener('change',sourceState);sourceState();
@@ -269,6 +311,7 @@
     if(event.target.closest('[data-copy-customer-note]'))appendNote(form.querySelector('#booking-customer-notes p').textContent);
     if(event.target.closest('[data-copy-last-visit]'))appendNote(form.querySelector('#booking-last-visit p').textContent);
   });
+  if(!$('.daily')||$('#booking-editor')?.open)loadDay();
   let checkingPhone=false;
   form.addEventListener('submit', async event => {
     event.preventDefault();

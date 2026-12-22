@@ -116,3 +116,7 @@ Obsługa `https://nclean.pl/crm/` została następnie poprawiona i sprawdzona lo
 w HTTPS obok publicznego stubu. Wyniki i nadal wymagany odbiór rzeczywistego
 hostingu: [audyt kandydata do pilotażu](../final-audit/REPORT.md). Testy `/` nie
 zastępują testów `/crm/`; oba warianty pozostają wymagane.
+
+## Pliki statyczne
+
+Style i skrypty mają w adresie skrót treści i są zapamiętywane przez przeglądarkę na rok (`ui/AssetCaching`). Zmiana pliku zmienia adres. Grafiki i czcionki są zapamiętywane na dobę. Strony, zdjęcia i eksporty pozostają `no-store`. Szablony muszą podawać adresy przez `th:href` lub `th:src`.

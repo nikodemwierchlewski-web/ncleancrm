@@ -1,6 +1,10 @@
 server:
   address: 127.0.0.1
   port: 8081
+  compression:
+    enabled: true
+    # Public files only; pages with private data stay uncompressed.
+    mime-types: text/css,text/javascript,application/javascript,image/svg+xml
   servlet:
     session:
       timeout: 30m

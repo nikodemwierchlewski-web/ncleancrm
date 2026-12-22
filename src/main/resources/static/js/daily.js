@@ -91,7 +91,7 @@
     const cell = event.target.closest('[data-calendar-day]');
     if (cell) { choose(cell.dataset.calendarDay); return; }
     if (event.target.closest('.add-booking,[data-add-booking]')) {
-      $('#booking-form [name=day]').value = selected;
+      $('#booking-form [name=day]').value = selected;$('#booking-form').dispatchEvent(new CustomEvent('booking:day'));
       open($('#booking-editor'));
       return;
     }
@@ -125,6 +125,6 @@
   select(selected, false);
   if(main.dataset.areaErrors==='true')showAreas();
   if(new URLSearchParams(location.search).get('saved')&&!new URLSearchParams(location.search).has('add'))showAgenda();
-  if(new URLSearchParams(location.search).get('add')==='true'){ $('#booking-form [name=day]').value=selected;open($('#booking-editor')); }
+  if(new URLSearchParams(location.search).get('add')==='true'){ $('#booking-form [name=day]').value=selected;$('#booking-form').dispatchEvent(new CustomEvent('booking:day'));open($('#booking-editor')); }
   if ($('#calendar-status').textContent) setTimeout(() => { $('#calendar-status').textContent = ''; }, 4000);
 })();
