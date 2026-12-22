@@ -75,7 +75,7 @@ Nie usuwaj wolumenu, `.local`, bazy ani kontenera bazy jako sposobu aktualizacji
 
 ## Aktualizacja istniejącej instalacji PC przez PowerShell
 
-Najnowsze opublikowane wydanie aplikacji to TEST.6 (`c1a2a9b`); TEST.1 i FINAL.1 są historyczne. Aktualny kandydat z poprawkami audytu i usprawnieniami Lean jest na `feat/lean-daily-workflow`; nie utworzono ani nie przesunięto tagu wydania. Dokładny commit poprawek podano w podsumowaniu zadania. Wybierz świadomie ten commit, a nie starsze przykłady aktualizacji.
+Najnowsze opublikowane wydanie aplikacji to TEST.6 (`c1a2a9b`); TEST.1 i FINAL.1 są historyczne. Aktualna wersja, z poprawkami audytu i usprawnieniami Lean, jest w `main`; nie utworzono ani nie przesunięto tagu wydania.
 
 Wykonuj w **dotychczasowym katalogu instalacji** z oryginalnym `.local`. Sprawdź `git status --short` i zachowaj własne zmiany. Ustal, czy istniejący PostgreSQL rzeczywiście używa `ncleancrm-pc-data` i bazy `nclean_crm`. Nowy skrypt `Update` odrzuca inną konfigurację zamiast podłączać pusty wolumen.
 
@@ -87,11 +87,11 @@ Najpierw wykonaj backup narzędziem obecnie działającej instalacji:
 
 Sprawdź powodzenie i obecność `.dump` oraz `.sha256`; skopiuj je na inny nośnik. Jeżeli obecna instalacja nie ma tego narzędzia, użyj jej istniejącej procedury backupu. Nie inicjalizuj jej ponownie.
 
-Wybór dokładnego commita z gałęzi poprawek (przed aktualizacją porównaj wyświetlony SHA z podsumowaniem zadania):
+Wybór dokładnego commita z `main`:
 
 ```powershell
 git fetch origin
-$targetSha = (git rev-parse origin/feat/lean-daily-workflow).Trim()
+$targetSha = (git rev-parse origin/main).Trim()
 Write-Host "Docelowy commit: $targetSha"
 git switch --detach $targetSha
 $env:CRM_PC_VERSION = (git rev-parse --short=12 HEAD).Trim()

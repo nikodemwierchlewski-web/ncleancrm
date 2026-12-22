@@ -25,12 +25,11 @@ Zmiana nie wymaga nowej migracji ani usunięcia danych. Pozostają istniejące m
 
 Prompt wykonawczy: [WYKONANE-ZAPLACONE-I-TANKOWANIA.md](prompts/WYKONANE-ZAPLACONE-I-TANKOWANIA.md).
 
-W dotychczasowym klonie, przed aktualizacją kontenerów, sprawdź `git status --short`. Jeżeli są własne zmiany, najpierw je zachowaj — nie resetuj katalogu. Dla czystego katalogu pobierz właściwą gałąź:
+W dotychczasowym klonie, przed aktualizacją kontenerów, sprawdź `git status --short`. Jeżeli są własne zmiany, najpierw je zachowaj — nie resetuj katalogu. Dla czystego katalogu pobierz aktualny `main`:
 
 ```powershell
 git fetch origin
-git switch feat/completed-means-paid
-git pull --ff-only origin feat/completed-means-paid
+git switch --detach origin/main
 .\scripts\CRM-PC.ps1 -Action Update
 ```
 

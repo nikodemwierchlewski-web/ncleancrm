@@ -7,7 +7,7 @@ Aktualne tankowania: [kwota i litry, diesel/benzyna, liczniki pełny–pełny or
 
 **Uruchomienie całego CRM na PC przez Docker Desktop, z trwałą bazą i aktualizacjami:**
 [instrukcja dla właściciela i administratora](docs/DOCKER-PC.md).
-Właściwa gałąź tego wariantu: `feat/completed-means-paid`; plik: `compose.pc.yaml`.
+Właściwa gałąź tego wariantu: `main`; plik: `compose.pc.yaml`.
 Dotychczasowy `compose.yaml` poniżej pozostaje wariantem deweloperskim samej bazy.
 
 Aktualny audyt: [codzienna praca, szkice, zapis, awarie i odtwarzanie danych](docs/daily-reliability/REPORT.md).
