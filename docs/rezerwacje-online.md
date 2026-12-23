@@ -5,7 +5,9 @@ W „Godzinach rezerwacji online” zaznacza dni tygodnia i zakres pracy.
 Po migracji wszystkie dni są wyłączone. Godziny dotyczą strefy Europe/Warsaw.
 
 Klient wybiera usługę, ilość i dzielnicę. CRM sprawdza następne 21 dni w odstępach
-30 minut od otwarcia. Czas wynika z ilości i normy usługi. Uwzględnia plan tygodniowy
+30 minut od otwarcia. Klient widzi godziny od trzeciej godziny naprzód, żeby można było
+potwierdzić zgłoszenie i dojechać; właściciel widzi w skrzynce wszystkie. Dni ustawowo wolne
+są zamknięte, dopóki nie wybierzesz na nie obszarów. Czas wynika z ilości i normy usługi. Uwzględnia plan tygodniowy
 i wyjątki kalendarza. Brak przypisania tygodniowego pozwala na każdą aktywną
 dzielnicę, pusty wyjątek wyłącza dzień. Adres służy do kontaktu i realizacji.
 Plan uwzględnia ustawiony bufor dojazdu, przygotowania i pakowania. Bliskie dzielnice wpływają na kolejność propozycji.

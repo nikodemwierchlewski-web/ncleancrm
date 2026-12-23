@@ -233,7 +233,7 @@ class LeanWorkflowPostgresIT {
         assertEquals(List.of(services.get(1),services.get(0)),records.frequentServices());
         db.update("UPDATE service_definition SET active=FALSE WHERE id=?",services.get(1));assertEquals(List.of(services.get(0)),records.frequentServices());
         mvc.perform(get("/orders/day").param("day",today.toString()).with(user("owner").roles("OWNER"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$",hasSize(3))).andExpect(jsonPath("$[*].starts",containsInAnyOrder("08:00","09:00","12:00"))).andExpect(jsonPath("$[0].name",is("Klient QA")));
+                .andExpect(jsonPath("$.visits",hasSize(3))).andExpect(jsonPath("$.visits[*].starts",containsInAnyOrder("08:00","09:00","12:00"))).andExpect(jsonPath("$.visits[0].name",is("Klient QA")));
     }
     long bookService(long customer,LocalDate day,long service,int hour){return records.book(UUID.randomUUID(),day,LocalTime.of(hour,0),customer,null,null,"Adres QA",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
     @Test void publicAssetsAreCachedByContentWhilePrivatePagesAreNot() throws Exception {

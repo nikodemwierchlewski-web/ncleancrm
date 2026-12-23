@@ -72,14 +72,14 @@ public class CalendarController {
 
     @PostMapping(value="/calendar/areas", params="calendar", produces="application/json")
     @ResponseBody
-    java.util.Map<String,Boolean> saveFromCalendar(@RequestParam LocalDate date,
+    java.util.Map<String,Boolean> saveFromCalendar(@RequestParam LocalDate date,@RequestParam(required=false) LocalDate until,
         @RequestParam(required=false) List<Long> districtIds) {
-        service.assign(date, districtIds == null ? List.of() : districtIds);
+        service.assign(date, until, districtIds == null ? List.of() : districtIds);
         return java.util.Map.of("saved",true);
     }
     @PostMapping(value="/calendar/areas/restore",produces="application/json")
     @ResponseBody
-    java.util.Map<String,Boolean> restoreWeekly(@RequestParam LocalDate date) { service.restoreWeekly(date);return java.util.Map.of("saved",true); }
+    java.util.Map<String,Boolean> restoreWeekly(@RequestParam LocalDate date,@RequestParam(required=false) LocalDate until) { service.restoreWeekly(date,until);return java.util.Map.of("saved",true); }
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ResponseBody

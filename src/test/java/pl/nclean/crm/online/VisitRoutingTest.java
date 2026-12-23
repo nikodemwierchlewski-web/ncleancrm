@@ -23,6 +23,13 @@ class VisitRoutingTest {
         assertTrue(OnlineService.openings(day.atTime(7,0),
             new OnlineService.Hours(1,shift.opens(),shift.closes(),false),policy,List.of()).isEmpty());
     }
+    @Test void clientsDoNotSeeHoursThatStartTooSoon(){
+        var now=LocalDateTime.of(2027,3,22,10,45);
+        var plan=new OnlineService.Plan(30,java.util.stream.IntStream.rangeClosed(11,15).mapToObj(hour->new OnlineService.Slot(now.toLocalDate().atTime(hour,0),true)).toList());
+        assertEquals(List.of(now.toLocalDate().atTime(14,0),now.toLocalDate().atTime(15,0)),plan.forClient(now,null).free());
+        assertEquals(LocalTime.of(12,0),plan.forClient(now,"2027-03-22T12:00").slots().get(0).time().toLocalTime());
+        assertEquals(5,plan.free().size());
+    }
     @Test void holidaysStayClosedUntilTheOwnerPicksAreas(){
         var krzyki=List.of(new CalendarService.District(8,"Krzyki","",true));
         var christmas=LocalDate.of(2026,12,25);

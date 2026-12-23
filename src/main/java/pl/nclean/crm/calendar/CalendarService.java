@@ -32,6 +32,8 @@ public class CalendarService {
         public String holiday() { return PolishHolidays.name(date); }
         /** Closed for clients until the owner picks areas for this day. */
         public boolean closedForHoliday() { return !overridden && holiday() != null; }
+        /** Closed for clients because the owner cleared every area. */
+        public boolean closedByOwner() { return overridden && areas.isEmpty(); }
     }
 
     public List<District> districts() {
@@ -102,6 +104,21 @@ public class CalendarService {
         db.update("DELETE FROM weekly_area WHERE plan_id=?",id);
         for(var entry:choices.entrySet())for(var area:new LinkedHashSet<>(entry.getValue()))db.update("INSERT INTO weekly_area(plan_id,weekday,district_id) VALUES (?,?,?)",id,entry.getKey(),area);
     }
+
+    /** Every day from the first to the last one, for example a holiday trip. Without the last day only the first counts. */
+    private static List<LocalDate> span(LocalDate first,LocalDate last) {
+        validateDate(first);
+        if(last==null)return List.of(first);
+        validateDate(last);
+        if(last.isBefore(first)||last.isAfter(first.plusMonths(3)))throw new IllegalArgumentException("Ostatni dzień nie może być wcześniejszy niż pierwszy ani późniejszy niż 3 miesiące.");
+        return first.datesUntil(last.plusDays(1)).toList();
+    }
+
+    @Transactional
+    public void restoreWeekly(LocalDate first,LocalDate last) { span(first,last).forEach(this::restoreWeekly); }
+
+    @Transactional
+    public void assign(LocalDate first,LocalDate last,List<Long> districtIds) { span(first,last).forEach(day->assign(day,districtIds)); }
 
     @Transactional
     public void restoreWeekly(LocalDate date) {
