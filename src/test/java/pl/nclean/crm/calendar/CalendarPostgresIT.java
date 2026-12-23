@@ -401,6 +401,27 @@ class CalendarPostgresIT {
     }
 
     @Test
+    void oneChoiceClosesTheWholeTripAndRestoresIt() throws Exception {
+        var calendar=app.context().getBean(CalendarService.class);long krzyki=areaId("Krzyki");
+        var today=java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));var first=java.time.LocalDate.of(today.getYear()+1,8,2);var last=first.plusDays(11);
+        calendar.saveWeekly(today,java.util.stream.IntStream.rangeClosed(1,7).boxed().collect(java.util.stream.Collectors.toMap(day->day,day->List.of(krzyki))));
+        var browser=app.browser();browser.login();
+        assertTrue(browser.settings("/calendar/areas",Map.of("calendar","1","date",first,"until",last),true).body().contains("\"saved\":true"));
+        var august=calendar.days(java.time.YearMonth.from(first));
+        assertEquals(12,august.stream().filter(CalendarService.Day::closedByOwner).count());
+        assertEquals(java.util.Set.of(krzyki),calendar.assignedAreaIds(first.minusDays(1)));assertEquals(java.util.Set.of(krzyki),calendar.assignedAreaIds(last.plusDays(1)));
+        assertEquals(12,browser.get("/calendar?month="+java.time.YearMonth.from(first)).body().split(">Zamknięte<",-1).length-1);
+        assertEquals(400,browser.settings("/calendar/areas",Map.of("calendar","1","date",first,"until",first.minusDays(1)),true).statusCode());
+        assertEquals(400,browser.settings("/calendar/areas",Map.of("calendar","1","date",first,"until",first.plusMonths(4)),true).statusCode());
+        assertThrows(IllegalArgumentException.class,()->calendar.assign(last,last.plusDays(3),List.of(krzyki,-1L)));
+        assertEquals(200,browser.settings("/calendar/areas/restore",Map.of("date",first,"until",last),true).statusCode());
+        assertEquals(java.util.Set.of(krzyki),calendar.assignedAreaIds(first));assertEquals(java.util.Set.of(krzyki),calendar.assignedAreaIds(last));
+        assertTrue(calendar.days(java.time.YearMonth.from(first)).stream().noneMatch(CalendarService.Day::overridden));
+        assertEquals(200,browser.settings("/calendar/areas",Map.of("calendar","1","date",first,"until",""),true).statusCode());
+        assertEquals(1,calendar.days(java.time.YearMonth.from(first)).stream().filter(CalendarService.Day::closedByOwner).count());
+    }
+
+    @Test
     void weeklyVersionsExceptionsAndRestorePreserveHistoryAndRestart() throws Exception {
         var calendar=app.context().getBean(CalendarService.class);
         var today=java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));

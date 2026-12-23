@@ -65,7 +65,14 @@ public class OnlineService {
         public Slot(LocalDateTime time,boolean free){this(time,free,0);}
     }
     public record Suggestion(LocalDateTime time,String reason) {}
+    /** The owner has to read the request, confirm it and drive there, so clients do not see hours that start sooner. */
+    static final int CLIENT_NOTICE_HOURS=3;
     public record Plan(int minutes,List<Slot> slots) {
+        /** Keeps the hour already chosen in a form that came back with a validation error. */
+        Plan forClient(LocalDateTime now,String chosen){
+            var earliest=now.plusHours(CLIENT_NOTICE_HOURS);
+            return new Plan(minutes,slots.stream().filter(s->!s.time().isBefore(earliest)||s.time().toString().equals(chosen)).toList());
+        }
         public List<LocalDateTime> free(){
             var open=slots.stream().filter(Slot::free).toList();
             if(open.isEmpty()) return List.of();

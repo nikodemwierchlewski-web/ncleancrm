@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
 const script=fs.readFileSync(__dirname+'/../src/main/resources/static/js/daily.js','utf8');
-const ids='day-agenda agenda-sheet edit-day-areas jump-month clear-areas open-day agenda-title selected-date-label agenda-areas agenda-orders area-date restore-weekly-date area-source area-editor-date calendar-status';
+const ids='day-agenda agenda-sheet edit-day-areas jump-month clear-areas open-day agenda-title selected-date-label agenda-areas agenda-orders area-date area-until restore-weekly-date area-source area-editor-date calendar-status';
 for(const [start,expected] of [['13:30','13:30'],['25:70','09:00'],['','09:00']]){
   const {window}=new JSDOM(`
     <main class="daily" data-selected="2028-04-04">

@@ -100,7 +100,7 @@ class CalendarSecurityTest {
             mvc.perform(post(path).with(user("employee").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
         }
         mvc.perform(post("/calendar/areas/restore").with(user("owner").roles("OWNER")).with(csrf()).param("date",DAY.toString())).andExpect(status().isOk());
-        verify(service).restoreWeekly(DAY);
+        verify(service).restoreWeekly(DAY,null);
     }
 
     @Test void ownerCanReadRenderedCalendarWithSelectedAreas() throws Exception {

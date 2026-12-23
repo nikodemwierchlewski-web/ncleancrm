@@ -16,6 +16,7 @@ import org.springframework.http.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pl.nclean.crm.calendar.CalendarService;
 import pl.nclean.crm.fuel.ReceiptService;
+import pl.nclean.crm.shared.BusinessDates;
 
 @Controller
 public class OnlineController {
@@ -46,7 +47,7 @@ public class OnlineController {
         try{
             if(service==null || area==null || qty.precision()>6 || qty.scale()<0)
                 throw new IllegalArgumentException("Sprawdź usługę, ilość i dzielnicę.");
-            var plan=online.plan(service,qty,area,values(params,"extra_"));
+            var plan=online.plan(service,qty,area,values(params,"extra_")).forClient(LocalDateTime.now(BusinessDates.WARSAW),null);
             return response.body(new Availability(plan.minutes(),plan.slots().stream()
                 .map(s->new Window(s.time().toString(),s.free())).toList(),
                 plan.free().stream().findFirst().map(LocalDateTime::toString).orElse(null)));
@@ -70,13 +71,14 @@ public class OnlineController {
             try {
                 var extras=values(params,"extra_");
                 m.addAttribute("extras",extras);
-                var plan=extras.isEmpty()?online.plan(service,qty,area):online.plan(service,qty,area,extras);
+                Object retry=m.getAttribute("retrySlot");
+                var plan=(extras.isEmpty()?online.plan(service,qty,area):online.plan(service,qty,area,extras))
+                    .forClient(LocalDateTime.now(BusinessDates.WARSAW),retry==null?null:retry.toString());
                 m.addAttribute("plan",plan);
                 var days=new LinkedHashMap<LocalDate,List<OnlineService.Slot>>();
                 for(var slot:plan.slots()) days.computeIfAbsent(slot.time().toLocalDate(),k->new ArrayList<>()).add(slot);
                 m.addAttribute("days",days);
                 var free=plan.free();
-                Object retry=m.getAttribute("retrySlot");
                 String requested=retry==null?params.get("preferred"):retry.toString();
                 var choice=requested==null?free.stream().findFirst():free.stream().filter(t->t.toString().equals(requested)).findFirst();
                 if(requested!=null && !requested.equals("ask") && choice.isEmpty() && retry==null)

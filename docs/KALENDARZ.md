@@ -20,7 +20,9 @@ Nowe opcje opisuje [PLAN-CENNIK-CHEMIA.md](PLAN-CENNIK-CHEMIA.md): ceny uzgodnio
 
 ## Obszary i ustawienia
 
-**Obszary dnia** otwierają panel przypisania i pokazują źródło oznaczenia. Plan tygodniowy jest domyślny; indywidualny wyjątek (również pusty) ma pierwszeństwo. Przywrócenie planu usuwa wyjątek. Możesz zaznaczyć kilka obszarów albo wyczyścić oznaczenia. Dzień ma delikatne tło, paski kolorów i nazwy; na telefonie kolory są również w pasku tygodnia. Obszar jest opcjonalnym ręcznym oznaczeniem, nie dobiera terminów.
+**Obszary dnia** otwierają panel przypisania i pokazują źródło oznaczenia. Plan tygodniowy jest domyślny; indywidualny wyjątek (również pusty) ma pierwszeństwo. Przywrócenie planu usuwa wyjątek. Możesz zaznaczyć kilka obszarów albo wyczyścić oznaczenia. Dzień ma delikatne tło, paski kolorów i nazwy; na telefonie kolory są również w pasku tygodnia. Obszary decydują, które dni klient widzi w formularzu online: dzień z obszarami tylko dla nich, dzień bez planu tygodniowego dla wszystkich. Zleceń dodawanych ręcznie nie ograniczają.
+
+Urlop: w **Obszary dnia** wybierz „Wyczyść wybór”, w polu „Tak samo do dnia” wskaż ostatni dzień i zapisz. Wszystkie te dni mają w kalendarzu etykietę „Zamknięte”, a klient nie widzi na nie terminów online. Ta sama data przy „Przywróć plan” otwiera je z powrotem. Zakres może mieć najwyżej 3 miesiące. Zapisane wcześniej zlecenia zostają bez zmian.
 
 Dni ustawowo wolne od pracy mają czerwony numer i nazwę święta (lista: `PolishHolidays`, święta ruchome liczone od Wielkanocy). Plan tygodniowy w te dni nie obowiązuje, więc klient nie widzi terminów online. Aby pracować w święto, wybierz obszary tego dnia. „Przywróć plan tygodniowy” zamyka go z powrotem. Zlecenie w święto dodasz ręcznie bez zmian, formularz tylko przypomni, że to dzień wolny.
 

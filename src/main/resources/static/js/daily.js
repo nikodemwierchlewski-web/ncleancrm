@@ -43,6 +43,13 @@
     // Na komputerze od razu można pisać numer klienta. Na telefonie klawiatura zasłoniłaby usługi.
     if (matchMedia('(min-width:901px) and (pointer:fine)').matches) $('#customer-picker:not([hidden]) #customer-search')?.focus();
   }
+  // One choice for several days, for example a holiday trip. Both buttons say how many days they change.
+  const areaUntil = $('#area-until');
+  function showSpan() {
+    const days = areaUntil.value && areaUntil.validity.valid ? Math.round((parse(areaUntil.value) - parse(selected)) / 86400000) + 1 : 1;
+    for (const button of document.querySelectorAll('[data-many]')) button.textContent = days > 1 ? `${button.dataset.many} ${days} dni` : button.dataset.one;
+  }
+  areaUntil.addEventListener('input', showSpan);
   function select(day, updateUrl = true) {
     const previous=selected;selected = day;
     main.dataset.selected = day;
@@ -75,6 +82,9 @@
     $('#day-agenda').scrollTop = 0;
     $('#area-date').value = day;
     $('#restore-weekly-date').value=day;
+    areaUntil.min=day;
+    areaUntil.value='';
+    showSpan();
     $('#area-source').textContent=cell.dataset.scheduleSource;
     $('#area-editor-date').textContent = label;
     $('#area-editor-date').dateTime = day;
@@ -181,6 +191,7 @@
     const form = event.target;
     if (!form.matches('#day-area-form,#restore-weekly-form,.order-update') || event.defaultPrevented) return;
     event.preventDefault();
+    if (form.id === 'restore-weekly-form') form.elements.until.value = areaUntil.value;
     window.NcleanForms.submit(form, form.querySelector('.save-error'), () => {
       const day = form.querySelector('[name=day]')?.value || selected;
       location.href = Nclean.url(`/calendar?day=${encodeURIComponent(day)}&saved=1`);
