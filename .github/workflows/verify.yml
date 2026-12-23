@@ -31,10 +31,10 @@ jobs:
           done
           exit 1
       - name: Unit, MVC and isolated PostgreSQL integration tests
-        run: ./mvnw -B -ntp verify
+        run: scripts/ci-maven.sh verify
       - name: Known vulnerability checks with documented applicability
         run: |
-          ./mvnw -B -ntp dependency:list -DincludeScope=runtime -DoutputFile=target/runtime-dependencies.txt
+          scripts/ci-maven.sh dependency:list -DincludeScope=runtime -DoutputFile=target/runtime-dependencies.txt
           python3 scripts/check-dependencies.py target/runtime-dependencies.txt
       - name: Browser regression on a disposable database
         run: |
@@ -114,10 +114,10 @@ jobs:
           done
           exit 1
       - name: Site tests on a disposable database
-        run: sh mvnw -B -ntp verify
+        run: ../../scripts/ci-maven.sh verify
       - name: Known vulnerability checks for the site libraries
         run: |
-          sh mvnw -B -ntp dependency:list -DincludeScope=runtime -DoutputFile="$PWD/target/runtime-dependencies.txt"
+          ../../scripts/ci-maven.sh dependency:list -DincludeScope=runtime -DoutputFile="$PWD/target/runtime-dependencies.txt"
           python3 ../../scripts/check-dependencies.py target/runtime-dependencies.txt handoff/CMS
       - name: Build the site image
         run: docker build --tag nclean-site-ci:${{ github.sha }} .

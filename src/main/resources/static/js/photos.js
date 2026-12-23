@@ -73,6 +73,7 @@
   window.addEventListener('beforeunload',event=>{
     if(queue.length || busy){event.preventDefault();event.returnValue='';}
   });
+  document.addEventListener('nclean:refresh',event=>{if(queue.length || busy)event.preventDefault();});
   async function refresh(version,lastStage){
     const response=await fetch(location.pathname+location.search).catch(()=>null);
     if(!response?.ok)throw Error('Zapisano. Zachowaj wpisane dane i odśwież widok.');

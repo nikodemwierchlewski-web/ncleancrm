@@ -1,10 +1,11 @@
 """Lean workflow regression on the disposable real CRM, never the owner's installation."""
 import re
-from datetime import date,timedelta
+from datetime import date,datetime,timedelta,timezone
+from email.utils import format_datetime
 from time import sleep
 from urllib.parse import parse_qs,urlparse
 from uuid import uuid4
-from playwright.sync_api import expect
+from playwright.sync_api import Error,expect
 
 
 def verify_lean_workflow(page,base,output):
@@ -182,7 +183,8 @@ def verify_lean_workflow(page,base,output):
     expect(f.locator('#booking-selected-count')).to_have_text('1');page.keyboard.press('Enter');page.wait_for_timeout(300);expect(page.locator('#booking-editor')).to_have_js_property('open',True);assert '/calendar' in page.url
     # Kwota z przecinkiem zostaje kwotą także w przeglądarce po angielsku, a kółko myszy przewija stronę i niczego nie zmienia.
     price=f.locator('.agreed-price').first;price.click();page.keyboard.press('Control+a');page.keyboard.type('49,90');expect(price).to_have_value('49.90');page.keyboard.press('ArrowDown');expect(price).to_have_value('49.90')
-    box=price.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.wheel(0,240);page.wait_for_timeout(200);expect(price).to_have_value('49.90');expect(price).not_to_be_focused()
+    note=f.locator('[name=note]');note.fill('1.240,50 zł');page.keyboard.press('Control+a');page.keyboard.press('Control+x');price.focus();page.keyboard.press('Control+a');page.keyboard.press('Control+v');expect(price).to_have_value('1240.50')
+    box=price.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.wheel(0,240);page.wait_for_timeout(200);expect(price).to_have_value('1240.50');expect(price).not_to_be_focused()
     # Wyszukiwarka: strzałki chodzą po wynikach, Enter otwiera jedynego klienta, lista klientów na komputerze od razu przyjmuje pisanie.
     page.goto(base+'/search');field=page.locator('#crm-search');page.keyboard.type('50000519');found=page.locator('a.context-result');expect(found.nth(1)).to_be_visible()
     page.keyboard.press('ArrowDown');expect(found.first).to_be_focused();page.keyboard.press('ArrowDown');expect(found.nth(1)).to_be_focused();page.keyboard.press('ArrowUp');page.keyboard.press('ArrowUp');expect(field).to_be_focused()
@@ -197,5 +199,21 @@ def verify_lean_workflow(page,base,output):
             page.goto('about:blank');page.goto(base+path);box=page.locator('#'+path.split('#')[1]);expect(box.locator(field).first if field else box).to_be_focused();page.wait_for_timeout(150);expect(box.locator(field).first if field else box).to_be_focused()
     page.unroute(slow)
     page.set_viewport_size({'width':390,'height':844})
+    # Karta zostawiona na noc: rano pokazuje nowy dzień, ale nie rusza wpisanych pól. Zegar programu, który został w tyle, daje ostrzeżenie.
+    night="(()=>{const real=Date.now;window.old=true;Date.now=()=>real()+864e5;document.dispatchEvent(new Event('visibilitychange'))})()"
+    def renewed():
+        for _ in range(50):
+            try:
+                if not page.evaluate('!!window.old'):return True
+            except Error:pass  # strona właśnie się zmienia
+            page.wait_for_timeout(100)
+        return False
+    for path in ('/today','/fuel','/calendar'):
+        page.goto(base+path);page.wait_for_load_state('networkidle');page.evaluate(night);assert renewed(),path;page.wait_for_load_state('networkidle');expect(page.locator('#new-day')).to_have_count(0)
+    page.goto(base+'/today');page.wait_for_load_state('networkidle');page.context.set_offline(True);page.evaluate(night);expect(page.locator('#new-day')).to_contain_text('poprzedniego dnia');assert page.evaluate('!!window.old')
+    page.context.set_offline(False);page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");assert renewed();page.wait_for_load_state('networkidle')
+    page.goto(base+'/customers#new-customer-card');typed=page.locator('#new-customer-card [name=name]');typed.fill('Nocny szkic');page.evaluate(night);expect(page.locator('#new-day')).to_contain_text('nowy dzień');page.wait_for_timeout(300);expect(typed).to_have_value('Nocny szkic');typed.fill('');page.evaluate("NcleanDrafts.saved(document.querySelector('#new-customer-card form'))")
+    def late(route):answer=route.fetch();route.fulfill(response=answer,headers={**answer.headers,'date':format_datetime(datetime.now(timezone.utc)-timedelta(hours=8),usegmt=True)})
+    page.route('**/api/v1/notifications',late);page.goto(base+'/today');expect(page.locator('#clock-difference')).to_contain_text('8 godz.');page.unroute('**/api/v1/notifications')
     page.goto(base+'/today');assert 'Płatności rozliczysz osobno' not in page.locator('main').inner_text()
     print('PASS lean workflow: next visit/call/navigation, explicit finish and return, finished history, direct client edit with retained errors, customer notes and chosen snippets, repeat return, history series with preserved date/new token, lost-response conflict/exact retry, final price and unknown time, 20 responsive views, CSRF and contextual action labels.',flush=True)
