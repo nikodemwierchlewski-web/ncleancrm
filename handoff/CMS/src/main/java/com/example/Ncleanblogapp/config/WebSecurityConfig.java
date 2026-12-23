@@ -7,6 +7,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
@@ -22,6 +23,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -55,6 +57,10 @@ public class WebSecurityConfig {
     // Tylko te adresy prowadzą gościa do logowania. Każdy inny nieznany adres to zwykłe 404.
     private static final Pattern PANEL = Pattern.compile(
         "^/(?:manage|narko-clients|narko-newsletter|narko-mailing|export-to-excel|export-to-excel-polo|profile|panel-blog|user|posts)(?:/.*)?$");
+
+    private static boolean isPanel(HttpServletRequest request) {
+        return PANEL.matcher(request.getRequestURI().substring(request.getContextPath().length())).matches();
+    }
 
     private static final String[] MAIL_API = {
         "/mail/api/nclean-send-email", "/mail/api/polo-send-email",
@@ -96,7 +102,7 @@ public class WebSecurityConfig {
             .loginProcessingUrl("/login")
             .usernameParameter("email")
             .passwordParameter("password")
-            .defaultSuccessUrl("/",true).failureUrl("/login?error=true").permitAll();
+            .defaultSuccessUrl("/panel-blog").failureUrl("/login?error=true").permitAll();
             
         });
 
@@ -114,10 +120,15 @@ public class WebSecurityConfig {
         });
 
         http.headers(Customizer.withDefaults());
+        // Po zalogowaniu wracamy tam, gdzie ktoś szedł, ale tylko na ekrany panelu, a nie do brakującego obrazka.
+        var wanted = new HttpSessionRequestCache();
+        wanted.setRequestMatcher(request -> "GET".equals(request.getMethod()) && isPanel(request));
+        wanted.setMatchingRequestParameterName(null);
+        http.requestCache(cache -> cache.requestCache(wanted));
         http.exceptionHandling(exception -> exception
             .accessDeniedHandler(new CustomCsrfAccessDeniedHandler())
             .authenticationEntryPoint((request, response, error) -> {
-                if (PANEL.matcher(request.getRequestURI().substring(request.getContextPath().length())).matches())
+                if (isPanel(request))
                     new LoginUrlAuthenticationEntryPoint("/login").commence(request, response, error);
                 else response.sendError(HttpServletResponse.SC_NOT_FOUND);
             }));

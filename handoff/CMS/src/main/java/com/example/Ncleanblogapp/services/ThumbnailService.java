@@ -37,10 +37,10 @@ public class ThumbnailService {
     public Path get(String name, int width) throws IOException {
         Path source = files.load(name).getFile().toPath();
         Path target = cache().resolve(width + "-" + Files.getLastModifiedTime(source).toMillis() + "-" + name + ".jpg");
-        if (Files.isRegularFile(target)) return target;
+        if (Files.isRegularFile(target)) return ready(target);
         work.acquireUninterruptibly();
         try {
-            if (Files.isRegularFile(target)) return target;
+            if (Files.isRegularFile(target)) return ready(target);
             if (!fits(source, width)) return null;
             BufferedImage small = Thumbnails.of(source.toFile()).width(width).asBufferedImage();
             BufferedImage flat = new BufferedImage(small.getWidth(), small.getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -50,17 +50,23 @@ public class ThumbnailService {
             Path part = Files.createTempFile(cache, "part", ".jpg");
             try {
                 Thumbnails.of(flat).scale(1).outputFormat("jpg").outputQuality(0.8).toFile(part.toFile());
+                // Mocno ściśnięte zdjęcie po zmniejszeniu waży więcej. Pusty plik zapamiętuje, że lepszy jest oryginał.
+                if (Files.size(part) >= Files.size(source)) Files.write(part, new byte[0]);
                 Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(part);
             }
-            return target;
+            return ready(target);
         } catch (IOException | RuntimeException | LinkageError failure) {
             LoggerFactory.getLogger(getClass()).warn("Brak miniatury, podaję oryginał: {}", failure.toString());
             return null;
         } finally {
             work.release();
         }
+    }
+
+    private static Path ready(Path target) throws IOException {
+        return Files.size(target) == 0 ? null : target;
     }
 
     /** Sprawdza wymiary bez wczytywania całego zdjęcia. */

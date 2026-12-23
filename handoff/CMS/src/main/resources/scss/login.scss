@@ -149,20 +149,10 @@ body {
 .form-signin .form-control {
   background: rgba(255, 255, 255, 0.9);
 }
-.form-signin .form-check {
-  display: flex;
-  align-items: center;
-  color: rgba(255, 255, 255, 0.65);
-}
-.form-signin .form-check label {
-  font-size: 0.9em;
-}
-.form-signin .form-check input {
-  margin-right: 0.5em;
-}
-.form-signin .form-check input:checked {
-  background-color: #9ce060;
-  border-color: #81c63f;
+.form-signin > [role="alert"] {
+  margin: 15px 15px 0;
+  color: white;
+  font-weight: 700;
 }
 .form-signin .form-floating:focus-within {
   z-index: 2;

@@ -23,9 +23,9 @@ def blog(p):
  p.click('a[href="/panel-blog"]')
  p.wait_for_selector('a[href="/posts/new"]',state='attached')
  assert '/panel-blog' in p.url
- for path in ['/manage/nclean','/manage/nclean/homepage/sections','/manage/nclean/sites']:
+ for path in ['/manage/nclean','/manage/nclean/sites']:
   visit(p,'/panel-blog')
-  p.locator('nav[aria-label="Narzędzia bloga"] a[href="'+path+'"]').click()
+  p.locator('nav[aria-label="Panel strony"] a[href="'+path+'"]').click()
   assert p.url==base+path,p.url
  # Fixture-only operation. No real CMS data is connected.
  row=p.locator('details:has(form[action="/manage/nclean/sites/delete/9"])')
@@ -35,7 +35,7 @@ def blog(p):
   row.locator('button').click()
  assert result.value.status==302 and result.value.headers['location'].endswith('/manage/nclean/sites')
  visit(p,'/posts/new')
- assert p.locator('.post_form').count()
+ assert p.locator('form[data-panel]').count()
  visit(p,'/crm/more')
  p.click('form[action="/crm/logout"] button')
  p.wait_for_url('**/crm/login?logout')

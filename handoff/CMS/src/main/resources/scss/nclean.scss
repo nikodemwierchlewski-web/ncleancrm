@@ -262,7 +262,7 @@
   border-radius: 15%;
 }
 .offerDescription {
-  text-align: justify;
+  text-align: left;
   white-space: break-spaces;
   letter-spacing: -0.02rem;
   word-spacing: 0.2rem;
@@ -323,44 +323,7 @@
 .frame {
   margin-bottom: 2rem;
 }
-.imgModalGallery {
-  width: 100%;
-  height: auto;
-  margin-bottom: 5px;
-}
-.gallery-thumb-wrapper {
-  transition: transform 0.2s ease;
-  overflow: hidden;
-  border-radius: 8px;
-
-  &:hover {
-    transform: scale(1.05);
-    .hover-opacity {
-      filter: brightness(0.8);
-    }
-  }
-}
-#myModal {
-  .modal-content {
-    background-color: rgba(0, 0, 0, 0.9);
-    border: none;
-  }
-
-  .prev,
-  .next {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    font-size: 2rem;
-    padding: 1rem;
-    border-radius: 0;
-    height: 100%;
-    transition: background 0.3s;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.2);
-    }
-  }
-}
+@import "modal-gallery";
 .offer-box-gallery-header {
   background-color: var(--main-turkusowy-color);
   color: var(--main-white-color);
@@ -369,11 +332,6 @@
   .prev .next {
     background: none;
   }
-}
-.numberText {
-  font-size: 0.9rem;
-  color: #ccc;
-  font-family: sans-serif;
 }
 .modalContent {
   position: relative;
@@ -598,23 +556,6 @@ img.hoverShadow {
 
 /* PAGE MODULE */
 
-.unauthorized {
-  background-color: #1874c2;
-  height: 100vh;
-}
-.unathorizedMessage {
-  color: white;
-  font-size: var(--main-font-size-header);
-  text-align: center;
-}
-.unauthorizedImage {
-  width: 100%;
-  height: 50px;
-}
-.unathorizedLink {
-  font-size: var(--main-font-size-descriptions);
-  color: white;
-}
 .semanticHeader {
   display: none;
 }

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl" th:with="fresh=${current == null}">
+  <head th:replace="~{fragments/panel.html :: head(${name})}"></head>
+  <body>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <main class="container panel">
+      <nav th:replace="~{fragments/panel.html :: tabs('podstrony')}"></nav>
+      <div th:replace="~{fragments/panel.html :: alerts}"></div>
+      <div class="panel-head">
+        <h1 th:text="${name}">Podstrona</h1>
+        <a class="btn btn-outline-light" th:unless="${fresh}" th:href="${'/wroclaw/' + current.documentUrl}">Zobacz na stronie</a>
+      </div>
+      <form class="panel-form" method="post" data-panel th:object="${page}"
+        th:action="${fresh} ? @{/manage/nclean/sites/new} : @{/manage/nclean/sites/edit/{id}(id=${current?.id})}">
+        <div class="mb-3">
+          <label class="form-label" for="pageBody">Treść</label>
+          <textarea class="form-control editor" style="height: 450px" th:field="*{pageBody}"></textarea>
+        </div>
+        <div th:replace="~{fragments/panel.html :: field('documentTitle', 'Tytuł w Google', 'Najlepiej do 60 znaków. Pierwsza część, przed kreską, jest nazwą podstrony.', true)}"></div>
+        <div th:replace="~{fragments/panel.html :: field('documentDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków.', true)}"></div>
+        <div th:replace="~{fragments/panel.html :: field('documentKeywords', 'Słowa kluczowe', 'Po przecinku.', true)}"></div>
+        <div th:replace="~{fragments/panel.html :: field('documentUrl', 'Adres po nclean.pl/wroclaw/', ${fresh ? 'Np. pranie-tapicerki-fabryczna.' : 'Zmiana zrywa linki z Google, więc lepiej go zostawić.'}, true)}"></div>
+        <label class="panel-check"><input class="form-check-input" type="checkbox" th:field="*{showLinkInFooter}" /> Link do podstrony w stopce strony</label>
+        <div class="panel-save"><button class="btn btn-light" type="submit" th:text="${fresh ? 'Dodaj podstronę' : 'Zapisz'}">Zapisz</button></div>
+      </form>
+    </main>
+    <script th:replace="~{fragments/panel.html :: editor}"></script>
+    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+  </body>
+</html>

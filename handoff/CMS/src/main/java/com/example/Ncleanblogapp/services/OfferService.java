@@ -1,200 +1,147 @@
 package com.example.Ncleanblogapp.services;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
+import com.example.Ncleanblogapp.errors.NotFoundException;
 import com.example.Ncleanblogapp.models.Offer;
 import com.example.Ncleanblogapp.models.OfferQa;
 import com.example.Ncleanblogapp.models.PriceItem;
 import com.example.Ncleanblogapp.repositories.OfferRepository;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.transaction.Transactional;
-
+/** Usługi: kafelek na stronie głównej, zdjęcia, film i okno z opisem tych usług, które nie mają własnej podstrony. */
 @Service
+@RequiredArgsConstructor
 public class OfferService {
-    @Autowired
-    private OfferRepository offerRepository;
-    @Autowired
-    private PanelPhotos photos;
+    // Zwykły link, skrócony, z odtwarzacza, krótki film albo samo oznaczenie filmu.
+    private static final Pattern VIDEO = Pattern.compile("(?:^|[?&]v=|youtu\\.be/|/embed/|/shorts/|/live/|/v/)([\\w-]{11})(?:$|[?&#/])");
 
-    // Pobranie wszystkich ofert z bazy (do wyświetlenia na stronie)
+    private final OfferRepository offers;
+    private final PanelPhotos photos;
+
     public List<Offer> getAllOffers() {
-        return offerRepository.findAllByOrderByIdAsc();
+        return offers.findAllByOrderByIdAsc();
     }
-    // Pobranie jednej oferty po id
+
     public Offer getOfferById(Long id) {
-        return offerRepository.findById(id).orElseThrow(() -> new RuntimeException("Oferta nie znaleziona!"));
+        return offers.findById(id).orElseThrow(NotFoundException::new);
     }
 
-    // Zapis lub aktualizacja oferty
     @Transactional
-    public Offer saveOffer(Offer offer){
-        return offerRepository.save(offer);
-    } 
-
-    // Usunięcie oferty
-    @Transactional
-    public void deleteOffer(Long id){
-        Offer offerToDelete = getOfferById(id);
-        photos.release(offerToDelete.getFrontImageMobile());
-        photos.release(offerToDelete.getFrontImageDesktop());
-        if (offerToDelete.getImgRel() != null) offerToDelete.getImgRel().forEach(photos::release);
-        offerRepository.delete(offerToDelete);
-    }
-
-    // Tworzenie całościowej offcanvy
-    @Transactional(rollbackOn = Exception.class)
-    public void createFullOffcanva(Offer offer, MultipartFile fileMobile, MultipartFile fileDesktop, MultipartFile[] galleryFiles){
+    public Offer create(Offer form, MultipartFile tile, MultipartFile[] gallery) {
+        Offer offer = new Offer();
+        copy(form, offer);
+        copyWindow(form, offer);
         offer.setOffcanvasOption(freeOption(offer.getOfferHeader()));
-        if (chosen(fileMobile)) offer.setFrontImageMobile(photos.addPath(fileMobile));
-        if (chosen(fileDesktop)) offer.setFrontImageDesktop(photos.addPath(fileDesktop));
-        offer.setImgRel(savedPaths(galleryFiles));
-        // Zapisujemy offcanvasHeader -> takie jak wpisał
-        offer.setOffcanvasHeader(offer.getOfferHeader());
-        offer.setOffcanvasYoutubeUrl(extractYoutubeId(offer.getOffcanvasYoutubeUrl()));
-        cleanOfferData(offer);
-        offerRepository.save(offer);
+        if (!chosen(tile)) throw new FormRejected("Dodaj zdjęcie na kafelek.");
+        return savePhotos(offer, tile, gallery);
     }
 
-    /** Zmienia nazwę. Identyfikator zostaje, bo po nim strona usługi znajduje swój kafelek, zdjęcia i film. */
+    /**
+     * Zapisuje cały formularz naraz. Identyfikator zostaje, bo po nim strona usługi znajduje swój kafelek, zdjęcia i film.
+     * Okno z opisem zmienia się tylko wtedy, gdy było w formularzu.
+     */
     @Transactional
-    public void rename(Long id, String header) {
-        if (header == null || header.isBlank()) throw new FormRejected("Wpisz nazwę usługi.");
+    public Offer update(Long id, Offer form, boolean window, MultipartFile tile, MultipartFile[] gallery, List<String> removed) {
         Offer offer = getOfferById(id);
-        offer.setOfferHeader(header);
-        offer.setOffcanvasHeader(header);
-        if (offer.getOffcanvasOption() == null || offer.getOffcanvasOption().isBlank()) offer.setOffcanvasOption(freeOption(header));
-        offerRepository.save(offer);
+        copy(form, offer);
+        if (window) copyWindow(form, offer);
+        if (text(offer.getOffcanvasOption()) == null) offer.setOffcanvasOption(freeOption(offer.getOfferHeader()));
+        if (removed != null) for (String path : removed) if (offer.getImgRel().remove(path)) photos.release(path);
+        return savePhotos(offer, tile, gallery);
+    }
+
+    /** Usługa z formularza ze zdjęciami, które są już zapisane. Niczego nie zmienia w bazie. */
+    public Offer preview(Long id, Offer form) {
+        Offer offer = new Offer();
+        copy(form, offer);
+        copyWindow(form, offer);
+        offer.setOffcanvasOption("podglad");
+        if (id == null) return offer;
+        Offer saved = getOfferById(id);
+        offer.setFrontImageMobile(saved.getFrontImageMobile());
+        offer.setFrontImageDesktop(saved.getFrontImageDesktop());
+        offer.setImgRel(new ArrayList<>(saved.getImgRel()));
+        return offer;
+    }
+
+    @Transactional
+    public void deleteOffer(Long id) {
+        Offer offer = getOfferById(id);
+        photos.release(offer.getFrontImageMobile());
+        photos.release(offer.getFrontImageDesktop());
+        offer.getImgRel().forEach(photos::release);
+        offers.delete(offer);
+    }
+
+    private Offer savePhotos(Offer offer, MultipartFile tile, MultipartFile[] gallery) {
+        if (chosen(tile)) {
+            photos.release(offer.getFrontImageMobile());
+            photos.release(offer.getFrontImageDesktop());
+            String path = photos.addPath(tile);
+            offer.setFrontImageMobile(path);
+            offer.setFrontImageDesktop(path);
+        }
+        if (gallery != null) for (MultipartFile file : gallery) if (chosen(file)) offer.getImgRel().add(photos.addPath(file));
+        return offers.save(offer);
+    }
+
+    private static void copy(Offer form, Offer offer) {
+        String name = text(form.getOfferHeader());
+        if (name == null) throw new FormRejected("Wpisz nazwę usługi.");
+        offer.setOfferHeader(name);
+        offer.setOffcanvasHeader(name);
+        offer.setFrontImageAlt(text(form.getFrontImageAlt()));
+        offer.setOffcanvasYoutubeUrl(video(form.getOffcanvasYoutubeUrl()));
+    }
+
+    private static void copyWindow(Offer form, Offer offer) {
+        offer.setOfferDescription(text(form.getOfferDescription()));
+        offer.setOffcanvasHowWeClean(kept(form.getOffcanvasHowWeClean(), step -> text(step) != null));
+        offer.setOffcanvasGoodToKnow(kept(form.getOffcanvasGoodToKnow(), fact -> text(fact) != null));
+        offer.setOfferqa(kept(form.getOfferqa(), (OfferQa row) -> both(row.getQuestion(), row.getAnswer(), "Każde pytanie musi mieć odpowiedź.")));
+        offer.setPrice(kept(form.getPrice(), (PriceItem row) -> both(row.getItemName(), row.getItemPrice(), "Każda pozycja cennika musi mieć nazwę i cenę.")));
+    }
+
+    /** Pusty wiersz znika. Wypełniony do połowy zatrzymuje zapis, żeby nic nie zginęło po cichu. */
+    private static boolean both(String first, String second, String missing) {
+        boolean start = text(first) != null, end = text(second) != null;
+        if (start != end) throw new FormRejected(missing);
+        return start;
+    }
+
+    private static <T> List<T> kept(List<T> rows, Predicate<T> filled) {
+        return rows == null ? new ArrayList<>() : rows.stream().filter(filled).collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private static String text(String value) {
+        return value == null || value.isBlank() ? null : value.strip().replace("\r\n", "\n");
+    }
+
+    /** Oznaczenie filmu z linku. Puste pole to usługa bez filmu. */
+    private static String video(String link) {
+        if (text(link) == null) return null;
+        var found = VIDEO.matcher(text(link));
+        if (!found.find()) throw new FormRejected("To nie jest link do filmu z YouTube. W YouTube wybierz „Udostępnij”, potem „Kopiuj”.");
+        return found.group(1);
     }
 
     /** Identyfikator kafelka z nazwy: małe litery, cyfry i myślniki. Dwa takie same otwierałyby jedno okno. */
-    private String freeOption(String header) {
-        String option = header == null ? "" : header.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
+    private String freeOption(String name) {
+        String option = name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
         if (option.isEmpty()) throw new FormRejected("Wpisz nazwę usługi.");
-        if (offerRepository.existsByOffcanvasOption(option)) throw new FormRejected("Usługa o tej nazwie już jest. Wpisz inną.");
+        if (offers.existsByOffcanvasOption(option)) throw new FormRejected("Usługa o tej nazwie już jest. Wpisz inną.");
         return option;
-    }
-
-    /** Zmienia zdjęcie w kafelku. Stare zostaje, dopóki nowe się nie zapisze. */
-    @Transactional
-    public void replaceFrontImage(Long id, MultipartFile file, boolean desktop) {
-        if (!chosen(file)) throw new FormRejected("Najpierw wybierz zdjęcie.");
-        Offer offer = getOfferById(id);
-        String path = photos.addPath(file);
-        photos.release(desktop ? offer.getFrontImageDesktop() : offer.getFrontImageMobile());
-        if (desktop) offer.setFrontImageDesktop(path);
-        else offer.setFrontImageMobile(path);
-        offerRepository.save(offer);
-    }
-
-    /** Dokłada zdjęcia do realizacji: wszystkie wybrane albo żadne. */
-    @Transactional
-    public void addImages(Long id, MultipartFile[] files) {
-        Offer offer = getOfferById(id);
-        offer.getImgRel().addAll(savedPaths(files));
-        offerRepository.save(offer);
-    }
-
-    @Transactional
-    public void removeImage(Long id, String path) {
-        Offer offer = getOfferById(id);
-        if (offer.getImgRel().remove(path)) photos.release(path);
-        offerRepository.save(offer);
     }
 
     private static boolean chosen(MultipartFile file) {
         return file != null && !file.isEmpty();
     }
-
-    private List<String> savedPaths(MultipartFile[] files) {
-        List<String> paths = new ArrayList<>();
-        if (files != null) for (MultipartFile file : files) if (chosen(file)) paths.add(photos.addPath(file));
-        return paths;
-    }
-
-/**
- * Czyści wszystkie kolekcje w obiekcie Offer z pustych lub niepełnych wpisów.
- * Metoda modyfikuje istniejące kolekcje zamiast je podmieniać, co jest 
- * bezpieczniejsze dla mechanizmów mapowania Hibernate (PersistentBag).
- */
-private void cleanOfferData(Offer offer) {
-    
-    // 1. Czyszczenie kroków czyszczenia (List<String>)
-    if (offer.getOffcanvasHowWeClean() != null) {
-        List<String> filteredSteps = offer.getOffcanvasHowWeClean().stream()
-                .filter(s -> s != null && !s.trim().isEmpty())
-                .toList();
-        
-        offer.getOffcanvasHowWeClean().clear();
-        offer.getOffcanvasHowWeClean().addAll(filteredSteps);
-    }
-
-    // 2. Czyszczenie "Warto wiedzieć" (List<String>)
-    if (offer.getOffcanvasGoodToKnow() != null) {
-        List<String> filteredKnows = offer.getOffcanvasGoodToKnow().stream()
-                .filter(s -> s != null && !s.trim().isEmpty())
-                .toList();
-        
-        offer.getOffcanvasGoodToKnow().clear();
-        offer.getOffcanvasGoodToKnow().addAll(filteredKnows);
-    }
-
-    // 3. Czyszczenie pytań i odpowiedzi (List<OfferQa>)
-    if (offer.getOfferqa() != null) {
-        List<OfferQa> cleanQa = offer.getOfferqa().stream()
-                .filter(qa -> qa.getQuestion() != null && !qa.getQuestion().isBlank())
-                .filter(qa -> qa.getAnswer() != null && !qa.getAnswer().isBlank())
-                .toList();
-        
-        offer.getOfferqa().clear();
-        offer.getOfferqa().addAll(cleanQa);
-    }
-
-    // 4. Czyszczenie cennika (List<PriceItem>)
-    if (offer.getPrice() != null) {
-        List<PriceItem> cleanPrice = offer.getPrice().stream()
-                .filter(p -> p.getItemName() != null && !p.getItemName().isBlank())
-                .filter(p -> p.getItemPrice() != null && !p.getItemPrice().isBlank())
-                .toList();
-        
-        offer.getPrice().clear();
-        offer.getPrice().addAll(cleanPrice);
-    }
 }
-
-    // Idiotoodporne wstrzykiwanie url filmiku z youtube
-    public String extractYoutubeId(String url){
-        if(url ==null || url.isBlank()) return null;
-
-        // Ten Regex obsługuje:
-        // - https://www.youtube.com/watch?v=ID
-        // - https://youtu.be/ID
-        // - https://www.youtube.com/embed/ID
-        // - linki z dodatkowymi parametrami np. ?si=... lub &t=...
-        String pattern = "(?<=watch\\?v=|/videos/|/embed/|/youtu.be/|/v/|/e/|watch\\?v%3D|watch\\?feature=player_embedded&v=|%2Fvideos%2F|embed%2F|youtu.be%2F|v%2F)[^#&?\\n]*";
-
-        Pattern compiledPattern = Pattern.compile(pattern);
-        Matcher matcher = compiledPattern.matcher(url);
-        if(matcher.find()){
-            return matcher.group(); // Zwraca np. "UPX9RLw8b_Y"
-        }
-        // Jeśli wklejono coś, co nie jest linkiem (np. ktoś już wpisał samo ID), zwróć oryginał
-        return url.trim();
-    }
-
-    @Transactional
-    public void updateYoutubeVideo(Long id,String rawUrl){
-        Offer offer = getOfferById(id);
-        String videoId = extractYoutubeId(rawUrl);
-        offer.setOffcanvasYoutubeUrl(videoId); // Zapisujemy tylko ID
-        offerRepository.save(offer);
-    }
-}
-

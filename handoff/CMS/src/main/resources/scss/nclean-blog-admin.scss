@@ -1,6 +1,5 @@
 @import "base";
 @import "shared";
-@import "panel";
 
 .post_site_header {
   font-size: var(--main-font-size-header);
@@ -91,34 +90,4 @@
 }
 .bi-trash:hover {
   color: red;
-}
-.post_cover {
-  display: block;
-  width: 200px;
-  max-width: 100%;
-  margin-bottom: 0.5rem;
-}
-.post_gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 0.75rem;
-}
-.post_gallery label {
-  padding: 0.4rem;
-  border: 1px solid rgba(211, 211, 211, 0.6);
-  cursor: pointer;
-}
-.post_gallery img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-}
-.post_gallery span {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-}
-.post_gallery label:has(:checked) {
-  background: #7a1f1f;
 }

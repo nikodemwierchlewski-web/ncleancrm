@@ -36,6 +36,21 @@ public final class ServicePages {
 
     public static List<ServicePage> all() { return ALL; }
 
+    /** Usługa opisana pod tym adresem albo null, gdy to inna podstrona. */
+    public static ServicePage bySlug(String slug) {
+        return ALL.stream().filter(service -> service.slug().equals(slug)).findFirst().orElse(null);
+    }
+
+    /** Usługa z tego kafelka albo null, gdy nie ma ona własnej podstrony. */
+    public static ServicePage byOffer(String option) {
+        return ALL.stream().filter(service -> service.offer().equals(option)).findFirst().orElse(null);
+    }
+
+    /** Krótka nazwa podstrony: tytuł bez reklamowej końcówki i nazwy firmy. */
+    public static String shortName(String title) {
+        return title == null ? "" : title.split(" [|–-] ", 2)[0].strip();
+    }
+
     /** Usługa, której dotyczy wpis, albo null. */
     public static ServicePage related(Post post) {
         String text = (post.getHtmlUrl() + " " + post.getTitle()).toLowerCase(Locale.ROOT);
@@ -60,7 +75,7 @@ public final class ServicePages {
 
     /** Strona dzielnicy albo lista dzielnic, a nie strona usługi. */
     public static boolean isDistrict(String slug) {
-        return slug.startsWith("pranie-tapicerki-") && ALL.stream().noneMatch(s -> s.slug().equals(slug));
+        return slug.startsWith("pranie-tapicerki-") && bySlug(slug) == null;
     }
 
     /** Ceny z kafelków na górze strony usługi. Pusta lista, gdy strona ich nie ma. */

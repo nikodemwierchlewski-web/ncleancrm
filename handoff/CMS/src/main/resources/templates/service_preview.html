@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Podgląd usługi | NCLEAN</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}" />
+    <link rel="stylesheet" th:href="@{/css/nclean.css}" />
+  </head>
+  <body>
+    <main class="container py-3 text-white">
+      <h1 class="h4">Podgląd</h1>
+      <p>Tak usługa będzie wyglądać na stronie głównej. Nic jeszcze nie zapisano, a nowo wybranych zdjęć tu nie widać. Zamknij tę kartę, żeby wrócić do formularza.</p>
+      <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}">Błąd</div>
+      <th:block th:unless="${error}"><div th:replace="~{fragments/nclean-offer-box.html :: offerOffcanvas(${offers})}"></div></th:block>
+    </main>
+    <script th:src="@{/js/bootstrap-5.3.8.bundle.min.js}"></script>
+    <script>
+      function openGallery() {}
+      function offerLinkChoice() {}
+      document.querySelectorAll('.reveal').forEach(part => part.classList.add('active'));
+      document.querySelectorAll('.youtube-lazy-iframe').forEach(film => { film.src = film.dataset.src; });
+      const box = document.querySelector('.offcanvas');
+      if (box) new bootstrap.Offcanvas(box).show();
+    </script>
+  </body>
+</html>

@@ -51,6 +51,15 @@ class ThumbnailTest {
         assertNull(service.get("bad.jpg",320));
     }
 
+    @Test void heavierCopyGivesWayToOriginal() throws Exception {
+        var noise=new BufferedImage(900,600,BufferedImage.TYPE_INT_RGB);
+        var random=new java.util.Random(1);
+        for (int i=0;i<900*600;i++) noise.setRGB(i%900,i/900,random.nextInt(0xffffff));
+        net.coobird.thumbnailator.Thumbnails.of(noise).scale(1).outputFormat("jpg").outputQuality(0.05).toFile(dir.resolve("a.jpg").toFile());
+        when(files.load("a.jpg")).thenReturn(new FileSystemResource(dir.resolve("a.jpg")));
+        for (int i=0;i<2;i++) assertNull(service.get("a.jpg",800));
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"a.jpg,image/jpeg","a.webp,image/webp","a.avif,image/avif","a.html,application/octet-stream"})
     void blogImageHasItsOwnTypeAndIsCached(String name, String type) {

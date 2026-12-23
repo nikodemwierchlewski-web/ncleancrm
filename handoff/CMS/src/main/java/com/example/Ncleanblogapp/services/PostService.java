@@ -3,15 +3,12 @@ package com.example.Ncleanblogapp.services;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.example.Ncleanblogapp.dto.NcleanAdditionalPagesDto;
 import com.example.Ncleanblogapp.dto.NcleanBlogPostSitemapDto;
 import com.example.Ncleanblogapp.errors.NotFoundException;
 import com.example.Ncleanblogapp.errors.UnauthorizedException;
@@ -21,9 +18,7 @@ import com.example.Ncleanblogapp.repositories.PostRepository;
 
 import java.security.Principal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -50,58 +45,17 @@ public class PostService {
         return postRepository.findAll();
     }
 
-    public Page<Post> paginetedList(Pageable page) {
-        int pageSize = page.getPageSize();
-        int currentPage = page.getPageNumber();
-        int startItem = currentPage * pageSize;
-        List<Post> list;
-
-        if (postRepository.findAll().size() < startItem) {
-            list = Collections.emptyList();
-        } else {
-            int toIndex = Math.min(startItem + pageSize, postRepository.findAll().size());
-            list = postRepository.findAll().subList(startItem, toIndex);
-        }
-        Page<Post> postPage = new PageImpl<Post>(list, PageRequest.of(currentPage, pageSize),
-                postRepository.findAll().size());
-        return postPage;
-    }
-
-    public Page<Post> paginetedListPostAccount(Pageable page, Long accountId) {
-        int pageSize = page.getPageSize();
-        int currentPage = page.getPageNumber();
-        int startItem = currentPage * pageSize;
-        List<Post> list;
-
-        if (postRepository.findByAccountId(accountId).size() < startItem) {
-            list = Collections.emptyList();
-        } else {
-            int toIndex = Math.min(startItem + pageSize, postRepository.findByAccountId(accountId).size());
-            list = postRepository.findByAccountId(accountId).subList(startItem, toIndex);
-        }
-        Page<Post> postPage = new PageImpl<Post>(list, PageRequest.of(currentPage, pageSize),
-                postRepository.findByAccountId(accountId).size());
-        return postPage;
+    /** Wpisy tej osoby, od najnowszego. */
+    public Page<Post> byAuthor(Long accountId, Pageable page) {
+        return postRepository.findByAccountIdOrderByIdDesc(accountId, page);
     }
 
     public Post save(Post post) {
         if (post.getId() == null) {
             post.setCreatedAt(LocalDateTime.now());
         }
-        // post.setUpdatedUp(LocalDateTime.now());
         post.setUpdatedAt(LocalDateTime.now());
-            //  postEvents.publishPostAddedEvent(post);
         return postRepository.save(post);
-   
-    }
-
-
-    public List<Post> findByTitleCont(String title) {
-        return postRepository.findByTitleContaining(title);
-    }
-
-    public List<Post> findByBody(String body) {
-        return postRepository.findByBodyContaining(body);
     }
 
     /** Nowy wpis. Adres powstaje z tytułu w Google i nigdy się nie powtarza. */

@@ -108,7 +108,9 @@ a {
   gap: 15px;
 }
 .btn-close {
-  color: var(--main-white-color) !important;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
 }
 .offcanvasFb:hover {
   color: var(--facebook-color-hover) !important;
@@ -307,6 +309,18 @@ a {
 @media (min-width: 1200px) {
   .navPhone span {
     display: inline;
+  }
+}
+// Po zalogowaniu dochodzi menu „Konto”, więc reszta paska jest krótsza.
+@media (max-width: 1279px) {
+  .navbar:has(.dropdown-toggle) {
+    .navPhone span,
+    .navQuote span:not(.navShort) {
+      display: none;
+    }
+    .navQuote .navShort {
+      display: inline;
+    }
   }
 }
 

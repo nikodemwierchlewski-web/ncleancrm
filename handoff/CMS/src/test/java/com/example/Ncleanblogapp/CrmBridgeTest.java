@@ -67,7 +67,7 @@ class CrmBridgeTest {
         a.getAuthorities().add(role);
         when(accounts.getById(7L)).thenReturn(Optional.of(a));
         when(accounts.findByEmail(a.getEmail())).thenReturn(Optional.of(a));
-        when(posts.paginetedListPostAccount(any(),eq(7L))).thenReturn(Page.empty(PageRequest.of(0,5)));
+        when(posts.byAuthor(eq(7L),any())).thenReturn(Page.empty(PageRequest.of(0,50)));
         return a;
     }
 
@@ -150,7 +150,7 @@ class CrmBridgeTest {
 
     @Test void deleteFormNamesItsOwnPost() throws Exception {
         owner();
-        when(posts.paginetedListPostAccount(any(),eq(7L))).thenReturn(new PageImpl<>(java.util.List.of(entry(11,"Kanapa"),entry(12,"Fotel"))));
+        when(posts.byAuthor(eq(7L),any())).thenReturn(new PageImpl<>(java.util.List.of(entry(11,"Kanapa"),entry(12,"Fotel"))));
         var html=mvc.perform(get("/panel-blog").cookie(cookie)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         for (String row : new String[]{"11/delete|Kanapa","12/delete|Fotel"}) {
             String[] part=row.split("\\|");
@@ -204,30 +204,94 @@ class CrmBridgeTest {
                 .andExpect(content().string(containsString(page[1])));
     }
 
-    @Test void pageFormKeepsTextAfterError() throws Exception {
+    @Test void pageFormKeepsTextAfterErrorAndStaysOpenAfterSaving() throws Exception {
         owner();
-        doThrow(new FormRejected("Adres zajęty.")).when(pages).createNewNcleanAdditionalPage(any());
-        doThrow(new FormRejected("Adres zajęty.")).when(pages).newUpdateNcleanAdditionalPage(eq(9L),any());
-        for (String path : new String[]{"create","update/9"})
-            mvc.perform(multipart("/manage/nclean/sites/"+path).cookie(cookie).with(csrf()).param("documentTitle","Tytuł").param("documentDescription","Opis")
-                .param("documentKeywords","x").param("documentUrl","adres").param("pageBody","<p>Długa podstrona</p>")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Adres zajęty."))).andExpect(content().string(containsString("Długa podstrona")));
+        var saved=new NcleanAdditionalPages();
+        saved.setId(9L);
+        saved.setDocumentUrl("adres");
+        when(pages.getAdditionalPageById(9L)).thenReturn(saved);
+        when(pages.createNewNcleanAdditionalPage(any())).thenThrow(new FormRejected("Adres zajęty.")).thenReturn(saved);
+        doThrow(new FormRejected("Adres zajęty.")).doNothing().when(pages).newUpdateNcleanAdditionalPage(eq(9L),any());
+        for (String path : new String[]{"new","edit/9"}) {
+            var form=multipart("/manage/nclean/sites/"+path).cookie(cookie).with(csrf()).param("documentTitle","Tytuł").param("documentDescription","Opis")
+                .param("documentKeywords","x").param("documentUrl","adres").param("pageBody","<p>Długa podstrona</p>");
+            mvc.perform(form).andExpect(status().isOk()).andExpect(content().string(containsString("Adres zajęty.")))
+                .andExpect(content().string(containsString("Długa podstrona"))).andExpect(content().string(containsString("action=\"/manage/nclean/sites/"+path+"\"")));
+            mvc.perform(form).andExpect(redirectedUrl("/manage/nclean/sites/edit/9"));
+        }
+    }
+
+    Offer service(String option) {
+        var offer=new Offer();
+        offer.setId(8L);
+        offer.setOfferHeader("Pranie krzeseł");
+        offer.setOffcanvasOption(option);
+        when(offers.getOfferById(8L)).thenReturn(offer);
+        return offer;
     }
 
     @Test void serviceFormKeepsTextAndCommasStayInOneStep() throws Exception {
         owner();
-        doThrow(new FormRejected("Zdjęcie jest złe.")).when(offers).createFullOffcanva(any(),any(),any(),any());
-        var empty=new org.springframework.mock.web.MockMultipartFile("x",new byte[0]);
-        mvc.perform(multipart("/manage/nclean/create").file("fileMobile",empty.getBytes()).file("fileDesktop",empty.getBytes()).file("imageFiles",empty.getBytes())
-            .cookie(cookie).with(csrf()).param("offerHeader","Pranie krzeseł").param("offcanvasHowWeClean","Odkurzanie, odplamianie, pranie")
-            .param("offerqa[0].question","Ile schnie?").param("offerqa[0].answer","Zwykle 4 godziny").param("price[0].itemName","Krzesło").param("price[0].itemPrice","20 zł"))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Zdjęcie jest złe.")))
-            .andExpect(content().string(containsString("value=\"Odkurzanie, odplamianie, pranie\""))).andExpect(content().string(containsString("name=\"offerqa[0].answer\"")))
-            .andExpect(content().string(containsString("Zwykle 4 godziny"))).andExpect(content().string(containsString("name=\"price[0].itemPrice\"")));
-        var offer=new Offer();
-        when(offers.getOfferById(8L)).thenReturn(offer);
-        mvc.perform(post("/manage/nclean/offcanva-how/update/8").cookie(cookie).with(csrf()).param("steps","Odkurzanie, pranie"));
-        Assertions.assertEquals(java.util.List.of("Odkurzanie, pranie"),offer.getOffcanvasHowWeClean());
+        service("pranie-krzeseł");
+        var typed=org.mockito.ArgumentCaptor.forClass(Offer.class);
+        when(offers.create(typed.capture(),any(),any())).thenThrow(new FormRejected("Zdjęcie jest złe."));
+        when(offers.update(eq(8L),typed.capture(),eq(true),any(),any(),any())).thenThrow(new FormRejected("Zdjęcie jest złe."));
+        for (String path : new String[]{"new","edit/8"})
+            mvc.perform(multipart("/manage/nclean/"+path).cookie(cookie).with(csrf()).param("window","true").param("offerHeader","Pranie krzeseł")
+                .param("offcanvasHowWeClean","Odkurzanie, odplamianie, pranie").param("id","5").param("imgRel","/uploads/obce.jpg").param("offcanvasOption","obcy")
+                .param("offerqa[0].question","Ile schnie?").param("offerqa[0].answer","Zwykle 4 godziny").param("price[0].itemName","Krzesło").param("price[0].itemPrice","20 zł"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Zdjęcie jest złe."))).andExpect(content().string(containsString("action=\"/manage/nclean/"+path+"\"")))
+                .andExpect(content().string(containsString("value=\"Odkurzanie, odplamianie, pranie\""))).andExpect(content().string(containsString("name=\"offerqa[0].answer\"")))
+                .andExpect(content().string(containsString("Zwykle 4 godziny"))).andExpect(content().string(containsString("name=\"price[0].itemPrice\"")));
+        for (var form : typed.getAllValues()) {
+            Assertions.assertEquals(java.util.List.of("Odkurzanie, odplamianie, pranie"),form.getOffcanvasHowWeClean());
+            Assertions.assertTrue(form.getId()==null && form.getImgRel().isEmpty() && form.getOffcanvasOption()==null);
+        }
+        mvc.perform(multipart("/manage/nclean/new").cookie(cookie).with(csrf()).param("offcanvasHowWeClean","Raz, dwa","Trzy").param("offerHeader","x"));
+        Assertions.assertEquals(java.util.List.of("Raz, dwa","Trzy"),typed.getValue().getOffcanvasHowWeClean());
+    }
+
+    @Test void serviceWithItsOwnPageLeadsToThatPageInsteadOfUnusedFields() throws Exception {
+        owner();
+        service("pranie-krzeseł");
+        mvc.perform(get("/manage/nclean/edit/8").cookie(cookie)).andExpect(content().string(containsString("name=\"window\"")))
+            .andExpect(content().string(containsString("name=\"price[#].itemPrice\"")));
+        var offer=service("pranie-tapicerki-meblowej");
+        var page=new NcleanAdditionalPages();
+        page.setId(9L);
+        page.setDocumentUrl("pranie-tapicerki-meblowej-wroclaw");
+        when(pages.getAdditionalPageByDocumentUrl(page.getDocumentUrl())).thenReturn(page);
+        when(offers.getAllOffers()).thenReturn(java.util.List.of(offer));
+        for (String path : new String[]{"/manage/nclean","/manage/nclean/edit/8"})
+            mvc.perform(get(path).cookie(cookie)).andExpect(content().string(containsString("href=\"/manage/nclean/sites/edit/9\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"window\""))));
+        mvc.perform(multipart("/manage/nclean/edit/8").cookie(cookie).with(csrf()).param("offerHeader","Pranie mebli").param("removePhotos","/uploads/a,b.jpg"))
+            .andExpect(redirectedUrl("/manage/nclean/edit/8"));
+        verify(offers).update(eq(8L),any(),eq(false),any(),any(),eq(java.util.List.of("/uploads/a,b.jpg")));
+    }
+
+    @Test void previewShowsTypedTextAndSavesNothing() throws Exception {
+        owner();
+        var shown=service("podglad");
+        shown.setOfferDescription("Opis <b>bez kodu</b>");
+        when(offers.preview(eq(8L),any())).thenReturn(shown);
+        when(offers.preview(isNull(),any())).thenThrow(new FormRejected("Wpisz nazwę usługi."));
+        mvc.perform(multipart("/manage/nclean/preview/8").cookie(cookie).with(csrf()).param("offerHeader","Pranie krzeseł")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Opis &lt;b&gt;bez kodu"))).andExpect(content().string(containsString("id=\"podglad\"")));
+        mvc.perform(multipart("/manage/nclean/preview").cookie(cookie).with(csrf())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Wpisz nazwę usługi.")));
+        verify(offers,times(2)).preview(any(),any());
+        verifyNoMoreInteractions(offers);
+    }
+
+    @Test void loginReturnsOnlyToPanelScreens() throws Exception {
+        for (String path : new String[]{"/brak-obrazka.png","/sciezka","/posts/new"}) {
+            var session=new MockHttpSession();
+            mvc.perform(get(path).session(session));
+            var wanted=(org.springframework.security.web.savedrequest.SavedRequest)session.getAttribute("SPRING_SECURITY_SAVED_REQUEST");
+            if (path.equals("/posts/new")) Assertions.assertTrue(wanted.getRedirectUrl().endsWith("/posts/new"),wanted.getRedirectUrl());
+            else Assertions.assertNull(wanted,path);
+        }
     }
 
     @Test void removalRequiresAuthorizedPostAndCsrf() throws Exception {
@@ -255,8 +319,8 @@ class CrmBridgeTest {
         when(offers.getAllOffers()).thenReturn(java.util.List.of(offer));
         var page=new NcleanAdditionalPages();
         page.setId(9L);
-        when(pages.getPaginatedList(any())).thenReturn(new PageImpl<>(java.util.List.of(page)));
-        when(sections.getPaginatedList(any())).thenReturn(Page.empty(PageRequest.of(0,5)));
+        when(pages.all()).thenReturn(java.util.List.of(page));
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
         var contact=new NarcoEmailClients();
         contact.setId(10L);
         when(clients.getAll()).thenReturn(java.util.List.of(contact));
@@ -267,6 +331,10 @@ class CrmBridgeTest {
         mvc.perform(get("/manage/nclean/sites").cookie(cookie)).andExpect(status().isOk())
             .andExpect(content().string(containsString("action=\"/manage/nclean/sites/delete/9\"")));
         mvc.perform(get("/manage/nclean/homepage/sections").cookie(cookie)).andExpect(status().isOk());
+        mvc.perform(post("/manage/nclean/homepage/sections").cookie(cookie).with(csrf()).param("sectionBody","<p>Tekst</p>"))
+            .andExpect(redirectedUrl("/manage/nclean/homepage/sections"));
+        verify(sections).updateNcleanHomeSection("mostChosed","<p>Tekst</p>");
+        mvc.perform(get("/user/posts/x").cookie(cookie)).andExpect(redirectedUrl("/panel-blog"));
         mvc.perform(get("/manage/narco-clients").with(user("owner@example.invalid").roles("ADMIN")))
             .andExpect(content().string(containsString("action=\"/narko-clients/delete/10\"")));
         mvc.perform(post("/manage/nclean/delete/8").cookie(cookie).with(csrf())).andExpect(redirectedUrl("/manage/nclean"));

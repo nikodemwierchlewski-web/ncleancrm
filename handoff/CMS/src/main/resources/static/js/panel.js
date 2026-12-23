@@ -1,7 +1,12 @@
-// Formularze panelu: edytor treści, zdjęcia z telefonu i zapis, który nie gubi wpisanego tekstu.
+// Panel właściciela: edytor treści, zdjęcia z telefonu i zapis, który nie gubi wpisanego tekstu.
 (() => {
   'use strict';
   const MB = 1024 * 1024, ONE = 15 * MB, ALL = 75 * MB, SIDE = 2560;
+
+  // Po zapisaniu długiego formularza wracamy tam, gdzie był palec, a nie na samą górę.
+  const PLACE = 'panel-miejsce', here = location.pathname, stored = (sessionStorage.getItem(PLACE) || '').split('|');
+  sessionStorage.removeItem(PLACE);
+  addEventListener('load', () => { if (stored[0] === here && document.querySelector('.panel-toast')) scrollTo(0, Number(stored[1])); });
 
   const opened = new Map();
 
@@ -11,6 +16,8 @@
     toolbar: 'blocks bold italic | bullist numlist | link | alignleft aligncenter alignright alignjustify | outdent indent | code emoticons restoredraft',
     block_formats: 'Zwykły tekst=p; Nagłówek=h2; Mniejszy nagłówek=h3',
     toolbar_mode: 'floating',
+    language: 'pl',
+    promotion: false,
     paste_as_text: true,
     entity_encoding: 'raw',
     // Bez tych dwóch ustawień edytor sam przerabia linki i odstępy w gotowych podstronach.
@@ -90,7 +97,7 @@
   }
 
   for (const form of document.querySelectorAll('form[data-panel]')) {
-    const button = form.querySelector('[type=submit]');
+    const button = form.querySelector('[type=submit]:not([formaction])');
     const message = document.createElement('p');
     message.className = 'panel-message';
     message.setAttribute('role', 'status');
@@ -101,6 +108,13 @@
       message.classList.toggle('panel-message-bad', Boolean(bad));
     };
     form.addEventListener('submit', async event => {
+      if (event.submitter?.hasAttribute('formaction')) {
+        // Podgląd w nowej karcie nie potrzebuje wysyłania zdjęć.
+        const files = form.querySelectorAll('input[type=file]');
+        files.forEach(input => { input.disabled = true; });
+        setTimeout(() => files.forEach(input => { input.disabled = false; }));
+        return;
+      }
       event.preventDefault();
       if (busy) return;
       busy = true;
@@ -111,10 +125,37 @@
         return;
       }
       saveEditors();
+      sessionStorage.setItem(PLACE, here + '|' + Math.round(scrollY));
       // Wprost z przeglądarki, bo edytor podmienia form.submit() i znów wpisałby swoją wersję.
       HTMLFormElement.prototype.submit.call(form);
     });
     // Powrót przyciskiem „Wstecz” ma dać formularz gotowy do ponownego zapisania.
     addEventListener('pageshow', () => { busy = false; say(''); });
+  }
+
+  // Listy w usłudze: kroki, pytania, cennik. Nowy wiersz powstaje z ukrytego wzoru.
+  for (const box of document.querySelectorAll('[data-rows]')) {
+    const add = box.querySelector('[data-add]');
+    let next = box.querySelectorAll('[data-row]').length;
+    box.addEventListener('click', event => {
+      event.target.closest('[data-remove]')?.closest('[data-row]').remove();
+      if (!event.target.closest('[data-add]')) return;
+      const row = box.querySelector('template').content.firstElementChild.cloneNode(true);
+      row.querySelectorAll('[name]').forEach(field => { field.name = field.name.replace('#', next); });
+      next++;
+      add.before(row);
+      row.querySelector('input').focus();
+    });
+  }
+
+  // Szukanie na liście, także bez polskich liter.
+  const search = document.querySelector('[data-search]');
+  if (search) {
+    const plain = text => text.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    search.hidden = false;
+    search.addEventListener('input', () => {
+      for (const row of document.querySelectorAll('.panel-list > li')) row.hidden = !plain(row.querySelector('h2').textContent).includes(plain(search.value.trim()));
+      for (const group of document.querySelectorAll('.panel section')) group.hidden = !group.querySelector('li:not([hidden])');
+    });
   }
 })();

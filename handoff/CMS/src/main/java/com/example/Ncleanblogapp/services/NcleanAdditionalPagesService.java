@@ -1,17 +1,14 @@
 package com.example.Ncleanblogapp.services;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.example.Ncleanblogapp.dto.NcleanAdditionalPagesDto;
+import com.example.Ncleanblogapp.errors.NotFoundException;
 import com.example.Ncleanblogapp.models.NcleanAdditionalPages;
 import com.example.Ncleanblogapp.repositories.NcleanAdditionalPagesRepository;
 
@@ -25,26 +22,14 @@ public class NcleanAdditionalPagesService {
     @Autowired
     private PanelPhotos photos;
 
-    public Page<NcleanAdditionalPages> getPaginatedList(Pageable page){
-        int pageSize = page.getPageSize();
-        int currentPage = page.getPageNumber();
-        int startItem = currentPage * pageSize;
-
-        List<NcleanAdditionalPages> list;
-
-        if(ncleanAdditionalPagesRepository.findAll().size() < startItem) {
-            list = Collections.emptyList();
-        } else {
-            int toIndex = Math.min(startItem + pageSize, ncleanAdditionalPagesRepository.findAll().size());
-            list = ncleanAdditionalPagesRepository.findAll().subList(startItem,toIndex);
-        }
-        Page<NcleanAdditionalPages> additionalPage = new PageImpl<NcleanAdditionalPages>(list, PageRequest.of(currentPage,pageSize),ncleanAdditionalPagesRepository.findAll().size());
-        return additionalPage;
+    /** Wszystkie podstrony według nazwy. */
+    public List<NcleanAdditionalPages> all() {
+        return ncleanAdditionalPagesRepository.findAll(Sort.by("documentTitle", "id"));
     }
 
     // Tworzenie podstrony
     @Transactional(rollbackOn = Exception.class)
-    public void createNewNcleanAdditionalPage(NcleanAdditionalPages form){
+    public NcleanAdditionalPages createNewNcleanAdditionalPage(NcleanAdditionalPages form){
         String url = Slug.of(form.getDocumentUrl(), 100);
         if (url.isEmpty()) throw new FormRejected("Wpisz adres podstrony, np. pranie-tapicerki-fabryczna.");
         if (ncleanAdditionalPagesRepository.existsByDocumentUrl(url))
@@ -53,7 +38,7 @@ public class NcleanAdditionalPagesService {
         var page = new NcleanAdditionalPages();
         page.setDocumentUrl(url);
         copy(form, page);
-        ncleanAdditionalPagesRepository.save(page);
+        return ncleanAdditionalPagesRepository.save(page);
     }
 
     // Aktualizowanie podstrony
@@ -88,7 +73,7 @@ public class NcleanAdditionalPagesService {
 
     // Pobranie jednej podstrony po id
     public NcleanAdditionalPages getAdditionalPageById(Long id){
-        return ncleanAdditionalPagesRepository.findById(id).orElseThrow(() -> new RuntimeException("Nie znaleziono danej podstrony!"));
+        return ncleanAdditionalPagesRepository.findById(id).orElseThrow(NotFoundException::new);
     }
     // Pobranie podstrony po documentUrl
     public boolean exists(String documentUrl) {

@@ -35,6 +35,11 @@
   align-content: stretch;
   flex-basis: 90%;
 }
+.contactForm .form-control,
+.contactForm .form-select,
+.contactForm .btn {
+  min-height: 44px;
+}
 .formDiv {
   margin-top: 0.6rem;
   margin-bottom: 0.6rem;

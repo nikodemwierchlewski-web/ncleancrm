@@ -50,7 +50,7 @@ class Stage7hIT {
         a.getAuthorities().add(role);
         when(accounts.getById(7L)).thenReturn(Optional.of(a));
         when(accounts.findByEmail(a.getEmail())).thenReturn(Optional.of(a));
-        when(posts.paginetedListPostAccount(any(),eq(7L))).thenReturn(Page.empty(PageRequest.of(0,5)));
+        when(posts.byAuthor(eq(7L),any())).thenReturn(Page.empty(PageRequest.of(0,50)));
         return a;
     }
 
@@ -62,8 +62,7 @@ class Stage7hIT {
         page.setId(9L);
         page.setDocumentTitle("Test");
         page.setDocumentUrl("test");
-        when(pages.getPaginatedList(any())).thenReturn(new PageImpl<>(java.util.List.of(page)));
-        when(sections.getPaginatedList(any())).thenReturn(Page.empty(PageRequest.of(0,5)));
+        when(pages.all()).thenReturn(java.util.List.of(page));
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
         when(repository.findAll(any(Pageable.class))).thenReturn(Page.empty());
         System.out.println("READY-7H");

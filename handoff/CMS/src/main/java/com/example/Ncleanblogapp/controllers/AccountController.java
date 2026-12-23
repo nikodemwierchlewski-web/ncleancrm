@@ -3,11 +3,8 @@ package com.example.Ncleanblogapp.controllers;
 import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -20,14 +17,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 
+import com.example.Ncleanblogapp.errors.NotFoundException;
 import com.example.Ncleanblogapp.models.Account;
 import com.example.Ncleanblogapp.models.NarcoEmailClients;
-import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.services.AccountService;
 import com.example.Ncleanblogapp.services.EmailNarcoClientsService;
-import com.example.Ncleanblogapp.services.FileService;
 import com.example.Ncleanblogapp.services.PostService;
 
 import org.springframework.web.bind.annotation.PostMapping;
@@ -166,40 +161,19 @@ public class AccountController {
         }
     }
 
-    // NEW PAGEABLE USERPOSTS!!!
-    @GetMapping({"/panel-blog", "/user/posts/{username}"})
+    // Panel: wpisy zalogowanej osoby, od najnowszego.
+    @GetMapping("/panel-blog")
     @PreAuthorize("isAuthenticated()")
-    public String getUserListPost(@PathVariable(required = false, name = "username") String username, Account account,
-            @RequestParam("page") Optional<Integer> page, @RequestParam("size") Optional<Integer> size, Model model,
-            HttpServletRequest request) {
-        if (username == null) username = request.getUserPrincipal().getName();
-        model.addAttribute("crmOwner", Boolean.TRUE.equals(request.getAttribute("crmOwner")));
-        int currentPage = page.orElse(1);
-        int pageSize = size.orElse(5);
-        Optional<Account> optionalAccount = accountService.findByEmail(username);
-        Principal loggedUser = request.getUserPrincipal();
-        if (optionalAccount.isPresent()) {
-            Account accountRev = optionalAccount.get();
-            if (accountRev.getEmail().equals(loggedUser.getName())) {
-                Page<Post> postPage = postService.paginetedListPostAccount(PageRequest.of(currentPage - 1, pageSize),
-                        accountRev.getId());
+    public String myPosts(@RequestParam(defaultValue = "1") int page, Principal user, Model model) {
+        Account author = accountService.findByEmail(user.getName()).orElseThrow(NotFoundException::new);
+        model.addAttribute("postPage", postService.byAuthor(author.getId(), PageRequest.of(Math.max(page, 1) - 1, 50)));
+        return "user_posts";
+    }
 
-                model.addAttribute("postPage", postPage);
-                model.addAttribute("loggedUser", loggedUser);
-
-                int totalPages = postPage.getTotalPages();
-                if (totalPages > 0) {
-                    List<Integer> pageNumbers = IntStream.rangeClosed(1, totalPages).boxed()
-                            .collect(Collectors.toList());
-                    model.addAttribute("pageNumbers", pageNumbers);
-                }
-                return "user_posts";
-            } else {
-                return "unauthorized";
-            }
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
+    // Dawny adres tej listy.
+    @GetMapping("/user/posts/{username}")
+    public String oldPostList() {
+        return "redirect:/panel-blog";
     }
 
     @GetMapping("/manage/narco-clients")

@@ -2,13 +2,8 @@ package com.example.Ncleanblogapp.controllers;
 
 import java.security.Principal;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,7 +23,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.PostMapping;
 
@@ -36,6 +30,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 
 @Controller
 public class NcleanAdditionalPagesController {
+    /** Wiersz listy podstron w panelu. */
+    public record Row(Long id, String name, String address) { }
+    private static final String SERVICES = "Usługi", OTHERS = "Dzielnice i pozostałe";
+
     @Autowired
     private NcleanAdditionalPagesService ncleanAdditionalPagesService;
     @Autowired
@@ -45,98 +43,83 @@ public class NcleanAdditionalPagesController {
 
 
 
-    // Panel admina: Wyświetlanie listy dodatkowych stron
+    // Panel: wszystkie podstrony, najpierw usługi, potem dzielnice.
     @GetMapping("/manage/nclean/sites")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String showNcleanAdditionalPages(@RequestParam("page") Optional<Integer> page,@RequestParam("size") Optional<Integer> size, Model model,HttpServletRequest request) {
-        Principal loggedUser = request.getUserPrincipal();
-        int currentPage = page.orElse(1);
-        int pageSize = size.orElse(5);
-        // Zabezpieczenia
-        Page<NcleanAdditionalPages> additionalPage = ncleanAdditionalPagesService.getPaginatedList(PageRequest.of(currentPage -1,pageSize));
-        model.addAttribute("additionalPage", additionalPage);
-        model.addAttribute("loggedUser", loggedUser);
-
-        int totalPages = additionalPage.getTotalPages();
-        if(totalPages > 0) {
-            List<Integer> pageNumbers = IntStream.rangeClosed(1,totalPages).boxed().collect(Collectors.toList());
-            model.addAttribute("pageNumbers", pageNumbers);
-        }
-
+    public String list(Model model) {
+        var groups = new java.util.LinkedHashMap<String, List<Row>>();
+        groups.put(SERVICES, new java.util.ArrayList<>());
+        groups.put(OTHERS, new java.util.ArrayList<>());
+        for (var page : ncleanAdditionalPagesService.all())
+            groups.get(ServicePages.bySlug(page.getDocumentUrl()) == null ? OTHERS : SERVICES)
+                .add(new Row(page.getId(), ServicePages.shortName(page.getDocumentTitle()), "/wroclaw/" + page.getDocumentUrl()));
+        groups.values().removeIf(List::isEmpty);
+        model.addAttribute("groups", groups);
         return "nclean-additional-page-admin";
     }
 
-    // Panel admina: Wyświetlanie formularzu do utworzenia nowej podstrony
-    @GetMapping("/manage/nclean/sites/new")
-    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String showNcleanFormForCreatingAdditionalPage(Model model, HttpServletRequest request) {
-        Principal loggedUser = request.getUserPrincipal();
-        NcleanAdditionalPages ncleanAdditionalPage = new NcleanAdditionalPages();
-        model.addAttribute("ncleanAdditionalPage", ncleanAdditionalPage);
-        model.addAttribute("loggedUser", loggedUser);
-
-        return "nclean-additional-page-new";
-    }
-
     // Numer podstrony bierze się z adresu, a nie z formularza.
-    @InitBinder({"ncleanAdditionalPage", "ncleanAdditionalPages"})
+    @InitBinder("page")
     void onlyFormFields(WebDataBinder binder) {
         binder.setAllowedFields("documentTitle", "documentDescription", "documentKeywords", "documentUrl", "pageBody", "showLinkInFooter");
     }
 
-    // Panel admina: Tworzenie nowej podstrony. Po błędzie wpisany tekst zostaje na ekranie.
-    @PostMapping("/manage/nclean/sites/create")
+    @GetMapping("/manage/nclean/sites/new")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String createNcleanAdditionalPage(@Valid @ModelAttribute("ncleanAdditionalPage") NcleanAdditionalPages ncleanAdditionalPage,BindingResult result, HttpServletRequest request,RedirectAttributes redirectAttributes,Model model) {
-        try {
-            if (!result.hasErrors()) {
-                ncleanAdditionalPagesService.createNewNcleanAdditionalPage(ncleanAdditionalPage);
-                redirectAttributes.addFlashAttribute("success", "Podstrona została dodana.");
-                return "redirect:/manage/nclean/sites";
-            }
-        } catch (FormRejected rejected) {
-            model.addAttribute("error", rejected.getMessage());
-        }
-        model.addAttribute("loggedUser", request.getUserPrincipal());
-        return "nclean-additional-page-new";
+    public String blank(Model model) {
+        return form(model, new NcleanAdditionalPages(), null, null);
     }
 
-    // Panel admina: Wyświetlanie formularza edycji podstrony
+    @PostMapping("/manage/nclean/sites/new")
+    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
+    public String create(@Valid @ModelAttribute("page") NcleanAdditionalPages page, BindingResult result, Model model, RedirectAttributes redirect) {
+        try {
+            FormRejected.whenInvalid(result);
+            NcleanAdditionalPages saved = ncleanAdditionalPagesService.createNewNcleanAdditionalPage(page);
+            redirect.addFlashAttribute("success", "Podstrona dodana.");
+            return "redirect:/manage/nclean/sites/edit/" + saved.getId();
+        } catch (FormRejected rejected) {
+            return form(model, page, null, rejected.getMessage());
+        }
+    }
+
     @GetMapping("/manage/nclean/sites/edit/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String showFormToEditNcleanAdditionalPage(@PathVariable Long id,Model model, HttpServletRequest request) {
-        Principal loggedUser = request.getUserPrincipal();
-       model.addAttribute("ncleanAdditionalPages", ncleanAdditionalPagesService.getAdditionalPageById(id));
-       model.addAttribute("loggedUser", loggedUser);
-        return "nclean-additional-page-edit";
+    public String edit(@PathVariable Long id, Model model) {
+        NcleanAdditionalPages current = ncleanAdditionalPagesService.getAdditionalPageById(id);
+        return form(model, current, current, null);
     }
 
-    // Panel admina: Edytowanie podstrony. Po błędzie wpisany tekst zostaje na ekranie.
-    @PostMapping("/manage/nclean/sites/update/{id}")
+    @PostMapping("/manage/nclean/sites/edit/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String updateNcleanAdditionalPage(@PathVariable Long id,@Valid @ModelAttribute("ncleanAdditionalPages") NcleanAdditionalPages ncleanAdditionalPages,BindingResult result, HttpServletRequest request,RedirectAttributes redirectAttributes,Model model) {
+    public String update(@PathVariable Long id, @Valid @ModelAttribute("page") NcleanAdditionalPages page, BindingResult result, Model model, RedirectAttributes redirect) {
         try {
-            if (!result.hasErrors()) {
-                ncleanAdditionalPagesService.newUpdateNcleanAdditionalPage(id, ncleanAdditionalPages);
-                redirectAttributes.addFlashAttribute("success", "Podstrona została zapisana.");
-                return "redirect:/manage/nclean/sites";
-            }
+            FormRejected.whenInvalid(result);
+            ncleanAdditionalPagesService.newUpdateNcleanAdditionalPage(id, page);
+            redirect.addFlashAttribute("success", "Zapisane.");
+            return "redirect:/manage/nclean/sites/edit/" + id;
         } catch (FormRejected rejected) {
-            model.addAttribute("error", rejected.getMessage());
+            return form(model, page, ncleanAdditionalPagesService.getAdditionalPageById(id), rejected.getMessage());
         }
-        ncleanAdditionalPages.setId(id);
-        model.addAttribute("loggedUser", request.getUserPrincipal());
-        return "nclean-additional-page-edit";
     }
 
-    // Panel admina: Usuwanie podstrony
+    /** Ten sam formularz dla nowej i zmienianej podstrony. Po błędzie wpisany tekst zostaje na ekranie. */
+    private static String form(Model model, NcleanAdditionalPages page, NcleanAdditionalPages current, String error) {
+        model.addAttribute("page", page);
+        model.addAttribute("current", current);
+        model.addAttribute("name", current == null ? "Nowa podstrona" : ServicePages.shortName(current.getDocumentTitle()));
+        model.addAttribute("error", error);
+        return "page_form";
+    }
+
     @PostMapping("/manage/nclean/sites/delete/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public String deleteNcleanAdditionalPage(@PathVariable Long id) {
+    public String delete(@PathVariable Long id, RedirectAttributes redirect) {
         ncleanAdditionalPagesService.deleteNcleanAdditionalPage(id);
+        redirect.addFlashAttribute("success", "Podstrona usunięta.");
         return "redirect:/manage/nclean/sites";
     }
-    
+
     // Wyświetlanie podstrony dla zwykłych użytkowników
     @GetMapping("/wroclaw/{documentUrl}")
     public String showNcleanAdditionalPage(@PathVariable String documentUrl,Model model,HttpServletRequest request) {
@@ -155,7 +138,7 @@ public class NcleanAdditionalPagesController {
             model.addAttribute("insertAt", ServicePages.introEnd(searchedPage.getPageBody()));
         }
         // Zdjęcia i film z panelu usług.
-        ServicePages.all().stream().filter(service -> service.slug().equals(documentUrl)).findFirst().ifPresent(service ->
+        java.util.Optional.ofNullable(ServicePages.bySlug(documentUrl)).ifPresent(service ->
             offerService.getAllOffers().stream().filter(offer -> service.offer().equals(offer.getOffcanvasOption())).findFirst().ifPresent(offer -> {
                 var photos = offer.getImgRel().stream().distinct().filter(path -> fileService.has(path.replace("/uploads/", ""))).toList();
                 if (photos.isEmpty() || searchedPage.getPageBody() == null) return;

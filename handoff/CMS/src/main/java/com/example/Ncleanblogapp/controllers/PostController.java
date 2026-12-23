@@ -108,9 +108,9 @@ public class PostController {
 
     @GetMapping("/posts/new")
     @PreAuthorize("isAuthenticated()")
-    public String createNewPost(HttpServletRequest request, Model model) {
+    public String createNewPost(Model model) {
         model.addAttribute("post", new Post());
-        return form(model, request, null, null);
+        return form(model, null, null);
     }
 
     @PostMapping("/posts/new")
@@ -119,18 +119,15 @@ public class PostController {
             @RequestParam(value = "file", required = false) MultipartFile file,
             @RequestParam(value = "galleryFiles", required = false) MultipartFile[] galleryFiles,
             Model model, HttpServletRequest request, RedirectAttributes redirect) {
-        String error = null;
         try {
-            if (!result.hasErrors()) {
-                Account author = accountService.findByEmail(request.getUserPrincipal().getName()).orElseThrow(UnauthorizedException::new);
-                Post saved = postService.create(post, file, galleryFiles, author);
-                redirect.addFlashAttribute("success", "Wpis opublikowany.");
-                return "redirect:/posts/" + saved.getId();
-            }
+            FormRejected.whenInvalid(result);
+            Account author = accountService.findByEmail(request.getUserPrincipal().getName()).orElseThrow(UnauthorizedException::new);
+            Post saved = postService.create(post, file, galleryFiles, author);
+            redirect.addFlashAttribute("success", "Wpis opublikowany.");
+            return "redirect:/posts/" + saved.getId();
         } catch (FormRejected rejected) {
-            error = rejected.getMessage();
+            return form(model, null, rejected.getMessage());
         }
-        return form(model, request, null, error);
     }
 
     @GetMapping("/posts/{id}/edit")
@@ -138,7 +135,7 @@ public class PostController {
     public String getPostForEdit(@PathVariable Long id, Model model, HttpServletRequest request) {
         Post current = postService.own(id, request.getUserPrincipal());
         model.addAttribute("post", current);
-        return form(model, request, current, null);
+        return form(model, current, null);
     }
 
     @PostMapping("/posts/{id}")
@@ -148,25 +145,21 @@ public class PostController {
             @RequestParam(value = "galleryFiles", required = false) MultipartFile[] galleryFiles,
             @RequestParam(value = "removePhotos", required = false) List<String> removePhotos,
             Model model, HttpServletRequest request, RedirectAttributes redirect) {
-        Post current = postService.own(id, request.getUserPrincipal());
-        String error = null;
         try {
-            if (!result.hasErrors()) {
-                postService.update(id, post, file, galleryFiles, removePhotos, request.getUserPrincipal());
-                redirect.addFlashAttribute("success", "Zmiany zapisane.");
-                return "redirect:/posts/" + id;
-            }
+            FormRejected.whenInvalid(result);
+            postService.update(id, post, file, galleryFiles, removePhotos, request.getUserPrincipal());
+            redirect.addFlashAttribute("success", "Zmiany zapisane.");
+            return "redirect:/posts/" + id;
         } catch (FormRejected rejected) {
-            error = rejected.getMessage();
+            // Wpis czytamy dopiero teraz, bo nieudany zapis zmienia go w pamięci, a nie w bazie.
+            return form(model, postService.own(id, request.getUserPrincipal()), rejected.getMessage());
         }
-        return form(model, request, current, error);
     }
 
     /** Ten sam formularz dla nowego i zmienianego wpisu. Po błędzie wpisany tekst zostaje na ekranie. */
-    private static String form(Model model, HttpServletRequest request, Post current, String error) {
+    private static String form(Model model, Post current, String error) {
         model.addAttribute("current", current);
         model.addAttribute("error", error);
-        model.addAttribute("loggedUser", request.getUserPrincipal());
         return "post_form";
     }
 

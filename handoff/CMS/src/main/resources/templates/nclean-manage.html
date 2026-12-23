@@ -1,131 +1,32 @@
-<!doctype html>
-<html
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
->
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Zarządzanie Usługami Nclean</title>
-    <meta
-      tag="description"
-      content="Strona zarządzająca offcanvasami na stronie nclean"
-    />
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      th:href="@{/favicon/nclean-apple-touch-icon.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      th:href="@{/favicon/nclean-favicon-32x32.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      th:href="@{/favicon/nclean-favicon-16x16.png}"
-    />
-    <link
-      rel="preload"
-      th:href="@{/css/bootstrap-icons.min.css}"
-      as="style"
-      onload="
-        this.onload = null;
-        this.rel = 'stylesheet';
-      "
-    />
-    <noscript
-      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
-    /></noscript>
-    <link
-      rel="preload"
-      th:href="@{/font/montserrat-400.woff2}"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link rel="stylesheet" th:href="@{/css/nclean-manage.css}" />
-    <meta name="author" content="FishWeb" />
-  </head>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl">
+  <head th:replace="~{fragments/panel.html :: head('Usługi')}"></head>
   <body>
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <div class="container nclean-manage-form-main">
-      <h2>Zarządzanie Usługami Nclean</h2>
+    <main class="container panel">
+      <nav th:replace="~{fragments/panel.html :: tabs('uslugi')}"></nav>
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
-      <div
-        class="d-flex justify-content-evenly align-items-center wrapperOffcanvas"
-        th:if="${offers != null and !offers.empty}"
-      >
-        <div
-          th:each="offer : ${offers}"
-          class="d-flex justify-content-center align-items-center mt-2 mb-4"
-        >
-          <div class="img-thumbnail wrapperWhatWeDoing">
-            <article>
-              <h2
-                class="semanticHeader"
-                th:text="${offer.offerHeader}"
-                style="display: none"
-              >
-                Nagłówek dla SEO FRONT
-              </h2>
-              <picture>
-                <source
-                  media="(width <= 900px)"
-                  th:srcset="${offer.frontImageMobile}"
-                />
-                <img
-                  decoding="async"
-                  fetchpriority="high"
-                  th:src="${offer.frontImageDesktop}"
-                  th:attr="alt=${offer.frontImageAlt}"
-                  class="rounded mx-auto d-block whatAreWeDoingPhoto"
-                />
-              </picture>
-              <div class="d-flex justify-content-around pt-2 pb-2">
-                <a
-                  class="btn btn-success"
-                  id="whatAreWeDoingButton"
-                  type="button"
-                  th:href="@{'/manage/nclean/edit/' + ${offer.id}}"
-                >
-                  Edytuj
-                </a>
-                <details class="text-start" sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
-                  <summary class="btn btn-outline-danger">Usuń</summary>
-                  <form class="mt-2" method="post" th:action="@{/manage/nclean/delete/{id}(id=${offer.id})}">
-                    <p class="mb-2">Usunąć ofertę nr <span th:text="${offer.id}"></span>? Tej operacji nie można cofnąć.</p>
-                    <button class="btn btn-danger" type="submit">Tak, usuń</button>
-                  </form>
-                </details>
-              </div>
-            </article>
+      <div class="panel-head">
+        <h1>Usługi</h1>
+        <a class="btn btn-light" th:href="@{/manage/nclean/new}">Dodaj usługę</a>
+      </div>
+      <p th:if="${rows.empty}">Nie ma tu jeszcze usług.</p>
+      <ul class="panel-list" th:unless="${rows.empty}">
+        <li th:each="row : ${rows}" th:with="offer=${row.offer}, page=${row.page}">
+          <img th:if="${offer.frontImageMobile}" th:src="${#strings.replace(offer.frontImageMobile, '/uploads/', '/uploads/mini/320/')}" alt="" loading="lazy" />
+          <div>
+            <h2 th:text="${offer.offerHeader}">Nazwa usługi</h2>
+            <p th:text="|Zdjęcia w galerii: ${#lists.size(offer.imgRel)}|">Zdjęcia w galerii: 0</p>
           </div>
-        </div>
-      </div>
-      <div
-        class="d-flex justify-content-evenly align-items-center wrapperOffcanvas"
-      >
-        <a
-          class="btn btn-primary mt-2 mb-5"
-          type="button"
-          th:href="@{/manage/nclean/new}"
-        >
-          Dodaj Usługę
-        </a>
-      </div>
-      <div class="text-center" th:unless="${offers != null and !offers.empty}">
-        <p>Brak Usług</p>
-      </div>
-    </div>
-
-    <div
-      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
-    ></div>
-    <script th:src="@{/js/nclean-manage.js}"></script>
+          <div class="panel-actions">
+            <a class="btn btn-light" th:href="@{/manage/nclean/edit/{id}(id=${offer.id})}" th:text="${page == null ? 'Edytuj' : 'Zdjęcia i film'}">Edytuj</a>
+            <a class="btn btn-light" th:if="${page != null}" th:href="@{/manage/nclean/sites/edit/{id}(id=${page.id})}">Opis i ceny</a>
+            <details th:replace="~{fragments/panel.html :: remove('/manage/nclean/delete/' + ${offer.id}, |Usunąć usługę „${offer.offerHeader}” razem z jej zdjęciami? Zniknie ze strony głównej.|)}"></details>
+          </div>
+        </li>
+      </ul>
+      <p><a th:href="@{/manage/nclean/homepage/sections}">Tekst zapasowy strony głównej</a></p>
+    </main>
+    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
   </body>
 </html>

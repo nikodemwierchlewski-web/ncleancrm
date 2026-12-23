@@ -1,117 +1,22 @@
-<!doctype html>
-<html
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
->
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="preload"
-      th:href="@{/css/bootstrap-icons.min.css}"
-      as="style"
-      onload="
-        this.onload = null;
-        this.rel = 'stylesheet';
-      "
-    />
-    <noscript
-      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
-    /></noscript>
-    <link
-      rel="preload"
-      th:href="@{/font/montserrat-400.woff2}"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <script
-      src="https://cdn.tiny.cloud/1/3ephg47qvjohz6tmwuqjkbubohgbt1k81yqnu6tmoe4n8zey/tinymce/6/tinymce.min.js"
-      referrerpolicy="origin"
-    ></script>
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      th:href="@{/favicon/apple-touch-icon.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      th:href="@{/favicon/favicon-32x32.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      th:href="@{/favicon/favicon-16x16.png}"
-    />
-
-    <link rel="stylesheet" th:href="@{/css/nclean-blog-admin.css}" />
-    <title>Nclean Blog - Edytuj Profil</title>
-    <meta name="description" content="Edytuj profil Nclean Blog" />
-    <meta name="author" content="FishWeb" />
-  </head>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl">
+  <head th:replace="~{fragments/panel.html :: head('Profil')}"></head>
   <body>
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <div class="container profile_container">
-      <h1 class="profile_account_name mt-3" style="color: white">
-        Edytuj profil
-        <span th:text="${accountEdit.firstName}">Nazwa profilu</span>
-      </h1>
-      <div class="col-2 mb-5" style="border-top: 3px solid white"></div>
-      <div class="profile_main">
-        <form data-panel
-          action="#"
-          th:action="@{'/user/{id}' (id=${accountEdit.id})}"
-          th:object="${accountEdit}"
-          enctype="multipart/form-data"
-          method="POST"
-          class="container-fluid"
-        >
-          <div class="" style="">
-            <label class="form-label">Imię profilowe</label>
-            <input
-              class="form-control"
-              th:value="${accountEdit.firstName}"
-              th:field="*{firstName}"
-            />
-          </div>
-          <div class="">
-            <label class="form-label">Nazwisko profilowe</label>
-            <input
-              class="form-control"
-              th:value="${accountEdit.lastName}"
-              th:field="*{lastName}"
-            />
-          </div>
-          <div class="form-group">
-            <input
-              class="form-control"
-              type="hidden"
-              th:value="${accountEdit.email}"
-              th:field="*{email}"
-            />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Bio użytkownika</label>
-            <textarea class="editor"
-              th:field="*{accountBio}"
-              style="width: 100%; height: 450px"
-            ></textarea>
-          </div>
-          <div class="d-flex flex-row-reverse mt-3 mb-3">
-            <button class="btn btn_posts_forms" type="submit">Wyślij</button>
-          </div>
-        </form>
-      </div>
-    </div>
-    <div
-      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
-    ></div>
-    <script th:src="@{/js/navbar.js}"></script>
-    <script th:src="@{/js/panel.js}"></script>
+    <main class="container panel">
+      <nav th:replace="~{fragments/panel.html :: tabs('profil')}"></nav>
+      <h1 class="mb-3">Profil</h1>
+      <form class="panel-form" method="post" data-panel th:object="${accountEdit}" th:action="@{/user/{id}(id=${accountEdit.id})}">
+        <div th:replace="~{fragments/panel.html :: field('firstName', 'Imię', null, false)}"></div>
+        <div th:replace="~{fragments/panel.html :: field('lastName', 'Nazwisko', null, false)}"></div>
+        <div class="mb-3">
+          <label class="form-label" for="accountBio">O mnie</label>
+          <textarea class="form-control editor" style="height: 450px" th:field="*{accountBio}"></textarea>
+        </div>
+        <div class="panel-save"><button class="btn btn-light" type="submit">Zapisz</button></div>
+      </form>
+    </main>
+    <script th:replace="~{fragments/panel.html :: editor}"></script>
+    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
   </body>
 </html>

@@ -14,12 +14,12 @@
             <a th:href="${card == null ? '#' + offer.offcanvasOption : card.service().path()}" th:data-bs-toggle="${card == null ? 'offcanvas' : null}" th:data-bs-target="${card == null ? '#' + offer.offcanvasOption : null}" th:role="${card == null ? 'button' : null}" tabindex="-1" aria-hidden="true"><picture>
               <source
                 media="(width <= 900px)"
-                th:srcset="${offer.frontImageMobile}"
+                th:srcset="${#strings.replace(offer.frontImageMobile, '/uploads/', '/uploads/mini/800/')}"
               />
               <img
                 decoding="async"
                 loading="lazy"
-                th:src="${offer.frontImageDesktop}"
+                th:src="${#strings.replace(offer.frontImageDesktop, '/uploads/', '/uploads/mini/800/')}"
                 th:alt="${offer.frontImageAlt}"
                 class="rounded mx-auto d-block whatAreWeDoingPhoto"
               />

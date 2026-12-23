@@ -1,67 +1,36 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="pl" th:with="fresh=${current == null}">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title th:text="${fresh ? 'Nowy wpis' : 'Zmień wpis'} + ' | NCLEAN'">Wpis | NCLEAN</title>
-    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/favicon-32x32.png}" />
-    <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}" />
-    <link rel="stylesheet" th:href="@{/css/nclean-blog-admin.css}" />
-    <script src="https://cdn.tiny.cloud/1/3ephg47qvjohz6tmwuqjkbubohgbt1k81yqnu6tmoe4n8zey/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
-  </head>
+  <head th:replace="~{fragments/panel.html :: head(${current == null ? 'Nowy wpis' : 'Zmień wpis'})}"></head>
   <body>
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container post_container">
-      <h1 class="post_site_header text-center" th:text="${fresh ? 'Nowy wpis' : 'Zmień wpis'}">Wpis</h1>
-      <form class="post_form" method="post" enctype="multipart/form-data" data-panel th:object="${post}"
+    <main class="container panel">
+      <nav th:replace="~{fragments/panel.html :: tabs('wpisy')}"></nav>
+      <div th:replace="~{fragments/panel.html :: alerts}"></div>
+      <div class="panel-head">
+        <h1 th:text="${fresh ? 'Nowy wpis' : 'Zmień wpis'}">Wpis</h1>
+        <a class="btn btn-outline-light" th:unless="${fresh}" th:href="@{/posts/{id}(id=${current.id})}">Zobacz wpis</a>
+      </div>
+      <form class="panel-form" method="post" enctype="multipart/form-data" data-panel th:object="${post}"
         th:action="${fresh} ? @{/posts/new} : @{/posts/{id}(id=${current?.id})}">
-        <div class="alert alert-danger" role="alert" th:if="${error}">[[${error}]] Zdjęcia wybierz jeszcze raz.</div>
-        <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('*')}">Popraw pola z ostrzeżeniem. Zdjęcia wybierz jeszcze raz.</div>
-
         <div th:replace="~{fragments/panel.html :: field('title', 'Tytuł wpisu', 'Widać go na stronie.', true)}"></div>
-
         <div class="mb-3">
           <label class="form-label" for="body">Treść</label>
           <textarea class="form-control editor" style="height: 450px" th:field="*{body}"></textarea>
           <div class="form-text">Śródtytuł ustawisz na pasku: „Nagłówek”. Gotowy kod HTML wkleisz przyciskiem &lt;&gt;.</div>
           <div class="alert alert-warning" th:if="${#fields.hasErrors('body')}" th:errors="*{body}"></div>
         </div>
-
-        <div class="mb-3">
-          <label class="form-label" for="file" th:text="${fresh ? 'Zdjęcie główne' : 'Zmień zdjęcie główne'}">Zdjęcie główne</label>
-          <img class="post_cover" th:if="${!fresh and current.imageFilePath != null}" th:src="@{'/uploads/mini/320/' + ${current.imageFilePath}}" alt="Obecne zdjęcie główne" />
-          <input class="form-control" type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp" th:required="${fresh}" />
-          <div class="form-text">Duże zdjęcie z telefonu samo się zmniejszy, a zapisane w nim miejsce zniknie.</div>
-        </div>
-
-        <fieldset class="mb-3" th:if="${!fresh and !#lists.isEmpty(current.images)}">
-          <legend class="form-label">Zdjęcia w galerii</legend>
-          <div class="post_gallery">
-            <label th:each="image : ${current.images}">
-              <img th:src="@{'/uploads/mini/320/' + ${image}}" alt="" loading="lazy" />
-              <span><input class="form-check-input" type="checkbox" name="removePhotos" th:value="${image}" /> Usuń</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <div class="mb-3">
-          <label class="form-label" for="galleryFiles">Dodaj zdjęcia do galerii</label>
-          <input class="form-control" type="file" id="galleryFiles" name="galleryFiles" accept="image/jpeg,image/png,image/webp" multiple />
-          <div class="form-text">Możesz wybrać kilka naraz. Bez twarzy, adresów i tablic rejestracyjnych, chyba że klient się zgodził.</div>
-        </div>
-
+        <img class="panel-cover" th:if="${!fresh and current.imageFilePath != null}" th:src="@{'/uploads/mini/320/' + ${current.imageFilePath}}" alt="Obecne zdjęcie główne" />
+        <div th:replace="~{fragments/panel.html :: photos('file', ${fresh ? 'Zdjęcie główne' : 'Zmień zdjęcie główne'}, 'Duże zdjęcie z telefonu samo się zmniejszy, a zapisane w nim miejsce zniknie.', false, ${fresh})}"></div>
+        <details th:replace="~{fragments/panel.html :: gallery(${current?.images})}"></details>
+        <div th:replace="~{fragments/panel.html :: photos('galleryFiles', 'Dodaj zdjęcia do galerii', 'Możesz wybrać kilka naraz. Bez twarzy, adresów i tablic rejestracyjnych, chyba że klient się zgodził.', true, false)}"></div>
         <div th:replace="~{fragments/panel.html :: field('imageAlt', 'Co widać na zdjęciach', 'Jedno krótkie zdanie dla Google i osób niewidomych, np. „Szary narożnik przed praniem i po praniu”.', false)}"></div>
         <div th:replace="~{fragments/panel.html :: field('htmlTitle', 'Tytuł w Google', ${fresh ? 'Najlepiej do 60 znaków. Z niego powstanie adres wpisu.' : 'Najlepiej do 60 znaków. Adres wpisu się nie zmieni.'}, false)}"></div>
         <div th:replace="~{fragments/panel.html :: field('htmlDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków: co i gdzie zostało zrobione.', false)}"></div>
         <div th:replace="~{fragments/panel.html :: field('postTag', 'Słowa kluczowe', 'Nieobowiązkowe, po przecinku.', false)}"></div>
-
-        <div class="d-flex flex-column align-items-center submit_button_div">
-          <button class="btn btn_posts_forms" type="submit" th:text="${fresh ? 'Opublikuj' : 'Zapisz zmiany'}">Zapisz</button>
-        </div>
+        <div class="panel-save"><button class="btn btn-light" type="submit" th:text="${fresh ? 'Opublikuj' : 'Zapisz zmiany'}">Zapisz</button></div>
       </form>
     </main>
-    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
-    <script th:src="@{/js/navbar.js}"></script>
-    <script th:src="@{/js/panel.js}"></script>
+    <script th:replace="~{fragments/panel.html :: editor}"></script>
+    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
   </body>
 </html>

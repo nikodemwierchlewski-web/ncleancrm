@@ -50,6 +50,7 @@ class PanelSaveTest {
     @Autowired OfferRepository offerTable;
     @Autowired NcleanAdditionalPagesRepository pageTable;
     @Autowired AccountRepository accounts;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
     Account author;
 
     @Value("${spring.jpa.hibernate.ddl-auto}") String schema;
@@ -164,7 +165,7 @@ class PanelSaveTest {
         var offer = new Offer();
         offer.setOfferHeader("Pranie kanap");
         offer.setImgRel(new ArrayList<>(List.of("/uploads/" + inOffer)));
-        offers.saveOffer(offer);
+        offerTable.save(offer);
         posts.delete(saved.getId(), author::getEmail);
         assertEquals(Set.of(shared, inOffer), onDisk());
         offers.deleteOffer(offer.getId());
@@ -193,38 +194,100 @@ class PanelSaveTest {
         assertEquals("Polerowanie-Lamp", pages.getAdditionalPageById(oldId).getDocumentUrl());
     }
 
-    @Test void renamedServiceKeepsItsPageAndNamesDoNotRepeat() {
+    static Offer service(String name) {
         var offer = new Offer();
-        offer.setOfferHeader("  Pranie Dywanów i Wykładzin ");
-        offers.createFullOffcanva(offer, NOTHING, NOTHING, null);
-        assertEquals("pranie-dywanów-i-wykładzin", offer.getOffcanvasOption());
-        var same = new Offer();
-        same.setOfferHeader("PRANIE DYWANÓW I WYKŁADZIN");
-        assertThrows(FormRejected.class, () -> offers.createFullOffcanva(same, NOTHING, NOTHING, null));
-        offers.rename(offer.getId(), "Pranie dywanów (cała rolka)");
-        var renamed = offerTable.findById(offer.getId()).orElseThrow();
+        offer.setOfferHeader(name);
+        return offer;
+    }
+
+    @Test void renamedServiceKeepsItsPageAndNamesDoNotRepeat() throws Exception {
+        long id = offers.create(service("  Pranie Dywanów i Wykładzin "), jpg("a.jpg"), null).getId();
+        assertThrows(FormRejected.class, () -> offers.create(service("PRANIE DYWANÓW I WYKŁADZIN"), jpg("b.jpg"), null));
+        assertThrows(FormRejected.class, () -> offers.create(service("Bez zdjęcia"), NOTHING, null));
+        assertThrows(FormRejected.class, () -> offers.create(service(" "), jpg("b.jpg"), null));
+        assertEquals(1, onDisk().size());
+        offers.update(id, service("Pranie dywanów (cała rolka)"), false, NOTHING, null, null);
+        var renamed = offerTable.findById(id).orElseThrow();
         assertEquals("Pranie dywanów (cała rolka)", renamed.getOfferHeader());
         assertEquals("Pranie dywanów (cała rolka)", renamed.getOffcanvasHeader());
         assertEquals("pranie-dywanów-i-wykładzin", renamed.getOffcanvasOption());
-        assertThrows(FormRejected.class, () -> offers.rename(offer.getId(), "  "));
+        assertThrows(FormRejected.class, () -> offers.update(id, service("  "), false, NOTHING, null, null));
     }
 
-    @Test void tilePhotoStaysUntilTheNewOneIsSaved() throws Exception {
-        var offer = new Offer();
-        offer.setOfferHeader("Pranie kanap");
-        offers.createFullOffcanva(offer, jpg("tel.jpg"), jpg("komputer.jpg"), new MultipartFile[]{jpg("g.jpg")});
-        long id = offer.getId();
+    @Test void oneSaveChangesTextAndPhotosTogether() throws Exception {
+        long id = offers.create(service("Pranie kanap"), jpg("kafelek.jpg"), new MultipartFile[]{jpg("a.jpg"), jpg("b.jpg")}).getId();
         var before = onDisk();
         assertEquals(3, before.size());
-        assertThrows(FormRejected.class, () -> offers.replaceFrontImage(id, NOTHING, false));
-        assertThrows(FormRejected.class, () -> offers.replaceFrontImage(id, file("zle.jpg", new byte[]{1}), false));
+        String a = photosOf(id).get(0), b = photosOf(id).get(1), tile = offerTable.findById(id).orElseThrow().getFrontImageMobile();
+        var broken = new MultipartFile[]{jpg("c.jpg"), file("zle.jpg", new byte[]{1})};
+        assertThrows(FormRejected.class, () -> offers.update(id, service("Inna nazwa"), true, jpg("nowy.jpg"), broken, List.of(a)));
+        assertEquals("Pranie kanap", offerTable.findById(id).orElseThrow().getOfferHeader());
+        assertEquals(List.of(a, b), photosOf(id));
         assertEquals(before, onDisk());
-        assertEquals(offer.getFrontImageMobile(), offerTable.findById(id).orElseThrow().getFrontImageMobile());
-        offers.replaceFrontImage(id, jpg("nowe.jpg"), false);
-        String now = offerTable.findById(id).orElseThrow().getFrontImageMobile();
-        assertTrue(now.startsWith("/uploads/nowe_"));
+        offers.update(id, service("Inna nazwa"), true, jpg("nowy.jpg"), new MultipartFile[]{jpg("c.jpg")}, List.of(a, "/uploads/obcy.jpg"));
+        var saved = offerTable.findById(id).orElseThrow();
+        assertTrue(saved.getFrontImageMobile().startsWith("/uploads/nowy_"));
+        assertEquals(saved.getFrontImageMobile(), saved.getFrontImageDesktop());
+        assertEquals(b, photosOf(id).get(0));
+        assertTrue(photosOf(id).get(1).startsWith("/uploads/c_"));
         assertEquals(3, onDisk().size());
-        assertTrue(onDisk().contains(now.substring(9)));
-        assertThrows(FormRejected.class, () -> offers.createFullOffcanva(new Offer(), NOTHING, NOTHING, null));
+        assertFalse(onDisk().contains(a.substring(9)) || onDisk().contains(tile.substring(9)));
+    }
+
+    List<String> photosOf(long id) {
+        return db.queryForList("SELECT img_rel FROM offer_img_rel WHERE offer_id=? ORDER BY ctid", String.class, id);
+    }
+
+    @Test void windowTextIsSavedOnlyWhenItWasInTheForm() throws Exception {
+        var form = service("Ozonowanie");
+        form.setOfferDescription(" Pierwszy\r\nDrugi ");
+        form.setOffcanvasHowWeClean(new ArrayList<>(List.of("Krok, z przecinkiem", " ")));
+        form.setOfferqa(new ArrayList<>(List.of(new OfferQa("Ile trwa?", "Godzinę"), new OfferQa("", null))));
+        form.setPrice(new ArrayList<>(List.of(new PriceItem("Auto", "80 zł"))));
+        form.setOffcanvasYoutubeUrl("https://youtu.be/ou6h3P7MLp4?si=abc");
+        long id = offers.create(form, jpg("a.jpg"), null).getId();
+        for (boolean window : new boolean[]{false, true}) {
+            assertEquals("Pierwszy\nDrugi|1|1|1|ou6h3P7MLp4", db.queryForObject("""
+                SELECT offer_description || '|' || (SELECT count(*) FROM offer_offcanvas_how_we_clean) || '|' || (SELECT count(*) FROM offer_qa)
+                    || '|' || (SELECT count(*) FROM offer_prices) || '|' || offcanvas_youtube_url FROM offer""", String.class));
+            offers.update(id, window ? service("Ozonowanie") : filmOnly(), window, null, null, null);
+        }
+        assertEquals(0, db.queryForObject("SELECT count(offer_description) + (SELECT count(*) FROM offer_qa) FROM offer", Integer.class));
+        form.setPrice(new ArrayList<>(List.of(new PriceItem("Auto", " "))));
+        assertThrows(FormRejected.class, () -> offers.update(id, form, true, null, null, null));
+    }
+
+    static Offer filmOnly() {
+        var form = service("Ozonowanie");
+        form.setOffcanvasYoutubeUrl("ou6h3P7MLp4");
+        return form;
+    }
+
+    @Test void filmTakesEveryYoutubeLinkAndRejectsOthers() {
+        for (String link : List.of("ou6h3P7MLp4", "https://www.youtube.com/watch?v=ou6h3P7MLp4&t=3s", "https://m.youtube.com/watch?app=desktop&v=ou6h3P7MLp4",
+                "https://youtu.be/ou6h3P7MLp4", "https://youtube.com/shorts/ou6h3P7MLp4?feature=share", "https://www.youtube-nocookie.com/embed/ou6h3P7MLp4")) {
+            var form = service("Film");
+            form.setOffcanvasYoutubeUrl(link);
+            assertEquals("ou6h3P7MLp4", offers.preview(null, form).getOffcanvasYoutubeUrl(), link);
+        }
+        for (String link : List.of("https://nclean.pl/", "https://www.youtube.com/@nclean", "film")) {
+            var form = service("Film");
+            form.setOffcanvasYoutubeUrl(link);
+            assertThrows(FormRejected.class, () -> offers.preview(null, form), link);
+        }
+    }
+
+    @Test void listsHaveOneFixedOrder() throws Exception {
+        for (String title : List.of("Pierwszy", "Drugi", "Trzeci")) posts.create(form(title), jpg("a.jpg"), null, author);
+        posts.update(posts.byAuthor(author.getId(), org.springframework.data.domain.PageRequest.of(0, 50)).getContent().get(2).getId(),
+            form("Pierwszy po zmianie"), null, null, null, author::getEmail);
+        assertEquals(List.of("Trzeci", "Drugi", "Pierwszy po zmianie"),
+            posts.byAuthor(author.getId(), org.springframework.data.domain.PageRequest.of(0, 50)).map(Post::getTitle).getContent());
+        for (String url : List.of("c", "a", "b")) {
+            var page = page(url, "<p>x</p>");
+            page.setDocumentTitle("Pranie " + url);
+            pages.createNewNcleanAdditionalPage(page);
+        }
+        assertEquals(List.of("a", "b", "c"), pages.all().stream().map(NcleanAdditionalPages::getDocumentUrl).toList());
     }
 }

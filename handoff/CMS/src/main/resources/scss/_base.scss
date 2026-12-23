@@ -1,5 +1,6 @@
 $--bs-tertiary-bg-rgb: var(--main-blue-color) !important;
-$btn-close-color: var(--main-white-color) !important;
+$btn-close-opacity: 0.8;
+$btn-close-hover-opacity: 1;
 $table-bg: rgb(69, 73, 77);
 $accordion-color: var(--main-black-color) !important;
 $accordion-bg: grey !important;
@@ -11,11 +12,6 @@ $accordion-button-active-color: var(--main-black-color) !important;
 $carousel-indicator-active-bg: var(--main-blue-color) !important;
 .navbar-toggler-icon {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255, 255, 255)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
-}
-.btn-close {
-  background-image: (
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='rgba(255, 255, 255)'><path d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/></svg>")
-  ) !important;
 }
 .carousel-control-prev-icon {
   background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='rgba(32,139,227)'><path d='M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z'/></svg>") !important;
