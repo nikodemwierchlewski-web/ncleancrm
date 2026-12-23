@@ -4,6 +4,11 @@
   const isNumber = node => Boolean(node?.matches?.('input[type=number]'));
   // A browser with another interface language drops the comma: 49,90 became 4990. Every browser takes a dot.
   let inserting = false;
+  // Pasted 1.240,50 means 1240.50: the last mark starts the decimals, the earlier ones only split thousands.
+  const withDot = text => {
+    const last = Math.max(text.lastIndexOf(','), text.lastIndexOf('.'));
+    return text.slice(0, last).replace(/[.,]/g, '') + '.' + text.slice(last + 1);
+  };
   document.addEventListener('beforeinput', event => {
     const field = event.target, text = event.data;
     if (inserting || !event.cancelable || !isNumber(field) || !text?.includes(',')) return;
@@ -13,7 +18,7 @@
     inserting = true;
     field.addEventListener('input', heard);
     if (text === ',') document.execCommand('insertText', false, ',');
-    if (!accepted) document.execCommand('insertText', false, text.replace(',', '.'));
+    if (!accepted) document.execCommand('insertText', false, withDot(text));
     field.removeEventListener('input', heard);
     inserting = false;
   });
