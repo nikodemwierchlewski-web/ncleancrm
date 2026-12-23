@@ -114,7 +114,7 @@ def verify_lean_workflow(page,base,output):
     page.goto(base+'/search');field=page.locator('#crm-search');field.press_sequentially(person['phone'][-9:],delay=5);expect(page.locator('.context-result').first).to_be_visible();fit('search')
     field.fill('5');expect(page.locator('.context-result')).to_have_count(0);page.goto(base+'/customers?query='+person['phone'][-9:]);row=page.locator('.customer-row').first
     row.locator('.customer-open').click();expect(page).to_have_url(base+'/customers/'+str(person['id']));page.get_by_role('link',name='Edytuj kartotekę',exact=True).click()
-    assert urlparse(page.url).path.endswith('/customers/'+str(person['id'])+'/edit')
+    page.wait_for_url('**/customers/'+str(person['id'])+'/edit*')
     f=page.locator('main form');f.locator('[name=phone]').fill('błędny numer');f.locator('[name=notes]').fill('Moje aktualne stałe ustalenia QA')
     f.get_by_role('button',name='Zapisz klienta',exact=True).click()
     expect(page.locator('[role=alert]').filter(has_text='telefon')).to_be_visible();expect(f.locator('[name=notes]')).to_have_value('Moje aktualne stałe ustalenia QA')

@@ -136,6 +136,7 @@ def verify_customer_insights(page, base, output):
     expect(page.locator('[data-insight-count]')).to_have_text('0')
     expect(page.locator('[data-insight-median]')).to_have_text('—')
     page.get_by_role('link', name='Następny okres', exact=True).click()
+    expect(page.locator('[data-insight-count]')).to_have_text('1')
     assert amount('[data-insight-average]') == Decimal('100')
     page.locator('.insight-filter [name=insightType]').select_option('ALL')
     page.get_by_role('button', name='Filtruj statystyki', exact=True).click()

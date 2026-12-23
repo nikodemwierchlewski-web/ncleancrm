@@ -26,7 +26,7 @@ parser.add_argument('--context-path',default='/crm',choices=['','/crm'])
 args=parser.parse_args()
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import bcrypt
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error,sync_playwright
 from browser_equipment_checks import verify_equipment
 from browser_audit_fix_checks import verify_audit_fixes
 from browser_lean_workflow_checks import verify_lean_workflow
@@ -86,6 +86,13 @@ try:
   page.on('pageerror',lambda e:None if args.webkit and 'due to access control checks' in e.message else errors.append(f"{e.message} na {page.url} {(e.stack or '').splitlines()[1:3]}"))
   # Błąd skryptu bywa skutkiem niewczytanego pliku. Bez tej listy nie widać, czego zabrakło i dlaczego.
   missed=[];page.on('requestfailed',lambda r:missed.append(f'{r.failure} {r.url}') if r.resource_type in ('script','stylesheet') else None);page.on('response',lambda r:missed.append(f'{r.status} {r.url}') if r.status>=400 and r.request.resource_type in ('script','stylesheet') else None)
+  if args.webkit:
+   def goto(address,enter=page.goto,**options):
+    try:return enter(address,**options)
+    except Error as problem:  # na Linuksie ten silnik czasem sam nie otworzy adresu; drugie wejście działa
+     if 'WebKit encountered an internal error' not in problem.message:raise
+     return enter(address,**options)
+   page.goto=goto
   page.goto(base+'/login');page.locator('[name=username]').fill(owner);page.locator('[name=password]').fill(password);page.locator('button[type=submit]').click();page.wait_for_url('**/today')
   if args.lean_workflow_only:
    verify_lean_workflow(page,base,out);verify_photo_controls(page,base);verify_day_shortcuts(page,base,out)
