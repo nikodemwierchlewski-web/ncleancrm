@@ -41,14 +41,14 @@ Zostają wpisane na stałe wersje Thymeleafa, Log4j2 i sterownika PostgreSQL.
 
 ## Co sprawdzono
 
-- CRM: 138 testów bez bazy i 225 na PostgreSQL.
-- CRM w przeglądarce: wszystkie dziewięć zestawów z CI.
-- CRM stary i nowy na sześciu kopiach baz próbnych: razem ponad 3600 adresów,
-  w tym 1100 ekranów. Treść identyczna, różnice tylko z listy wyżej.
+- CRM: 138 testów bez bazy i 227 na PostgreSQL.
+- CRM w przeglądarce: wszystkie zestawy z CI, także przejście po wszystkich ekranach na telefonie.
+- CRM stary i nowy na trzech bazach próbnych, największa z 3700 zleceniami: razem ponad
+  5700 adresów, w tym 2400 ekranów. Treść identyczna, różnice tylko z listy wyżej.
 - Zapisane wcześniej polecenia formularzy (ponowienie po zerwanym połączeniu)
   odczytują się tak samo w obu wersjach.
 - Komputer: aktualizacja z TEST.7, powrót i ponowna aktualizacja z zachowaniem danych.
-- Strona: 100 testów, 141 zapytań do starej i nowej wersji na tej samej bazie,
+- Strona: 101 testów, 141 zapytań do starej i nowej wersji na tej samej bazie,
   zapis wpisów, zdjęć i usług w panelu, obraz Docker.
 - Obie aplikacje razem: zapytanie ze strony trafia do CRM ze źródłem, rezerwacja
   ze zdjęciem i jej zatwierdzenie, wejście do panelu strony po zalogowaniu do CRM.
