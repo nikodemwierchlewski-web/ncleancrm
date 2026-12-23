@@ -17,6 +17,14 @@ def verify_main_goal(page, base, output):
     form.locator('[data-step-text]').last.blur()
     form.locator('[data-remove-step]').last.click(position={'x': 38, 'y': 22})
     expect(form.locator('.note-step-editor')).to_have_count(2)
+    # Enter adds the next step and never saves the note halfway through the list.
+    form.locator('[data-step-text]').last.press('Enter')
+    expect(form.locator('.note-step-editor')).to_have_count(3)
+    expect(form.locator('[data-step-text]').last).to_be_focused()
+    page.keyboard.press('Enter')
+    expect(form.locator('.note-step-editor')).to_have_count(3)
+    form.locator('[data-remove-step]').last.click()
+    expect(form.locator('.note-step-editor')).to_have_count(2)
     form.get_by_role('button', name='Zapisz', exact=True).click()
     expect(page.locator('#note-editor')).not_to_be_visible()
     assert page.request.get(base + '/notes/main-goal').json()['selected'] is False

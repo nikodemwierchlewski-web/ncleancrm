@@ -8,7 +8,8 @@
   // Na komputerze sekcja do wpisywania stawia kursor w pierwszym pustym polu. Na telefonie klawiatura zasłoniłaby formularz.
   const desk = matchMedia('(min-width:901px) and (pointer:fine)');
   const blankField = section => desk.matches && section.matches('[data-write]')
-    ? [...section.querySelectorAll('input,textarea')].find(field => !field.value && !field.disabled && field.offsetParent) : null;
+    ? [...section.querySelectorAll('#customer-search'), ...section.querySelectorAll('input,textarea')]
+      .find(field => !field.value && !field.disabled && field.offsetParent) : null;
   const openTarget = (hash, entering) => {
     const target = document.getElementById(hash.replace(/^#/, ''));
     if (!target) return;

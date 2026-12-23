@@ -26,7 +26,7 @@
 <a href="#order-list">Lista zleceń ↓</a>
 <a href="#removed-orders">Usunięte</a></nav>
 <p>Wybierz kategorię i usługi, a następnie klienta i adres. Kwoty są zapisywane jako uzgodniona wycena.</p>
-<details class="card" id="new-order" th:open="${param.list == null and param.page == null and param.saved == null}">
+<details class="card" id="new-order" data-write th:open="${param.list == null and param.page == null and param.saved == null}">
 <summary>Dodaj zlecenie</summary>
 <form th:replace="~{records/booking :: booking}"></form></details>
 <a th:if="${filterCustomer != null}" class="text-link" th:href="@{/customers/{id}(id=${filterCustomer})}">← Wróć do kartoteki klienta</a>

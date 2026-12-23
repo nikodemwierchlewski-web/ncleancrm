@@ -1,4 +1,5 @@
 """Lean workflow regression on the disposable real CRM, never the owner's installation."""
+import re
 from datetime import date,timedelta
 from time import sleep
 from urllib.parse import parse_qs,urlparse
@@ -174,10 +175,20 @@ def verify_lean_workflow(page,base,output):
     page.keyboard.press('Escape');expect(f.locator('#customer-results')).to_be_hidden();expect(page.locator('#booking-editor')).to_have_js_property('open',True)
     search.fill('799000111');page.keyboard.press('Enter');expect(f.locator('[name=name]')).to_be_focused();expect(f.locator('[name=phone]')).to_have_value('799000111')
     search.fill('500005190');page.keyboard.press('Enter');expect(picks.first).to_be_focused();page.keyboard.press('Enter');expect(f.locator('[name=note]')).to_be_focused();expect(f.locator('#selected-customer')).to_be_visible()
+    # Usługi: nazwa, Enter, ilość, Enter. Enter nie wysyła zlecenia, nawet gdy reszta jest już wypełniona.
+    page.keyboard.type('Ustalenia z klawiatury');assert f.evaluate('e=>[...e.elements].filter(x=>!x.validity.valid).length')==0
+    pick=f.locator('.service-search input');wanted=f.locator('.service-line strong').first.text_content();pick.fill(wanted);page.keyboard.press('Enter');amount=f.locator('.service-line:not([hidden]) input').first
+    expect(amount).to_be_focused();expect(amount).to_have_value('1');page.keyboard.type('3');expect(amount).to_have_value('3');page.keyboard.press('Enter');expect(pick).to_be_focused();expect(pick).to_have_value('')
+    expect(f.locator('#booking-selected-count')).to_have_text('1');page.keyboard.press('Enter');page.wait_for_timeout(300);expect(page.locator('#booking-editor')).to_have_js_property('open',True);assert '/calendar' in page.url
+    # Wyszukiwarka: strzałki chodzą po wynikach, Enter otwiera jedynego klienta, lista klientów na komputerze od razu przyjmuje pisanie.
+    page.goto(base+'/search');field=page.locator('#crm-search');page.keyboard.type('50000519');found=page.locator('a.context-result');expect(found.nth(1)).to_be_visible()
+    page.keyboard.press('ArrowDown');expect(found.first).to_be_focused();page.keyboard.press('ArrowDown');expect(found.nth(1)).to_be_focused();page.keyboard.press('ArrowUp');page.keyboard.press('ArrowUp');expect(field).to_be_focused()
+    page.goto(base+'/customers');expect(page.locator('#customer-query')).to_be_focused();page.keyboard.type('500005190');expect(page.locator('a.customer-open')).to_have_count(1)
+    page.keyboard.press('Enter');page.wait_for_url(re.compile(r'/customers/\d+$'))
     # „+ Klient” i „+ Tankowanie” na komputerze od razu przyjmują pisanie, na telefonie klawiatura się nie wysuwa.
     # Wolno wczytany skrypt: przeglądarka zdejmuje wtedy kursor dopiero po przeczytaniu całej strony.
     slow='**/js/tycoon*.js';page.route(slow,lambda route:(sleep(.2),route.continue_()))
-    for width,places in ((1366,(('/customers#new-customer-card','[name=name]'),('/fuel#purchase-form','[name=meter]'),('/settings/services#new-chemical','[name=name]'))),(390,(('/customers#new-customer-card','summary'),('/fuel#purchase-form',None)))):
+    for width,places in ((1366,(('/customers#new-customer-card','[name=name]'),('/fuel#purchase-form','[name=meter]'),('/settings/services#new-chemical','[name=name]'),('/orders#new-order','#customer-search'))),(390,(('/customers#new-customer-card','summary'),('/fuel#purchase-form',None)))):
         page.set_viewport_size({'width':width,'height':844})
         for path,field in places:
             page.goto('about:blank');page.goto(base+path);box=page.locator('#'+path.split('#')[1]);expect(box.locator(field).first if field else box).to_be_focused();page.wait_for_timeout(150);expect(box.locator(field).first if field else box).to_be_focused()

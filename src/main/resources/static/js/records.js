@@ -156,6 +156,22 @@
   }
   for (const button of categories) button.addEventListener('click', () => filter(button.dataset.categoryChoice));
   filter(categories[0]?.dataset.categoryChoice);
+  // Enter picks a service and never sends a half-filled order: name, Enter, quantity, Enter, next name.
+  const desk = matchMedia('(min-width:901px) and (pointer:fine)');
+  form.querySelector('.booking-services').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || !event.target.matches('input')) return;
+    event.preventDefault();
+    if (event.target !== serviceSearch) {
+      if (!desk.matches) return event.target.blur();
+      if (serviceSearch.value) filter(categories[0]?.dataset.categoryChoice);
+      return serviceSearch.focus();
+    }
+    const quantity = serviceSearch.value.trim() && form.querySelector('.service-line:not([hidden]) input');
+    if (!quantity) return;
+    if (!Number(quantity.value)) { quantity.value = '1'; quantity.dispatchEvent(new Event('input', {bubbles: true})); }
+    quantity.focus();
+    quantity.select();
+  });
 
   for (const line of lines) {
     const input = line.querySelector('input');
