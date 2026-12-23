@@ -23,4 +23,19 @@
   }
  };
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(load,250);});
+ // Bez myszy: strzałka w dół wchodzi na wyniki, a Enter otwiera jedyny wynik zamiast wczytywać tę samą stronę drugi raz.
+ const rows=()=>[...results.querySelectorAll('a.context-result,a.customer-open')];
+ input.addEventListener('keydown',event=>{
+  const found=rows();
+  if(event.key==='ArrowDown'&&found.length){event.preventDefault();found[0].focus();}
+  if(event.key==='Enter'&&shown&&input.value.trim()===shown&&found.length===1){event.preventDefault();found[0].click();}
+ });
+ results.addEventListener('keydown',event=>{
+  const found=rows(),current=found.indexOf(document.activeElement);
+  if(current<0||!['ArrowDown','ArrowUp'].includes(event.key))return;
+  event.preventDefault();
+  (event.key==='ArrowUp'&&!current?input:found[Math.min(current+(event.key==='ArrowDown'?1:-1),found.length-1)]).focus();
+ });
+ // Na komputerze od razu można pisać. Na telefonie klawiatura zasłoniłaby listę.
+ if(matchMedia('(min-width:901px) and (pointer:fine)').matches&&!location.hash&&!input.value&&document.activeElement===document.body)input.focus({preventScroll:true});
 })();

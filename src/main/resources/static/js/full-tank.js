@@ -30,6 +30,8 @@
       applyPrice.textContent=cents===null?'Podaj litry i cenę':'Wstaw '+money(cents);
     };
     form.addEventListener('input',refresh);
+    // Enter w cenie za litr wstawia kwotę, a nie zapisuje tankowania.
+    unit.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();applyPrice.click();}});
     applyPrice.addEventListener('click',()=>{
       const cents=calculatedCents();
       if(cents===null)return;

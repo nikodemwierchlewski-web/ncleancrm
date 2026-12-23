@@ -11,7 +11,7 @@ function testFuel(){
     addEventListener:(key,handler)=>listeners[key]=handler
   };
   ui['[data-apply-price]']={addEventListener:(key,handler)=>listeners[key]=handler};
-  ui['[data-price-per-litre]']={value:'6,49',closest:()=>({})};
+  ui['[data-price-per-litre]']={value:'6,49',closest:()=>({}),addEventListener(){}};
   ui['#fuel-total']={};ui['#full-unit-price']={};
   vm.runInNewContext(script('full-tank'),{Event,document:{
     querySelectorAll:()=>[],addEventListener(){},
