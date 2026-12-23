@@ -41,7 +41,7 @@ Zostają wpisane na stałe wersje Thymeleafa, Log4j2 i sterownika PostgreSQL.
 
 ## Co sprawdzono
 
-- CRM: 138 testów bez bazy i 227 na PostgreSQL.
+- CRM: 147 testów bez bazy i 229 na PostgreSQL.
 - CRM w przeglądarce: wszystkie zestawy z CI, także przejście po wszystkich ekranach na telefonie.
 - CRM stary i nowy na trzech bazach próbnych, największa z 3700 zleceniami: razem ponad
   5700 adresów, w tym 2400 ekranów. Treść identyczna, różnice tylko z listy wyżej.
