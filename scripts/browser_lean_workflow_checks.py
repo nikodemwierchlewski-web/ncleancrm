@@ -1,5 +1,6 @@
 """Lean workflow regression on the disposable real CRM, never the owner's installation."""
 from datetime import date,timedelta
+from time import sleep
 from urllib.parse import parse_qs,urlparse
 from uuid import uuid4
 from playwright.sync_api import expect
@@ -173,6 +174,14 @@ def verify_lean_workflow(page,base,output):
     page.keyboard.press('Escape');expect(f.locator('#customer-results')).to_be_hidden();expect(page.locator('#booking-editor')).to_have_js_property('open',True)
     search.fill('799000111');page.keyboard.press('Enter');expect(f.locator('[name=name]')).to_be_focused();expect(f.locator('[name=phone]')).to_have_value('799000111')
     search.fill('500005190');page.keyboard.press('Enter');expect(picks.first).to_be_focused();page.keyboard.press('Enter');expect(f.locator('[name=note]')).to_be_focused();expect(f.locator('#selected-customer')).to_be_visible()
+    # „+ Klient” i „+ Tankowanie” na komputerze od razu przyjmują pisanie, na telefonie klawiatura się nie wysuwa.
+    # Wolno wczytany skrypt: przeglądarka zdejmuje wtedy kursor dopiero po przeczytaniu całej strony.
+    slow='**/js/tycoon*.js';page.route(slow,lambda route:(sleep(.2),route.continue_()))
+    for width,places in ((1366,(('/customers#new-customer-card','[name=name]'),('/fuel#purchase-form','[name=meter]'),('/settings/services#new-chemical','[name=name]'))),(390,(('/customers#new-customer-card','summary'),('/fuel#purchase-form',None)))):
+        page.set_viewport_size({'width':width,'height':844})
+        for path,field in places:
+            page.goto('about:blank');page.goto(base+path);box=page.locator('#'+path.split('#')[1]);expect(box.locator(field).first if field else box).to_be_focused();page.wait_for_timeout(150);expect(box.locator(field).first if field else box).to_be_focused()
+    page.unroute(slow)
     page.set_viewport_size({'width':390,'height':844})
     page.goto(base+'/today');assert 'Płatności rozliczysz osobno' not in page.locator('main').inner_text()
     print('PASS lean workflow: next visit/call/navigation, explicit finish and return, finished history, direct client edit with retained errors, customer notes and chosen snippets, repeat return, history series with preserved date/new token, lost-response conflict/exact retry, final price and unknown time, 20 responsive views, CSRF and contextual action labels.',flush=True)

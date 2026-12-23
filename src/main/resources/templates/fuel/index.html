@@ -31,7 +31,7 @@
 <a href="#purchases">Historia tankowań ↓</a>
 <a href="#consumption">Spalanie ↓</a></nav>
 <div class="full-tank-workspace">
-<section class="card" id="purchase-form" th:with="f=${purchase}">
+<section class="card" id="purchase-form" data-write th:with="f=${purchase}">
 <h2 th:text="${f['id'] != null ? 'Popraw tankowanie' : 'Dodaj tankowanie do pełna'}"></h2>
 <form id="fuel-purchase-form" th:action="@{/fuel/purchases}" method="post" data-entry-mode="full">
 <input type="hidden" name="entry_mode" value="full">
