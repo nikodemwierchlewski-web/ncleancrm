@@ -200,6 +200,12 @@ def verify_lean_workflow(page,base,output):
         for path,field in places:
             page.goto('about:blank');page.goto(base+path);box=page.locator('#'+path.split('#')[1]);expect(box.locator(field).first if field else box).to_be_focused();page.wait_for_timeout(150);expect(box.locator(field).first if field else box).to_be_focused()
     page.unroute(slow)
+    # Święta: kalendarz pokazuje nazwę, formularz uprzedza, a dzień otwiera dopiero wybranie obszarów.
+    page.set_viewport_size({'width':1366,'height':844});page.goto(base+'/calendar?month=2027-05');expect(page.locator('.calendar-day.is-holiday')).to_have_count(4)
+    page.goto(base+'/calendar?day=2027-05-27');day=page.locator('[data-calendar-day="2027-05-27"]');expect(page.locator('#agenda-areas')).to_have_text('Boże Ciało')
+    page.locator('#edit-day-areas').click();expect(page.locator('#area-source')).to_contain_text('Boże Ciało. W święta klienci nie widzą terminów online.')
+    page.locator('.area-option:visible').first.click();page.locator('#save-areas').click();expect(day).to_have_attribute('data-schedule-source','Ustawiono indywidualnie');expect(day.locator('.area-chip')).to_have_count(2)
+    page.goto(base+'/calendar?day=2027-05-27&add=true');expect(page.locator('#booking-hours p')).to_have_text('Boże Ciało, dzień ustawowo wolny od pracy. Nie masz tego dnia wizyt.')
     # Klawisz Tab: to, na czym stoi kursor, nie chowa się pod przyklejonym paskiem z zapisem.
     covered="""()=>{const n=document.activeElement,bar=document.querySelector('main :is(.quick-fuel-footer,.review-save,.booking-submit)');if(!bar||bar.contains(n)||n===document.body)return '';
       const a=(['checkbox','radio','file'].includes(n.type)&&n.closest('label')||n).getBoundingClientRect(),b=bar.getBoundingClientRect();const low=n.tagName==='TEXTAREA'?a.top+40:a.bottom;return a.height&&low>b.top+1&&a.top<b.bottom&&a.left<b.right&&a.right>b.left?(n.name||n.innerText||n.tagName)+' '+Math.round(low-b.top)+' px':''}"""

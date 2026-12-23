@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import jakarta.persistence.EntityNotFoundException;
+import pl.nclean.crm.shared.PolishHolidays;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,10 @@ public class CalendarService {
     public record Day(LocalDate date, List<District> areas, boolean overridden) {
         public Day(LocalDate date,List<District> areas) { this(date,areas,false); }
         public Day { areas = List.copyOf(areas); }
+        /** Name of the public holiday, null on every other day. */
+        public String holiday() { return PolishHolidays.name(date); }
+        /** Closed for clients until the owner picks areas for this day. */
+        public boolean closedForHoliday() { return !overridden && holiday() != null; }
     }
 
     public List<District> districts() {
@@ -55,7 +60,7 @@ public class CalendarService {
         return month.atDay(1).datesUntil(month.plusMonths(1).atDay(1)).map(date->{
             boolean overridden=exceptions.contains(date);
             var version=versions.floorEntry(date);
-            var inherited=version==null?List.<District>of():version.getValue().getOrDefault(date.getDayOfWeek().getValue(),List.of());
+            var inherited=version==null||PolishHolidays.name(date)!=null?List.<District>of():version.getValue().getOrDefault(date.getDayOfWeek().getValue(),List.of());
             return new Day(date,overridden?byDate.getOrDefault(date,List.of()):inherited,overridden);
         }).toList();
     }

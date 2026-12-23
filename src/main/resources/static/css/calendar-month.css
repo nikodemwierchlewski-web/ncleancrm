@@ -3,3 +3,6 @@
 @media(max-width:900px){
  .main.daily{padding:10px 10px 100px}.daily .calendar-grid{gap:2px;padding:2px 0 6px}.daily .calendar-day,.daily .calendar-spacer{min-height:70px;padding:2px 0;box-shadow:0 2px 0 #b8d0bd}.daily .planner-toolbar{padding:8px;border:1px solid #a5beb7;background:#eaf1e5}.daily .day-select{min-width:44px;min-height:44px}.daily .calendar-count{font-size:12px;line-height:12px}.daily .calendar-weekdays{padding:10px 0 6px}.daily>.daily-heading{position:static;margin:6px 0 12px}.daily #day-agenda>.daily-heading{background:transparent}.daily .calendar-day>.day-areas{max-height:12px}.daily .calendar-day>.day-areas .area-chip{font-size:8px;padding:0 1px}
 }
+/* Święta jak w papierowym kalendarzu: czerwony numer dnia i nazwa zamiast obszaru. */
+.daily .calendar-day.is-holiday:not(.is-today) .day-number{color:#a8322a}
+.daily .day-areas .holiday-chip{display:block;overflow:hidden;text-overflow:ellipsis;border-color:#d9a79c;background:#fdf1ec;color:#8c2a22}

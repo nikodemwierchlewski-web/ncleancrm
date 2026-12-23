@@ -2,6 +2,7 @@ package pl.nclean.crm.shared;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,5 +25,16 @@ class SharedConventionsTest {
         for(String bad:new String[]{"", "-1", "100.01", "12.351"}) {
             assertThrows(IllegalArgumentException.class,()->DecimalInput.parse(bad,2,new BigDecimal("100"),false));
         }
+    }
+
+    @Test void publicHolidaysFollowTheActAndEaster() {
+        var free=LocalDate.of(2027,1,1).datesUntil(LocalDate.of(2028,1,1)).filter(day->PolishHolidays.name(day)!=null).map(LocalDate::toString).toList();
+        assertEquals(List.of("2027-01-01","2027-01-06","2027-03-28","2027-03-29","2027-05-01","2027-05-03","2027-05-16",
+            "2027-05-27","2027-08-15","2027-11-01","2027-11-11","2027-12-24","2027-12-25","2027-12-26"),free);
+        for(var easter:List.of("2024-03-31","2025-04-20","2026-04-05","2028-04-16","2035-03-25","2038-04-25"))
+            assertEquals("Wielkanoc",PolishHolidays.name(LocalDate.parse(easter)));
+        assertEquals("Boże Ciało",PolishHolidays.name(LocalDate.of(2026,6,4)));
+        assertNull(PolishHolidays.name(LocalDate.of(2024,12,24)));
+        assertEquals("Wigilia",PolishHolidays.name(LocalDate.of(2025,12,24)));
     }
 }

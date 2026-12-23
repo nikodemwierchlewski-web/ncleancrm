@@ -378,11 +378,33 @@ class CalendarPostgresIT {
         assertEquals(0,old.queryForObject("SELECT count(*) FROM booking_chemical",Integer.class));
     }
 
+    /** The weekly plan does not apply on public holidays, so these tests need weeks without them. */
+    private static java.time.LocalDate ordinaryMonday(java.time.LocalDate from) {
+        var monday=from.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
+        while(monday.datesUntil(monday.plusWeeks(2)).anyMatch(day->pl.nclean.crm.shared.PolishHolidays.name(day)!=null))monday=monday.plusWeeks(1);
+        return monday;
+    }
+
+    @Test
+    void publicHolidayClosesTheWeeklyPlanUntilTheOwnerPicksAreas() throws Exception {
+        var calendar=app.context().getBean(CalendarService.class);long krzyki=areaId("Krzyki");
+        var today=java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));var holiday=java.time.LocalDate.of(today.getYear()+1,11,11);
+        calendar.saveWeekly(today,java.util.stream.IntStream.rangeClosed(1,7).boxed().collect(java.util.stream.Collectors.toMap(day->day,day->List.of(krzyki))));
+        assertEquals(java.util.Set.of(krzyki),calendar.assignedAreaIds(holiday.minusDays(1)));
+        assertEquals(java.util.Set.of(),calendar.assignedAreaIds(holiday));
+        calendar.assign(holiday,List.of(krzyki));assertEquals(java.util.Set.of(krzyki),calendar.assignedAreaIds(holiday));
+        calendar.restoreWeekly(holiday);assertEquals(java.util.Set.of(),calendar.assignedAreaIds(holiday));
+        var browser=app.browser();browser.login();
+        assertTrue(browser.get("/calendar?day="+holiday).body().contains("Święto Niepodległości. W święta klienci nie widzą terminów online."));
+        assertTrue(browser.get("/orders/day?day="+holiday).body().contains("\"holiday\":\"Święto Niepodległości\""));
+        assertTrue(browser.get("/orders/day?day="+holiday.minusDays(1)).body().contains("\"holiday\":null"));
+    }
+
     @Test
     void weeklyVersionsExceptionsAndRestorePreserveHistoryAndRestart() throws Exception {
         var calendar=app.context().getBean(CalendarService.class);
         var today=java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
-        var monday=today.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
+        var monday=ordinaryMonday(today);
         long krzyki=areaId("Krzyki"),fabryczna=areaId("Fabryczna");
         calendar.assign(today.minusDays(1),List.of(fabryczna));
         calendar.saveWeekly(today,Map.of(1,List.of(krzyki),2,List.of(fabryczna)));
@@ -405,7 +427,7 @@ class CalendarPostgresIT {
     @Test
     void emptyWeeklyPlanReplacesEarlierVersionWithoutChangingEarlierDays() {
         var calendar=app.context().getBean(CalendarService.class);var today=java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
-        long krzyki=areaId("Krzyki");var monday=today.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
+        long krzyki=areaId("Krzyki");var monday=ordinaryMonday(today);
         calendar.saveWeekly(today,Map.of(1,List.of(krzyki)));calendar.saveWeekly(monday.plusWeeks(1),Map.of());
         assertEquals(java.util.Set.of(krzyki),calendar.assignedAreaIds(monday));assertEquals(java.util.Set.of(),calendar.assignedAreaIds(monday.plusWeeks(1)));
         assertThrows(IllegalArgumentException.class,()->calendar.saveWeekly(today.minusDays(1),Map.of(1,List.of(krzyki))));
