@@ -11,7 +11,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--work-dir',type=Path,required=True)
 parser.add_argument('--java',default='java')
 parser.add_argument('--chromium',default='/usr/bin/chromium')
-parser.add_argument('--webkit',action='store_true',help='Silnik Safari, jak na iPhonie, zamiast Chromium (playwright install webkit).')
+parser.add_argument('--webkit',nargs='?',const='launch',metavar='ws://…',help='Silnik Safari, jak na iPhonie, zamiast Chromium: z playwright install webkit albo z serwera Playwright pod podanym adresem.')
 parser.add_argument('--equipment-only',action='store_true',help='Sprzęt i serwis; to samo co bez wyboru zestawu.')
 parser.add_argument('--lean-workflow-only',action='store_true')
 parser.add_argument('--audit-fixes-only',action='store_true')
@@ -79,7 +79,7 @@ try:
   except Exception:time.sleep(.5)
   if process.poll() is not None:raise RuntimeError('Application startup failed; see private QA app.log')
  with sync_playwright() as p:
-  browser=p.webkit.launch() if args.webkit else p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox'])
+  browser=p.webkit.launch() if args.webkit=='launch' else p.webkit.connect(args.webkit) if args.webkit else p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox'])
   # Safari: przez service worker test nie widzi zapytań, a po angielsku ginął tam przecinek w kwotach.
   context=browser.new_context(**({'service_workers':'block','locale':'en-US'} if args.webkit else {}));page=context.new_page();errors=[]
   # Safari zgłasza jako błąd każde zapytanie przerwane przejściem na inny ekran.
