@@ -1,6 +1,6 @@
 # Aktualizacja CRM na komputerze z Windows
 
-Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Nowa wersja: TEST.8. Opis zmian: [TEST.8](verification/2026-12-23-test-8.md) i zawarty w nim [TEST.7](verification/2026-12-23-test-7.md).
+Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Nowa wersja: TEST.9. Opis zmian: [TEST.9](verification/2026-12-23-test-9.md) oraz zawarte w nim [TEST.8](verification/2026-12-23-test-8.md) i [TEST.7](verification/2026-12-23-test-7.md).
 
 ## Zanim zaczniesz
 
@@ -37,11 +37,11 @@ Pojawi się `Backup verified:` i nazwa pliku. Skopiuj plik `.dump` i leżący ob
 
 ```powershell
 git fetch origin claude/etap-11
-git switch --detach 41a6c83ba6a2ab44bcdf0a0cae8d0f656a4cbf4f
+git switch --detach 9a3fcf8b4fe1d7fd8b8ecd825dea2aae67c01f03
 .\scripts\CRM-PC.ps1 -Action Update
 ```
 
-Długi ciąg znaków to dokładny numer sprawdzonej wersji TEST.8. Budowanie pobiera biblioteki z internetu, a CRM w tym czasie działa. Potem na chwilę się zatrzymuje, robi drugą kopię i uruchamia nową wersję. Na końcu ma być `Update completed`.
+Długi ciąg znaków to dokładny numer sprawdzonej wersji TEST.9. Budowanie pobiera biblioteki z internetu, a CRM w tym czasie działa. Potem na chwilę się zatrzymuje, robi drugą kopię i uruchamia nową wersję. Na końcu ma być `Update completed`.
 
 **Zapisz nazwę pliku z drugiego `Backup verified:`.** To stan tuż przed aktualizacją, potrzebny do ewentualnego powrotu.
 
