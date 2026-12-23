@@ -13,8 +13,9 @@ import com.example.Ncleanblogapp.models.Enums.NarcoModifyRequestStatus;
 @Repository
 public interface NarcoDataRequestModifyRepository extends JpaRepository <NarcoDataReqeustModify, Long> {
 	public Optional<NarcoDataReqeustModify> findOneByNarcoEmailClientsEmail(String email);
-	public Optional<NarcoDataReqeustModify> findOneByAuthCode  (String authCode);
+	public Optional<NarcoDataReqeustModify> findFirstByAuthCodeAndStatusOrderByIdDesc(String authCode, NarcoModifyRequestStatus status);
+	public boolean existsByAuthCode(String authCode);
 
 	public List<NarcoDataReqeustModify> findRequestsByStatus(NarcoModifyRequestStatus status);
-	public List<NarcoDataReqeustModify> findRequestsByNumberOfRequestsAndStatusAndExpiredDate(int numberOfRequests, NarcoModifyRequestStatus status,LocalDateTime expiredDate);
+	public List<NarcoDataReqeustModify> findRequestsByNumberOfRequestsAndStatusAndExpiredDateBefore(int numberOfRequests, NarcoModifyRequestStatus status,LocalDateTime expiredDate);
 }

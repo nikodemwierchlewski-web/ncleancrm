@@ -70,7 +70,7 @@
             name="telephone"
             id="telephone"
             th:field="*{telephone}" maxlength="30"
-            pattern="[+]?([ \(\)\-]*[0-9]){9,15}[ \(\)\-]*"
+            pattern="[^0-9A-Za-z]*([0-9][^0-9A-Za-z]*){9,15}"
             title="Podaj numer telefonu, np. 600 700 800."
             required
           />

@@ -51,6 +51,11 @@ class PanelSaveTest {
     @Autowired NcleanAdditionalPagesRepository pageTable;
     @Autowired AccountRepository accounts;
     @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+    @Autowired NarcoHelperDataService mailing;
+    @Autowired NarcoEmailRemoveRequestService removal;
+    @Autowired NarcoDataRequestsHistoryService archive;
+    @Autowired NarcoEmailClientsRepository mailingList;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean NcleanEmailService mail;
     Account author;
 
     @Value("${spring.jpa.hibernate.ddl-auto}") String schema;
@@ -95,6 +100,38 @@ class PanelSaveTest {
     }
 
     static final MultipartFile NOTHING = new MockMultipartFile("file", "", null, new byte[0]);
+
+    @Test void mailingCodeWorksOnceAndTheNightJobCleansUp() {
+        for (String table : List.of("narco_delete_requests", "narco_data_request_modify", "email_narco_clients")) db.update("DELETE FROM " + table);
+        for (String email : List.of("a@example.invalid", "b@example.invalid")) {
+            var client = new NarcoEmailClients();
+            client.setEmail(email);
+            client.setName("Ala");
+            client.setTelephone("600000001");
+            mailingList.save(client);
+        }
+        removal.processDeleteRequest("a@example.invalid");
+        String code = db.queryForObject("SELECT auth_code FROM narco_delete_requests", String.class);
+        assertTrue(code.matches("[1-9][0-9]{5}"), code);
+        assertThrows(RuntimeException.class, () -> mailing.confirmDeleteRequest(code.equals("100000") ? "100001" : "100000"));
+        mailing.confirmDeleteRequest(code);
+        assertTrue(mailingList.findOneByEmail("a@example.invalid").isEmpty());
+        assertThrows(com.example.Ncleanblogapp.exceptions.InvalidAuthCodeException.class, () -> mailing.confirmDeleteRequest(code));
+
+        mailing.createModifyRequestForUser("b@example.invalid");
+        var change = new PoloNarcoDataChangeAuth();
+        change.setAuthCode(db.queryForObject("SELECT auth_code FROM narco_data_request_modify", String.class));
+        change.setEmail("");
+        change.setTelephone("");
+        change.setName("Ola");
+        mailing.authorizeAndModifyUserData(change);
+        assertEquals("Ola", mailingList.findOneByEmail("b@example.invalid").orElseThrow().getName());
+        assertThrows(com.example.Ncleanblogapp.exceptions.InvalidAuthCodeException.class, () -> mailing.authorizeAndModifyUserData(change));
+
+        org.springframework.test.util.AopTestUtils.<NarcoDataRequestsHistoryService>getUltimateTargetObject(archive).refreshAndArchiveRequestsTables();
+        assertEquals(0, db.queryForObject("SELECT (SELECT count(*) FROM narco_delete_requests)+(SELECT count(*) FROM narco_data_request_modify)", Integer.class));
+        assertEquals("Ola", mailingList.findOneByEmail("b@example.invalid").orElseThrow().getName());
+    }
 
     @Test void newPostGetsItsOwnAddressAndPhotos() throws Exception {
         var gallery = new MultipartFile[]{jpg("a.jpg"), NOTHING, jpg("b.jpg")};

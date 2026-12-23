@@ -30,10 +30,10 @@ public class Account {
 
     @NotEmpty(message = "{Empty.Account.FirstName}")
     @Size(min = 2, max = 25, message = "{Size.Account.FirstName}")
-    @Pattern(regexp = "^[a-zA-Z]*$", message = "{Input.Contain.OnlyLetter}")
+    @Pattern(regexp = "^[\\p{L} .'-]*$", message = "{Input.Contain.OnlyLetter}")
     private String firstName;
     @Size(max = 25, message = "{Size.Account.LastName}")
-    @Pattern(regexp = "^[a-zA-Z]*$", message = "{Input.Contain.OnlyLetter}")
+    @Pattern(regexp = "^[\\p{L} .'-]*$", message = "{Input.Contain.OnlyLetter}")
     private String lastName;
 
     // text do nieograniczonej ilości znaków

@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
-@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class,MyErrorController.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class,MyErrorController.class})
 class CrmBridgeTest {
     @Autowired MockMvc mvc;
     @MockitoBean AccountService accounts;
@@ -122,7 +122,82 @@ class CrmBridgeTest {
                 .andExpect(redirectedUrl("/#Kontakt"));
         mvc.perform(post("/send-email").header("X-Forwarded-For","192.0.2.3"))
             .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After","60"));
-        verify(mail,times(5)).sendEmail(any());
+        verify(mail,times(5)).sendNow(any());
+    }
+
+    @Test void formOpenedInTheMorningStillArrivesInTheEvening() throws Exception {
+        // Bez klucza z sesji, bo sesja wygasła. Liczy się, skąd przeglądarka wysłała formularz.
+        for (String[] own : new String[][]{{"Sec-Fetch-Site","same-origin"},{"Origin","http://localhost"}})
+            mvc.perform(inquiry().header(own[0],own[1]).with(r->{r.setRemoteAddr("192.0.2.80");return r;}))
+                .andExpect(redirectedUrl("/#Kontakt")).andExpect(flash().attribute("contactSaved",true));
+        verify(mail,times(2)).sendNow(any());
+        for (String[] strange : new String[][]{{"Sec-Fetch-Site","cross-site"},{"Sec-Fetch-Site","same-site"},{"Sec-Fetch-Site","none"},
+                {"Origin","https://obca.example"},{"Origin","null"},{"Origin","http://localhost.obca.example"},{"Origin","::"},{"Referer","http://localhost/"}})
+            mvc.perform(inquiry().header(strange[0],strange[1]).with(r->{r.setRemoteAddr("192.0.2."+(81+(int)(System.nanoTime()%100)));return r;}))
+                .andExpect(status().is4xxClientError());
+        verifyNoMoreInteractions(mail);
+        // Panel właściciela dalej wymaga klucza, nawet z własnej strony.
+        owner();
+        mvc.perform(post("/posts/3/delete").cookie(cookie).header("Sec-Fetch-Site","same-origin")).andExpect(redirectedUrl("/login?error=sessionExpired"));
+        verify(posts,never()).delete(any(),any());
+    }
+
+    static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder inquiry() { return inquiry("600000001"); }
+
+    static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder inquiry(String telephone) {
+        return post("/send-email").param("name","Anna").param("telephone",telephone).param("email","a@example.invalid").param("message","Fotel");
+    }
+
+    @Test void zeroCharacterIsRefusedNotCrashed() throws Exception {
+        mvc.perform(inquiry().param("offer","kanapa\0").with(csrf()).with(r->{r.setRemoteAddr("192.0.2.47");return r;}))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(mail);
+    }
+
+    @Test void pastedPhoneNumberIsAcceptedAndAnIncompleteOneIsNot() throws Exception {
+        int guest=100;
+        for(String good:java.util.List.of("600700800","600.700.800","+48 600-700-800","0048 600 700 800","48600700800","(+48) 600/700/800",
+                "600\u00a0700\u00a0800","\u202a+48 600 700 800\u202c","600\u2013700\u2013800","+49 170 1234567")) {
+            String address="192.0.2."+guest++;
+            mvc.perform(inquiry(good).with(csrf()).with(r->{r.setRemoteAddr(address);return r;})).andExpect(flash().attribute("contactSaved",true));
+        }
+        verify(mail,times(10)).sendNow(argThat(form->form.getTelephone().matches("[-+0-9 ()./]{9,30}")));
+        clearInvocations(mail);
+        for(String bad:java.util.List.of("60070080","+48 600 700 80","6007008001","600 700 800 w. 2","telefon","")) {
+            String address="192.0.2."+guest++;
+            mvc.perform(inquiry(bad).with(csrf()).with(r->{r.setRemoteAddr(address);return r;}))
+                .andExpect(flash().attribute("contactSaved",org.hamcrest.Matchers.nullValue()));
+        }
+        verifyNoInteractions(mail);
+    }
+
+    @Test void everyMailingAddressHasALimit() throws Exception {
+        for(int i=0;i<5;i++)
+            mvc.perform(post("/mail/api/polo-user-data-delete-confirmation").contentType("application/json").content("{\"authCode\":\"12345"+i+"\"}")
+                .with(r->{r.setRemoteAddr("192.0.2.48");return r;})).andExpect(status().isOk());
+        mvc.perform(post("/mail/api/polo-user-data-change-authorization").contentType("application/json").content("{}")
+            .with(r->{r.setRemoteAddr("192.0.2.48");return r;})).andExpect(status().isTooManyRequests());
+    }
+
+    @Test void strangePageOfThePublicListIsNotAnError() throws Exception {
+        when(repository.findAll(any(Pageable.class))).thenReturn(Page.empty());
+        mvc.perform(get("/api/nclean-posts?page=0&size=100000&sort=haslo")).andExpect(status().isOk());
+        verify(repository).findAll(PageRequest.of(0,50,Sort.by("id")));
+        mvc.perform(get("/api/nclean-posts?page=2&size=3&sort=title,desc")).andExpect(status().isOk());
+        verify(repository).findAll(PageRequest.of(1,3,Sort.by("title").descending()));
+    }
+
+    @Test void polishAuthorNameIsAcceptedAndBadOneKeepsTheText() throws Exception {
+        var saved=owner();
+        var me=org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(saved.getEmail());
+        mvc.perform(post("/user/7").with(me).with(csrf()).param("firstName","Łukasz").param("lastName","Żak-Wójcik").param("accountBio","<p>O mnie</p>"))
+            .andExpect(redirectedUrl("/profile"));
+        verify(accounts).updateProfile(saved);
+        org.junit.jupiter.api.Assertions.assertEquals("Łukasz",saved.getFirstName());
+        mvc.perform(post("/user/7").with(me).with(csrf()).param("firstName","A1").param("lastName","").param("accountBio","<p>Długi tekst</p>"))
+            .andExpect(status().isOk()).andExpect(view().name("profile_edit"))
+            .andExpect(content().string(containsString("Wpisz same litery"))).andExpect(content().string(containsString("Długi tekst")));
+        verify(accounts,times(1)).updateProfile(any());
     }
 
     @Test void bulkMailRequiresAdminAndCsrf() throws Exception {
@@ -353,12 +428,12 @@ class CrmBridgeTest {
             .with(r->{r.setRemoteAddr("192.0.2.44");return r;})).andExpect(status().isOk());
         mvc.perform(post("/mail/api/nclean-send-email").contentType("application/json").content(body.replace("Cena za 2 fotele?"," "))
             .with(r->{r.setRemoteAddr("192.0.2.44");return r;})).andExpect(status().isBadRequest());
-        verify(mail).sendEmail(any());
+        verify(mail).sendNow(any());
         verifyNoInteractions(db);
     }
 
-    @Test void localStorageFailureCannotProduceSuccess() throws Exception {
-        doThrow(new IllegalStateException()).when(mail).sendEmail(any());
+    @Test void failedMessageCannotProduceSuccess() throws Exception {
+        doThrow(new org.springframework.mail.MailSendException("brak")).when(mail).sendNow(any());
         mvc.perform(post("/send-email").with(csrf()).with(r->{r.setRemoteAddr("192.0.2.45");return r;})
             .param("name","Anna").param("telephone","600000001").param("email","a@example.invalid")
             .param("message","Fotel")).andExpect(flash().attributeExists("contactError","ncleanEmail"))

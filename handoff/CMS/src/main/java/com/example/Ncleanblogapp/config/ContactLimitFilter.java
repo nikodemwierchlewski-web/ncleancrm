@@ -17,8 +17,7 @@ final class ContactLimitFilter extends OncePerRequestFilter {
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
         if (path.isEmpty()) path = request.getRequestURI().substring(request.getContextPath().length());
-        return !"POST".equals(request.getMethod()) || !(path.equals("/send-email")
-            || path.startsWith("/mail/api/nclean-send-email") || path.startsWith("/mail/api/polo-send-email"));
+        return !"POST".equals(request.getMethod()) || !(path.equals("/send-email") || path.startsWith("/mail/api/"));
     }
 
     private synchronized boolean allow(String peer) {

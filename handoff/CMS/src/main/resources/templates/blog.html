@@ -58,13 +58,13 @@
     <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
     <title>Blog o praniu tapicerki i reflektorach Wrocław | NCLEAN</title>
     <meta name="robots" content="noindex, follow" th:if="${keyword != null}" />
-    <link rel="canonical" th:href="${keyword == null and currentPage != null and currentPage > 1} ? 'https://nclean.pl/blog?page=' + ${currentPage} : 'https://nclean.pl/blog'" />
+    <link rel="canonical" th:with="path=${keyword == null and currentPage != null and currentPage > 1 ? '/blog?page=' + currentPage : '/blog'}" th:href="${'https://nclean.pl' + path}" />
     <meta
       name="description"
       content="Realizacje i porady NCLEAN z Wrocławia: pranie narożników, foteli samochodowych i kabin TIR oraz polerowanie reflektorów. Zdjęcia, czas pracy i ceny."
     />
     <meta name="author" content="FishWeb" />
-    <th:block th:replace="~{fragments/share.html :: share('Blog NCLEAN: porady i realizacje', 'Pranie tapicerki i polerowanie reflektorów we Wrocławiu.', '/blog', null)}"></th:block>
+    <th:block th:replace="~{fragments/share.html :: share('Blog NCLEAN: porady i realizacje', 'Pranie tapicerki i polerowanie reflektorów we Wrocławiu.', ${keyword == null and currentPage != null and currentPage > 1 ? '/blog?page=' + currentPage : '/blog'}, null)}"></th:block>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
   </head>
 
@@ -137,7 +137,7 @@
                   th:text="${s}"
                   th:selected="${s == pageSize}"
                 >
-                  Open this select menu
+                  6
                 </option>
               </select>
             </div>

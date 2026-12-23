@@ -12,3 +12,5 @@ CREATE TABLE nclean_contact_outbox (
 -- A queue created before stage 16 needs only this line, run before the new CMS and CRM start:
 -- ALTER TABLE nclean_contact_outbox ADD COLUMN IF NOT EXISTS origin varchar(220) NOT NULL DEFAULT '';
 CREATE INDEX nclean_outbox_order ON nclean_contact_outbox(submitted_at,id);
+-- The website keeps the contact from every message here as well. The date lets the owner delete old ones, see deploy/PUBLIKACJA.md.
+ALTER TABLE IF EXISTS email_clients ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT current_timestamp;

@@ -33,17 +33,20 @@ public class NarcoDataRequestsHistoryService {
 	
 	// Funkcja ktora bedzie przegladac rekordy i je dodawac
 	@Async
+	@org.springframework.transaction.annotation.Transactional
 	@Scheduled(cron = "0 0 1 * * *" ,zone = "Europe/Warsaw") // => Codziennie o 1:00
 	public void refreshAndArchiveRequestsTables(){
 		List<NarcoEmailRemoveRequest> deleteRequests = new ArrayList<>();
 		deleteRequests.addAll(narcoEmailRemoveRequestRepository.findRequestsByStatus(NarcoRemovingStatus.COMPLETEDDEL));
 		deleteRequests.addAll(narcoEmailRemoveRequestRepository.findRequestsByNumberOfRequestsAndStatusAndExpiredDateBefore(3,NarcoRemovingStatus.BLOCKEDDEL,LocalDateTime.now().minusHours(24)));
 		List<NarcoDataReqeustModify> modifyRequests = new ArrayList<>();
-		modifyRequests.addAll(narcoDataRequestModifyRepository.findRequestsByStatus(NarcoModifyRequestStatus.SUCCESSMOD));
-		modifyRequests.addAll(narcoDataRequestModifyRepository.findRequestsByNumberOfRequestsAndStatusAndExpiredDate(3, NarcoModifyRequestStatus.BLOCKEDMOD,LocalDateTime.now().minusHours(24)));
+		modifyRequests.addAll(narcoDataRequestModifyRepository.findRequestsByStatus(NarcoModifyRequestStatus.COMPLETEDMOD));
+		modifyRequests.addAll(narcoDataRequestModifyRepository.findRequestsByNumberOfRequestsAndStatusAndExpiredDateBefore(3, NarcoModifyRequestStatus.BLOCKEDMOD,LocalDateTime.now().minusHours(24)));
 
 		// Mapowanie histori remove
-		List<NarcoDataRequestsHistory> historyFromRemoveRequests = deleteRequests.stream().map(req ->
+		List<NarcoDataRequestsHistory> historyFromRemoveRequests = deleteRequests.stream()
+			// Potwierdzone usunięcie zapisało historię od razu i nie ma już danych klienta.
+			.filter(req -> req.getNarcoEmailClients() != null).map(req ->
 			NarcoDataRequestsHistory.builder().
 			createdAt(req.getCreatedAt()).
 			expiredDate(req.getExpiredDate()).
@@ -77,8 +80,8 @@ public class NarcoDataRequestsHistoryService {
 			narcoDataRequestsHistoryRepository.saveAll(fullHistory);
 
 			// Usun rekordy ktore zostaly zebrane
-			narcoEmailRemoveRequestRepository.deleteAll(deleteRequests);
-			narcoDataRequestModifyRepository.deleteAll(modifyRequests);
+			narcoEmailRemoveRequestRepository.deleteAllInBatch(deleteRequests);
+			narcoDataRequestModifyRepository.deleteAllInBatch(modifyRequests);
 
 
 	}

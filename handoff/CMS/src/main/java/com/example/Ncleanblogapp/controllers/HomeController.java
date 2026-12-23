@@ -174,52 +174,47 @@ public class HomeController {
         public String getPagningSorting(Model model, @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "6") int size,
             @RequestParam(defaultValue = "id,desc") String[] sort, HttpServletRequest request) {
-        try {
-            Principal loggedUser = request.getUserPrincipal();
-            List<Post> posts = new ArrayList<Post>();
+        Principal loggedUser = request.getUserPrincipal();
+        List<Post> posts = new ArrayList<Post>();
 
-            model.addAttribute("services", ServicePages.all().stream()
-                .filter(service -> ncleanAdditionalPagesService.exists(service.slug())).toList());
-            String sortField = "title".equals(sort[0]) ? "title" : "id";
-            String sortDirection = sort.length > 1 && "asc".equals(sort[1]) ? "asc" : "desc";
-            page = Math.max(page, 1);
-            size = Math.min(Math.max(size, 1), 24);
-            if (keyword != null && keyword.isBlank()) keyword = null;
-            Direction direction = sortDirection.equals("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
-            Order order = new Order(direction, sortField);
+        model.addAttribute("services", ServicePages.all().stream()
+            .filter(service -> ncleanAdditionalPagesService.exists(service.slug())).toList());
+        String sortField = "title".equals(sort[0]) ? "title" : "id";
+        String sortDirection = sort.length > 1 && "asc".equals(sort[1]) ? "asc" : "desc";
+        page = Math.max(page, 1);
+        size = Math.min(Math.max(size, 1), 24);
+        if (keyword != null && keyword.isBlank()) keyword = null;
+        Direction direction = sortDirection.equals("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Order order = new Order(direction, sortField);
 
-            Pageable pageable = PageRequest.of(page - 1, size, Sort.by(order));
-            Page<Post> pageTuts;
+        Pageable pageable = PageRequest.of(page - 1, size, Sort.by(order));
+        Page<Post> pageTuts;
 
-            if (keyword == null) {
-                pageTuts = postRepository.findAll(pageable);
-            } else {
-                pageTuts = postRepository.findByTitleContainingIgnoreCase(keyword, pageable);
-                model.addAttribute("keyword", keyword);
-            }
-
-            posts = pageTuts.getContent();
-            String emptyMessage = "Nie znaleziono żadnych postów !";
-            
-            if(posts.isEmpty()){
-                model.addAttribute("emptyMessage", emptyMessage);
-                model.addAttribute("posts", new ArrayList<>());
-            } else {
-                model.addAttribute("posts", posts);
-                model.addAttribute("currentPage", pageTuts.getNumber() + 1);
-                model.addAttribute("totalItems", pageTuts.getTotalElements());
-                model.addAttribute("totalPages", pageTuts.getTotalPages());
-                model.addAttribute("pageSize", size);
-                model.addAttribute("sortField", sortField);
-                model.addAttribute("sortDirection", sortDirection);
-                model.addAttribute("reverseSortDirection", sortDirection.equals("asc") ? "desc" : "asc");
-            }
-
-            model.addAttribute("loggedUser", loggedUser);
-
-        } catch (Exception e) {
-            model.addAttribute("message", e.getMessage());
+        if (keyword == null) {
+            pageTuts = postRepository.findAll(pageable);
+        } else {
+            pageTuts = postRepository.findByTitleContainingIgnoreCase(keyword, pageable);
+            model.addAttribute("keyword", keyword);
         }
+
+        posts = pageTuts.getContent();
+        String emptyMessage = "Nie znaleziono żadnych postów.";
+        
+        if(posts.isEmpty()){
+            model.addAttribute("emptyMessage", emptyMessage);
+            model.addAttribute("posts", new ArrayList<>());
+        } else {
+            model.addAttribute("posts", posts);
+            model.addAttribute("currentPage", pageTuts.getNumber() + 1);
+            model.addAttribute("totalItems", pageTuts.getTotalElements());
+            model.addAttribute("totalPages", pageTuts.getTotalPages());
+            model.addAttribute("pageSize", size);
+            model.addAttribute("sortField", sortField);
+            model.addAttribute("sortDirection", sortDirection);
+            model.addAttribute("reverseSortDirection", sortDirection.equals("asc") ? "desc" : "asc");
+        }
+
+        model.addAttribute("loggedUser", loggedUser);
         return "blog";
     }
 

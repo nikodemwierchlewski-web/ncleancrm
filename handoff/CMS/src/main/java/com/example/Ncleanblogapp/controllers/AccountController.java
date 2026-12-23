@@ -9,6 +9,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.BindingResult;
 
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +39,9 @@ public class AccountController {
 
     @Autowired
     private PostService postService;
+
+    @Autowired
+    private jakarta.validation.Validator validator;
 
     @Autowired
     private EmailNarcoClientsService emailNarcoClientsService;
@@ -141,6 +146,16 @@ public class AccountController {
         if (optionalAccount.isPresent()) {
             Account exisitingAccount = optionalAccount.get();
             if (exisitingAccount.getEmail().equals(loggedUser.getName())) {
+                var errors = new BeanPropertyBindingResult(account, "accountEdit");
+                for (String field : List.of("firstName", "lastName"))
+                    for (var wrong : validator.validateProperty(account, field)) errors.rejectValue(field, "invalid", wrong.getMessage());
+                if (errors.hasErrors()) {
+                    account.setId(id);
+                    model.addAttribute("accountEdit", account);
+                    model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "accountEdit", errors);
+                    model.addAttribute("loggedUser", loggedUser);
+                    return "profile_edit";
+                }
                 if (account.getEmail() != null && !account.getEmail().isBlank()) exisitingAccount.setEmail(account.getEmail());
                 exisitingAccount.setFirstName(account.getFirstName());
                 exisitingAccount.setLastName(account.getLastName());

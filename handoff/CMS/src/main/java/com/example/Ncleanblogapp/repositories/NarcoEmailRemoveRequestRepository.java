@@ -15,7 +15,8 @@ public interface NarcoEmailRemoveRequestRepository extends JpaRepository<NarcoEm
 
     public Optional <NarcoEmailRemoveRequest> findOneByNarcoEmailClientsEmail(String email);
 
-    public Optional <NarcoEmailRemoveRequest> findOneByAuthCode(String authCode);
+    public Optional <NarcoEmailRemoveRequest> findFirstByAuthCodeAndStatusOrderByIdDesc(String authCode, NarcoRemovingStatus status);
+    public boolean existsByAuthCode(String authCode);
 
     	// Wyszukiwanie listy po statusie COMPLETED
 	public List<NarcoEmailRemoveRequest> findRequestsByStatus(NarcoRemovingStatus status);

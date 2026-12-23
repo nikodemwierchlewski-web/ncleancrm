@@ -2,7 +2,6 @@ package com.example.Ncleanblogapp.services;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -49,18 +48,26 @@ public class NarcoHelperDataService {
 		this.narcoDataRequestsHistoryRepository = narcoDataRequestsHistoryRepository;
     }
 
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /** Kod działa raz i nie powtarza się w żadnej innej prośbie. */
+    private String newCode(java.util.function.Predicate<String> taken){
+        String code;
+        do code = String.valueOf(RANDOM.nextInt(100000, 1000000)); while (taken.test(code));
+        return code;
+    }
+
     // Event po tworzeniu nowego requestu DELETE
     @Transactional
     public void createDeleteRequest(String email){
         NarcoEmailClients narcoEmailClientToDelete = emailNarcoClientsService.findOneByEmail(email).orElseThrow(EmailNotFoundException::new);
         NarcoEmailRemoveRequest newRemoveRequest = new NarcoEmailRemoveRequest();
-        int codeToDelete = ThreadLocalRandom.current().nextInt(100000, 1000000);
         newRemoveRequest.setNumberOfRequests(1);
         newRemoveRequest.setNarcoEmailClients(narcoEmailClientToDelete);
 		newRemoveRequest.setExpiredDate(LocalDateTime.now().plusMinutes(15));
         newRemoveRequest.setWasSended(false);
         newRemoveRequest.setCreatedAt(LocalDateTime.now());
-        newRemoveRequest.setAuthCode(String.valueOf(codeToDelete));
+        newRemoveRequest.setAuthCode(newCode(narcoEmailRemoveRequestRepository::existsByAuthCode));
         newRemoveRequest.setStatus(NarcoRemovingStatus.SENDEDDEL);
         narcoEmailRemoveRequestRepository.save(newRemoveRequest);
         applicationEventPublisher.publishEvent(new NarcoEmailRemoveRequestEvent(newRemoveRequest));
@@ -70,8 +77,7 @@ public class NarcoHelperDataService {
         @Transactional
         public void resendDeleteRequestIfAllowed(NarcoEmailRemoveRequest removeRequest){
             
-                int codeToDelete = ThreadLocalRandom.current().nextInt(100000, 1000000);
-                removeRequest.setAuthCode(String.valueOf(codeToDelete));
+                removeRequest.setAuthCode(newCode(narcoEmailRemoveRequestRepository::existsByAuthCode));
                 removeRequest.setSendDate(LocalDateTime.now());
                 removeRequest.setStatus(NarcoRemovingStatus.SENDEDDEL);
                 removeRequest.setNumberOfRequests(removeRequest.getNumberOfRequests() +1);
@@ -90,8 +96,9 @@ public class NarcoHelperDataService {
 	 @Transactional
 public void confirmDeleteRequest(String authCode) {
     NarcoEmailRemoveRequest requestToAccept = narcoEmailRemoveRequestRepository
-            .findOneByAuthCode(authCode)
-            .orElseThrow(InvalidAuthCodeException::new); 
+            .findFirstByAuthCodeAndStatusOrderByIdDesc(authCode, NarcoRemovingStatus.SENDEDDEL)
+            .filter(request -> request.getNarcoEmailClients() != null)
+            .orElseThrow(InvalidAuthCodeException::new);
 
     if (requestToAccept.getExpiredDate().isBefore(LocalDateTime.now())) {
         throw new AuthCodeExpiredException();
@@ -133,39 +140,13 @@ public void confirmDeleteRequest(String authCode) {
     );
 }
 
-//         // Service dla usunicia requestu RemoveRequestService DELETE
-//     @Transactional
-//     public void confirmDeleteRequest(String authCode){
-// 	NarcoEmailRemoveRequest requestToAccept = narcoEmailRemoveRequestRepository.findOneByAuthCode(authCode).orElseThrow(InvalidAuthCodeException::new); 
-// 	if(requestToAccept.getExpiredDate().isBefore(LocalDateTime.now())){
-// 			throw new AuthCodeExpiredException();
-// 	}
-// 	NarcoEmailClients dataToDelete = requestToAccept.getNarcoEmailClients();
-// 	String clientEmail = dataToDelete.getEmail();
-// 	String clientName = dataToDelete.getName();
-// 	String clientTelephone = dataToDelete.getTelephone();
-// 	NarcoDataRequestsHistory toHistory = new NarcoDataRequestsHistory();
-// 	toHistory.setDeletedEmail(clientEmail);
-// 	toHistory.setDeletedName(clientName);
-// 	toHistory.setCreatedAt(null);
-// 	toHistory.setStatus(String.valueOf(NarcoRemovingStatus.COMPLETEDDEL));
-// 	toHistory.setConfirmationDate(LocalDateTime.now());
-// 	toHistory.setExpiredDate(requestToAccept.getExpiredDate());
-// 	toHistory.setNumberOfRequests(requestToAccept.getNumberOfRequests());
-// 	toHistory.setTelephone(clientTelephone);
-// 	narcoDataRequestsHistoryRepository.save(toHistory);
-// 	requestToAccept.setNarcoEmailClients(null);
-// 	emailNarcoClientsService.deleteUserData(dataToDelete);
-// 	requestToAccept.setStatus(NarcoRemovingStatus.COMPLETEDDEL);
-// 	requestToAccept.setConfirmationDate(LocalDateTime.now());
-// 	narcoEmailRemoveRequestRepository.save(requestToAccept);
-// 	applicationEventPublisher.publishEvent(new NarcoEmailRemoveAuthorizationEvent(clientEmail, clientName));
-// }
-
 	// Proces zmieniania danych MODIFY
 	@Transactional
 	public void authorizeAndModifyUserData(PoloNarcoDataChangeAuth modifyRequest){
-		NarcoDataReqeustModify requestToApprove = narcoDataRequestModifyRepository.findOneByAuthCode(modifyRequest.getAuthCode()).orElseThrow(InvalidAuthCodeException::new);
+		NarcoDataReqeustModify requestToApprove = narcoDataRequestModifyRepository
+			.findFirstByAuthCodeAndStatusOrderByIdDesc(modifyRequest.getAuthCode(), NarcoModifyRequestStatus.SENDEDMOD)
+			.filter(request -> request.getNarcoEmailClients() != null)
+			.orElseThrow(InvalidAuthCodeException::new);
 		NarcoEmailClients dataToModify = requestToApprove.getNarcoEmailClients();
 		if(requestToApprove.getExpiredDate().isBefore(LocalDateTime.now()))  throw new AuthCodeExpiredException();
 
@@ -185,12 +166,12 @@ public void confirmDeleteRequest(String authCode) {
 	// Modyfikacja requestu MODIFY
 	@Transactional
 	public void resendModifyRequestForUser(NarcoDataReqeustModify modifyRequest){
-		int newAuthCode = ThreadLocalRandom.current().nextInt(100000,1000000);
-		modifyRequest.setAuthCode(String.valueOf(newAuthCode));
+		modifyRequest.setAuthCode(newCode(narcoDataRequestModifyRepository::existsByAuthCode));
 		modifyRequest.setCreatedAt(LocalDateTime.now());
 		modifyRequest.setExpiredDate(LocalDateTime.now().plusHours(12));
 		modifyRequest.setNumberOfRequests(modifyRequest.getNumberOfRequests()+ 1);
 		modifyRequest.setStatus(NarcoModifyRequestStatus.SENDEDMOD);
+		narcoDataRequestModifyRepository.save(modifyRequest);
 		applicationEventPublisher.publishEvent(new NarcoModifyDataRequestEvent(modifyRequest));
 	
 	}
@@ -200,10 +181,9 @@ public void confirmDeleteRequest(String authCode) {
 	public void createModifyRequestForUser(String email){
 		NarcoEmailClients dataToModify = emailNarcoClientsService.findOneByEmail(email).orElseThrow(EmailNotFoundException::new);
 		NarcoDataReqeustModify newRequest = new NarcoDataReqeustModify();
-		int authCode = ThreadLocalRandom.current().nextInt(100000,1000000);
 		newRequest.setCreatedAt(LocalDateTime.now());
 		newRequest.setExpiredDate(LocalDateTime.now().plusHours(12));
-		newRequest.setAuthCode(String.valueOf(authCode));
+		newRequest.setAuthCode(newCode(narcoDataRequestModifyRepository::existsByAuthCode));
 		newRequest.setStatus(NarcoModifyRequestStatus.SENDEDMOD);
 		newRequest.setNumberOfRequests(1);
 		newRequest.setNarcoEmailClients(dataToModify);

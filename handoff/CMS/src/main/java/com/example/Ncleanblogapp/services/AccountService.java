@@ -44,7 +44,7 @@ public class AccountService {
         return accountRepository.findById(id);
     }
     public Optional<Account> findByFirstName(String firstName) {
-        return accountRepository.findOneByFirstName(firstName);
+        return accountRepository.findFirstByFirstNameOrderById(firstName);
     }
 
 }

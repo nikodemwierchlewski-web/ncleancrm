@@ -42,6 +42,14 @@ public class WebSecurityConfig {
         return repository;
     }
 
+    /** PostgreSQL nie zapisze znaku zerowego, więc taki formularz odpada od razu, zamiast kończyć się błędem 500. */
+    @Bean
+    org.springframework.security.web.firewall.StrictHttpFirewall firewall() {
+        var firewall = new org.springframework.security.web.firewall.StrictHttpFirewall();
+        firewall.setAllowedParameterValues(value -> value == null || value.indexOf('\0') < 0);
+        return firewall;
+    }
+
     @Bean
     public static PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -60,6 +68,22 @@ public class WebSecurityConfig {
 
     private static boolean isPanel(HttpServletRequest request) {
         return PANEL.matcher(request.getRequestURI().substring(request.getContextPath().length())).matches();
+    }
+
+    /**
+     * Formularz otwarty rano i wysłany wieczorem ma dojść, choć sesja dawno wygasła. Zamiast klucza z sesji
+     * wystarcza to, co przeglądarka sama dopisuje o pochodzeniu wysyłki. Obca strona nie może tego podrobić.
+     */
+    static boolean ownContactForm(HttpServletRequest request) {
+        if (!"POST".equals(request.getMethod())
+                || !(request.getContextPath() + CustomCsrfAccessDeniedHandler.CONTACT).equals(request.getRequestURI())) return false;
+        String site = request.getHeader("Sec-Fetch-Site"), origin = request.getHeader("Origin");
+        if (site != null) return site.equals("same-origin");
+        try {
+            return origin != null && request.getServerName().equalsIgnoreCase(java.net.URI.create(origin).getHost());
+        } catch (IllegalArgumentException malformed) {
+            return false;
+        }
     }
 
     private static final String[] MAIL_API = {
@@ -88,7 +112,7 @@ public class WebSecurityConfig {
             .requestMatchers(HttpMethod.GET, PUBLIC_READ).permitAll()
             .requestMatchers(HttpMethod.HEAD, PUBLIC_READ).permitAll()
             .requestMatchers(HttpMethod.POST, MAIL_API).permitAll()
-            .requestMatchers(HttpMethod.POST, "/send-email").permitAll()
+            .requestMatchers(HttpMethod.POST, CustomCsrfAccessDeniedHandler.CONTACT).permitAll()
             .requestMatchers("/manage/nclean", "/manage/nclean/**").hasAnyRole("ADMIN","CRM_SITE")
             .requestMatchers("/manage/**", "/narko-clients/**", "/narko-newsletter", "/narko-newsletter/**",
                 "/narko-mailing", "/narko-mailing/**", "/export-to-excel", "/export-to-excel-polo",
@@ -135,6 +159,7 @@ public class WebSecurityConfig {
         http.csrf(customizer -> {
             customizer.csrfTokenRepository(csrfTokenRepository());
             customizer.ignoringRequestMatchers(MAIL_API);
+            customizer.ignoringRequestMatchers(WebSecurityConfig::ownContactForm);
         });
 
         return http.build();   

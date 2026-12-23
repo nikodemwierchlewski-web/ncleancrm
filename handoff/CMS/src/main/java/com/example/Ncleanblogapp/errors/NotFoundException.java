@@ -6,6 +6,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @ResponseStatus(HttpStatus.NOT_FOUND)
 public class NotFoundException extends RuntimeException {
     public NotFoundException(){
-        super("Przepraszamy, niestety nie znalezlismy drzwi do których chcesz iść");
+        super("Nie znaleziono tej strony.");
     }
 }

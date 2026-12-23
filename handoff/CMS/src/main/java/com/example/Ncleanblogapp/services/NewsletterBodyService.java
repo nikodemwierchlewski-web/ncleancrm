@@ -1,7 +1,6 @@
 package com.example.Ncleanblogapp.services;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
@@ -32,15 +31,12 @@ public class NewsletterBodyService {
     }
 
     public NewsletterBody editNewsletterBody(NewsletterBody updatedNewsletterBody){
-                Optional<NewsletterBody> optionalNewsletterBody = newsletterBodyRepository.findById(updatedNewsletterBody.getId());
-        if(optionalNewsletterBody.isPresent()){
-            NewsletterBody newsletterBodyToChange = optionalNewsletterBody.get();
-            newsletterBodyToChange.setTitle(updatedNewsletterBody.getTitle());
-            newsletterBodyToChange.setBody(updatedNewsletterBody.getBody());
-            return newsletterBodyRepository.save(newsletterBodyToChange);
-        } else {
-        throw new IllegalArgumentException("NewsletterBody with the given ID not found");
-        }
+        // Pusta tabela: pierwszy zapis zakłada wpis, zamiast kończyć się błędem.
+        NewsletterBody body = updatedNewsletterBody.getId() == null ? new NewsletterBody()
+            : newsletterBodyRepository.findById(updatedNewsletterBody.getId()).orElseGet(NewsletterBody::new);
+        body.setTitle(updatedNewsletterBody.getTitle());
+        body.setBody(updatedNewsletterBody.getBody());
+        return newsletterBodyRepository.save(body);
     }
     // Usunięcie obecnego body
     public void deleteNewsletterBody(Long id){

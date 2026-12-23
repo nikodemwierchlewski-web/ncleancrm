@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -70,9 +71,14 @@ public class NcleanEmailService {
         return SOURCES.containsKey(parts[0]) ? "\n\nSkąd przyszło: " + SOURCES.get(parts[0]) + ", pierwsza strona: " + parts[1] : "";
     }
 
-    /** Zapytanie z formularza. „Odpowiedz” w poczcie pisze od razu do klienta. */
+    /** Powiadomienie w tle, gdy zapytanie jest już zapisane w kolejce do CRM. */
     @Async
     public void sendEmail(NcleanEmail form){
+        sendNow(form);
+    }
+
+    /** Zapytanie z formularza. „Odpowiedz” w poczcie pisze od razu do klienta. */
+    public void sendNow(NcleanEmail form){
         String offer = oneLine(form.getOffer());
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("\"nclean.pl\" <" + fromMail + ">");
@@ -92,7 +98,11 @@ public class NcleanEmailService {
         emailClients.setName(form.getName());
         emailClients.setEmail(form.getEmail());
         emailClients.setTelephone(form.getTelephone());
-        emailClientsService.save(emailClients);
+        try {
+            emailClientsService.save(emailClients);
+        } catch (RuntimeException failed) {
+            LoggerFactory.getLogger(NcleanEmailService.class).warn("Nie dopisano kontaktu do listy klientów. Wiadomość idzie dalej.");
+        }
         mailSender.send(message);
     }
 
@@ -130,7 +140,7 @@ public class NcleanEmailService {
         @Async
         public void sendWarningMessage(FishWebEmail mailStructure){
             if (alertMail.isBlank()) {
-                org.slf4j.LoggerFactory.getLogger(NcleanEmailService.class).warn("Zablokowano logowanie do panelu. Brak adresu CMS_ALERT_EMAIL, nie wysłano ostrzeżenia.");
+                LoggerFactory.getLogger(NcleanEmailService.class).warn("Zablokowano logowanie do panelu. Brak adresu CMS_ALERT_EMAIL, nie wysłano ostrzeżenia.");
                 return;
             }
             // Jedna wiadomość na godzinę z danego adresu, bez względu na liczbę prób.
@@ -303,7 +313,7 @@ public class NcleanEmailService {
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage,"utf-8");
         helper.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
-        helper.setSubject("Opuściłeś komity POLONARKO!");
+        helper.setSubject("Twoje dane w POLONARKO zostały zmienione");
         helper.setTo(email);
         helper.setText(sformatowanyTekst,true);
         mailSender.send(mimeMessage);

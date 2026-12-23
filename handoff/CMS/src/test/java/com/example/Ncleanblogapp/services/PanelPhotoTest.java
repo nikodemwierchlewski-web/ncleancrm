@@ -68,6 +68,57 @@ class PanelPhotoTest {
         }
     }
 
+    static byte[] join(byte[]... parts) {
+        var out = new ByteArrayOutputStream();
+        for (byte[] part : parts) out.writeBytes(part);
+        return out.toByteArray();
+    }
+
+    static byte[] ascii(String text) {
+        return text.getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    @Test void pngAndWebpForgetThePlaceButKeepThePicture() throws Exception {
+        byte[] plain = photo(400, 300, "png"), place = ascii("51.1079,17.0385!");
+        var note = ByteBuffer.allocate(12 + place.length).putInt(place.length).put(ascii("eXIf")).put(place);
+        var crc = new java.util.zip.CRC32();
+        crc.update(note.array(), 4, 4 + place.length);
+        note.putInt((int) crc.getValue());
+        // Opis aparatu wstawiony zaraz za nagłówkiem obrazu, jak robią to telefony.
+        byte[] tagged = join(java.util.Arrays.copyOf(plain, 33), note.array(), java.util.Arrays.copyOfRange(plain, 33, plain.length));
+        assertArrayEquals(plain, saved("kafelek.png", tagged));
+
+        byte[] logo;
+        try (var file = getClass().getResourceAsStream("/static/image/logoM.webp")) {
+            logo = file.readAllBytes();
+        }
+        assertArrayEquals(logo, saved("logo.webp", logo));
+        byte[] image = java.util.Arrays.copyOfRange(logo, 12, logo.length);
+        boolean extended = new String(image, 0, 4, StandardCharsets.ISO_8859_1).equals("VP8X");
+        var size = ImageIO.read(new java.io.ByteArrayInputStream(logo));
+        int w = size.getWidth() - 1, h = size.getHeight() - 1;
+        byte[] header = extended ? new byte[0] : join(ascii("VP8X"), new byte[]{10, 0, 0, 0, 0x0C, 0, 0, 0,
+            (byte) w, (byte) (w >> 8), (byte) (w >> 16), (byte) h, (byte) (h >> 8), (byte) (h >> 16)});
+        byte[] body = join(ascii("WEBP"), header, image, ascii("EXIF"), new byte[]{(byte) place.length, 0, 0, 0}, place);
+        if (extended) body[12] |= 0x0C;
+        byte[] webp = join(ascii("RIFF"), ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(body.length).array(), body);
+        byte[] clean = saved("z-telefonu.webp", webp);
+        String text = new String(clean, StandardCharsets.ISO_8859_1);
+        assertFalse(text.contains("51.1079") || text.contains("EXIF"));
+        assertEquals(clean.length - 8, ByteBuffer.wrap(clean).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(4));
+        assertEquals(0, clean[20] & 0x0C);
+        assertEquals(size.getWidth(), ImageIO.read(new java.io.ByteArrayInputStream(clean)).getWidth());
+
+        byte[] avif = join(new byte[]{0, 0, 0, 28}, ascii("ftypavif"), new byte[40]);
+        assertArrayEquals(avif, saved("dobry.avif", avif));
+        for (String gps : new String[]{"\u0088\u0025\0\4\0\0\0\1", "\u0025\u0088\4\0\1\0\0\0", "exif:GPSLatitude=51"})
+            assertTrue(assertThrows(FormRejected.class, () -> saved("z-miejscem.avif", join(avif, ascii(gps)))).getMessage().contains("jako JPG"));
+    }
+
+    private byte[] saved(String name, byte[] data) throws Exception {
+        return Files.readAllBytes(dir.resolve(new FileService(dir).savePhoto(file(name, data))));
+    }
+
     @Test void sameOrStrangeNameNeverOverwritesAnything() throws Exception {
         var files = new FileService(dir);
         byte[] data = photo(20, 20, "jpg");

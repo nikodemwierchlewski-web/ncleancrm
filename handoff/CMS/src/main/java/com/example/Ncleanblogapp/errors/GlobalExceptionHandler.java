@@ -14,8 +14,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<Object> handleConstraintViolation(ConstraintViolationException ex){
-        String message = ex.getMessage();  // Get the validation error messages
-        return ResponseEntity.badRequest().body(message);
+        return ResponseEntity.badRequest().body(ex.getConstraintViolations().stream()
+            .map(wrong -> wrong.getMessage()).distinct().collect(java.util.stream.Collectors.joining(" ")));
     }
 }
 

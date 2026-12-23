@@ -16,7 +16,7 @@ import net.coobird.thumbnailator.util.exif.Orientation;
 
 /**
  * Zdjęcie dodawane w panelu. Zdjęcie JPG z telefonu jest obracane, zmniejszane i zapisywane od nowa,
- * więc nie zostaje w nim położenie GPS mieszkania klienta.
+ * a z PNG i WebP znikają opisy aparatu, więc nigdzie nie zostaje położenie GPS mieszkania klienta.
  */
 final class PanelPhoto {
     private static final int MAX_SIDE = 2560;
@@ -36,6 +36,8 @@ final class PanelPhoto {
         if (extension.equals("avif")) {
             // Java nie czyta AVIF, więc sprawdzamy tylko podpis pliku.
             if (data.length < 12 || !new String(data, 4, 8, StandardCharsets.ISO_8859_1).matches("ftypavi[fs]")) throw unreadable();
+            if (PhotoMetadata.showsPlace(data))
+                throw new FormRejected("To zdjęcie ma w środku zapisane miejsce, w którym je zrobiono. Wgraj je jako JPG, strona usunie te dane.");
             return data;
         }
         try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
@@ -48,7 +50,7 @@ final class PanelPhoto {
                     throw new FormRejected("Zdjęcie ma za dużo pikseli. Zrób je w zwykłej rozdzielczości.");
                 if (!reader.getFormatName().equalsIgnoreCase("jpeg")) {
                     if (extension.equals("jpg")) throw unreadable();
-                    return data;
+                    return PhotoMetadata.strip(data);
                 }
                 int longer = Math.max(reader.getWidth(0), reader.getHeight(0));
                 String content = new String(data, StandardCharsets.ISO_8859_1);

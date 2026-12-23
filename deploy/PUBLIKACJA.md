@@ -9,7 +9,7 @@ Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokumen
 2. Zapisz obecny obraz lub JAR strony, jej zmienne, konfigurację proxy i numer wersji CRM. Bez tego nie ma do czego wrócić.
 3. Strona trzyma zdjęcia w `./uploads` względem katalogu startowego. W Dockerze jest to `/app/uploads`. Sprawdź, że to trwały katalog lub wolumen. Inaczej nowy kontener wystartuje bez zdjęć.
 4. Proxy musi wysyłać do strony `X-Forwarded-Proto` i prawdziwy adres gościa w `X-Forwarded-For`. Strona ufa im tylko z sieci prywatnej. Bez tego limity i blokada logowania działają wspólnie dla wszystkich gości.
-   Musi też przepuścić zdjęcia z telefonu. W nginx dodaj `client_max_body_size 80m;` dla `/posts` i `/manage`. Domyślny 1 MB odrzuca je, zanim dotrą do strony.
+   Musi też przepuścić zdjęcia z telefonu. W nginx dodaj `client_max_body_size 80m;` dla `/posts` i `/manage`. Domyślny 1 MB odrzuca je, zanim dotrą do strony. Dla CRM pod `/crm` wystarczy `client_max_body_size 16m;`, jak w `deploy/nginx-crm-path-proxy.conf.example`. Bez tego klient nie wyśle zdjęcia w rezerwacji.
 5. Ustaw na stronie zmienną `CMS_ALERT_EMAIL` z prywatnym adresem właściciela. Tam trafią ostrzeżenia o zablokowanym logowaniu. Adresu nie wpisuj do repozytorium. `CMS_CONTACT_EMAIL` jest potrzebne tylko wtedy, gdy zapytania mają iść na inny adres niż dotąd.
 6. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam.
 7. Zrób i odtwórz obie kopie na próbę:
@@ -29,7 +29,7 @@ Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 
 1. Świeża kopia CMS. Sprawdź jej sumy poleceniem `check`.
 2. CRM: `crm_ops.py update`. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V40.
-3. Baza strony: pierwszy raz `deploy/cms-contact-outbox.sql` i uprawnienia z `docs/skrzynka-zapytan.md`. Gdy kolejka już istnieje, tylko wiersz `ALTER TABLE` z tego pliku.
+3. Baza strony: pierwszy raz `deploy/cms-contact-outbox.sql` i uprawnienia z `docs/skrzynka-zapytan.md`. Gdy kolejka już istnieje, tylko oba wiersze `ALTER TABLE` z tego pliku.
 4. Nowa wersja strony, na razie bez `NCLEAN_CRM_CONTACTS`. Sprawdź stronę główną, blog, cztery podstrony usług, zdjęcia, `/sitemap.xml` i logowanie.
 5. Włącz pobieranie zapytań w CRM, potem `NCLEAN_CRM_CONTACTS=true` na stronie. Wyślij jedno zapytanie próbne i sprawdź je w CRM oraz w poczcie.
 6. Treść podstron i wpisów:
@@ -82,11 +82,18 @@ Okres dla starych zapytań ustalił właściciel. Pozostałe to propozycje, do j
 | Dane | Okres |
 | --- | --- |
 | Zamknięte zapytania i odrzucone rezerwacje ze zdjęciami | 12 miesięcy, ustalone |
+| Kontakty z formularza w bazie strony (`email_clients`) | 12 miesięcy, jak wyżej |
 | Kartoteki i zdjęcia z wizyt | Do prośby klienta lub 3 lata po ostatniej wizycie |
 | Kopie baz | 30 dni codziennych i 12 miesięcznych |
 | Logi proxy | 30 dni |
 
-Strona zapisuje też kontakt z każdego formularza w tabeli `email_clients`, a zapytanie jest w skrzynce pocztowej. Na prośbę klienta usuń oba:
+Strona zapisuje też kontakt z każdego formularza w tabeli `email_clients`, a zapytanie jest w skrzynce pocztowej. Raz w miesiącu, po świeżej kopii, usuń w bazie strony stare kontakty. Wpisy sprzed publikacji mają datę publikacji:
+
+```sql
+DELETE FROM email_clients WHERE created_at < now() - interval '12 months';
+```
+
+Na prośbę klienta usuń od razu oba:
 
 ```sql
 DELETE FROM email_clients WHERE lower(email)=lower('ADRES') OR right(regexp_replace(telephone,'[^0-9]','','g'),9)='OSTATNIE_9_CYFR';

@@ -80,6 +80,15 @@ class OwnerMailTest {
         assertTrue(sent.getValue().getText().endsWith("Zapytanie czeka też w CRM: https://nclean.pl/crm/online"));
     }
 
+    @Test void brokenClientListDoesNotStopTheMessage(){
+        var service=service("");
+        var list=mock(EmailClientsService.class);
+        doThrow(new IllegalStateException("baza")).when(list).save(any());
+        ReflectionTestUtils.setField(service,"emailClientsService",list);
+        service.sendNow(inquiry("anna@example.invalid"));
+        verify(sender).send(any(SimpleMailMessage.class));
+    }
+
     @Test void missingAddressSendsNothing(){
         service("").sendWarningMessage(from("198.51.100.7"));
         verify(sender,never()).send(any(SimpleMailMessage.class));

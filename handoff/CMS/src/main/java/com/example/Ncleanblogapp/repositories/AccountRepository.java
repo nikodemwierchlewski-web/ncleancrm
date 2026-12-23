@@ -14,6 +14,6 @@ import com.example.Ncleanblogapp.models.Account;
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
     Optional<Account> findOneByEmail(String email);
-    Optional<Account> findOneByFirstName(String firstName);
+    Optional<Account> findFirstByFirstNameOrderById(String firstName);
 
 }

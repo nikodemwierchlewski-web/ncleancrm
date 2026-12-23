@@ -80,8 +80,8 @@ public class FileService {
             Resource resource = new UrlResource(file.toUri());
             if (Files.isRegularFile(file) && resource.isReadable()) return resource;
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        } catch (MalformedURLException mex) {
-            throw new RuntimeException("Error: " + mex.getMessage());
+        } catch (MalformedURLException | IllegalArgumentException badName) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
     }
 

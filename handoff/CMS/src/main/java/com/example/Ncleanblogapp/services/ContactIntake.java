@@ -21,19 +21,20 @@ public class ContactIntake {
     }
 
     public void receive(NcleanEmail form) {
-        // Commit locally before handing off to the existing asynchronous mailer.
-        if (enabled) {
-            db.update("""
-                INSERT INTO nclean_contact_outbox(id,customer_name,phone,email,offer,message,origin)
-                VALUES (?,?,?,?,?,?,?)
-                """, UUID.randomUUID(), form.getName().strip(), form.getTelephone().strip(),
-                form.getEmail().strip(), form.getOffer()==null ? "" : form.getOffer().strip(),
-                form.getMessage().strip(), form.cleanOrigin());
+        // Bez CRM wiadomość jest jedynym śladem zapytania, więc klient ma się dowiedzieć, że nie wyszła.
+        if (!enabled) {
+            mail.sendNow(form);
+            return;
         }
+        db.update("""
+            INSERT INTO nclean_contact_outbox(id,customer_name,phone,email,offer,message,origin)
+            VALUES (?,?,?,?,?,?,?)
+            """, UUID.randomUUID(), form.getName().strip(), form.getTelephone().strip(),
+            form.getEmail().strip(), form.getOffer()==null ? "" : form.getOffer().strip(),
+            form.getMessage().strip(), form.cleanOrigin());
         try {
             mail.sendEmail(form);
         } catch (RuntimeException failed) {
-            if (!enabled) throw failed;
             LoggerFactory.getLogger(ContactIntake.class).warn("Nie uruchomiono powiadomienia. Zapytanie zapisano w kolejce.");
         }
     }
