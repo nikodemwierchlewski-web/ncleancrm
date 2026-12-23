@@ -2,7 +2,7 @@
 
 ## Najnowszy TEST — kwoty i daty bez cichych pomyłek, praca bez myszy, wiadomości do klientów
 
-Commit `3e54e548d3bfe08c8704c63656b679827dc22ab9`, gałąź `claude/etap-11`: TEST.9 po przejrzeniu
+Commit `50d8cf9c96288f205d2f50f96ac3f6199b8ad9e4`, gałąź `claude/etap-11`: TEST.9 po przejrzeniu
 każdego ekranu CRM na telefonie i na komputerze. Bez nowych migracji względem TEST.9.
 [Zmiany i weryfikacja](verification/2026-12-23-test-10.md),
 [aktualizacja i powrót na Windows krok po kroku](AKTUALIZACJA-KOMPUTERA.md).
@@ -84,7 +84,7 @@ Nie uruchamiaj inicjalizacji ani środowiska QA na bazie właściciela.
 
 | Etap | Nieprzesuwany tag Git | Commit |
 | --- | --- | --- |
-| TEST | `nclean-v0.1-test.10` (do nadania) | `3e54e548d3bfe08c8704c63656b679827dc22ab9` |
+| TEST | `nclean-v0.1-test.10` (do nadania) | `50d8cf9c96288f205d2f50f96ac3f6199b8ad9e4` |
 | TEST (poprzedni, bez tagu) | — | `9a3fcf8b4fe1d7fd8b8ecd825dea2aae67c01f03` |
 | TEST (poprzedni, bez tagu) | — | `41a6c83ba6a2ab44bcdf0a0cae8d0f656a4cbf4f` |
 | TEST (poprzedni, bez tagu) | — | `d564fecbe9a3ceb852e280a3808648c37aef4e38` |
@@ -125,7 +125,7 @@ Wybór dokładnego commita wydania:
 
 ```powershell
 git fetch origin claude/etap-11
-$targetSha = '3e54e548d3bfe08c8704c63656b679827dc22ab9'
+$targetSha = '50d8cf9c96288f205d2f50f96ac3f6199b8ad9e4'
 Write-Host "Docelowy commit: $targetSha"
 git switch --detach $targetSha
 $env:CRM_PC_VERSION = (git rev-parse --short=12 HEAD).Trim()
