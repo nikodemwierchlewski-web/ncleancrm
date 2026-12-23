@@ -23,7 +23,7 @@ git status --short --branch
 git log -1 --oneline
 ```
 
-Najnowsze wydanie wybiera `git switch --detach 9a3fcf8b4fe1`.
+Najnowsze wydanie wybiera `git switch --detach 7479cd8cd816`.
 
 ## Wymagania
 

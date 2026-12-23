@@ -41,6 +41,20 @@
     });
     if (detail.querySelector('[role=alert]:not(:empty)')) detail.open = true;
   });
+  // Gotowe potwierdzenie wizyty: kopiuje tekst i pokazuje, co trafiło do schowka.
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-copy-message]');
+    if (!button) return;
+    const status = button.parentElement.querySelector('[role=status]');
+    const text = button.dataset.copyMessage;
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'Skopiowano. Wklej w SMS-ie lub komunikatorze:\n' + text;
+    } catch {
+      status.textContent = text;
+      getSelection().selectAllChildren(status);
+    }
+  });
   const viewport = window.visualViewport;
   const adaptKeyboard = () => {
     const editing = document.activeElement?.matches('input,textarea,select');

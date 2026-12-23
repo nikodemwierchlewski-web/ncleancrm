@@ -53,3 +53,10 @@ body{line-height:1.5}h1,h2,h3{line-height:1.3}h1{font-weight:750}a,button,input,
 .dashboard .result-card{background:linear-gradient(135deg,#edf8f3,#fff 70%);box-shadow:0 14px 28px -24px #174e3b,inset 0 1px 0 white;border-color:#d6e8e0}.dashboard .result-card.negative{background:linear-gradient(135deg,#fff0ec,#fff 70%);border-color:#ebc9bf}.dashboard .metric{box-shadow:0 6px 16px -14px #1e4c66}.dashboard .cost-card{box-shadow:0 12px 28px -25px #174e6a}
 
 .editor-draft{font-size:.85rem;padding:8px 12px;margin-bottom:12px}.editor-draft p{margin:0}.editor-draft button{min-height:44px}
+/* Potwierdzenie wizyty. SMS z gotową treścią ma sens tylko na telefonie. */
+.visit-message{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.actions>.visit-message{display:contents}
+.visit-message .button{font-size:13px;font-weight:600}
+.visit-message p{flex-basis:100%;margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:13px;line-height:1.6}
+.visit-message p:empty{display:none}
+@media(hover:hover) and (pointer:fine){.visit-message a{display:none}}

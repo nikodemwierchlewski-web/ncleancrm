@@ -1,0 +1,7 @@
+<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="confirm(order,items)" th:with="message=${T(pl.nclean.crm.ui.VisitMessage).of(order,items)}">
+<div class="visit-message" th:if="${message != null}">
+<button type="button" class="button secondary" th:attr="data-copy-message=${message.text}">Kopiuj potwierdzenie</button>
+<a class="button secondary" th:if="${message.sms != null}" th:href="${message.sms}" aria-label="SMS do klienta z gotowym potwierdzeniem">SMS do klienta</a>
+<p role="status"></p></div>
+</th:block></body></html>
