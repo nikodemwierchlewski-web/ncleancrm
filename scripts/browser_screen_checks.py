@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from html import unescape
 from pathlib import Path
 
-from playwright.sync_api import Error
+from playwright.sync_api import Error, expect
 
 START = ('/today', '/calendar', '/calendar?add=true', '/orders', '/orders?list=true', '/orders?history=true', '/customers', '/callbacks',
          '/online', '/online/results', '/costs', '/costs?view=car', '/costs?view=equipment', '/costs?view=chemistry', '/costs?view=fixed',
@@ -46,6 +46,25 @@ LAYOUT = """() => {
     if (box.width && box.height && box.height < 36) found.push('niski przycisk ' + Math.round(box.height) + ' px: ' + (node.innerText || node.name || node.className).trim().slice(0, 40));
   }
   return found;
+}"""
+# Dymek „Dokończ dzień” jest szeroki, więc podczas przewijania ma odsłaniać wszystko, co da się dotknąć.
+BUBBLE = """async () => {
+  const bubble = document.querySelector('.ncleanek-reminder-chip'), covered = new Set();
+  const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  let shown = 0;
+  for (let top = 0; top < Math.min(document.documentElement.scrollHeight, 4500); top += 45) {
+    scrollTo(0, top);
+    await frame();
+    if (!bubble.getClientRects().length) continue;
+    shown++;
+    const box = bubble.getBoundingClientRect();
+    for (const node of document.querySelectorAll('main a[href], main button, main summary, main input:not([type=hidden]), main select, main textarea')) {
+      const rect = (['checkbox', 'radio'].includes(node.type) && node.closest('label') || node).getBoundingClientRect();
+      if (node.checkVisibility() && rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top)
+        covered.add('dymek zasłania „' + (node.innerText || node.name).trim().slice(0, 40) + '”');
+    }
+  }
+  return [shown, ...covered];
 }"""
 TEXT = """() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],[placeholder],[title],[alt]')]
   .filter(node => node.checkVisibility()).flatMap(node => ['aria-label', 'placeholder', 'title', 'alt'].map(name => node.getAttribute(name) || ''))].join('\\n')"""
@@ -107,6 +126,15 @@ def verify_screens(page, base, out, sql):
         problems.extend(f'{address}: {text}' for text in page.evaluate(LAYOUT))
         page.wait_for_timeout(120)
         problems.extend(f'{address}: {text}' for text in wrong_texts(page.evaluate(TEXT)))
+    bubbles = 0
+    for address in ['/today', '/notes', '/fuel', '/settings/data', *(screens[name] for name in ('/customers/#', '/work/#'))]:
+        current[0] = address
+        page.goto(base + address)
+        expect(page.locator('.ncleanek-reminder-chip')).to_have_js_property('hidden', False)
+        shown, *covered = page.evaluate(BUBBLE)
+        bubbles += shown
+        problems.extend(f'{address}: {text}' for text in covered)
+    assert bubbles, 'Dymek z przypomnieniem nigdzie się nie pokazał'
     unique = {re.sub(r'\d+', '#', problem): problem for problem in reversed(problems)}  # to samo na wielu ekranach pokazujemy raz
     (out / 'screens.txt').write_text('\n'.join(problems) + '\n', encoding='utf-8')
     assert not unique, '\n' + '\n'.join(list(unique.values())[::-1][:40])
