@@ -12,6 +12,15 @@ import pl.nclean.crm.shared.SearchText;
 class PolishTextTest {
     private final PolishText text=new PolishText();
 
+    @Test void nounsFollowTheNumber(){
+        assertEquals("1 zlecenie",plain(text.count(1,"zlecenie","zlecenia","zleceń")));
+        assertEquals("4 zlecenia",plain(text.count(4,"zlecenie","zlecenia","zleceń")));
+        for(int many : new int[]{0,5,12,13,14,21,112})
+            assertEquals(many+" zleceń",plain(text.count(many,"zlecenie","zlecenia","zleceń")));
+        assertEquals("22 zlecenia",plain(text.count(22,"zlecenie","zlecenia","zleceń")));
+        assertEquals("0 zleceń",plain(text.count(null,"zlecenie","zlecenia","zleceń")));
+    }
+
     @Test void amountsKeepCentsAndUnitPrices(){
         assertEquals("250,00 zł",plain(text.zl(new BigDecimal("250"))));
         assertEquals("1 234 567,80 zł",plain(text.zl(new BigDecimal("1234567.8"))));

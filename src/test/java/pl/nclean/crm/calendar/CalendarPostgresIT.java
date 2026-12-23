@@ -1379,9 +1379,9 @@ class CalendarPostgresIT {
         var more=browser.get("/more");assertEquals(200,more.statusCode());assertTrue(more.body().contains("href=\"/dashboard\""));assertTrue(more.body().contains("href=\"/costs\""));
         var settings=browser.get("/settings");assertEquals(200,settings.statusCode());assertFalse(settings.body().contains("<h2>Podsumowanie</h2>"));assertTrue(settings.body().contains("href=\"/settings/services\""));
         var dashboard=browser.get("/dashboard");assertEquals(200,dashboard.statusCode());assertTrue(Pattern.compile("href=\"/dashboard\"[^>]*aria-current=\"page\"").matcher(dashboard.body()).find());
-        var today=browser.get("/today");assertEquals(200,today.statusCode());assertTrue(today.body().contains("0 z 1 zleceń uzupełnionych"));assertTrue(today.body().contains("zdjęcie przed"));
+        var today=browser.get("/today");assertEquals(200,today.statusCode());assertTrue(today.body().contains("Uzupełnione zlecenia: 0 z 1"));assertTrue(today.body().contains("zdjęcie przed"));
         var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);review.save(id,DashboardService.today(),reviewFields(id),OWNER);
-        assertTrue(browser.get("/today").body().contains("1 z 1 zleceń uzupełnionych"));
+        assertTrue(browser.get("/today").body().contains("Uzupełnione zlecenia: 1 z 1"));
         var order=browser.get("/work/"+id);assertEquals(200,order.statusCode());assertTrue(order.body().contains("id=\"complete-form\""));assertTrue(order.body().contains("action=\"/day-closeout/"+id+"\""));assertFalse(order.body().contains("action=\"/work/"+id+"/complete\""));
     }
 

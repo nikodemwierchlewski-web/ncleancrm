@@ -26,6 +26,12 @@ public final class PolishText {
     public String qty(Object value){
         return value==null ? "—" : number(value,0,4);
     }
+    /** "1 zlecenie", "2 zlecenia", "5 zleceń". After "z" or "w" pass the forms that fit there. */
+    public String count(Number value,String one,String few,String many){
+        long n=value==null ? 0 : Math.abs(value.longValue());
+        boolean teens=n%100>=12&&n%100<=14;
+        return number(value==null ? 0 : value,0,0)+HARD_SPACE+(n==1 ? one : n%10>=2&&n%10<=4&&!teens ? few : many);
+    }
     private static String number(Object value,int least,int most){
         BigDecimal read;
         try{read=new BigDecimal(value.toString().strip().replace(',','.'));}

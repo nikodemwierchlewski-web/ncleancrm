@@ -53,7 +53,7 @@
 <span class="numeric" th:text="${'Zlecenia · '+orders.size()}"></span></header>
 <section class="lean-next-action" th:if="${nextOrder == null and !orders.empty and !date.isAfter(today)}">
 <div>
-<strong th:text="${review.closed ? 'Dzień sprawdzony ✓' : review.complete+' z '+review.orders.size()+' zleceń uzupełnionych'}"></strong>
+<strong th:text="${review.closed ? 'Dzień sprawdzony ✓' : 'Uzupełnione zlecenia: '+review.complete+' z '+review.orders.size()}"></strong>
 <p th:text="${missingOrder != null ? 'Brakuje: '+#strings.listJoin(missingOrder.missing,', ') : 'Dokumentacja gotowa. Wykonane zlecenie oznacza zapłaconą kwotę końcową.'}"></p></div>
 <a class="button primary" th:href="@{/day-closeout(date=${date},order=${missingOrder != null ? missingOrder.id : null})}+${missingOrder != null ? '#current-review' : ''}" th:text="${missingOrder != null ? 'Uzupełnij dzień' : (review.closed ? 'Sprawdź dzień' : 'Zamknij dzień')}"></a></section>
 <p role="status" class="notice" th:if="${param.saved != null}">Zapisano. Wybrany dzień i wizyty są poniżej.
