@@ -37,7 +37,7 @@ Pojawi się `Backup verified:` i nazwa pliku. Skopiuj plik `.dump` i leżący ob
 
 ```powershell
 git fetch origin claude/etap-11
-git switch --detach 7479cd8cd8161b85fa7f288c05665030a5d8527c
+git switch --detach 3e54e548d3bfe08c8704c63656b679827dc22ab9
 .\scripts\CRM-PC.ps1 -Action Update
 ```
 

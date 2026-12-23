@@ -9,19 +9,23 @@
     const last = Math.max(text.lastIndexOf(','), text.lastIndexOf('.'));
     return text.slice(0, last).replace(/[.,]/g, '') + '.' + text.slice(last + 1);
   };
-  document.addEventListener('beforeinput', event => {
-    const field = event.target, text = event.data;
+  const insert = (event, text) => {
+    const field = event.target;
     if (inserting || !event.cancelable || !isNumber(field) || !text?.includes(',')) return;
     event.preventDefault();
     let accepted = false;
-    const heard = () => { accepted = true; };
+    const heard = answer => { accepted = answer.data === ','; };
     inserting = true;
     field.addEventListener('input', heard);
     if (text === ',') document.execCommand('insertText', false, ',');
     if (!accepted) document.execCommand('insertText', false, withDot(text));
     field.removeEventListener('input', heard);
     inserting = false;
-  });
+  };
+  document.addEventListener('beforeinput', event => insert(event, event.data));
+  // Safari removes the comma before „beforeinput” and from pasted text. These two events still have it.
+  document.addEventListener('textInput', event => insert(event, event.data));
+  document.addEventListener('paste', event => insert(event, event.clipboardData?.getData('text/plain')));
   // The mouse wheel over a typed number changed it silently, for example 80.00 to 79.99. The page should only scroll.
   document.addEventListener('wheel', event => {
     if (isNumber(event.target) && event.target === document.activeElement) event.target.blur();
