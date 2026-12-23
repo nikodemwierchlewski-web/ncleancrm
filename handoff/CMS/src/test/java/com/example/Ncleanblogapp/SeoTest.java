@@ -56,6 +56,16 @@ class SeoTest {
             .andExpect(status().is(code)).andExpect(header().string("Location","https://nclean.pl"+to));
     }
 
+    @Test void authorPageAsksOnlyItsOwnerToFillTheProfile() throws Exception {
+        var author=new Account();author.setId(7L);author.setFirstName("Autor");author.setEmail("autor@example.invalid");
+        when(accounts.findByFirstName("Autor")).thenReturn(Optional.of(author));
+        String guest=mvc.perform(get("/account/Autor")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(2,guest.split("<h1").length,"one main heading");
+        assertFalse(guest.contains("/user/edit/")||guest.contains("Witamy w serwisie"));
+        mvc.perform(get("/account/Autor").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("autor@example.invalid").roles("ADMIN")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("/user/edit/7")));
+    }
+
     @Test void wwwMovesWithPathAndQueryButNeverPosts() throws Exception {
         mvc.perform(get(java.net.URI.create("https://www.nclean.pl"+FURNITURE+"?gclid=a%20b"))).andExpect(status().isMovedPermanently())
             .andExpect(header().string("Location","https://nclean.pl"+FURNITURE+"?gclid=a%20b"));
