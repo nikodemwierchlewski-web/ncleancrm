@@ -31,7 +31,8 @@ jobs:
       - name: Browser regression on a disposable database
         run: |
           python3 -m pip install playwright==1.58.0 bcrypt==5.0.0
-          python3 -m playwright install --with-deps chromium
+          # Bez --with-deps: biblioteki Chromium są już w obrazie GitHuba, a same czcionki raz pobierały się 7 minut.
+          python3 -m playwright install chromium
           crm_chromium="$(python3 -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
           # Trzy zestawy naraz, każdy na własnej bazie; jeden błąd zatrzymuje całość na czerwono.
           printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources daily settlement screens | xargs -P 3 -I{} \
@@ -61,9 +62,15 @@ jobs:
       - name: Browser regression in the Safari engine
         run: |
           python3 -m pip install playwright==1.58.0 bcrypt==5.0.0
-          python3 -m playwright install --with-deps webkit
+          # Gotowy obraz z tym silnikiem. „playwright install --with-deps webkit” bierze ponad 200 pakietów Ubuntu
+          # i raz trwało to dłużej niż limit całego zadania.
+          driver="$(python3 -c 'import pathlib, playwright; print(pathlib.Path(playwright.__file__).parent / "driver")')"
+          docker run -d --init --network host --ipc host -v "$driver:/driver:ro" \
+            mcr.microsoft.com/playwright/python:v1.58.0-noble-amd64@sha256:cd8493e380df200a471821e2690b710eab8d793dde3c0946fd0a39a961022914 \
+            /driver/node /driver/package/cli.js run-server --host 127.0.0.1 --port 4477
+          timeout 60 bash -c 'until (: < /dev/tcp/127.0.0.1/4477) 2>/dev/null; do sleep 0.2; done'
           printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources customer-insights daily settlement screens | xargs -P 3 -I{} \
-            python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-{}" --webkit --{}-only
+            python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-{}" --webkit ws://127.0.0.1:4477/ --{}-only
   pc: # Obraz Docker, instalacja na komputerze i aktualizacja ze starego wydania
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -76,7 +83,7 @@ jobs:
       - name: Browser
         run: |
           python3 -m pip install playwright==1.58.0
-          python3 -m playwright install --with-deps chromium
+          python3 -m playwright install chromium
       - name: Update from the previous release, return and update again
         run: python3 scripts/verify-pc-update.py
       - name: First installation, restart, backup and import
