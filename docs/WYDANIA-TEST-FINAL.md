@@ -2,11 +2,12 @@
 
 ## Najnowszy TEST — codzienna praca, zgłoszenia, wyniki sprzedaży i powrót
 
-`nclean-v0.1-test.7`, gałąź `claude/etap-11`: wszystkie zmiany CRM od TEST.6
+Commit `d564fecbe9a3ceb852e280a3808648c37aef4e38`, gałąź `claude/etap-11`: wszystkie zmiany CRM od TEST.6
 i przygotowana nowa strona. Migracje V25–V39.
 [Zmiany i weryfikacja](verification/2026-12-23-test-7.md),
 [aktualizacja i powrót na Windows krok po kroku](AKTUALIZACJA-KOMPUTERA.md).
-Dotychczasowych tagów nie przesuwano, niczego nie wdrożono.
+Dotychczasowych tagów nie przesuwano, niczego nie wdrożono. Tag
+`nclean-v0.1-test.7` nadaje właściciel, polecenia są w notatce o wydaniu.
 
 ## Poprzedni TEST — wartości, powroty i rodzaj klienta
 
@@ -62,7 +63,7 @@ Nie uruchamiaj inicjalizacji ani środowiska QA na bazie właściciela.
 
 | Etap | Nieprzesuwany tag Git | Commit |
 | --- | --- | --- |
-| TEST | `nclean-v0.1-test.7` | Odczytaj przez `git rev-parse 'nclean-v0.1-test.7^{commit}'` |
+| TEST | `nclean-v0.1-test.7` (do nadania) | `d564fecbe9a3ceb852e280a3808648c37aef4e38` |
 | TEST (poprzedni) | `nclean-v0.1-test.6` | `c1a2a9ba134ac5d3b5eedd86c227069f907c0376` |
 | FINAL (historyczny) | `nclean-v0.1-final.1` | Odczytaj przez `git rev-parse 'nclean-v0.1-final.1^{commit}'` |
 
@@ -99,8 +100,8 @@ Sprawdź powodzenie i obecność `.dump` oraz `.sha256`; skopiuj je na inny noś
 Wybór dokładnego commita wydania:
 
 ```powershell
-git fetch origin --tags
-$targetSha = (git rev-parse 'nclean-v0.1-test.7^{commit}').Trim()
+git fetch origin claude/etap-11
+$targetSha = 'd564fecbe9a3ceb852e280a3808648c37aef4e38'
 Write-Host "Docelowy commit: $targetSha"
 git switch --detach $targetSha
 $env:CRM_PC_VERSION = (git rev-parse --short=12 HEAD).Trim()

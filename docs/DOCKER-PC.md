@@ -23,7 +23,7 @@ git status --short --branch
 git log -1 --oneline
 ```
 
-Najnowsze wydanie wybiera `git switch --detach nclean-v0.1-test.7`.
+Najnowsze wydanie wybiera `git switch --detach d564fecbe9a3`.
 
 ## Wymagania
 
