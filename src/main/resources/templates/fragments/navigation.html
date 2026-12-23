@@ -23,5 +23,5 @@
 <a th:href="@{/dashboard}" th:attr="aria-current=${section=='dashboard' ? 'page' : null}">Wynik</a>
 <a th:href="@{/costs}" th:attr="aria-current=${section=='costs' ? 'page' : null}">Koszty</a>
 <a th:href="@{/fuel}" th:attr="aria-current=${section=='fuel' ? 'page' : null}">Paliwo</a>
-<a th:if="${section != 'costs'}" th:href="@{/costs}+'#new-cost'">+ Wydatek</a>
+<a class="money-add" th:href="@{/costs}+'#new-cost'" th:attr="data-cost-new=${section=='costs' ? 'true' : null}">+ Wydatek</a>
 </nav></body></html>

@@ -10,7 +10,7 @@ body .main .today-shortcuts a,.money-tabs a,.mini-actions a,.visit-direct {
 body .main .today-shortcuts a,.money-tabs a {flex:1;background:var(--surface);border:2px solid var(--line);box-shadow:0 3px 0 var(--pixel-side);white-space:nowrap}
 .money-tabs {grid-column:1/-1;margin:0 0 16px;gap:5px}
 .money-tabs a[aria-current],.money-tabs a:hover,body .main .today-shortcuts a:hover {background:#deefff;border-color:#a1c8ed;color:#104b82}
-.money-tabs a:last-child {color:#075945;background:#daf7ed;border-color:#bcdfd5}
+.money-tabs .money-add {color:#075945;background:#daf7ed;border-color:#bcdfd5}
 body .main .mini-actions {margin:0;justify-content:space-between}
 .agenda-steps .button {flex:1;padding:8px}
 .agenda-steps #open-day {flex:4}

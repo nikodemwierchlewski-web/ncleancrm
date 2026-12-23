@@ -26,7 +26,7 @@
 <label class="sr-only" for="customer-query">Szukaj po nazwie lub telefonie</label>
 <input id="customer-query" name="query" type="search" maxlength="120" placeholder="Nazwa lub telefon" th:value="${query}">
 <button class="button secondary">Szukaj</button></form>
-<details class="card" id="new-customer-card">
+<details class="card" id="new-customer-card" data-write>
 <summary>Dodaj klienta</summary>
 <form id="add-customer" th:action="@{/customers}" method="post" th:with="person=${null}">
 <th:block th:replace="~{records/customer-fields :: fields}"></th:block>

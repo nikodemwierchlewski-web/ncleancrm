@@ -296,9 +296,22 @@
     lookupStatus.textContent = '';
   }
 
+  // Enter pressed before the answer waits for it. A new client goes straight to the first empty field.
+  let answered = false, waiting = false;
+  function toResults() {
+    waiting = !answered;
+    if (waiting) return;
+    results.hidden = !results.firstChild;
+    (results.querySelector('button') || [contactName, phone, address].find(field => !field.value) || form.elements.note).focus();
+  }
+  function answer() {
+    answered = true;
+    if (waiting && document.activeElement === search) toResults();
+  }
   search.addEventListener('input', () => {
     suggestContact();
     clearTimeout(timer);
+    answered = waiting = false;
     const current = ++sequence;
     const query = search.value.trim();
     results.replaceChildren();
@@ -331,17 +344,31 @@
         }
         results.hidden = people.length === 0;
         lookupStatus.textContent = people.length ? 'Wybierz kontakt albo uzupełnij dane nowego klienta.' : 'Nowy klient — uzupełnij dane poniżej.';
+        answer();
       } catch (_) {
-        if (current === sequence) lookupStatus.textContent = 'Wyszukiwanie jest niedostępne. Możesz wpisać dane klienta poniżej.';
+        if (current !== sequence) return;
+        lookupStatus.textContent = 'Wyszukiwanie jest niedostępne. Możesz wpisać dane klienta poniżej.';
+        answer();
       }
     }, 250);
   });
   search.addEventListener('keydown', event => {
     if (event.key === 'Enter' || event.key === 'ArrowDown') {
       event.preventDefault();
-      results.querySelector('button')?.focus();
+      if (search.value.trim()) toResults();
     }
-    if (event.key === 'Escape') results.hidden = true;
+    if (event.key === 'Escape' && !results.hidden) {
+      event.preventDefault();
+      results.hidden = true;
+    }
+  });
+  results.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp', 'Escape'].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 'nextElementSibling' : 'previousElementSibling';
+    const next = event.key === 'Escape' ? null : document.activeElement.closest('li')[step];
+    if (next) next.querySelector('button').focus();
+    else if (event.key !== 'ArrowDown') search.focus();
   });
   $('#change-customer').addEventListener('click', () => {
     sequence++;

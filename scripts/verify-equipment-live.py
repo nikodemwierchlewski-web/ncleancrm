@@ -74,6 +74,8 @@ try:
   if process.poll() is not None:raise RuntimeError('Application startup failed; see private QA app.log')
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox']);context=browser.new_context();page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(f"{e.message} na {page.url} {(e.stack or '').splitlines()[1:3]}"))
+  # Błąd skryptu bywa skutkiem niewczytanego pliku. Bez tej listy nie widać, czego zabrakło i dlaczego.
+  missed=[];page.on('requestfailed',lambda r:missed.append(f'{r.failure} {r.url}') if r.resource_type in ('script','stylesheet') else None);page.on('response',lambda r:missed.append(f'{r.status} {r.url}') if r.status>=400 and r.request.resource_type in ('script','stylesheet') else None)
   page.goto(base+'/login');page.locator('[name=username]').fill(owner);page.locator('[name=password]').fill(password);page.locator('button[type=submit]').click();page.wait_for_url('**/today')
   if args.lean_workflow_only:
    verify_lean_workflow(page,base,out);verify_photo_controls(page,base);verify_day_shortcuts(page,base,out)
@@ -90,7 +92,7 @@ try:
    for check in (verify_automatic_settlement,verify_historical_closeout,verify_full_tank):check(page,base,out)
   elif args.screens_only:verify_screens(page,base,out,sql)
   else:verify_equipment(page,base,out)
-  assert not errors,errors
+  assert not errors,(errors,missed)
   print('PASS no JS errors; context path '+(args.context_path or '/')+'; Java 17; synthetic isolated PostgreSQL',flush=True);browser.close()
 finally:
  process.terminate();process.wait(timeout=30);log.close();subprocess.run(['docker','stop',name],stdout=subprocess.DEVNULL,check=False)
