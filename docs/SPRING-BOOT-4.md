@@ -1,0 +1,60 @@
+# Przejście CRM i strony na Spring Boot 4
+
+Gałąź `claude/spring-boot-4`, odgałęziona od `claude/etap-11`. Nic nie jest scalone
+ani wdrożone. Decyzję o przyjęciu podejmuje właściciel.
+
+## Po co
+
+Do linii 3.5 nie wychodzą już darmowe poprawki bezpieczeństwa. Pięć znanych luk
+ma dziś w skanie wyjątek, bo nie dotyczą naszego kodu. Wyjątki są ważne
+**do 24 stycznia 2027**. Potem skan w CI zaświeci się na czerwono.
+Na tej gałęzi wyjątki nie są potrzebne i lista jest pusta.
+
+## Co się zmienia dla użytkownika
+
+Nic na ekranach. Baza zostaje taka sama, nie ma nowej migracji (nadal V39).
+Aktualizacja i powrót wyglądają jak zwykle: [instrukcja](AKTUALIZACJA-KOMPUTERA.md).
+
+## Co się zmienia w programie
+
+| Element | Było | Jest |
+| --- | --- | --- |
+| Spring Boot | 3.5.16 | 4.2.1 |
+| Zapis JSON | Jackson 2 (`com.fasterxml.jackson`) | Jackson 3 (`tools.jackson`) |
+| Startery | `web`, `flyway-core` | `webmvc`, `flyway`, testowe `webmvc-test` i `security-test` |
+| Ręczne wersje Jacksona i Tomcata | wpisane w `pom.xml` | usunięte, dobiera je Spring Boot |
+| Testcontainers | `junit-jupiter`, `postgresql` | `testcontainers-junit-jupiter`, `testcontainers-postgresql` |
+| Obraz CRM | usuwał `spring-jcl` | usuwa `commons-logging` |
+
+Zostają wpisane na stałe wersje Thymeleafa, Log4j2 i sterownika PostgreSQL.
+
+## Drobne różnice w odpowiedziach
+
+- Czas w błędach JSON kończy się na `Z` zamiast `+00:00`.
+- Pola w JSON są ułożone alfabetycznie. Program i strona czytają je po nazwie.
+- Przekierowania strony są względne (`/login` zamiast pełnego adresu). Mówi o nich
+  nagłówek `Location`; przeglądarki i roboty rozumieją oba zapisy.
+- Zapytanie `TRACE` na stronie dostaje 405 zamiast 400.
+- `java.sql.Date` w JSON byłoby teraz znacznikiem czasu. Sprawdziliśmy, że nigdzie
+  nie trafia do JSON. **W nowym kodzie zamieniaj datę na `LocalDate` przed wysłaniem.**
+
+## Co sprawdzono
+
+- CRM: 137 testów bez bazy i 225 na PostgreSQL.
+- CRM w przeglądarce: wszystkie dziewięć zestawów z CI.
+- CRM stary i nowy na sześciu kopiach baz próbnych, po około 330 adresów: ekrany
+  identyczne, różnice tylko z listy wyżej.
+- Zapisane wcześniej polecenia formularzy (ponowienie po zerwanym połączeniu)
+  odczytują się tak samo w obu wersjach.
+- Komputer: aktualizacja z TEST.7, powrót i ponowna aktualizacja z zachowaniem danych.
+- Strona: 100 testów, 141 zapytań do starej i nowej wersji na tej samej bazie,
+  zapis wpisów, zdjęć i usług w panelu, przekazanie zapytania do CRM, obraz Docker.
+
+Niesprawdzone: prawdziwy Windows, serwer produkcyjny, prawdziwa poczta i chmura edytora.
+
+## Jak przyjąć
+
+1. Scalić gałąź do `claude/etap-11` (bez konfliktów, dopóki gałąź jest przestawiana na jej koniec).
+2. Poczekać na zielone CI i nadać kolejny numer wydania.
+3. Zaktualizować komputer zwykłą instrukcją. Powrót nie wymaga cofania danych,
+   bo baza się nie zmienia, ale kopię przed aktualizacją i tak robimy.
