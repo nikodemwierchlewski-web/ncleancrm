@@ -7,6 +7,7 @@ the local owner's configuration. Credentials and application logs stay local.
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import socket
@@ -152,7 +153,7 @@ def main():
                             expect(world).to_have_count(1)
                             world.scroll_into_view_if_needed()
                         if route == '/dashboard':
-                            expect(page.locator('[data-tycoon-summary] strong')).to_contain_text('Uzupełnione zlecenia:')
+                            expect(page.locator('[data-tycoon-summary] strong')).to_have_text(re.compile(r'^(Uzupełnione zlecenia: \d+ z \d+|Brak zleceń tego dnia)$'))
                     page.locator('[data-motion-toggle]').click()
                     expect(page.locator('[data-motion-toggle]')).to_have_attribute('aria-pressed', 'true')
                     page.goto(base + '/calendar')

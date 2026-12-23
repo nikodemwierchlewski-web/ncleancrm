@@ -1,6 +1,7 @@
 package pl.nclean.crm.help;
 
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.ui.PolishText;
 import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,7 @@ public class GuideService {
     private Map<String,Object> reminder(DayReviewService.Review review){
         int missing=(int)review.orders().stream().filter(o->!Boolean.TRUE.equals(o.get("historical"))&&!Boolean.TRUE.equals(o.get("complete"))).count();String url="/day-closeout?date="+review.day();
         var first=review.orders().stream().filter(o->!Boolean.TRUE.equals(o.get("historical"))&&!Boolean.TRUE.equals(o.get("complete"))).findFirst();if(first.isPresent())url+="&order="+first.get().get("id");
-        return Map.of("date",review.day().toString(),"missing",missing,"message",missing>0?"W dniu "+review.day()+" pozostało wizyt do uzupełnienia: "+missing+".":"Dzień "+review.day()+" jest uzupełniony. Możesz go zamknąć.","url",url);
+        String date=new PolishText().date(review.day());
+        return Map.of("date",review.day().toString(),"missing",missing,"message",missing>0?"W dniu "+date+" pozostało wizyt do uzupełnienia: "+missing+".":"Dzień "+date+" jest uzupełniony. Możesz go zamknąć.","url",url);
     }
 }

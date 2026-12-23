@@ -32,12 +32,12 @@ public class EquipmentController {
         model.addAttribute("token",UUID.randomUUID());return "equipment/index";
     }
     @GetMapping("/equipment/{id}") String detail(@PathVariable long id,
-            @RequestParam(defaultValue="all") String history,Model model) {
+            @RequestParam(defaultValue="all") String history,@RequestParam(defaultValue="false") boolean allUsage,Model model) {
         model.addAttribute("asset",equipment.asset(id));model.addAttribute("counters",equipment.counters(id,BusinessDates.today()));
         model.addAttribute("plans",equipment.plans(id,BusinessDates.today()));model.addAttribute("readings",equipment.readings(id,history));
         model.addAttribute("executions",equipment.executions(id,history));model.addAttribute("expenses",equipment.expenses(id,history));
         model.addAttribute("economic",depreciation.detail(id,BusinessDates.today()));
-        model.addAttribute("jobUsages",usage.history(id,history,equipment.asset(id).historyBoundary()));
+        model.addAttribute("jobUsages",usage.history(id,history,equipment.asset(id).historyBoundary(),allUsage));model.addAttribute("allUsage",allUsage);
         model.addAttribute("history",history);model.addAttribute("token",UUID.randomUUID());return "equipment/detail";
     }
     @GetMapping("/equipment/editor") String editor(@RequestParam String type,@RequestParam(required=false) Long id,

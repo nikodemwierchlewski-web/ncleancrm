@@ -66,7 +66,7 @@ public class RecordsController {
   return data.bookings(day,null).stream().filter(b->!"CANCELLED".equals(b.get("status"))).map(b->Map.<String,Object>of("starts",b.get("starts").toString().substring(0,5),"name",b.get("customer_name"),"address",b.get("address"))).toList();
  }
  @GetMapping("/orders") String orders(@RequestParam Map<String,String> p,Model m){
-  common(m);m.addAttribute("bookingHistory","true".equals(p.get("history")));m.addAttribute("bookingOrigin",p.getOrDefault("origin","orders"));m.addAttribute("removedOrders",data.removedBookings());LocalDate day=p.containsKey("day")?LocalDate.parse(p.get("day")):null;
+  common(m);m.addAttribute("bookingHistory","true".equals(p.get("history")));m.addAttribute("bookingOrigin",p.getOrDefault("origin","orders"));m.addAttribute("removedOrders",data.removedBookings());String chosen=p.get("day");LocalDate day=chosen==null||chosen.isBlank()?null:LocalDate.parse(chosen);
   int page=Integer.parseInt(p.getOrDefault("page","0"));var found=data.bookingPage(day,id(p,"customer"),page);var orders=found.stream().limit(25).toList();m.addAttribute("orders",orders);m.addAttribute("page",page);m.addAttribute("hasNext",found.size()>25);m.addAttribute("filterDay",day);m.addAttribute("filterCustomer",id(p,"customer"));
   var ids=orders.stream().map(o->((Number)o.get("id")).longValue()).toList();
   var lines=data.bookingRows("items",ids).stream().collect(java.util.stream.Collectors.groupingBy(o->((Number)o.get("booking_id")).longValue()));m.addAttribute("lines",lines);

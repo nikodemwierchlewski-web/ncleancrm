@@ -55,6 +55,8 @@ case "${1:-}" in
       [ "$count" = 0 ] || fail 'Import refused: CRM database is not empty.'
     fi
     pg_restore --role=crm_dev --no-owner --no-acl --exit-on-error --single-transaction --dbname="$target" "$BACKUP_FILE"
+    # A restored database has no statistics yet; without them the first screens take seconds.
+    psql -q -d "$target" -v ON_ERROR_STOP=1 -c 'ANALYZE;'
     psql -d "$target" -v ON_ERROR_STOP=1 -c 'SELECT (SELECT count(*) FROM booking) AS orders, (SELECT count(*) FROM booking_photo) AS photos, (SELECT count(*) FROM fuel_receipt) AS receipts;'
     if [ "$1" = rollback ]; then
       # One transaction: either both names change or nothing does. Nothing is dropped.

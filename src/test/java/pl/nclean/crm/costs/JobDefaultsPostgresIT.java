@@ -91,6 +91,20 @@ class JobDefaultsPostgresIT {
         assertEquals("+48500000901",records.booking(b).get("customer_name"));
         assertThrows(IllegalArgumentException.class,()->records.saveCustomer(null,0,"","","","",true));
     }
+    @Test void equipmentCardShowsFiftyNewestJobsAndAllOnRequest(){
+        long s=service(),c=counter("EQUIPMENT","h");standard(s,c,"10");long asset=equipment.counter(c,today).assetId();
+        long older=book(s,"1",today.minusDays(3)),newest=book(s,"1",today);var boundary=today.minusDays(1);
+        assertEquals(List.of(newest,older),jobs(usage.history(asset,"all",boundary,false)));
+        assertEquals(List.of(newest),jobs(usage.history(asset,"current",boundary,false)));
+        assertEquals(List.of(older),jobs(usage.history(asset,"historical",boundary,false)));
+        assertEquals(List.of(newest,older),jobs(usage.history(asset,"current",null,false)));
+        assertThrows(IllegalArgumentException.class,()->usage.history(asset,"inny",boundary,false));
+        for(int i=0;i<50;i++)book(s,"1",today.minusDays(10+i));
+        var shown=usage.history(asset,"all",boundary,false);
+        assertEquals(50,shown.size());assertEquals(newest,shown.get(0).get("booking_id"));assertEquals(52L,shown.get(0).get("total"));
+        assertEquals(52,usage.history(asset,"all",boundary,true).size());
+    }
+    static List<Object> jobs(List<Map<String,Object>> usages){return usages.stream().map(u->u.get("booking_id")).toList();}
     @Test void frozenStandardsScalePerUnitAndOnlyDoneJobsCount(){
         long s=service(),c=counter("EQUIPMENT","h"),pump=counter("EQUIPMENT","h");
         long std=standard(s,c,"12.50");standard(s,pump,"5");long b=book(s,"2.50",today);

@@ -1,0 +1,114 @@
+"""Przechodzi po wszystkich ekranach CRM na danych z screen_data.sql, na telefonie 360 px.
+
+Pojedyncze zestawy sprawdzają po kilka ekranów z kilkoma wpisami. Ten szuka tego, co widać dopiero przy
+prawdziwej ilości danych: martwych odnośników, błędów skryptów, wystających ekranów, zepsutych zdjęć,
+za niskich przycisków oraz surowych liczb, dat i złej odmiany słów.
+"""
+import re
+from collections import deque
+from datetime import date, timedelta
+from html import unescape
+from pathlib import Path
+
+from playwright.sync_api import Error
+
+START = ('/today', '/calendar', '/calendar?add=true', '/orders', '/orders?list=true', '/orders?history=true', '/customers', '/callbacks',
+         '/online', '/online/results', '/costs', '/costs?view=car', '/costs?view=equipment', '/costs?view=chemistry', '/costs?view=fixed',
+         '/costs?view=all', '/costs/editor', '/fuel', '/fuel/legacy', '/equipment', '/equipment/standards', '/dashboard', '/dashboard?range=month&mode=actual',
+         '/dashboard?range=month&mode=plan', '/day-closeout', '/notes', '/notes/editor', '/search?q=a', '/more',
+         '/settings', '/settings/services', '/settings/costs', '/settings/areas', '/settings/data')
+SKIP = re.compile(r'\.(css|js|svg|png|webmanifest)\b|/logout|/restore|/delete')
+SAMPLES = 3  # tyle adresów jednego rodzaju wystarczy, np. trzy różne zlecenia
+
+# 22.12 i 12.2026 to daty, 8.163 i 160000.5 to liczby zapisane po komputerowemu.
+RAW = re.compile(r'\d{4}-\d{2}-\d{2}'
+                 r'|(?<![\d.,])(?!(?:0?[1-9]|[12]\d|3[01])\.(?:0[1-9]|1[0-2])(?!\d))(?!(?:0[1-9]|1[0-2])\.20\d\d)\d+\.\d+(?![\d.])'
+                 r'|\b(?:null|true|false|undefined|NaN|PLANNED|DONE|CANCELLED|WAITING|ACCEPTED|DECLINED|OPERATING|INVESTMENT|COVERED|[A-Z]{3,}_[A-Z_]+)\b'
+                 r'|\$\{|\?\?')
+NOUNS = [words.split() for words in (
+    'zlecenie zlecenia zleceń', 'wizyta wizyty wizyt', 'dzień dni dni', 'klient klienci klientów', 'zgłoszenie zgłoszenia zgłoszeń',
+    'zapytanie zapytania zapytań', 'zdjęcie zdjęcia zdjęć', 'wpis wpisy wpisów', 'krok kroki kroków', 'godzina godziny godzin',
+    'minuta minuty minut', 'usługa usługi usług', 'miesiąc miesiące miesięcy', 'odczyt odczyty odczytów', 'pozycja pozycje pozycji',
+    'przypomnienie przypomnienia przypomnień', 'notatka notatki notatek', 'numer numery numerów')]
+COUNTED = re.compile(r'(?<![\d.,–-])(\d+)[ \u00a0](' + '|'.join(sorted({w for words in NOUNS for w in words}, key=len, reverse=True)) + r')\b')
+# „z 3 zleceń”, „w 2 dni”: po przyimku obowiązują inne formy.
+PREPOSITION = re.compile(r'\b(?:z|ze|w|we|do|od|po|na|za|co|ok\.|przez)[ \u00a0]$', re.I)
+
+LAYOUT = """() => {
+  document.querySelectorAll('main details').forEach(node => { node.open = true; });
+  const found = [], root = document.documentElement;
+  if (root.scrollWidth > innerWidth) found.push('ekran wystaje o ' + (root.scrollWidth - innerWidth) + ' px');
+  for (const image of document.images)
+    if (image.getAttribute('src') && image.complete && !image.naturalWidth && image.loading !== 'lazy') found.push('zepsute zdjęcie ' + image.getAttribute('src'));
+  for (const node of document.querySelectorAll('main a, main button, main summary, main select, main input:not([type=hidden])')) {
+    if (!node.checkVisibility() || node.closest('p') || ['checkbox', 'radio'].includes(node.type)) continue;
+    const box = (node.closest('label') || node).getBoundingClientRect();
+    if (box.width && box.height && box.height < 36) found.push('niski przycisk ' + Math.round(box.height) + ' px: ' + (node.innerText || node.name || node.className).trim().slice(0, 40));
+  }
+  return found;
+}"""
+TEXT = """() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],[placeholder],[title],[alt]')]
+  .filter(node => node.checkVisibility()).flatMap(node => ['aria-label', 'placeholder', 'title', 'alt'].map(name => node.getAttribute(name) || ''))].join('\\n')"""
+
+
+def kind(address):
+    address = re.sub(r'[0-9a-f]{8}-[0-9a-f-]{27}', 'U', address)
+    return re.sub(r'\d+', '#', re.sub(r'\d{4}-\d\d(-\d\d)?', 'D', address))
+
+
+def wrong_texts(text):
+    for line in text.splitlines():
+        for match in RAW.finditer(line):
+            yield 'surowy zapis „' + line[max(0, match.start() - 40):match.end() + 20].strip() + '”'
+        for match in COUNTED.finditer(line):
+            number, word = int(match[1]), match[2]
+            form = 0 if number == 1 else 1 if number % 10 in (2, 3, 4) and number % 100 not in (12, 13, 14) else 2
+            if not PREPOSITION.search(line[:match.start()]) and not any(words[form] == word for words in NOUNS):
+                yield 'zła odmiana „' + match[0] + '”'
+
+
+def verify_screens(page, base, out, sql):
+    sql((Path(__file__).with_name('screen_data.sql')).read_text(encoding='utf-8'))
+    request, today, problems = page.context.request, date.today(), []
+    prefix = re.sub(r'^https?://[^/]+', '', base)
+    queue = deque((address, 'start') for address in START)
+    queue.extend((f'/{name}?date={today + timedelta(days=shift)}', 'start') for name in ('today', 'day-closeout') for shift in (-40, -21, -8, -2, -1, 1, 3))
+    seen, samples, screens = set(), {}, {}
+    while queue:
+        address, source = queue.popleft()
+        if address in seen or samples.get(kind(address), 0) >= SAMPLES:
+            continue
+        seen.add(address)
+        samples[kind(address)] = samples.get(kind(address), 0) + 1
+        try:
+            response = request.get(base + address)
+        except Error:  # błąd w połowie szablonu: serwer wysłał już początek strony i zerwał połączenie
+            problems.append(f'ekran {address} otwarty z {source} urywa się w połowie')
+            continue
+        if response.status >= 400:
+            problems.append(f'odnośnik {address} na ekranie {source} daje błąd {response.status}')
+            continue
+        if 'text/html' not in response.headers.get('content-type', ''):
+            continue
+        body = response.text()
+        if '</main>' in body:
+            screens.setdefault(kind(address), address)
+        for link in re.findall(r'<a\b[^>]*?\shref="([^"#]+)', body):
+            link = unescape(link)
+            if link.startswith(prefix + '/') and not link.startswith('//') and not SKIP.search(link):
+                queue.append((link[len(prefix):], address))
+    page.set_viewport_size({'width': 360, 'height': 780})
+    current = ['']
+    page.on('pageerror', lambda error: problems.append(f'{current[0]}: błąd skryptu {error}'))
+    page.on('response', lambda response: problems.append(f'{current[0]}: {response.url.replace(base, "")} daje błąd {response.status}') if response.status >= 400 else None)
+    for address in screens.values():
+        current[0] = address
+        page.goto(base + address, wait_until='load')
+        problems.extend(f'{address}: {text}' for text in page.evaluate(LAYOUT))
+        page.wait_for_timeout(120)
+        problems.extend(f'{address}: {text}' for text in wrong_texts(page.evaluate(TEXT)))
+    unique = {re.sub(r'\d+', '#', problem): problem for problem in reversed(problems)}  # to samo na wielu ekranach pokazujemy raz
+    (out / 'screens.txt').write_text('\n'.join(problems) + '\n', encoding='utf-8')
+    assert not unique, '\n' + '\n'.join(list(unique.values())[::-1][:40])
+    assert len(screens) >= 80, f'Znaleziono tylko {len(screens)} rodzajów ekranów'
+    print(f'PASS {len(screens)} rodzajów ekranów i {len(seen)} odnośników na danych z trzech miesięcy: bez martwych odnośników, błędów, surowych liczb i wystających elementów.', flush=True)

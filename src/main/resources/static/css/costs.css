@@ -5,3 +5,5 @@
 .cost-receipt-actions label {position:relative;display:flex;align-items:center;justify-content:center;width:100%;margin:0}
 .cost-receipt-actions label:focus-within {outline:3px solid #0876bd;outline-offset:3px}
 .cost-receipt-status:empty {display:none}
+/* Długa nazwa sprzętu zawija się nad przyciskami. */
+.asset-main .costs-heading{flex-wrap:wrap}.asset-main .costs-heading h1{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}

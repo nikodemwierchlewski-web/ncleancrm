@@ -77,13 +77,17 @@ public class ContextService {
             SELECT 1 FROM booking b WHERE b.customer_id=c.id AND b.status='PLANNED'
             AND b.removed_at IS NULL AND b.day>=?)
         """;
-    public List<Map<String,Object>> callbacks(){
+    public static final int CALLBACKS_ON_PAGE=25;
+    public List<Map<String,Object>> callbacks(int page){
+        if(page<0||page>100000) throw new IllegalArgumentException("Sprawdź numer strony.");
         var today=BusinessDates.today();
-        return db.queryForList("SELECT c.* "+DUE+" ORDER BY c.due,c.name,c.id",today,today);
+        return db.queryForList("SELECT c.* "+DUE+" ORDER BY c.due,c.name,c.id LIMIT ? OFFSET ?",
+            today,today,CALLBACKS_ON_PAGE,page*CALLBACKS_ON_PAGE);
     }
+    /** Trzy najpilniejsze; „total” w każdym wierszu to liczba wszystkich. */
     public List<Map<String,Object>> priorityCallbacks(){
         var today=BusinessDates.today();
-        var rows=db.queryForList("SELECT c.* "+DUE+" ORDER BY c.due,c.name,c.id LIMIT 3",today,today);
+        var rows=db.queryForList("SELECT c.*,count(*) OVER() total "+DUE+" ORDER BY c.due,c.name,c.id LIMIT 3",today,today);
         for(var row:rows){
             row.put("token",UUID.randomUUID());
             row.put("overdue",((java.sql.Date)row.get("due")).toLocalDate().isBefore(today));

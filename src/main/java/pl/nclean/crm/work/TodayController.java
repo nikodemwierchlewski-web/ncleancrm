@@ -32,8 +32,9 @@ public class TodayController {
             model.addAttribute("fresh",priorities.stream().filter(t->!t.awaiting()).toList());
             model.addAttribute("waiting",priorities.stream().filter(OnlineService.Task::awaiting).toList());
             model.addAttribute("availability",online.todayOpenings());
-            model.addAttribute("dueCount",contacts.dueCount());
-            model.addAttribute("callbacks",contacts.priorityCallbacks());
+            var callbacks=contacts.priorityCallbacks();
+            model.addAttribute("dueCount",callbacks.isEmpty()?0L:callbacks.get(0).get("total"));
+            model.addAttribute("callbacks",callbacks);
         }
         if(!day.isBefore(BusinessDates.today())) model.addAttribute("routeHints",online.routeHints(day));
         var active=work.active();model.addAttribute("active",active);

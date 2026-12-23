@@ -34,7 +34,7 @@ jobs:
           python3 -m playwright install --with-deps chromium
           crm_chromium="$(python3 -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
           # Trzy zestawy naraz, każdy na własnej bazie; jeden błąd zatrzymuje całość na czerwono.
-          printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources daily settlement | xargs -P 3 -I{} \
+          printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources daily settlement screens | xargs -P 3 -I{} \
             python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-{}" --chromium "$crm_chromium" --{}-only
           python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-insights" --chromium "$crm_chromium" --customer-insights-only --context-path ''
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

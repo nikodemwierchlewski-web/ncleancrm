@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.shared.BusinessDates;
 import pl.nclean.crm.shared.MonthlyAllocation;
+import pl.nclean.crm.ui.PolishText;
 
 /** Optional economic report projection. Does not write costs, fuel, bookings or payments. */
 @Service
@@ -82,7 +83,7 @@ public class DepreciationService {
         var effective=old==null?c.startMonth():current.isAfter(c.startMonth())?current:c.startMonth();
         var frozen=total(charges(c.assetId(),LocalDate.of(2000,1,1),effective.atDay(1).minusDays(1)),LocalDate.of(2000,1,1),effective.atDay(1).minusDays(1));
         var remaining=c.initialValue().subtract(c.residualValue()).subtract(frozen);
-        if(remaining.signum()<0)throw new IllegalArgumentException("Wartość początkowa minus końcowa nie może być niższa niż amortyzacja zachowana za wcześniejsze miesiące: "+frozen+" zł.");
+        if(remaining.signum()<0)throw new IllegalArgumentException("Wartość początkowa minus końcowa nie może być niższa niż amortyzacja zachowana za wcześniejsze miesiące: "+new PolishText().zl(frozen)+".");
         int monthsLeft=(int)ChronoUnit.MONTHS.between(effective,c.startMonth().plusMonths(c.months()));
         if(c.enabled() && remaining.signum()>0 && monthsLeft<1)throw new IllegalArgumentException("Wybrany okres już upłynął. Wydłuż okres albo wyłącz dalszą amortyzację.");
         long id=db.queryForObject("INSERT INTO equipment_depreciation_revision(asset_id,version,request_token,payload,effective_month,start_month,initial_value,residual_value,months,enabled,actor) VALUES (?,?,?,?::jsonb,?,?,?,?,?,?,?) RETURNING id",Long.class,

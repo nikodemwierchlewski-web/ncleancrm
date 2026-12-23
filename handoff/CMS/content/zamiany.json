@@ -102,6 +102,10 @@
   [
    "#1f8f45",
    "#1a7f3c"
+  ],
+  [
+   "line-height: 1.12 !important",
+   "line-height: 1.12"
   ]
  ],
  "each": {
@@ -112,7 +116,7 @@
    ],
    "description": [
     "Pranie tapicerki Biskupin z dojazdem do klienta. Kanapy, narożniki, materace i auta rodzinne. NCLEAN Wrocław – umów mobilne czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Biskupinie, m.in. w okolicy Olszewskiego, Bacciarellego i Spółdzielczej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Biskupinie. Dojazd gratis, wycena po zdjęciu. Okolice Olszewskiego, Bacciarellego i Spółdzielczej."
    ],
    "cut": [
     [
@@ -154,7 +158,7 @@
    ],
    "description": [
     "NCLEAN czyści tapicerkę samochodową i meblową na Borku. Auto pod domem, jasna kanapa w mieszkaniu, materace i fotele z dojazdem.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Borku, m.in. w okolicy Hallera, Powstańców Śląskich i Sudeckiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Borku. Dojazd gratis, wycena po zdjęciu. Okolice Hallera, Powstańców Śląskich i Sudeckiej."
    ],
    "cut": [
     [
@@ -246,7 +250,7 @@
    ],
    "description": [
     "Pranie tapicerki Gaj z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów mobilne czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Gaju, m.in. w okolicy Borowskiej, Świeradowskiej i Krynickiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Gaju. Dojazd gratis, wycena po zdjęciu. Okolice Borowskiej, Świeradowskiej i Krynickiej."
    ],
    "cut": [
     [
@@ -272,7 +276,7 @@
    ],
    "description": [
     "Pranie Tapicerki Grabiszyn i Grabiszynek - NCLEAN - dojazd za darmo, wysoka skutecznosc, pranie tapicerki samochodowej i meblowej.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Grabiszynie i Grabiszynku, m.in. w okolicy Grabiszyńskiej, Hallera i Inżynierskiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Grabiszynie i Grabiszynku. Dojazd gratis, wycena po zdjęciu. Okolice Grabiszyńskiej i Hallera."
    ],
    "cut": [
     [
@@ -322,7 +326,7 @@
    ],
    "description": [
     "NCLEAN pierze tapicerkę na Jagodnie: narożniki w nowych mieszkaniach, materace i auta w garażach. Dojazd pod adres, szybka wycena po zdjęciu.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Jagodnie, m.in. w okolicy Buforowej, Kajdasza i Drabika. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Jagodnie. Dojazd gratis, wycena po zdjęciu. Okolice Buforowej, Kajdasza i Drabika."
    ],
    "cut": [
     [
@@ -352,7 +356,7 @@
    ],
    "description": [
     "NCLEAN czyści tapicerkę na Klecinie: narożniki, materace, krzesła i fotele samochodowe. Dojazd pod dom, garaż lub osiedle, wycena po zdjęciu.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Klecinie, m.in. w okolicy Wałbrzyskiej, Karmelkowej i Czekoladowej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Klecinie. Dojazd gratis, wycena po zdjęciu. Okolice Wałbrzyskiej, Karmelkowej i Czekoladowej."
    ],
    "cut": [
     [
@@ -386,7 +390,7 @@
    ],
    "description": [
     "Pranie tapicerki Kleczków z dojazdem do klienta. Kanapy, narożniki, materace i auta. NCLEAN Wrocław – umów mobilne czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Kleczkowie, m.in. w okolicy Trzebnickiej, Reymonta i Kleczkowskiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Kleczkowie. Dojazd gratis, wycena po zdjęciu. Okolice Trzebnickiej, Reymonta i Kleczkowskiej."
    ],
    "cut": [
     [
@@ -428,7 +432,7 @@
    ],
    "description": [
     "NCLEAN pierze tapicerkę na Kozanowie: kanapy w blokach, narożniki, materace i auta pod osiedlem. Dojazd pod adres, wycena po zdjęciu.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Kozanowie, m.in. w okolicy Dokerskiej, Kozanowskiej i Pilczyckiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Kozanowie. Dojazd gratis, wycena po zdjęciu. Okolice Dokerskiej, Kozanowskiej i Pilczyckiej."
    ],
    "cut": [
     [
@@ -482,7 +486,7 @@
    ],
    "description": [
     "Mobilne czyszczenie tapicerki na Krzykach: kanapy, narożniki, materace, fotele i auta. NCLEAN dojeżdża do mieszkań, domów, biur i garaży.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Krzykach, m.in. w okolicy Powstańców Śląskich, Sudeckiej i Sky Tower. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Krzykach. Dojazd gratis, wycena po zdjęciu. Okolice Powstańców Śląskich, Sudeckiej i Sky Tower."
    ],
    "cut": [
     [
@@ -508,7 +512,7 @@
    ],
    "description": [
     "NCLEAN pierze tapicerkę w Leśnicy: kanapy, narożniki, materace i auta pod domem. Mobilny dojazd bez wożenia mebli przez Wrocław.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach w Leśnicy, m.in. w okolicy Średzkiej, Dolnobrzeskiej i Marszowickiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach w Leśnicy. Dojazd gratis, wycena po zdjęciu. Okolice Średzkiej, Dolnobrzeskiej i Marszowickiej."
    ],
    "cut": [
     [
@@ -558,7 +562,7 @@
    ],
    "description": [
     "NCLEAN pierze tapicerkę na Muchoborze Wielkim: kanapy w mieszkaniach, auta w garażach, materace i narożniki. Dojazd pod adres i wycena po zdjęciu.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Muchoborze Wielkim, m.in. w okolicy Granicznej, Rakietowej i Mińskiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Muchoborze Wielkim. Dojazd gratis, wycena po zdjęciu. Okolice Granicznej, Rakietowej i Mińskiej."
    ],
    "cut": [
     [
@@ -612,7 +616,7 @@
    ],
    "description": [
     "Pranie tapicerki Nadodrze z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów mobilne czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Nadodrzu, m.in. w okolicy Roosevelta, Jedności Narodowej i Słowiańskiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Nadodrzu. Dojazd gratis, wycena po zdjęciu. Okolice Roosevelta, Jedności Narodowej i Słowiańskiej."
    ],
    "cut": [
     [
@@ -654,7 +658,7 @@
    ],
    "description": [
     "Pranie tapicerki Ołbin z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów mobilne czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Ołbinie, m.in. w okolicy Nowowiejskiej, Żeromskiego i Wyszyńskiego. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Ołbinie. Dojazd gratis, wycena po zdjęciu. Okolice Nowowiejskiej, Żeromskiego i Wyszyńskiego."
    ],
    "cut": [
     [
@@ -696,7 +700,7 @@
    ],
    "description": [
     "NCLEAN pierze tapicerkę na Ołtaszynie: narożniki w domach, materace, kanapy po dzieciach i auta pod garażem. Dojazd pod adres.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Ołtaszynie, m.in. w okolicy Ołtaszyńskiej, Zwycięskiej i Kutrzeby. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Ołtaszynie. Dojazd gratis, wycena po zdjęciu. Okolice Ołtaszyńskiej, Zwycięskiej i Kutrzeby."
    ],
    "cut": [
     [
@@ -726,7 +730,7 @@
    ],
    "description": [
     "NCLEAN czyści tapicerkę samochodową i meblową na Oporowie. Auto pod domem, kanapa w salonie, dojazd na miejsce i wycena po zdjęciu.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Oporowie, m.in. w okolicy Solskiego, Wiejskiej i Karmelkowej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Oporowie. Dojazd gratis, wycena po zdjęciu. Okolice Solskiego, Wiejskiej i Karmelkowej."
    ],
    "cut": [
     [
@@ -760,7 +764,7 @@
    ],
    "description": [
     "NCLEAN pierze tapicerkę na Partynicach: narożniki, materace, auta pod garażem i kanapy po dzieciach lub zwierzętach. Dojazd pod adres.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Partynicach, m.in. w okolicy Zwycięskiej, Partynickiej i Ołtaszyńskiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Partynicach. Dojazd gratis, wycena po zdjęciu. Okolice Zwycięskiej, Partynickiej i Ołtaszyńskiej."
    ],
    "cut": [
     [
@@ -790,7 +794,7 @@
    ],
    "description": [
     "Pranie tapicerki Plac Grunwaldzki z dojazdem do klienta. Kanapy, narożniki, materace i auta. NCLEAN Wrocław – umów mobilne czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach przy Placu Grunwaldzkim, m.in. w okolicy Curie-Skłodowskiej, Piastowskiej i Grunwaldzkiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach przy Placu Grunwaldzkim. Dojazd gratis, wycena po zdjęciu. Okolice Curie-Skłodowskiej i Piastowskiej."
    ],
    "cut": [
     [
@@ -832,7 +836,7 @@
    ],
    "description": [
     "NCLEAN pierze tapicerkę na Psim Polu: auta pod domem, kanapy, narożniki i materace. Dojazd na miejsce, wycena po zdjęciu.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Psim Polu, m.in. w okolicy Krzywoustego, Bora-Komorowskiego i Kiełczowskiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Psim Polu. Dojazd gratis, wycena po zdjęciu. Okolice Krzywoustego, Bora-Komorowskiego i Kiełczowskiej."
    ],
    "cut": [
     [
@@ -886,7 +890,7 @@
    ],
    "description": [
     "Pranie tapicerki Sępolno z dojazdem do klienta. Kanapy, narożniki, materace i auta rodzinne. NCLEAN Wrocław – umów mobilne czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Sępolnie, m.in. w okolicy Mickiewicza, Kosynierów Gdyńskich i Partyzantów. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Sępolnie. Dojazd gratis, wycena po zdjęciu. Okolice Mickiewicza, Kosynierów Gdyńskich i Partyzantów."
    ],
    "cut": [
     [
@@ -928,7 +932,7 @@
    ],
    "description": [
     "Pranie tapicerki Tarnogaj z dojazdem do klienta. Kanapy, narożniki, materace i tapicerka samochodowa. NCLEAN Wrocław – umów czyszczenie.",
-    "Pierzemy kanapy, narożniki, materace i fotele w autach na Tarnogaju, m.in. w okolicy Nyskiej, Pięknej i Tarnogajskiej. Dojazd gratis, wycena po zdjęciu."
+    "Pranie kanap, narożników, materacy i foteli w autach na Tarnogaju. Dojazd gratis, wycena po zdjęciu. Okolice Nyskiej, Pięknej i Tarnogajskiej."
    ],
    "cut": [
     [

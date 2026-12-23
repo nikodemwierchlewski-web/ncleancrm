@@ -147,6 +147,10 @@
    [
     "#1f8f45",
     "#1a7f3c"
+   ],
+   [
+    "line-height: 1.12 !important",
+    "line-height: 1.12"
    ]
   ]
  },

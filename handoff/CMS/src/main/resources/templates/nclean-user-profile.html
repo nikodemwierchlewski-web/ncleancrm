@@ -45,20 +45,15 @@
       crossorigin
     />
     <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
-    <title>Użytkownik [[${accountPrev.firstName}]] - Nclean Blog</title>
+    <title>[[${accountPrev.firstName}]], autor bloga | NCLEAN</title>
     <meta
       name="description"
-      content="Profil firmy Nclean, firmy zajmującej się polerowaniem reflektorów, polerowaniem reflektorów, praniem tapicerki samochodowej oraz meblowej. Wrocław i okolice z dojazdem do klienta."
+      content="Autor wpisów na blogu NCLEAN: pranie tapicerki meblowej i samochodowej oraz polerowanie reflektorów we Wrocławiu, z dojazdem do klienta."
     />
     <meta name="author" content="FishWeb" />
   </head>
 
   <body>
-    <h1 class="semanticHeader">
-      Witamy w serwisie Nclean blog! Pranie tapicerki samochodowej, meblowej,
-      polerowanie reflektorów, sprzątanie mieszkań i biur, tu znajdziesz
-      informacje na temat wszystkich tych tematów. Wrocław i okolice.
-    </h1>
     <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
     <div th:replace="~{fragments/nclean-profile.html :: nclean_profile}"></div>
     <div

@@ -98,7 +98,7 @@ class FieldVisitPostgresIT {
             .andExpect(content().string(containsString("Anna &lt;Test&gt;")))
             .andExpect(content().string(containsString("tel:600001100")))
             .andExpect(content().string(containsString("/online/contact/"+id+"/quote")))
-            .andExpect(content().string(containsString("Wycena · 150,00 zł")))
+            .andExpect(content().string(containsString("Wycena · 150,00\u00a0zł")))
             .andExpect(content().string(containsString("/online?open="+request+"#request-"+request)));
         String url="/today/queue/contact/"+id;
         mvc.perform(post(url).with(owner)).andExpect(status().isForbidden());
@@ -207,7 +207,7 @@ class FieldVisitPostgresIT {
         assertEquals(1,contacts.dueCount());
         records.reschedule(next,1,today,LocalTime.NOON,"DONE");
         assertEquals(1,contacts.dueCount());
-        assertEquals(id,contacts.callbacks().get(0).get("booking_id"));
+        assertEquals(id,contacts.callbacks(0).get(0).get("booking_id"));
         db.update("UPDATE crm_customer SET contact_due=?,callback_set_on=? WHERE id=?",today.minusDays(1),today,customer);
         var due=contacts.priorityCallbacks().get(0);
         assertEquals(true,due.get("overdue"));
@@ -215,6 +215,33 @@ class FieldVisitPostgresIT {
             .param("token",due.get("token").toString()).param("delay","1").param("fromToday","true"))
             .andExpect(redirectedUrl("/today?queueResult=postponed#today-actions"));
         assertEquals(0,contacts.dueCount());
+    }
+
+    @Test void callbacksComeInPagesAndSavingKeepsThePage() throws Exception {
+        var today=BusinessDates.today();
+        var owner=user("owner").roles("OWNER");
+        long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
+        db.update("UPDATE service_definition SET callback_months=6 WHERE id=?",service);
+        for(int i=0;i<26;i++){
+            var day=today.minusMonths(8).minusDays(i);
+            long id=records.book(UUID.randomUUID(),day,LocalTime.NOON,null,"Klient "+i,"6000002"+(10+i),"Test",
+                Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
+            records.reschedule(id,0,day,LocalTime.NOON,"DONE");
+        }
+        assertEquals(25,contacts.callbacks(0).size());
+        assertEquals("Klient 25",contacts.callbacks(0).get(0).get("name"));
+        mvc.perform(get("/callbacks").with(owner)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("26\u00a0klientów do kontaktu")))
+            .andExpect(content().string(containsString("/callbacks?page=1")));
+        var newest=contacts.callbacks(1).get(0);
+        assertEquals("Klient 0",newest.get("name"));
+        mvc.perform(post("/callbacks/"+newest.get("id")).with(owner).with(csrf()).param("version",newest.get("version").toString())
+            .param("token",UUID.randomUUID().toString()).param("delay","7").param("page","1"))
+            .andExpect(redirectedUrl("/callbacks?saved=1&page=1"));
+        // Druga strona jest już pusta, więc widać pierwszą zamiast „nie ma zaległych kontaktów”.
+        mvc.perform(get("/callbacks").with(owner).param("saved","1").param("page","1")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("25\u00a0klientów do kontaktu")))
+            .andExpect(content().string(containsString("Klient 25")));
     }
 
     @Autowired pl.nclean.crm.online.SalesReport sales;

@@ -1,5 +1,5 @@
-<div class="container" th:fragment="nclean_profile">
-  <div class="blog-post-container" th:if="${accountPrev.accountBio == null}">
+<div class="container" th:fragment="nclean_profile" th:with="own=${loggedUser != null and accountPrev.email == loggedUser.name}">
+  <div class="blog-post-container" th:if="${own and accountPrev.accountBio == null}">
     <div
       class="d-flex flex-column justify-content-center align-self-center align-items-center"
     >
@@ -29,13 +29,8 @@
   </div>
   <div
     class="blog-post-container"
-    th:unless="${accountPrev.accountBio == null}"
+    th:unless="${own and accountPrev.accountBio == null}"
   >
-    <h1 class="semanticHeader">
-      Usługi Nclean: Pranie Tapicerki samochodowej, pranie tapicerki meblowej,
-      polerowanie reflektorów, ozonowanie, sprzątanie mieszkań i biur. Wrocław i
-      okolice
-    </h1>
     <main>
       <div class="row justify-content-center">
         <div class="col-md-7 col-lg-4 mb-5 mb-lg-0 wow fadeIn">
@@ -55,27 +50,21 @@
                   <a
                     th:href="@{/}"
                     class="blog-post-author-link"
-                    aria-label="Przejdź do profilu firmy Nclean"
                   >
                     <img
                       th:src="@{'/image/nclean-profile.png'}"
                       class="rounded-3"
                       width="50"
                       height="50"
-                      alt="Zdjęcie profilowe firmy Nclean"
+                      alt=""
                     />
-                    <span
-                      class="text-primary"
-                      th:text="${accountPrev.firstName}"
-                      >Autor Postu</span
-                    >
+                    <span class="text-primary">Strona główna NCLEAN</span>
                   </a>
                 </div>
               </div>
               <div
                 class="blog-post-owner pt-2 pb-2"
-                sec:authorize="isAuthenticated()"
-                th:if="${accountPrev.email} == ${loggedUser.name}"
+                th:if="${own}"
               >
                 <a
                   class="btn btn-primary"
@@ -111,7 +100,7 @@
                 </li>
                 <li>
                   <a
-                    href="https://www.google.com/maps/place/NicoDetailing+-+pranie+tapicerki,+polerowanie+reflektorów,+czyszczenie+samochodu/@51.0752071,17.0031156,15z/data=!4m5!3m4!1s0x0:0x674197298b2c8d2f!8m2!3d51.0752071!4d17.0031156"
+                    href="https://www.google.com/maps?cid=7440394264077176111"
                     class="rounded-3"
                     aria-label="Zobacz jak dojechać do Nclean"
                     ><i class="bi bi-geo-alt-fill"></i
@@ -124,7 +113,7 @@
         <div class="col-lg-8">
           <div class="ps-lg-1-6 ps-xl-5">
             <div>
-              <p th:utext="${accountPrev.accountBio}">Account Bio</p>
+              <div th:utext="${accountPrev.accountBio}">Account Bio</div>
             </div>
           </div>
         </div>

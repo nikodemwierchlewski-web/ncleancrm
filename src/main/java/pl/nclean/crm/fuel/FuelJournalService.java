@@ -3,6 +3,7 @@ package pl.nclean.crm.fuel;
 import pl.nclean.crm.shared.DecimalInput;
 import pl.nclean.crm.shared.BusinessDates;
 import pl.nclean.crm.persistence.RequestReplay;
+import pl.nclean.crm.ui.PolishText;
 import java.math.*;
 import java.time.*;
 import java.util.*;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly=true)
 public class FuelJournalService {
+    private static final PolishText TEXT=new PolishText();
     private final JdbcTemplate db;
     private final RequestReplay replay;
     public FuelJournalService(RequestReplay replay,JdbcTemplate db){this.replay=replay;this.db=db;}
@@ -81,7 +83,7 @@ public class FuelJournalService {
         for(var row:rows){var date=day(row);if(date.isBefore(start)){prev=row;continue;}
             var gen=n(row,"generator_rate").multiply(BigDecimal.valueOf(((Number)row.get("generator_minutes")).longValue())).divide(new BigDecimal("60"),12,RoundingMode.HALF_UP);
             var km=prev==null?null:n(row,"odometer").subtract(n(prev,"odometer"));boolean adjacent=prev!=null&&day(prev).plusDays(1).equals(date);
-            String note=prev==null?"Pierwszy odczyt — punkt początkowy, bez dystansu.":adjacent?"Dystans od poprzedniego dnia: "+km.toPlainString()+" km.":"Od "+day(prev)+" do "+date+": "+km.toPlainString()+" km. Brak podziału na dni; koszt samochodu niepełny.";
+            String note=prev==null?"Pierwszy odczyt — punkt początkowy, bez dystansu.":adjacent?"Dystans od poprzedniego dnia: "+TEXT.qty(km)+" km.":"Od "+TEXT.date(day(prev))+" do "+TEXT.date(date)+": "+TEXT.qty(km)+" km. Brak podziału na dni; koszt samochodu niepełny.";
             var litres=adjacent?km.multiply(n(row,"car_rate")).divide(new BigDecimal("100")):null;
             result.put(date,new DayUsage(date,km,litres,litres==null?null:rounded(litres.multiply(n(row,"car_price"))),gen,rounded(gen.multiply(n(row,"generator_price"))),adjacent,true,note));prev=row;
         }

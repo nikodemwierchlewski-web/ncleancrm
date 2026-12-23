@@ -29,7 +29,7 @@
     const reading = () => {
       const car = fuel.elements.target.value === 'CAR';
       const last = car ? hint.dataset.car : hint.dataset.generator;
-      hint.textContent = last ? 'Ostatni odczyt · ' + last + (car ? ' km' : ' mth') : '';
+      hint.textContent = last ? 'Ostatni odczyt · ' + Number(last).toLocaleString('pl-PL') + (car ? ' km' : ' mth') : '';
       hint.hidden = !last;
     };
     fuel.addEventListener('change', reading);

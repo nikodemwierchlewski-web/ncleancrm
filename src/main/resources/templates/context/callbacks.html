@@ -11,7 +11,7 @@
 </form>
 </details>
 <p th:if="${customers.empty}">Na dziś nie ma zaległych kontaktów.</p>
-<p th:unless="${customers.empty}">Lista pomija klientów z umówioną wizytą. Przed kontaktem sprawdź zgodę klienta na wybrany kanał.</p>
+<p th:unless="${customers.empty}"><strong th:text="${#pl.count(total,'klient','klientów','klientów')+' do kontaktu.'}"></strong> Najdłużej czekający na górze. Lista pomija klientów z umówioną wizytą. Przed kontaktem sprawdź zgodę klienta na wybrany kanał.</p>
 <article class="card callback" th:each="c:${customers}">
 <h2><a th:href="@{/customers/{id}(id=${c.id})}" th:text="${c.name}"></a></h2>
 <p th:text="${'Kontakt · '+#dates.format(c.due,'dd.MM.yyyy')}"></p>
@@ -26,13 +26,13 @@
 <button type="button" class="button secondary" data-copy-quote data-copy-label="Skopiowano wiadomość.">Kopiuj wiadomość</button><span role="status"></span>
 </details>
 <form class="callback-actions" th:action="@{/callbacks/{id}(id=${c.id})}" method="post">
-<input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="token" th:value="${contactTokens.get(c.id)}">
+<input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="token" th:value="${contactTokens.get(c.id)}"><input type="hidden" name="page" th:value="${page}">
 <div class="contact-actions"><button class="button secondary" name="delay" value="1" formnovalidate>Jutro</button>
 <button class="button secondary" name="delay" value="7" formnovalidate>Za tydzień</button>
 <button class="button secondary" name="delay" value="30" formnovalidate>Za 30 dni</button></div>
 </form>
 <form class="callback-actions" th:action="@{/callbacks/{id}(id=${c.id})}" method="post">
-<input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="token" th:value="${contactTokens.get(c.id)}">
+<input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="token" th:value="${contactTokens.get(c.id)}"><input type="hidden" name="page" th:value="${page}">
 <details><summary>Zapisz wynik lub wybierz inną datę</summary>
 <label>Wynik<select name="outcome">
 <option value="CONTACT">Rozmowa</option><option value="INTERESTED">Zainteresowanie</option>
@@ -42,4 +42,8 @@
 <label>Notatka<input name="note" maxlength="1000"></label>
 <button class="button primary">Zapisz kontakt</button></details>
 </form>
-</article></main></body></html>
+</article>
+<nav class="actions pagination" th:if="${page gt 0 or hasNext}" aria-label="Strony listy">
+<a class="button secondary" th:if="${page gt 0}" th:href="@{/callbacks(page=${page-1})}">← Poprzednie</a>
+<span th:text="${'Strona '+(page+1)}"></span>
+<a class="button secondary" th:if="${hasNext}" th:href="@{/callbacks(page=${page+1})}">Następne →</a></nav></main></body></html>
