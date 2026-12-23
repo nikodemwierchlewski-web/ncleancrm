@@ -79,4 +79,4 @@
 <button class="button primary" type="submit" th:disabled="${expense['cancelled'] == true}">Zapisz wydatek</button></footer></form>
 <details class="cost-history" th:if="${!audit.empty}">
 <summary>Historia korekt</summary>
-<p th:each="a:${audit}" th:text="${#pl.stamp(a.created_at)+' · '+(a.old_amount != null ? #pl.zl(a.old_amount)+' → ' : '')+#pl.zl(a.amount)+' · anulowane: '+a.cancelled}"></p></details></body></html>
+<p th:each="a:${audit}" th:text="${#pl.stamp(a.created_at)+' · '+(a.old_amount != null ? #pl.zl(a.old_amount)+' → ' : '')+#pl.zl(a.amount)+(a.cancelled ? ' · anulowane' : '')}"></p></details></body></html>

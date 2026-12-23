@@ -152,7 +152,7 @@ def main():
                             expect(world).to_have_count(1)
                             world.scroll_into_view_if_needed()
                         if route == '/dashboard':
-                            expect(page.locator('[data-tycoon-summary] strong')).to_contain_text('zleceń uzupełnionych')
+                            expect(page.locator('[data-tycoon-summary] strong')).to_contain_text('Uzupełnione zlecenia:')
                     page.locator('[data-motion-toggle]').click()
                     expect(page.locator('[data-motion-toggle]')).to_have_attribute('aria-pressed', 'true')
                     page.goto(base + '/calendar')

@@ -4,9 +4,10 @@
  const cards=[...document.querySelectorAll('[data-main-goal]')];if(!cards.length)return;
  let goal=null,loading=false,saving=false,queued=false,lastShown=null,focusCard=null;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
+ const steps=n=>n+(n===1?' kroku':' kroków');
  const link=(text,path)=>{const n=node('a',text,'text-link');n.href=Nclean.url(path);return n;};
  function ring(g){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 132 140');svg.setAttribute('class','goal-pixel-ring');svg.setAttribute('role','img');svg.setAttribute('aria-label',g.total?g.done+' z '+g.total+' kroków, '+g.percent+' procent':'Cel bez kroków. Bez wyliczania procentu.');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 132 140');svg.setAttribute('class','goal-pixel-ring');svg.setAttribute('role','img');svg.setAttribute('aria-label',g.total?g.done+' z '+steps(g.total)+', '+g.percent+' procent':'Cel bez kroków. Bez wyliczania procentu.');
   const points=[[4,0],[5,0],[6,0],[7,1],[8,2],[9,3],[10,4],[10,5],[10,6],[9,7],[8,8],[7,9],[6,10],[5,10],[4,10],[3,9],[2,8],[1,7],[0,6],[0,5],[0,4],[1,3],[2,2],[3,1]];
   points.forEach(([x,y],i)=>{for(const shadow of [true,false]){const tile=document.createElementNS(svg.namespaceURI,'rect');tile.setAttribute('x',x*11+7);tile.setAttribute('y',y*11+7+(shadow?4:0));tile.setAttribute('width',9);tile.setAttribute('height',9);tile.setAttribute('fill',shadow?'#9dbbb7':g.total&&i<Math.floor(points.length*g.done/g.total)?'#147d8b':'#dbe9dd');svg.append(tile);}});
   const text=document.createElementNS(svg.namespaceURI,'text');text.setAttribute('x',66);text.setAttribute('y',71);text.setAttribute('text-anchor','middle');text.textContent=g.total?g.percent+'%':g.completed?'✓':'—';svg.append(text);return svg;
@@ -21,7 +22,7 @@
   const caption=card.querySelector('[data-goal-caption]');if(caption)caption.textContent=goal?'Cel · '+goal.title+(goal.total?' · '+goal.done+'/'+goal.total:''):'Wybierz główny cel';
   if(!goal){card.classList.add('is-empty');content.append(link('Wybierz główny cel →','/notes'));continue;}
   const body=node('div',null,'goal-body');if(!compact){const graphic=node('div',null,'goal-art');graphic.append(ring(goal));const img=node('img',null,'goal-cleaner');img.src=Nclean.url('/pixel/goal-cleaner.svg');img.width=96;img.height=88;img.alt='';graphic.append(img);content.append(graphic);body.append(node('small',goal.completed?'CEL OSIĄGNIĘTY':'TWÓJ GŁÓWNY CEL','goal-eyebrow'),node('h2',goal.title));}
-  const count=goal.total?goal.done+' z '+goal.total+' kroków':goal.completed?'Ukończony przez Ciebie.':'Cel bez kroków — ukończenie zaznaczasz samodzielnie.';body.append(node('p',count,'goal-count'));
+  const count=goal.total?goal.done+' z '+steps(goal.total):goal.completed?'Ukończony przez Ciebie.':'Cel bez kroków — ukończenie zaznaczasz samodzielnie.';body.append(node('p',count,'goal-count'));
   if(goal.total){const progress=node('progress');progress.max=goal.total;progress.value=goal.done;progress.setAttribute('aria-label','Postęp głównego celu');body.append(progress);window.NcleanMotion?.progress(progress,'main-goal:'+goal.id);}
   if(goal.due)body.append(node('small','Termin: '+goal.due.split('-').reverse().join('.'),'goal-due'));
   if(!goal.completed){const next=goal.steps.find(s=>!s.done);if(next)body.append(actionForm(goal,'step','□ '+next.text,next));else body.append(actionForm(goal,'done',goal.total?'✓ Potwierdź osiągnięcie celu':'✓ Cel osiągnięty'));}

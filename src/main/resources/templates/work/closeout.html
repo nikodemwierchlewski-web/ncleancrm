@@ -30,7 +30,7 @@
 <section class="review-hero" th:classappend="${review.closed ? 'is-closed' : ''}">
 <span class="hero-orb" aria-hidden="true">✓</span>
 <div>
-<h2 th:text="${review.closed ? 'Dzień sprawdzony ✓' : review.orders.empty ? 'Brak zleceń tego dnia' : review.complete+' z '+review.orders.size()+' zleceń gotowych'}"></h2>
+<h2 th:text="${review.closed ? 'Dzień sprawdzony ✓' : review.orders.empty ? 'Brak zleceń tego dnia' : 'Gotowe zlecenia: '+review.complete+' z '+review.orders.size()}"></h2>
 <p th:if="${review.changed}">Dane zmieniły się po zamknięciu. Sprawdź dzień ponownie.</p>
 <progress th:value="${review.complete}" th:max="${review.orders.empty ? 1 : review.orders.size()}" aria-label="Kompletne zlecenia"></progress></div></section>
 <p class="notice" role="status" th:if="${param.saved != null}">Zmiany zapisane.</p>

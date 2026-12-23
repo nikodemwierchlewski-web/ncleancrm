@@ -69,6 +69,7 @@ def verify_depreciation(page, base, output):
     page.locator('.finance-more>summary').click()
     page.get_by_label('Uwzględnij amortyzację ekonomiczną', exact=True).check()
     page.get_by_role('button', name='Zastosuj', exact=True).click()
+    page.wait_for_load_state()  # The day list comes after the total in the page.
     assert amount('[data-today-profit]') == base_profit - Decimal('100.00')
     daily = page.locator('[data-chart-select] option').evaluate_all('(els)=>els.map(e=>e.dataset.profit)')
     assert sum(map(Decimal, daily)) == amount('[data-today-profit]')

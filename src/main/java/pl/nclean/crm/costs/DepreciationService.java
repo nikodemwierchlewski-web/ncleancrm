@@ -141,7 +141,7 @@ public class DepreciationService {
         var start=LocalDate.of(asOf.getYear(),1,1);var end=LocalDate.of(asOf.getYear(),12,31);
         var annual=total(charges(asset,start,end),start,end);
         var accrued=total(charges(asset,LocalDate.of(2000,1,1),asOf),LocalDate.of(2000,1,1),asOf);
-        var status=!plan.enabled()?"Wyłączona od "+plan.effectiveMonth():m.isBefore(plan.startMonth())?"Jeszcze nierozpoczęta":m.isAfter(plan.startMonth().plusMonths(plan.months()-1))?"Okres zakończony":"Liniowa";
+        var status=!plan.enabled()?"Wyłączona od "+plan.effectiveMonth().format(java.time.format.DateTimeFormatter.ofPattern("MM.yyyy")):m.isBefore(plan.startMonth())?"Jeszcze nierozpoczęta":m.isAfter(plan.startMonth().plusMonths(plan.months()-1))?"Okres zakończony":"Liniowa";
         return new Detail(plan,asOf,monthly,annual,accrued,plan.initialValue().subtract(accrued).max(plan.residualValue()),status,history);
     }
 }
