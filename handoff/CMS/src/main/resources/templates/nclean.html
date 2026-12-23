@@ -255,23 +255,21 @@
   // Zdjęcia tylko z tej usługi, w pełnym rozmiarze.
   function openGallery(thumb) {
     const thumbs = [...thumb.closest('.row').querySelectorAll('.gallery-thumb-wrapper')];
-    currentImages = thumbs.map(item => item.querySelector('img').src.replace('/uploads/mini/320/', '/uploads/'));
+    currentImages = thumbs.map(item => item.querySelector('img'));
     currentImageIndex = thumbs.indexOf(thumb);
     renderSlide();
     bootstrap.Modal.getOrCreateInstance(document.getElementById('myModal')).show();
   }
   function renderSlide(){
-    const content = document.getElementById("modalDynamicContent");
-    const numberText = document.querySelector(".numberText");
-    if(currentImages.length > 0) {
-      content.innerHTML = `
-            <img src="${currentImages[currentImageIndex]}"
-                 class="d-block w-100 animate__animated animate__fadeIn"
-                 alt="Zdjęcie realizacji NCLEAN" style="max-height: 80vh; object-fit: contain;">
-        `;
-      numberText.innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
-
-    }
+    const thumb = currentImages[currentImageIndex];
+    if (!thumb) return;
+    const image = new Image();
+    image.className = 'd-block w-100 animate__animated animate__fadeIn';
+    image.style.cssText = 'max-height: 80vh; object-fit: contain;';
+    image.alt = thumb.alt;
+    image.src = thumb.src.replace('/uploads/mini/320/', '/uploads/');
+    document.getElementById('modalDynamicContent').replaceChildren(image);
+    document.querySelector('.numberText').innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
   }
   function changeSlide(direction) {
     currentImageIndex += direction;
@@ -355,6 +353,7 @@
             },
             navigation: { nextEl: ".swiper-button-next", prevEl: ".swiper-button-prev" },
             pagination: { el: ".swiper-pagination", clickable: true },
+            a11y: { prevSlideMessage: 'Poprzedni wpis', nextSlideMessage: 'Następny wpis', firstSlideMessage: 'To pierwszy wpis', lastSlideMessage: 'To ostatni wpis', paginationBulletMessage: 'Pokaż wpis {{index}}' },
         });
     }
 

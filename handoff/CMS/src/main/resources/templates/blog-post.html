@@ -86,7 +86,6 @@
                     <a
                       th:href="@{'/account/' + ${post.account.firstName}}"
                       class="blog-post-author-link"
-                      aria-label="Przejdź do profilu firmy Nclean"
                     >
                       <img
                         th:src="@{'/image/nclean-profile.png'}"
@@ -179,9 +178,9 @@
                       class="col-4"
                       th:each="image, iterStat : ${gallery}"
                     >
-                      <div
+                      <button
+                        type="button"
                         class="gallery-thumb-wrapper"
-                        style="cursor: pointer"
                         th:onclick="|openModalWithImage(${iterStat.index})|"
                       >
                         <img
@@ -192,9 +191,9 @@
                           class="imgModalGallery"
                           width="150"
                           height="150"
-                          th:alt="${post.imageAlt ?: post.title}"
+                          th:alt="|${post.imageAlt ?: post.title}, zdjęcie ${iterStat.count} z ${iterStat.size}|"
                         />
-                      </div>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -249,6 +248,7 @@
             <div id="modalDynamicContent"></div>
             <button
               type="button"
+              aria-label="Poprzednie zdjęcie"
               class="prev btn position-absolute top-50 start-0 translate-middle-y"
               onclick="changeSlide(-1)"
             >
@@ -256,6 +256,7 @@
             </button>
             <button
               type="button"
+              aria-label="Następne zdjęcie"
               class="next btn position-absolute top-50 end-0 translate-middle-y"
               onclick="changeSlide(1)"
             >

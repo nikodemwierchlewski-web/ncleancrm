@@ -14,14 +14,15 @@ function openModalWithImage(index) {
     myModal.show();
 };
 function renderSlide() {
-    const content = document.getElementById("modalDynamicContent");
-    const numberText = document.querySelector(".numberText");
-    if (currentImages.length > 0) {
-        content.innerHTML = `<img src="${currentImages[currentImageIndex]}"
-                 class="d-block w-100 animate__animated animate__fadeIn"
-                 alt="Zdjęcie realizacji NCLEAN" style="max-height: 80vh; object-fit: contain;">`;
-        numberText.innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
-    }
+    const thumb = currentImages[currentImageIndex];
+    if (!thumb) return;
+    const image = new Image();
+    image.className = "d-block w-100 animate__animated animate__fadeIn";
+    image.style.cssText = "max-height: 80vh; object-fit: contain;";
+    image.alt = thumb.alt;
+    image.src = thumb.dataset.full;
+    document.getElementById("modalDynamicContent").replaceChildren(image);
+    document.querySelector(".numberText").innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
 };
 function changeSlide(direction) {
     currentImageIndex += direction;
@@ -30,8 +31,7 @@ function changeSlide(direction) {
     renderSlide();
 };
 function fillImagesArray() {
-    const images = document.querySelectorAll(".gallery-thumb-wrapper img");
-    currentImages = Array.from(images).map((img) => img.dataset.full || img.src);
+    currentImages = [...document.querySelectorAll(".gallery-thumb-wrapper img")];
 };
 document.addEventListener("DOMContentLoaded", function () {
   let navOffcanvas = document.getElementById("offcanvasExample");

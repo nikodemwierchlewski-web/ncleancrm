@@ -42,11 +42,15 @@ for url in phrases['pages']:
     rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
                 f"VALUES (true,$t${own['title'][0]}$t$,$t${own['description'][0]}$t$,'test','{url}',$tresc${body}$tresc$);")
 rows.append("INSERT INTO account(is_enabled,id,email,first_name,password) VALUES (true,1,'test@example.invalid','Test','bez hasła');")
-for post in json.loads((CONTENT / 'posts.json').read_text(encoding='utf-8')):
+posts = json.loads((CONTENT / 'posts.json').read_text(encoding='utf-8'))
+new_posts = [post for post in posts if post.get('new')]
+for post in posts:
+    if post in new_posts:
+        continue
     before = post['before']
     body = '<h1>Wpis</h1>' + ''.join(f'<div>{old}</div>' for old, _ in post['replace'])
-    rows.append('INSERT INTO post(published,account_id,created_at,updated_at,images,image_file_path,html_url,title,html_title,html_description,body) '
-                f"VALUES (true,1,now(),now(),ARRAY['brak.jpg'],'wpis.jpg',$t${post['url']}$t$,$t${before['title']}$t$,$t${before['html_title']}$t$,$t${before['html_description']}$t$,$t${body}$t$);")
+    rows.append('INSERT INTO post(published,account_id,created_at,updated_at,images,image_file_path,html_url,title,html_title,html_description,image_alt,body) '
+                f"VALUES (true,1,now(),now(),ARRAY['brak.jpg'],'wpis.jpg',$t${post['url']}$t$,$t${before['title']}$t$,$t${before['html_title']}$t$,$t${before['html_description']}$t$,$t${before['image_alt']}$t$,$t${body}$t$);")
 # Usługi z panelu: cztery z własną stroną i jedna otwierana w oknie.
 for number, option in enumerate(('pranie-tapicerki-meblowej', 'czyszczenie-samochodów', 'polerowanie-reflektorów', 'pranie-dywanów-i-wykładzin', 'ozonowanie'), 1):
     rows.append('INSERT INTO offer(id,front_image_mobile,front_image_desktop,front_image_alt,offer_header,offcanvas_header,offcanvas_option,offer_description) '
@@ -56,7 +60,7 @@ rows.append("INSERT INTO offer_offcanvas_good_to_know VALUES (5,'Usuwa zapachy')
 rows.append("INSERT INTO offer_qa(offer_id,question,answer) VALUES (5,'1. Jak?','1. Tak.'),(5,'2. Czy ozonowanie zabija koronowirusa?','2. Tak.'),(5,'3. Auta?','3. Tak.');")
 sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
-for name in {'wpis.jpg'} | {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:
+for name in {'wpis.jpg'} | {post['photo'] for post in new_posts} | {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:
     (uploads / name).write_bytes(b'test')
 
 with tempfile.TemporaryDirectory() as folder:
@@ -75,6 +79,12 @@ with tempfile.TemporaryDirectory() as folder:
     run('check_site.py', base, code=1)  # bez nowej treści pełna kontrola musi się nie udać
     run('cms_content.py', 'apply', saved)
     run('check_site.py', base)
+    listing = "SELECT string_agg(html_url||'|'||image_alt||'|'||account_id,' ' ORDER BY html_url) FROM post"
+    for post in posts:
+        if f"{post['url']}|{post['after']['image_alt']}|1" not in sql(listing):
+            sys.exit(f"Wpis {post['url']}: brak albo stary opis zdjęcia")
     run('cms_content.py', 'undo', saved)
+    if any(post['url'] in sql(listing) for post in new_posts) or not all(post['before']['image_alt'] in sql(listing) for post in posts if post not in new_posts):
+        sys.exit('Po cofnięciu został nowy wpis albo nowy opis zdjęcia')
     run('check_site.py', base, '--bez-tresci')
 print('Próba publikacji i cofnięcia udana')

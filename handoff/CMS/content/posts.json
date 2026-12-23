@@ -4,12 +4,14 @@
   "before": {
    "title": "Pranie foteli samochodowych brudnych zakażonych pleśnią",
    "html_title": "Pranie tapicerki nie zawsze jest takie proste",
-   "html_description": "Profesjonalne pranie tapicerki samochodowej wykonane przez NCLEAN we Wrocławiu. Zdjęcie przedstawia fotel samochodowy przed i po czyszczeniu – usunięcie zabrudzeń, osadów oraz przywrócenie naturalnego koloru tapicerki. Mobilne czyszczenie wnętrza."
+   "html_description": "Profesjonalne pranie tapicerki samochodowej wykonane przez NCLEAN we Wrocławiu. Zdjęcie przedstawia fotel samochodowy przed i po czyszczeniu – usunięcie zabrudzeń, osadów oraz przywrócenie naturalnego koloru tapicerki. Mobilne czyszczenie wnętrza.",
+   "image_alt": "pranie tapicerki, brudny fotel, pranie samochodu Wrocław"
   },
   "after": {
    "title": "Pranie foteli samochodowych z pleśnią, krok po kroku",
    "html_title": "Pranie foteli samochodowych z pleśnią Wrocław",
-   "html_description": "Jak pierzemy brudne fotele samochodowe we Wrocławiu: ocena materiału, odkurzanie, odplamianie i pranie ekstrakcyjne. Schnięcie 6–12 godzin, dojazd gratis."
+   "html_description": "Jak pierzemy brudne fotele samochodowe we Wrocławiu: ocena materiału, odkurzanie, odplamianie i pranie ekstrakcyjne. Schnięcie 6–12 godzin, dojazd gratis.",
+   "image_alt": "Czarny fotel samochodowy wyjęty z auta do prania"
   },
   "replace": [
    [
@@ -75,12 +77,14 @@
   "before": {
    "title": "Czyszczenie samochodu ciężarowego - jak czyścimy tapicerkę w TIR?",
    "html_title": "Czyszczenie samochodu ciężarowego",
-   "html_description": "Czyszczenie tapicerki w samochodach ciężarowych potrafi być wyzwaniem, ze względu na ciężki dostęp do wielu miejsc. Dodatkowo, ciągniki siodłowe moga być wyjątkowo zapuszczone."
+   "html_description": "Czyszczenie tapicerki w samochodach ciężarowych potrafi być wyzwaniem, ze względu na ciężki dostęp do wielu miejsc. Dodatkowo, ciągniki siodłowe moga być wyjątkowo zapuszczone.",
+   "image_alt": "Pranie kabiny ciężarowej, czyszczenie kabiny kierowcy, pranie materacy w kabinie ciężarowej, detailing TIR, czyszczenie samochodu ciężarowego"
   },
   "after": {
    "title": "Czyszczenie kabiny TIR-a: jak pierzemy tapicerkę",
    "html_title": "Pranie tapicerki w TIR-ze Wrocław",
-   "html_description": "Czyszczenie kabiny ciężarówki we Wrocławiu i okolicach: fotele, materac, podsufitka i plastiki. Przyjeżdżamy do kierowcy lub firmy, dojazd gratis."
+   "html_description": "Czyszczenie kabiny ciężarówki we Wrocławiu i okolicach: fotele, materac, podsufitka i plastiki. Przyjeżdżamy do kierowcy lub firmy, dojazd gratis.",
+   "image_alt": "Kabina ciężarówki MAN: kierownica, deska i schowki przed czyszczeniem i po nim"
   },
   "replace": [
    [
@@ -94,12 +98,14 @@
   "before": {
    "title": "Pranie zniszczonego przez dzieci narożnika",
    "html_title": "Pranie narożnika zniszczonego przez dzieci",
-   "html_description": "Jak wygląda pranie zniszczonego narożnika? Czy uda się wyciągnąć jak najwięcej plam bez niszczenia materiału? Pranie narożnika Wrocław to usługa, dzięki której zadbasz o swoje meble bez niszczenia materiału."
+   "html_description": "Jak wygląda pranie zniszczonego narożnika? Czy uda się wyciągnąć jak najwięcej plam bez niszczenia materiału? Pranie narożnika Wrocław to usługa, dzięki której zadbasz o swoje meble bez niszczenia materiału.",
+   "image_alt": "Brudny narożnik, zabrudzona kanapa, pranie tapicerki, plamy na kanapie, szara kanapa z plamami"
   },
   "after": {
    "title": "Pranie narożnika zniszczonego przez dzieci",
    "html_title": "Pranie narożnika po dzieciach Wrocław",
-   "html_description": "Narożnik z plamami po napojach, jedzeniu i małych rękach. Zobacz, kiedy domowe sposoby nie wystarczą i jak pierzemy narożniki we Wrocławiu z dojazdem."
+   "html_description": "Narożnik z plamami po napojach, jedzeniu i małych rękach. Zobacz, kiedy domowe sposoby nie wystarczą i jak pierzemy narożniki we Wrocławiu z dojazdem.",
+   "image_alt": "Szary narożnik z plamami i ten sam narożnik po praniu"
   },
   "replace": []
  },
@@ -108,12 +114,14 @@
   "before": {
    "title": "Jak polerujemy reflektory w NCLEAN?",
    "html_title": "Jak polerujemy reflektory w NCLEAN",
-   "html_description": "Polerowanie reflektorów pozwala odzyskać ich estetyczny wygląd, poprawia widoczność drogi oraz pozwala ograniczyć problemy z przeglądem technicznym pojazdu. "
+   "html_description": "Polerowanie reflektorów pozwala odzyskać ich estetyczny wygląd, poprawia widoczność drogi oraz pozwala ograniczyć problemy z przeglądem technicznym pojazdu. ",
+   "image_alt": "Wypolerowany reflektor we Wrocławiu, polerka reflektorów, odnowa lamp, regeneracja reflektora, wyczyszczony reflektor przed i po, efekt polerowania, polerowanie reflektorów Wrocław"
   },
   "after": {
    "title": "Jak polerujemy reflektory w NCLEAN?",
    "html_title": "Polerowanie reflektorów krok po kroku",
-   "html_description": "Ocena lamp, zabezpieczenie lakieru, szlifowanie, polerowanie i powłoka ochronna. Zobacz, jak odnawiamy zmatowiałe reflektory we Wrocławiu w 1–2 godziny."
+   "html_description": "Ocena lamp, zabezpieczenie lakieru, szlifowanie, polerowanie i powłoka ochronna. Zobacz, jak odnawiamy zmatowiałe reflektory we Wrocławiu w 1–2 godziny.",
+   "image_alt": "Zmatowiały reflektor przed polerowaniem i przejrzysty po nim"
   },
   "replace": []
  },
@@ -122,12 +130,14 @@
   "before": {
    "title": "Polerowanie lamp Wrocław Krzyki - Renault Laguna 3",
    "html_title": "Polerowanie lamp Wrocław Krzyki",
-   "html_description": "Polerowanie reflektorów Wrocław Krzyki z dojazdem do klienta. Zobacz realizację NCLEAN pod miejscem pracy - odnowienie lamp, efekt przed i po."
+   "html_description": "Polerowanie reflektorów Wrocław Krzyki z dojazdem do klienta. Zobacz realizację NCLEAN pod miejscem pracy - odnowienie lamp, efekt przed i po.",
+   "image_alt": "Polerowanie lamp, wypolerowane reflektory, czysta lampa, widoczność w aucie, nowe lampy"
   },
   "after": {
    "title": "Polerowanie lamp na Krzykach: Renault Laguna 3",
    "html_title": "Polerowanie lamp Wrocław Krzyki: Renault Laguna",
-   "html_description": "Reflektory Renault Laguna 3 odnowione na Krzykach pod pracą klienta, w niecałe 2 godziny. Zobacz zdjęcie przed i po. Dojeżdżamy gratis w całym Wrocławiu."
+   "html_description": "Reflektory Renault Laguna 3 odnowione na Krzykach pod pracą klienta, w niecałe 2 godziny. Zobacz zdjęcie przed i po. Dojeżdżamy gratis w całym Wrocławiu.",
+   "image_alt": "Reflektor czarnej Renault Laguny 3: po lewej matowy, po prawej po polerowaniu"
   },
   "replace": [
    [
@@ -145,12 +155,14 @@
   "before": {
    "title": "Polerowanie reflektorów Wrocław Klecina Peugeot 206SW",
    "html_title": "Polerowanie reflektorow Wroclaw Klecina",
-   "html_description": "Polerowanie reflektorów Wrocław Klecina - Peugeot 206 SW. Usunięcie zmatowienia w 40 min i zabezpieczenie powłoką ceramiczną na 12 miesięcy."
+   "html_description": "Polerowanie reflektorów Wrocław Klecina - Peugeot 206 SW. Usunięcie zmatowienia w 40 min i zabezpieczenie powłoką ceramiczną na 12 miesięcy.",
+   "image_alt": "Matowy reflektor, efekt przed polerowanie reflektorów Wrocław Klecina"
   },
   "after": {
    "title": "Polerowanie reflektorów Wrocław Klecina: Peugeot 206 SW",
    "html_title": "Polerowanie reflektorów Klecina: Peugeot 206 SW",
-   "html_description": "Matowy reflektor Peugeota 206 SW odnowiony na Klecinie w około 40 minut i zabezpieczony powłoką ceramiczną na 12 miesięcy. Zobacz, jak to zrobiliśmy."
+   "html_description": "Matowy reflektor Peugeota 206 SW odnowiony na Klecinie w około 40 minut i zabezpieczony powłoką ceramiczną na 12 miesięcy. Zobacz, jak to zrobiliśmy.",
+   "image_alt": "Reflektor srebrnego Peugeota 206 SW przed polerowaniem i po nim"
   },
   "replace": [
    [
@@ -158,5 +170,16 @@
     "Wykonaliśmy <strong>polerowanie reflektora Peugeota 206 SW na wrocławskiej Klecinie</strong>."
    ]
   ]
+ },
+ {
+  "url": "ile-trwa-pranie-tapicerki-i-ile-schnie",
+  "new": true,
+  "photo": "pranie-tapicerki-meblowej-wroclaw-fabryczna_6_38c8021d.jpg",
+  "after": {
+   "title": "Ile trwa pranie tapicerki, ile schnie i co przygotować",
+   "html_title": "Ile trwa pranie kanapy i ile schnie tapicerka",
+   "html_description": "Kanapa: 1–2 godziny prania i 6–12 godzin schnięcia. Sprawdź też fotele, narożniki, materace, dywany i auto oraz co przygotować przed wizytą.",
+   "image_alt": "Granatowa kanapa w salonie, obok urządzenie do prania tapicerki"
+  }
  }
 ]

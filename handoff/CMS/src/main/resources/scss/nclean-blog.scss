@@ -296,6 +296,17 @@ img.hoverShadow {
   color: #0b5394;
   text-decoration: underline;
 }
+.posts_paragraf_body table {
+  margin: 1rem 0 1.5rem;
+  width: 100%;
+  th,
+  td {
+    border-bottom: 1px solid #cfdbe2;
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+}
 .blog-more a,
 .blog-services a {
   display: inline-block;

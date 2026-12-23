@@ -32,7 +32,7 @@ Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 3. Baza strony: pierwszy raz `deploy/cms-contact-outbox.sql` i uprawnienia z `docs/skrzynka-zapytan.md`. Gdy kolejka już istnieje, tylko wiersz `ALTER TABLE` z tego pliku.
 4. Nowa wersja strony, na razie bez `NCLEAN_CRM_CONTACTS`. Sprawdź stronę główną, blog, cztery podstrony usług, zdjęcia, `/sitemap.xml` i logowanie.
 5. Włącz pobieranie zapytań w CRM, potem `NCLEAN_CRM_CONTACTS=true` na stronie. Wyślij jedno zapytanie próbne i sprawdź je w CRM oraz w poczcie.
-6. Treść podstron:
+6. Treść podstron i wpisów:
 
 ```bash
 PGSERVICE=nclean_cms cms_content.py plan

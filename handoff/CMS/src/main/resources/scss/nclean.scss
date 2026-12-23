@@ -430,6 +430,7 @@ img.hoverShadow {
 /* END NCLEAN OFFCANVAS OFFERBOX */
 /* CAROUSEL POSTS NCLEAN */
 .swiper {
+  --swiper-pagination-bullet-horizontal-gap: 8px;
   width: 100%;
   height: 100%;
 }

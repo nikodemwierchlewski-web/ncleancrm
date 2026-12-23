@@ -7,7 +7,8 @@ PGSERVICE=<CMS service> cms_content.py undo SAVED.json          puts the saved p
 
 Pages from pages.json are replaced whole. In the pages listed in zamiany.json the titles, the descriptions and the
 given phrases change, and the sections or questions listed in "cut" disappear.
-In the blog posts from posts.json the titles, the description for Google and the given phrases change.
+In the blog posts from posts.json the titles, the descriptions for Google and of the photos, and the given phrases change.
+A post marked "new" is added with the text from its own file, signed by the author of the newest post. Undo removes it.
 In the services from uslugi.json the lists "Warto wiedzieć" and "Pytania i odpowiedzi" change.
 
 A page edited in the panel since the prepared version was written is refused, never overwritten.
@@ -21,7 +22,7 @@ import sys
 
 CONTENT = Path(__file__).resolve().parents[2] / 'handoff/CMS/content'
 FIELDS = ('document_title', 'document_description', 'page_body')
-POST_FIELDS = ('title', 'html_title', 'html_description', 'body')
+POST_FIELDS = ('title', 'html_title', 'html_description', 'image_alt', 'body')
 
 
 def sql(query, **values):
@@ -33,13 +34,21 @@ def sql(query, **values):
                           stdout=subprocess.PIPE).stdout.strip()
 
 
-# All posts or none: a post changed in the meantime stops the whole transaction. The date of the post stays.
+# All posts or none: a post changed in the meantime stops the whole transaction. The date of an old post stays.
 POST_UPDATE = """
         CREATE TEMP TABLE done_posts(url text) ON COMMIT DROP;
         WITH u AS (UPDATE post p SET title=e->'new'->>'title',html_title=e->'new'->>'html_title',
-                   html_description=e->'new'->>'html_description',body=e->'new'->>'body'
-                   FROM input, jsonb_array_elements(v->'posts') e WHERE p.html_url=e->>'url' AND p.body=e->'old'->>'body' RETURNING p.html_url)
-        INSERT INTO done_posts SELECT html_url FROM u;
+                   html_description=e->'new'->>'html_description',image_alt=e->'new'->>'image_alt',body=e->'new'->>'body'
+                   FROM input, jsonb_array_elements(v->'posts') e WHERE p.html_url=e->>'url' AND p.body=e->'old'->>'body'
+                   AND jsonb_typeof(e->'new')='object' RETURNING p.html_url),
+        n AS (INSERT INTO post(html_url,title,html_title,html_description,image_alt,image_file_path,body,images,published,created_at,updated_at,account_id)
+              SELECT e->>'url',e->'new'->>'title',e->'new'->>'html_title',e->'new'->>'html_description',e->'new'->>'image_alt',e->>'photo',e->'new'->>'body',
+                     '{}',true,localtimestamp,localtimestamp,(SELECT account_id FROM post ORDER BY created_at DESC,id DESC LIMIT 1)
+              FROM input, jsonb_array_elements(v->'posts') e WHERE jsonb_typeof(e->'old')='null'
+              AND NOT EXISTS (SELECT 1 FROM post WHERE html_url=e->>'url') RETURNING html_url),
+        d AS (DELETE FROM post p USING input, jsonb_array_elements(v->'posts') e WHERE jsonb_typeof(e->'new')='null'
+              AND p.html_url=e->>'url' AND p.body=e->'old'->>'body' RETURNING p.html_url)
+        INSERT INTO done_posts SELECT html_url FROM u UNION ALL SELECT html_url FROM n UNION ALL SELECT html_url FROM d;
         SELECT 1/(CASE WHEN (SELECT count(*) FROM done_posts)=(SELECT jsonb_array_length(v->'posts') FROM input) THEN 1 ELSE 0 END);
         """
 
@@ -75,7 +84,7 @@ def state(urls):
 
 def post_state(urls):
     text = sql("SELECT coalesce(json_agg(json_build_object('html_url',html_url,'title',title,'html_title',html_title,"
-               "'html_description',html_description,'body',body)),'[]') FROM post, input "
+               "'html_description',html_description,'image_alt',image_alt,'body',body)),'[]') FROM post, input "
                "WHERE html_url IN (SELECT jsonb_array_elements_text(v->'urls'));", urls=urls)
     return {row['html_url']: row for row in json.loads(text)}
 
@@ -87,6 +96,11 @@ def prepare_posts(only=None):
     result = []
     for post in wanted:
         row = current.get(post['url'])
+        if post.get('new'):
+            after = {**post['after'], 'body': (CONTENT / (post['url'] + '.html')).read_text('utf-8')}
+            before = row and {field: row[field] for field in POST_FIELDS}
+            result.append((post['url'], before, after, 'nowy' if row is None else 'gotowe' if before == after else 'ZMIENIONY W PANELU'))
+            continue
         if row is None:
             result.append((post['url'], None, None, 'BRAK WPISU'))
             continue
@@ -212,6 +226,7 @@ def apply(saved, only=None):
                     'document_description': page['description'], 'page_body': body}} for page, body, row in changes] + post_changes + offer_changes, out)
     rows = [{'url': page['url'], 'title': page['title'], 'description': page['description'], 'body': body,
              'keywords': page.get('keywords', ''), 'old': row and row['page_body']} for page, body, row in changes]
+    photos = {post['url']: post.get('photo') for post in json.loads((CONTENT / 'posts.json').read_text('utf-8'))}
     count = sql("""
         CREATE TEMP TABLE done(url text) ON COMMIT DROP;
         WITH r AS (SELECT x.* FROM input, jsonb_to_recordset(v->'rows') AS x(url text,title text,description text,body text,old text)),
@@ -225,7 +240,7 @@ def apply(saved, only=None):
                        THEN 1 ELSE 0 END);
         """ + POST_UPDATE + OFFER_UPDATE + """
         SELECT jsonb_array_length(v->'rows') FROM input;
-        """, rows=rows, offers=[{'offer': o['offer'], 'old': o['before'], 'new': o['written']} for o in offer_changes], posts=[{'url': p['post'], 'old': p['before'], 'new': p['written']} for p in post_changes])
+        """, rows=rows, offers=[{'offer': o['offer'], 'old': o['before'], 'new': o['written']} for o in offer_changes], posts=[{'url': p['post'], 'old': p['before'], 'new': p['written'], 'photo': photos[p['post']]} for p in post_changes])
     print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + ', usług: ' + str(len(offer_changes)) + '. Cofnięcie: undo ' + str(saved))
 
 

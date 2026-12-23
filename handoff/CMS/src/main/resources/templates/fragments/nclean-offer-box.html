@@ -217,9 +217,9 @@
                           class="col-3"
                           th:each="imgUrl, iterStat : ${offer.imgRel}"
                         >
-                          <div
+                          <button
+                            type="button"
                             class="gallery-thumb-wrapper"
-                            style="cursor: pointer"
                             onclick="openGallery(this)">
                             <img
                               th:src="${#strings.replace(imgUrl, '/uploads/', '/uploads/mini/320/')}"
@@ -228,9 +228,9 @@
                               class="imgModalGallery"
                               width="150"
                               height="150"
-                              alt="Zdjęcie wykonanych usług Nclean"
+                              th:alt="|Realizacja, zdjęcie ${iterStat.count} z ${iterStat.size}|"
                             />
-                          </div>
+                          </button>
                         </div>
                       </div>
                     </div>
