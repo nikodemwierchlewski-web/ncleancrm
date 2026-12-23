@@ -23,8 +23,7 @@ git status --short --branch
 git log -1 --oneline
 ```
 
-Ta gałąź zawiera wcześniejsze moduły i poprawki. Nie trzeba scalać wszystkich
-gałęzi funkcjonalnych. `main` jest starszy; nie wybieraj go zamiast tego wydania.
+Najnowsze wydanie wybiera `git switch --detach nclean-v0.1-test.7`.
 
 ## Wymagania
 
@@ -97,24 +96,14 @@ harmonogramu — uruchamiaj go po dniu pracy i przed aktualizacją.
 
 ## Aktualizacja bez utraty danych
 
-Najpierw sprawdź, że nie masz własnych niezapisanych zmian:
-
-```powershell
-git status --short
-git fetch origin
-git switch --detach origin/main
-.\scripts\CRM-PC.ps1 -Action Update
-.\scripts\CRM-PC.ps1 -Action Status
-```
-
-Aktualna wersja jest zawsze w `main`. Dawne gałęzie robocze nie dostają już
-zmian. Jeżeli `git status --short` coś wypisze, zatrzymaj się i zachowaj te pliki.
+Krok po kroku, razem ze sprawdzeniem i powrotem do poprzedniej wersji:
+[AKTUALIZACJA-KOMPUTERA.md](AKTUALIZACJA-KOMPUTERA.md).
 
 `Update` buduje nowy obraz, zatrzymuje aplikację, robi sprawdzony backup bazy
 i dopiero uruchamia kontenery. Błąd backupu lub budowania przerywa dalsze kroki.
 Sekrety i wolumen pozostają te same. Otwórz CRM i potwierdź zlecenia, ceny
-oraz zdjęcia. Po nieudanej migracji nie cofaj automatycznie samego obrazu;
-obejrzyj logi i przygotuj naprawę lub odtworzenie kopii do osobnej instalacji.
+oraz zdjęcia. Po nieudanej migracji nie cofaj samego obrazu. Najpierw przywróć
+dane przez `CRM-PC.ps1 -Action Rollback`, potem uruchom poprzednią wersję.
 Jeżeli aplikacja nie startuje po aktualizacji, zatrzymaj ją przez
 `docker compose -f compose.pc.yaml stop app` do czasu diagnozy.
 
@@ -191,7 +180,8 @@ docker compose -f compose.pc.yaml --profile tools run --rm \
 Wyniki tej konfiguracji: [DOCKER-PC-TESTY.md](DOCKER-PC-TESTY.md).
 Budowanie obrazu pakuje aplikację, ale nie zastępuje testów Maven.
 Deweloper powinien uruchomić `./mvnw verify` i test kontenerowy
-`python3 scripts/verify-docker-pc.py` na odizolowanych danych.
+`python3 scripts/verify-docker-pc.py` na odizolowanych danych. Aktualizację
+i powrót sprawdza `python3 scripts/verify-pc-update.py`, tylko na jednorazowej maszynie.
 
 Instrukcje serwerowe/systemd w `deploy/` są osobnym wariantem. Nie zmieniaj
 produkcyjnego CMS ani bazy nclean.pl podczas lokalnej próby.

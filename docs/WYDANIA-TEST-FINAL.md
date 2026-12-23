@@ -1,6 +1,14 @@
 # TEST → FINAL: wersja kodu, ta sama trwała baza
 
-## Najnowszy TEST — wartości, powroty i rodzaj klienta
+## Najnowszy TEST — codzienna praca, zgłoszenia, wyniki sprzedaży i powrót
+
+`nclean-v0.1-test.7`, gałąź `claude/etap-11`: wszystkie zmiany CRM od TEST.6
+i przygotowana nowa strona. Migracje V25–V39.
+[Zmiany i weryfikacja](verification/2026-12-23-test-7.md),
+[aktualizacja i powrót na Windows krok po kroku](AKTUALIZACJA-KOMPUTERA.md).
+Dotychczasowych tagów nie przesuwano, niczego nie wdrożono.
+
+## Poprzedni TEST — wartości, powroty i rodzaj klienta
 
 `nclean-v0.1-test.6`, gałąź `feat/customer-value-and-returning`: średnia i mediana
 wartości według kategorii, statystyki powrotów i wybór prywatny/biznesowy
@@ -54,7 +62,8 @@ Nie uruchamiaj inicjalizacji ani środowiska QA na bazie właściciela.
 
 | Etap | Nieprzesuwany tag Git | Commit |
 | --- | --- | --- |
-| TEST | `nclean-v0.1-test.6` | `c1a2a9ba134ac5d3b5eedd86c227069f907c0376` |
+| TEST | `nclean-v0.1-test.7` | Odczytaj przez `git rev-parse 'nclean-v0.1-test.7^{commit}'` |
+| TEST (poprzedni) | `nclean-v0.1-test.6` | `c1a2a9ba134ac5d3b5eedd86c227069f907c0376` |
 | FINAL (historyczny) | `nclean-v0.1-final.1` | Odczytaj przez `git rev-parse 'nclean-v0.1-final.1^{commit}'` |
 
 TEST jest istniejącym commitem sprawdzonym w poprzednim zadaniu: 192 testy bez błędów i pominięć oraz rzeczywista aplikacja w Chromium przy 360, 390, 768 i 1440 px. Wyniki: [raport weryfikacji](verification/2026-11-17-proste-rozliczenia.md).
@@ -75,7 +84,7 @@ Nie usuwaj wolumenu, `.local`, bazy ani kontenera bazy jako sposobu aktualizacji
 
 ## Aktualizacja istniejącej instalacji PC przez PowerShell
 
-Najnowsze opublikowane wydanie aplikacji to TEST.6 (`c1a2a9b`); TEST.1 i FINAL.1 są historyczne. Aktualna wersja, z poprawkami audytu i usprawnieniami Lean, jest w `main`; nie utworzono ani nie przesunięto tagu wydania.
+Właściciel korzysta z [krótkiej instrukcji](AKTUALIZACJA-KOMPUTERA.md). Poniżej zasady dla osoby technicznej. Najnowsze wydanie to TEST.7; `main` jest starszy do czasu scalenia.
 
 Wykonuj w **dotychczasowym katalogu instalacji** z oryginalnym `.local`. Sprawdź `git status --short` i zachowaj własne zmiany. Ustal, czy istniejący PostgreSQL rzeczywiście używa `ncleancrm-pc-data` i bazy `nclean_crm`. Nowy skrypt `Update` odrzuca inną konfigurację zamiast podłączać pusty wolumen.
 
@@ -87,11 +96,11 @@ Najpierw wykonaj backup narzędziem obecnie działającej instalacji:
 
 Sprawdź powodzenie i obecność `.dump` oraz `.sha256`; skopiuj je na inny nośnik. Jeżeli obecna instalacja nie ma tego narzędzia, użyj jej istniejącej procedury backupu. Nie inicjalizuj jej ponownie.
 
-Wybór dokładnego commita z `main`:
+Wybór dokładnego commita wydania:
 
 ```powershell
-git fetch origin
-$targetSha = (git rev-parse origin/main).Trim()
+git fetch origin --tags
+$targetSha = (git rev-parse 'nclean-v0.1-test.7^{commit}').Trim()
 Write-Host "Docelowy commit: $targetSha"
 git switch --detach $targetSha
 $env:CRM_PC_VERSION = (git rev-parse --short=12 HEAD).Trim()
@@ -105,6 +114,6 @@ Po starcie sprawdź logowanie, wcześniejsze zlecenie i zdjęcie, zamknięte dni
 
 ## Odzyskanie po nieudanej aktualizacji
 
-Nie przechodź automatycznie do FINAL.1 ani TEST.1 na bazie z nowszymi migracjami. Nie jest to zgodny rollback. Zachowaj dump sprzed aktualizacji, obecny wolumen i sekrety. Sprawdź kopię przez `RestoreTest` do nowej bazy `nclean_restore_...`; dopiero po ustaleniu wersji schematu i zgodnego kodu opracuj właściwe odtworzenie. Brak danych po starcie oznacza konieczność sprawdzenia podłączenia bazy, nigdy ponownej inicjalizacji ani kasowania wolumenu.
+Nie uruchamiaj starszego kodu na bazie z nowszymi migracjami. Najpierw `CRM-PC.ps1 -Action Rollback -BackupFile <kopia sprzed aktualizacji>` w nowym kodzie, potem `git switch --detach` na poprzednią wersję i jej `Update`. `Rollback` sprawdza sumę kopii, zapisuje kopię obecnego stanu, odtwarza dane do nowej bazy i dopiero wtedy jedną transakcją zamienia nazwy. Dotychczasowa baza zostaje jako `nclean_before_rollback_...`; wolumen i sekrety się nie zmieniają. Brak danych po starcie oznacza konieczność sprawdzenia podłączenia bazy, nigdy ponownej inicjalizacji ani kasowania wolumenu.
 
 Polecenia dotyczą wyłącznie istniejącej instalacji PC. Nie łącz się z produkcyjną bazą nclean.pl. Instrukcje historycznych wydań w Git nie są poleceniem cofnięcia bieżącej instalacji.

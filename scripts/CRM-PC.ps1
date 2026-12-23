@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Init','Start','Stop','Status','Logs','Backup','Update','RestoreTest','ImportEmpty')]
+    [ValidateSet('Init','Start','Stop','Status','Logs','Backup','Update','Rollback','RestoreTest','ImportEmpty')]
     [string]$Action = 'Start',
     [string]$BackupFile,
     [string]$TargetDatabase
@@ -24,6 +24,10 @@ function Assert-Secrets {
             throw 'Local secrets are missing. Restore the original .local files for the existing database. Do not run Init or regenerate passwords.'
         }
     }
+}
+
+function Assert-BackupFile {
+    if (-not $BackupFile -or $BackupFile -notmatch '^[A-Za-z0-9_][A-Za-z0-9_.-]*$') { throw 'Provide -BackupFile: a filename from .local/pc-backups, without a path.' }
 }
 
 function Assert-ExistingDatabaseMount {
@@ -51,8 +55,10 @@ try {
             throw 'Incomplete local configuration. Restore the original secrets; do not overwrite them.'
         }
         if (@($present).Count -eq 0) {
-            & docker volume inspect 'ncleancrm-pc-data' *> $null
-            if ($LASTEXITCODE -eq 0) { throw 'Existing PC volume without secrets. Restore its original .local files before continuing.' }
+            # Listing instead of inspecting: Windows PowerShell 5.1 stops on any redirected error text.
+            $volumes = @(& docker volume ls -q)
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot list Docker volumes.' }
+            if ($volumes -contains 'ncleancrm-pc-data') { throw 'Existing PC volume without secrets. Restore its original .local files before continuing.' }
             New-Item -ItemType Directory -Force -Path (Join-Path $root '.local') | Out-Null
         }
         Invoke-Compose -Arguments @('build','app','postgres')
@@ -95,13 +101,26 @@ try {
                     & docker start $previousAppId
                     if ($LASTEXITCODE -ne 0) { Write-Warning 'Previous app could not be restarted. Data was not removed.' }
                 }
-                if ($upgradeStarted) { Write-Warning 'Startup/migration began. No automatic rollback of code or schema was attempted.' }
+                if ($upgradeStarted) { Write-Warning 'Startup/migration began. No automatic rollback of code or schema was attempted. To return, use -Action Rollback with the backup named above: docs/AKTUALIZACJA-KOMPUTERA.md.' }
                 throw
             }
             Write-Host 'Update completed. Verify login and your saved orders; copy the backup to another drive.'
         }
+        'Rollback' {
+            # Data only. The previous code is selected afterwards with git, then built by its own Update.
+            Assert-BackupFile
+            Assert-ExistingDatabaseMount
+            Invoke-Compose -Arguments @('stop','app')
+            try {
+                Invoke-Compose -Arguments @('--profile','tools','run','--rm','-e',"BACKUP_FILE=$BackupFile",'ops','rollback')
+            } catch {
+                Write-Warning 'Rollback did not finish. No database was deleted. Run -Action Start to continue with the current version and check your latest orders.'
+                throw
+            }
+            Write-Host 'The CRM is stopped. Do not start it yet: select the previous version with git switch --detach, then run -Action Update.'
+        }
         { $_ -in 'RestoreTest','ImportEmpty' } {
-            if (-not $BackupFile -or $BackupFile -notmatch '^[A-Za-z0-9_][A-Za-z0-9_.-]*$') { throw 'Provide -BackupFile: a filename from .local/pc-backups, without a path.' }
+            Assert-BackupFile
             if ($Action -eq 'ImportEmpty') {
                 Invoke-Compose -Arguments @('stop','app')
                 $operation = 'import-empty'

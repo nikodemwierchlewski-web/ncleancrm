@@ -85,6 +85,20 @@ Strona daje 10% rabatu na reflektory przy praniu tapicerki auta. CRM nie ma raba
 
 ## 2. Prompty zadań
 
+Wykonane 22–23.12.2026 na gałęzi `claude/etap-11`, za zgodą właściciela, bez publikacji. P1 i P2 to szablony na kolejne zadania.
+
+| Prompt | Wynik |
+| --- | --- |
+| P3 | [Cennik CRM zgodny ze stroną](../ETAP-30.md) |
+| P4 | [Zgłoszenia i wyceny](../skrzynka-zapytan.md) |
+| P5, P7 | [Codzienna praca na telefonie](../ETAP-31.md) |
+| P6 | [Wynik firmy na przykładzie](../ETAP-32.md) |
+| P8 | [Biblioteki i skan luk](../ETAP-33.md) |
+| P9 | [Wydanie testowe](../verification/2026-12-23-test-7.md) i [aktualizacja na Windows](../AKTUALIZACJA-KOMPUTERA.md) |
+| P10 | Klienci wydzieleni z `CrmRecords`, commit `de121ed` |
+| P11 | [Zapis wpisów i zdjęć](../ETAP-34.md), [panel strony](../ETAP-35.md) |
+| P12 | [Poradnik i brakujące odpowiedzi](../seo/ETAP-36.md) |
+
 ### P1. Nowa funkcja w CRM
 
 > Dodaj do CRM: **[funkcja]**. Sytuacja z pracy, w której jest potrzebna: **[opis]**.

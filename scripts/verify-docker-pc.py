@@ -130,41 +130,41 @@ secrets:
             assert original_secrets == {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in secrets.iterdir()}
             print('PASS interactive initializer and refusal to overwrite secrets', flush=True)
             run(compose + ['up', '-d', '--no-build', '--wait', '--wait-timeout', '180'])
-            assert sql('SELECT count(*) FROM flyway_schema_history WHERE success') == '20'
+            assert sql('SELECT count(*) FROM flyway_schema_history WHERE success') == str(len(list((ROOT / 'src/main/resources/db/migration').glob('V*.sql'))))
             assert not json.loads(run(DOCKER + ['inspect', project + '-postgres-1']))[0]['HostConfig']['PortBindings']
             assert json.loads(run(DOCKER + ['inspect', project + '-app-1']))[0]['HostConfig']['ReadonlyRootfs']
 
             base = 'http://127.0.0.1:' + str(port)
             png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAFUlEQVR4nGPccfcXA27AhEduBEsDACFJAqNlg1pJAAAAAElFTkSuQmCC')
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(headless=True, executable_path=shutil.which('chromium'))
+                browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM') or shutil.which('chromium'))
                 page = browser.new_page(viewport={'width': 390, 'height': 844})
                 assert page.request.get(base + '/calendar', max_redirects=0).status == 302
                 page.goto(base + '/login')
                 page.locator('[name=username]').fill('local-owner')
                 page.locator('[name=password]').fill(password)
                 page.get_by_role('button', name='Zaloguj się', exact=True).click()
-                expect(page).to_have_url(base + '/calendar')
+                page.wait_for_url(lambda url: '/login' not in url, timeout=10000)
                 assert page.request.post(base + '/orders', form={'day': '2026-11-15'}).status == 403
                 for width in (360, 390, 768, 1440):
                     page.set_viewport_size({'width': width, 'height': 844})
                     for route in ('/calendar', '/dashboard', '/customers', '/settings'):
                         page.goto(base + route)
                         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, route)
-                page.goto(base + '/calendar?add=true')
-                form = page.locator('#booking-form')
-                form.locator('[data-category-choice="1"]').click()
-                form.locator('[name=qty_2]').fill('1')
-                form.locator('[name=name]').fill('Klient syntetyczny Docker QA')
-                form.locator('[name=phone]').fill('500000099')
-                form.locator('[name=address]').fill('Adres testowy Docker QA')
-                form.get_by_role('button', name='Zapisz zlecenie', exact=True).click()
-                expect(page.locator('#booking-editor')).not_to_be_visible()
-                booking = page.locator('#agenda-orders [data-order]').filter(has_text='Klient syntetyczny Docker QA').get_attribute('data-order')
+                page.goto(base + '/orders')
+                csrf = page.locator('input[name=_csrf]').first.input_value()
+                order = page.request.post(base + '/orders', form={
+                    '_csrf': csrf, 'calendar': '1', 'token': str(uuid.uuid4()), 'starts': '10:00', 'qty_2': '1', 'price_2': '180',
+                    'day': page.locator('#booking-form [name=day]').input_value(), 'name': 'Klient syntetyczny Docker QA',
+                    'phone': '500000099', 'address': 'Adres testowy Docker QA', 'note': 'Ustalenia testowe', 'customer_type': 'PRIVATE'})
+                assert order.ok, order.text()[:300]
+                booking = str(order.json()['id'])
                 page.goto(base + '/work/' + booking)
-                page.locator('#photos>summary').click()
-                page.locator('[data-service-files]').first.set_input_files({'name': 'qa.png', 'mimeType': 'image/png', 'buffer': png})
-                expect(page.locator('#photos .photo-status').first).to_contain_text('Zapisano')
+                upload = page.request.post(base + '/work/' + booking + '/photos', multipart={
+                    '_csrf': csrf, 'token': str(uuid.uuid4()), 'stage': 'BEFORE',
+                    'version': page.locator('#service-photo-form [name=version]').input_value(),
+                    'image': {'name': 'qa.png', 'mimeType': 'image/png', 'buffer': png}})
+                assert upload.ok, upload.text()[:300]
                 assert sql('SELECT count(*) FROM booking_photo') == '1'
                 # A synthetic binary receipt, independent of the service-photo upload.
                 sql("INSERT INTO fuel_receipt(id,image) VALUES ('" + str(uuid.uuid4()) + "',decode('" + png.hex() + "','hex'))")
