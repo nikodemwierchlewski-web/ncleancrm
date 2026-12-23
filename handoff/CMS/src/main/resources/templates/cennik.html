@@ -15,6 +15,7 @@
     <th:block th:replace="~{fragments/share.html :: share('Cennik prania tapicerki Wrocław – meble i auta', ${priceDescription}, '/cennik', null)}"></th:block>
     <script type="application/ld+json" th:utext="${structuredData}"></script>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
+    <script defer th:src="@{/js/numbers.js}"></script>
     <script defer th:src="@{/js/cennik.js}"></script>
     <noscript><style>.priceQty { display: none !important; }</style></noscript>
   </head>

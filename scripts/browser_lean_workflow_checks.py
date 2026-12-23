@@ -180,6 +180,9 @@ def verify_lean_workflow(page,base,output):
     pick=f.locator('.service-search input');wanted=f.locator('.service-line strong').first.text_content();pick.fill(wanted);page.keyboard.press('Enter');amount=f.locator('.service-line:not([hidden]) input').first
     expect(amount).to_be_focused();expect(amount).to_have_value('1');page.keyboard.type('3');expect(amount).to_have_value('3');page.keyboard.press('Enter');expect(pick).to_be_focused();expect(pick).to_have_value('')
     expect(f.locator('#booking-selected-count')).to_have_text('1');page.keyboard.press('Enter');page.wait_for_timeout(300);expect(page.locator('#booking-editor')).to_have_js_property('open',True);assert '/calendar' in page.url
+    # Kwota z przecinkiem zostaje kwotą także w przeglądarce po angielsku, a kółko myszy przewija stronę i niczego nie zmienia.
+    price=f.locator('.agreed-price').first;price.click();page.keyboard.press('Control+a');page.keyboard.type('49,90');expect(price).to_have_value('49.90');page.keyboard.press('ArrowDown');expect(price).to_have_value('49.90')
+    box=price.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.wheel(0,240);page.wait_for_timeout(200);expect(price).to_have_value('49.90');expect(price).not_to_be_focused()
     # Wyszukiwarka: strzałki chodzą po wynikach, Enter otwiera jedynego klienta, lista klientów na komputerze od razu przyjmuje pisanie.
     page.goto(base+'/search');field=page.locator('#crm-search');page.keyboard.type('50000519');found=page.locator('a.context-result');expect(found.nth(1)).to_be_visible()
     page.keyboard.press('ArrowDown');expect(found.first).to_be_focused();page.keyboard.press('ArrowDown');expect(found.nth(1)).to_be_focused();page.keyboard.press('ArrowUp');page.keyboard.press('ArrowUp');expect(field).to_be_focused()
