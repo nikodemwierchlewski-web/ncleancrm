@@ -90,7 +90,7 @@ LAYOUT = """async () => {
     }
   });
   const pen = document.createElement('canvas').getContext('2d');
-  const samples = {date: '23.12.2026', time: '17:00', month: 'grudzień 2026', 'datetime-local': '23.12.2026, 17:00'};
+  const samples = {date: '23.12.2026', time: '17:00', month: 'październik 2026', 'datetime-local': '23.12.2026, 17:00'};
   for (const node of document.querySelectorAll('main input, main select, main textarea, dialog[open] :is(input, select, textarea)')) {
     if (!node.checkVisibility() || ['hidden', 'checkbox', 'radio', 'file', 'color', 'range'].includes(node.type)) continue;
     const style = getComputedStyle(node), name = 'pole ' + (node.name || node.id || node.placeholder);

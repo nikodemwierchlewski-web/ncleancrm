@@ -5,4 +5,4 @@
 <a class="button secondary" th:if="${message.sms != null}" th:href="${message.sms}" aria-label="SMS do klienta z gotowym potwierdzeniem">SMS do klienta</a>
 <p role="status"></p></div>
 </th:block>
-<a class="notice visit-ahead" th:fragment="ahead" th:if="${ahead != null}" th:href="@{/today(date=${ahead.day})}" th:text="${ahead.label+' · '+#pl.count(ahead.visits,'wizyta','wizyty','wizyt')+'. Przypomnij klientom →'}"></a></body></html>
+<a class="notice visit-ahead" th:fragment="ahead" th:if="${ahead != null}" th:href="@{/today(date=${ahead.day})}" th:text="${ahead.label+' · '+#pl.count(ahead.visits,'wizyta','wizyty','wizyt')+'. Przypomnij klientom&#160;→'}"></a></body></html>
