@@ -1750,7 +1750,7 @@ class CalendarPostgresIT {
     @Test void expensesAndFuelRemoveAndRestoreOnceWithoutLosingHistory() {
         var costs=app.context().getBean(pl.nclean.crm.costs.CostService.class);var fuel=app.context().getBean(pl.nclean.crm.fuel.FuelJournalService.class);var remove=app.context().getBean(pl.nclean.crm.removal.RemovalService.class);var today=DashboardService.today();
         long expense=costs.save(expense("CAR_REPAIR","Błędny rachunek","120"),OWNER);
-        long purchase=fuel.savePurchase(new pl.nclean.crm.fuel.FuelJournalService.Purchase(null,0,UUID.randomUUID(),java.time.LocalDateTime.now(java.time.ZoneId.of("Europe/Warsaw")).minusMinutes(1),"SHARED","DIESEL","50","10","5",false,null,false,"",null),OWNER);
+        long purchase=fuel.savePurchase(new pl.nclean.crm.fuel.FuelJournalService.Purchase(null,0,UUID.randomUUID(),today.atStartOfDay(),"SHARED","DIESEL","50","10","5",false,null,false,"",null),OWNER);
         var before=costs.totals(today,today);assertEquals(new BigDecimal("170.00"),before.get("all"));
         remove.change("expense",expense,0,false,OWNER);remove.change("fuel",purchase,0,false,OWNER);assertEquals(0,costs.totals(today,today).get("all").signum());assertEquals(2,costs.entries(today,today,"all","",true,0).size());
         remove.change("expense",expense,1,true,OWNER);remove.change("fuel",purchase,1,true,OWNER);remove.change("fuel",purchase,1,true,OWNER);assertEquals(before,costs.totals(today,today));assertEquals(2,jdbc.queryForObject("SELECT count(*) FROM removal_audit WHERE kind='fuel' AND entity_id=?",Integer.class,purchase));
