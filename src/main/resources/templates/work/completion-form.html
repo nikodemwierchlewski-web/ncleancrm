@@ -28,7 +28,7 @@
 <details class="completion-extra">
 <summary>Czas i podział na usługi — opcjonalnie</summary>
 <label>Czas pracy (min)
-<input name="minutes" th:readonly="${order.timer_started != null}" type="number" min="0" max="10080" step="1" th:placeholder="${timeHint != null and timeHint.minutes != null ? 'Standard: '+timeHint.minutes+' min' : 'Wpisz czas'}" th:value="${posted != null ? posted['minutes'] : order.work_minutes}"></label>
+<input name="minutes" th:readonly="${order.timer_started != null}" type="number" inputmode="numeric" min="0" max="10080" step="1" th:placeholder="${timeHint != null and timeHint.minutes != null ? 'Standard: '+timeHint.minutes+' min' : 'Wpisz czas'}" th:value="${posted != null ? posted['minutes'] : order.work_minutes}"></label>
 <p class="field-help" th:if="${order.timer_started == null}">Pozostaw puste, aby wykorzystać pomiar ze zdjęć lub timera. Gdy brakuje pomiaru, CRM użyje dostępnego standardu. Możesz też wpisać czas ręcznie.</p>
 <p class="field-help" th:if="${timeHint != null and timeHint.minutes != null}" th:text="${'Podpowiedź: '+timeHint.minutes+' min. '+timeHint.source}"></p>
 <p class="field-help" th:if="${order.work_time_source == 'STANDARD'}">Zapisany czas pochodzi ze standardu (szacunek).</p>

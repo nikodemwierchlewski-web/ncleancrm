@@ -6,7 +6,7 @@
 <p>Odstęp liczymy od ostatniego wykonania danej usługi. Przy kilku usługach pokazujemy najwcześniejszy termin. Ręcznie ustawiona data ma pierwszeństwo do kolejnej wykonanej wizyty.</p>
 <form class="callback-rule" method="post" th:each="s:${intervals}" th:action="@{/callbacks/service/{id}(id=${s.id})}">
 <input type="hidden" name="previous" th:value="${s.callback_months}">
-<label><span th:text="${s.name}"></span><input type="number" min="1" max="60" required name="months" th:value="${s.callback_months}"> mies.</label>
+<label><span th:text="${s.name}"></span><input type="number" inputmode="numeric" min="1" max="60" required name="months" th:value="${s.callback_months}"> mies.</label>
 <button class="button secondary" th:attr="aria-label=${'Zapisz odstęp dla '+s.name}">Zapisz</button>
 </form>
 </details>

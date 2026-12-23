@@ -68,8 +68,9 @@ def verify_customer_sources(page, base, output):
     expect(page.locator('[data-source-series=bookings] [data-source-code=GOOGLE]')).to_contain_text('2 · 50,0%')
     section.locator('[name=source-metric][value=revenue]').check()
     expect(page.locator('[data-source-series=revenue] [data-source-code=GOOGLE]')).to_contain_text('150,00 zł · 39,5%')
-    page.locator('#dashboard-mode').select_option('plan')
-    page.get_by_role('button', name='Pokaż podsumowanie', exact=True).click()
+    # Wybór trybu od razu pokazuje wynik, bez osobnego przycisku.
+    with page.expect_navigation():
+        page.locator('#dashboard-mode').select_option('plan')
     unfold()
     expect(page.locator('[data-source-total-clients]')).to_have_text('3')
     expect(page.locator('[data-source-total-bookings]')).to_have_text('5')

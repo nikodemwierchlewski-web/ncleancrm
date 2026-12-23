@@ -2,7 +2,7 @@
 
 Pojedyncze zestawy sprawdzają po kilka ekranów z kilkoma wpisami. Ten szuka tego, co widać dopiero przy
 prawdziwej ilości danych: martwych odnośników, błędów skryptów, wystających ekranów, zepsutych zdjęć,
-za niskich przycisków oraz surowych liczb, dat i złej odmiany słów.
+za niskich przycisków, złamanych słów, uciętych dat i kwot oraz surowych liczb, dat i złej odmiany słów.
 """
 import re
 from collections import deque
@@ -34,8 +34,9 @@ COUNTED = re.compile(r'(?<![\d.,–-])(\d+)[ \u00a0](' + '|'.join(sorted({w for 
 # „z 3 zleceń”, „w 2 dni”: po przyimku obowiązują inne formy.
 PREPOSITION = re.compile(r'\b(?:z|ze|w|we|do|od|po|na|za|co|ok\.|przez)[ \u00a0]$', re.I)
 
-LAYOUT = """() => {
+LAYOUT = """async () => {
   document.querySelectorAll('main details').forEach(node => { node.open = true; });
+  await document.fonts.ready;
   const found = [], root = document.documentElement;
   if (root.scrollWidth > innerWidth) found.push('ekran wystaje o ' + (root.scrollWidth - innerWidth) + ' px');
   for (const image of document.images)
@@ -44,6 +45,30 @@ LAYOUT = """() => {
     if (!node.checkVisibility() || node.closest('p') || ['checkbox', 'radio'].includes(node.type)) continue;
     const box = (node.closest('label') || node).getBoundingClientRect();
     if (box.width && box.height && box.height < 36) found.push('niski przycisk ' + Math.round(box.height) + ' px: ' + (node.innerText || node.name || node.className).trim().slice(0, 40));
+  }
+  // Zbyt wąska kolumna łamie zwykłe słowa w środku: „ponie-działe-k”, „313,45 z-ł”.
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  while (texts.nextNode()) {
+    const node = texts.currentNode, parent = node.parentElement;
+    if (!parent.checkVisibility() || parent.closest('select, textarea, .ncleanek-dock')) continue;
+    for (const word of node.data.matchAll(/(?<!\\S)[(„]?[\\p{L}\\d,.%]{2,18}[)”:;?]?(?!\\S)/gu)) {
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const lines = [...range.getClientRects()].filter(rect => rect.width > 1);
+      if (lines.length > 1 && lines.at(-1).top - lines[0].top > 4) found.push('złamane słowo „' + word[0] + '” w ' + (parent.closest('[class]')?.className || parent.tagName));
+    }
+  }
+  const pen = document.createElement('canvas').getContext('2d');
+  const samples = {date: '23.12.2026', time: '17:00', month: 'grudzień 2026', 'datetime-local': '23.12.2026, 17:00'};
+  for (const node of document.querySelectorAll('main input, main select, main textarea, dialog[open] :is(input, select, textarea)')) {
+    if (!node.checkVisibility() || ['hidden', 'checkbox', 'radio', 'file', 'color', 'range'].includes(node.type)) continue;
+    const style = getComputedStyle(node), name = 'pole ' + (node.name || node.id || node.placeholder);
+    if (parseFloat(style.fontSize) < 16) found.push(name + ' ma tekst poniżej 16 px, więc iPhone powiększa cały ekran');
+    if (node.type === 'number' && !node.inputMode && !(Number(node.min) < 0)) found.push(name + ' nie otwiera klawiatury z cyframi');
+    const value = samples[node.type] || (node.type === 'number' ? node.value || '1234,56' : '');
+    pen.font = style.font;
+    const needed = pen.measureText(value).width + (samples[node.type] ? 24 : 0) + ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, side) => sum + parseFloat(style[side]), 0);
+    if (value && needed > node.getBoundingClientRect().width + 1) found.push(name + ' ucina „' + value + '”');
   }
   return found;
 }"""

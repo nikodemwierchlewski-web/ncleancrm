@@ -87,7 +87,7 @@
         const label = document.createElement('span');label.className='quote-label';
         const suggested = document.createElement('small');suggested.className='suggested-price';suggested.textContent=`Sugerowane: ${money(Number(line.dataset.price))} / ${line.dataset.unit}`;
         const priceLabel = document.createElement('label');priceLabel.className='quote-price';priceLabel.append(document.createTextNode('Cena dla tego zlecenia'));
-        const price = document.createElement('input');Object.assign(price,{type:'number',name:'price_'+id,min:'0',max:'9999999999.99',step:'0.01',required:true,value:agreedPrices.get(id)??line.dataset.price});price.className='agreed-price';price.setAttribute('aria-label','Cena uzgodniona: '+name);
+        const price = document.createElement('input');Object.assign(price,{type:'number',inputMode:'decimal',name:'price_'+id,min:'0',max:'9999999999.99',step:'0.01',required:true,value:agreedPrices.get(id)??line.dataset.price});price.className='agreed-price';price.setAttribute('aria-label','Cena uzgodniona: '+name);
         price.addEventListener('input',()=>agreedPrices.set(id,price.value));priceLabel.append(price);
         const amount = document.createElement('span');amount.className='item-amount';
         const remove = document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Usuń z wyceny: '+name);remove.addEventListener('click',()=>{input.value='0';input.dispatchEvent(new Event('input',{bubbles:true}));});

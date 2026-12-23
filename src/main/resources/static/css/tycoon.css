@@ -72,7 +72,7 @@ h2 { letter-spacing: -.2px; }
 }
 .button:disabled, button:disabled { opacity: .65; cursor: default; }
 .records input, .records select, .records textarea, .form-field input,
-.period-navigation input, #jump-month {
+.period-navigation input, #jump-month, .lean-period input, .lean-period select, .insight-filter select {
   background-color: #fffefb;
   border: 2px solid #b7c9c4;
   border-radius: 3px;

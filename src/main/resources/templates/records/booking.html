@@ -41,7 +41,7 @@
 <span class="service-description">
 <strong th:text="${service.name}"></strong>
 <small th:text="|${#pl.zl(service.price)} / ${service.unit}|"></small></span>
-<input type="number" min="0" max="10000" step="0.01" value="0" th:name="|qty_${service.id}|" th:attr="aria-label=|Ilość: ${service.name}|"></label>
+<input type="number" inputmode="decimal" min="0" max="10000" step="0.01" value="0" th:name="|qty_${service.id}|" th:attr="aria-label=|Ilość: ${service.name}|"></label>
         </div>
       </div>
 
@@ -85,9 +85,9 @@
 
 <div id="new-customer" class="contact-fields">
 <label>Imię / nazwa
-<input name="name" placeholder="Opcjonalnie" maxlength="120" autocomplete="name"></label>
+<input name="name" placeholder="Opcjonalnie" maxlength="120" autocomplete="off" autocapitalize="words"></label>
 <label>Telefon
-<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel"></label></div>
+<input name="phone" type="tel" required maxlength="30" autocomplete="off" inputmode="tel"></label></div>
 
 <aside th:replace="~{records/same-phone :: warning}"></aside>
 
@@ -137,7 +137,7 @@
 <p class="field-help">Wpisz ustalenia i informacje przydatne przy realizacji. Notatka jest wymagana również przy dodawaniu dawnej realizacji.</p>
 
 <label>Adres wizyty
-<input id="booking-address" name="address" required maxlength="240" autocomplete="street-address"></label>
+<input id="booking-address" name="address" required maxlength="240" autocomplete="off" autocapitalize="words"></label>
 
 <label>Dzielnica do planowania trasy
 <select name="route_district">
