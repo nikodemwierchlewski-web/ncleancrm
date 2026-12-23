@@ -1,13 +1,20 @@
 # TEST → FINAL: wersja kodu, ta sama trwała baza
 
-## Najnowszy TEST — kopia danych raz dziennie i logowanie na telefonie
+## Najnowszy TEST — kwoty i daty bez cichych pomyłek, praca bez myszy
+
+Commit `7479cd8cd8161b85fa7f288c05665030a5d8527c`, gałąź `claude/etap-11`: TEST.9 po przejrzeniu
+każdego ekranu CRM na telefonie i na komputerze. Bez nowych migracji względem TEST.9.
+[Zmiany i weryfikacja](verification/2026-12-23-test-10.md),
+[aktualizacja i powrót na Windows krok po kroku](AKTUALIZACJA-KOMPUTERA.md).
+Dotychczasowych tagów nie przesuwano, niczego nie wdrożono. Tag
+`nclean-v0.1-test.10` nadaje właściciel, polecenia są w notatce o wydaniu.
+
+## Poprzedni TEST — kopia danych raz dziennie i logowanie na telefonie
 
 Commit `9a3fcf8b4fe1d7fd8b8ecd825dea2aae67c01f03`, gałąź `claude/etap-11`: TEST.8, w którym kopia danych
 robi się sama, a wybrane urządzenie zostaje zalogowane przez 30 dni. Nowa migracja V40 dodaje osobną małą tabelę.
-[Zmiany i weryfikacja](verification/2026-12-23-test-9.md),
-[aktualizacja i powrót na Windows krok po kroku](AKTUALIZACJA-KOMPUTERA.md).
-Dotychczasowych tagów nie przesuwano, niczego nie wdrożono. Tag
-`nclean-v0.1-test.9` nadaje właściciel, polecenia są w notatce o wydaniu.
+[Zmiany i weryfikacja](verification/2026-12-23-test-9.md). Zastąpiony przez TEST.10,
+więc osobny tag nie jest potrzebny.
 
 ## Poprzedni TEST — szybsze ekrany, polskie liczby i test wszystkich ekranów
 
@@ -77,7 +84,8 @@ Nie uruchamiaj inicjalizacji ani środowiska QA na bazie właściciela.
 
 | Etap | Nieprzesuwany tag Git | Commit |
 | --- | --- | --- |
-| TEST | `nclean-v0.1-test.9` (do nadania) | `9a3fcf8b4fe1d7fd8b8ecd825dea2aae67c01f03` |
+| TEST | `nclean-v0.1-test.10` (do nadania) | `7479cd8cd8161b85fa7f288c05665030a5d8527c` |
+| TEST (poprzedni, bez tagu) | — | `9a3fcf8b4fe1d7fd8b8ecd825dea2aae67c01f03` |
 | TEST (poprzedni, bez tagu) | — | `41a6c83ba6a2ab44bcdf0a0cae8d0f656a4cbf4f` |
 | TEST (poprzedni, bez tagu) | — | `d564fecbe9a3ceb852e280a3808648c37aef4e38` |
 | TEST (poprzedni z tagiem) | `nclean-v0.1-test.6` | `c1a2a9ba134ac5d3b5eedd86c227069f907c0376` |
@@ -101,7 +109,7 @@ Nie usuwaj wolumenu, `.local`, bazy ani kontenera bazy jako sposobu aktualizacji
 
 ## Aktualizacja istniejącej instalacji PC przez PowerShell
 
-Właściciel korzysta z [krótkiej instrukcji](AKTUALIZACJA-KOMPUTERA.md). Poniżej zasady dla osoby technicznej. Najnowsze wydanie to TEST.9; `main` jest starszy do czasu scalenia.
+Właściciel korzysta z [krótkiej instrukcji](AKTUALIZACJA-KOMPUTERA.md). Poniżej zasady dla osoby technicznej. Najnowsze wydanie to TEST.10; `main` jest starszy do czasu scalenia.
 
 Wykonuj w **dotychczasowym katalogu instalacji** z oryginalnym `.local`. Sprawdź `git status --short` i zachowaj własne zmiany. Ustal, czy istniejący PostgreSQL rzeczywiście używa `ncleancrm-pc-data` i bazy `nclean_crm`. Nowy skrypt `Update` odrzuca inną konfigurację zamiast podłączać pusty wolumen.
 
@@ -117,7 +125,7 @@ Wybór dokładnego commita wydania:
 
 ```powershell
 git fetch origin claude/etap-11
-$targetSha = '9a3fcf8b4fe1d7fd8b8ecd825dea2aae67c01f03'
+$targetSha = '7479cd8cd8161b85fa7f288c05665030a5d8527c'
 Write-Host "Docelowy commit: $targetSha"
 git switch --detach $targetSha
 $env:CRM_PC_VERSION = (git rev-parse --short=12 HEAD).Trim()
