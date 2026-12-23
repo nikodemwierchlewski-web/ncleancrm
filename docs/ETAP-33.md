@@ -11,12 +11,14 @@ Zrobione w kodzie, bez publikacji. Bez nowej migracji i bez zmian w wyglądzie.
 
 ## Wyjątki w skanie
 
-W `config/dependency-applicability.json` jest pięć wpisów, ważnych do 24 stycznia 2027. Dwa są nowe, bo te luki trafiły do bazy w dniu prac. Poprawki dla naszej linii Spring są już tylko płatne. Darmowe są dopiero w Spring Boot 4.
+W `config/dependency-applicability.json` są wyjątki dla siedmiu luk, ważne do 24 stycznia 2027. Dwie ostatnie trafiły do bazy 23 grudnia wieczorem i zatrzymały automatyczne sprawdzenie. Poprawki dla naszej linii Spring są już tylko płatne. Darmowe są dopiero w Spring Boot 4.
 
 | Luka | Kiedy grozi | U nas |
 | --- | --- | --- |
 | CVE-2026-47889 | aplikacja WebFlux na serwerze Jetty 12 | CRM i strona działają na Tomcacie, bez WebFlux |
 | CVE-2026-59414 | reguły dostępu zbudowane przez `PathRequest` lub `EndpointRequest` | obie aplikacje mają adresy wypisane wprost |
+| CVE-2026-59276 | logowanie HTTP Digest, hasła liczone przez Password4j, serwer OAuth2 w pamięci albo `KeyBasedPersistenceTokenService` | logowanie formularzem i BCrypt; w uruchomionych aplikacjach żaden z tych składników nie działa |
+| CVE-2026-59273 | pole formularza typu `RequestMatcher` | żaden z 18 obiektów przyjmujących dane z formularzy nie ma takiego pola, także zagnieżdżonego |
 | Trzy wcześniejsze | funkcje opisane w pliku wyjątków | nieużywane |
 
 Skan pilnuje obu kodów i listy bibliotek. Zatrzyma się, gdy pojawi się którakolwiek z tych funkcji.

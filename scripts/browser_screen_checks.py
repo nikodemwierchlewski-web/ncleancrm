@@ -173,7 +173,9 @@ def verify_screens(page, base, out, sql):
             if link.startswith(prefix + '/') and not link.startswith('//') and not SKIP.search(link):
                 queue.append((link[len(prefix):], address))
     current = ['']
-    page.on('pageerror', lambda error: problems.append(f'{current[0]}: błąd skryptu {error}'))
+    # Safari reports a request cut off by leaving the screen as a script error.
+    page.on('pageerror', lambda error: None if 'due to access control checks' in str(error)
+            else problems.append(f'{current[0]}: błąd skryptu {error}'))
     page.on('response', lambda response: problems.append(f'{current[0]}: {response.url.replace(base, "")} daje błąd {response.status}') if response.status >= 400 else None)
     for width in (1280, 360):
         page.set_viewport_size({'width': width, 'height': 780})

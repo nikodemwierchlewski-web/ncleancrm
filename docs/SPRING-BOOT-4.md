@@ -5,14 +5,15 @@ ani wdrożone. Decyzję o przyjęciu podejmuje właściciel.
 
 ## Po co
 
-Do linii 3.5 nie wychodzą już darmowe poprawki bezpieczeństwa. Pięć znanych luk
-ma dziś w skanie wyjątek, bo nie dotyczą naszego kodu. Wyjątki są ważne
+Do linii 3.5 nie wychodzą już darmowe poprawki bezpieczeństwa. Siedem znanych luk
+ma dziś w skanie wyjątek, bo nie dotyczą naszego kodu. Dwie z nich doszły
+23 grudnia 2026 i zatrzymały CI z dnia na dzień. Wyjątki są ważne
 **do 24 stycznia 2027**. Potem skan w CI zaświeci się na czerwono.
 Na tej gałęzi wyjątki nie są potrzebne i lista jest pusta.
 
 ## Co się zmienia dla użytkownika
 
-Nic na ekranach. Baza zostaje taka sama, nie ma nowej migracji (nadal V39).
+Nic na ekranach. Baza zostaje taka sama, nie ma nowej migracji.
 Aktualizacja i powrót wyglądają jak zwykle: [instrukcja](AKTUALIZACJA-KOMPUTERA.md).
 
 ## Co się zmienia w programie
