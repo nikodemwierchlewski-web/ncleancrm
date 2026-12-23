@@ -3,7 +3,7 @@ from playwright.sync_api import expect
 
 
 def verify_historical_closeout(page, base, output):
-    day = '2026-10-10'
+    day = '2026-10-09'
     page.goto(base + '/calendar?day=' + day + '&add=true')
     form = page.locator('#booking-form')
     form.locator('[data-category-choice="1"]').click()
@@ -58,4 +58,4 @@ def verify_historical_closeout(page, base, output):
     page.goto(base + '/day-closeout?date=' + day + '&order=' + booking)
     expect(page.locator('[name=before_exception]')).to_have_value('Nie zachowało się archiwalne zdjęcie przed usługą')
     expect(page.locator('[name=after_exception]')).to_have_value('Nie zachowało się archiwalne zdjęcie po usłudze')
-    print('PASS historical 2026-10-10: visible photo reasons, upload link, partial DONE save, explicit closure errors, both reasons saved, closed day after reload; four widths.', flush=True)
+    print('PASS historical 2026-10-09: visible photo reasons, upload link, partial DONE save, explicit closure errors, both reasons saved, closed day after reload; four widths.', flush=True)

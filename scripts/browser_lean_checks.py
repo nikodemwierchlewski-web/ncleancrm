@@ -14,6 +14,7 @@ def verify_lean_disclosures(page, base, output):
         f=page.locator('.finance-filters');f.locator('[data-finance-filter]').select_option('custom');f.locator('[name=from]').fill((day-timedelta(days=3)).isoformat());f.locator('[name=to]').fill(day.isoformat());summary.click();expect(f.locator('[name=from]')).not_to_be_visible();summary.click();expect(f.locator('[name=from]')).to_have_value((day-timedelta(days=3)).isoformat())
         f.get_by_role('button',name='Pokaż',exact=True).click();expect(page.locator('.finance-filter-disclosure')).not_to_have_attribute('open','');expect(page.locator('.today-period-label')).to_have_text('Własny zakres');expect(page.locator('[data-chart-select] option')).to_have_count(4)
         expect(page.locator('[data-chart-select]')).not_to_be_visible()
+        page.locator('.finance-more>summary').click()
         cell=page.locator('.pixel-donut svg [data-chart-index]:not([data-chart-index="-1"])').first
         if cell.count():cell.click();expect(page.locator('[data-chart-select]')).to_be_visible()
         else:page.locator('.chart-days>summary').click();expect(page.locator('[data-chart-select]')).to_be_visible()

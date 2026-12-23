@@ -132,13 +132,13 @@ def main():
             for width in (360, 390, 768, 1440):
                 page.set_viewport_size({'width': width, 'height': 844})
                 page.goto(base + '/dashboard')
-                expect(page.locator('.lean-kpis>a')).to_have_count(3)
+                expect(page.locator('.lean-kpis>a')).to_have_count(2)
                 assert not page.locator('#personal-panel').evaluate('e=>e.open')
                 action = page.locator('.lean-next-action').bounding_box()
                 assert action['y'] + action['height'] < 760
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.set_viewport_size({'width': 390, 'height': 844})
-            print('PASS Lean IA: More/settings separation, three metrics and primary action above fold at four widths.', flush=True)
+            print('PASS Lean IA: More/settings separation, two amounts and primary action above fold at four widths.', flush=True)
             if args.pixel_tycoon:
                 for width in (360, 390, 768, 1440):
                     page.set_viewport_size({'width': width, 'height': 844})
@@ -180,6 +180,7 @@ def main():
                 form.locator('[name=name]').fill('Próba sygnału zapisu')
                 form.locator('[name=phone]').fill('500000094')
                 form.locator('[name=address]').fill('Adres zachowany po błędzie protokołu')
+                form.locator('[name=note]').fill('Ustalenia QA')
                 page.route('**/orders', lambda r: r.fulfill(status=200, content_type='application/json', body='{"saved":false}'), times=1)
                 form.get_by_role('button', name='Zapisz zlecenie', exact=True).click()
                 expect(form.locator('#customer-search-status')).to_contain_text('Nie udało się')
@@ -211,12 +212,12 @@ def main():
             search.locator('[name=query]').fill('Alfa')
             with page.expect_navigation():
                 search.get_by_role('button', name='Szukaj', exact=True).click()
-            expect(page.locator('main>article')).to_have_count(1)
-            expect(page.locator('main>article')).to_contain_text('Klient Alfa QA')
+            expect(page.locator('.customer-row')).to_have_count(1)
+            expect(page.locator('.customer-row')).to_contain_text('Klient Alfa QA')
             expect(page.locator('[name=query]')).to_have_value('Alfa')
             assert 'query=Alfa' in page.url
             page.reload()
-            expect(page.locator('main>article')).to_have_count(1)
+            expect(page.locator('.customer-row')).to_have_count(1)
             print('PASS customer search and reload retain filter/results.', flush=True)
 
             page.goto(base + '/settings/costs')
@@ -252,7 +253,7 @@ def main():
             page.unroute('**/customers')
             with page.expect_navigation():
                 form.get_by_role('button', name='Dodaj klienta', exact=True).click()
-            expect(page.locator('main>article')).to_have_count(3)
+            expect(page.locator('.customer-row')).to_have_count(3)
             assert len(requests) == 2
             verify_photo_controls(page, base)
             verify_main_goal(page, base, run_dir)
