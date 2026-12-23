@@ -44,7 +44,7 @@
   <article th:each="task:${items}">
     <strong th:text="${task.name}"></strong>
     <span th:text="${#temporals.format(task.received,'dd.MM')+' · '+task.subject}"></span>
-    <span th:if="${task.total != null}" th:text="${'Wycena · '+#numbers.formatDecimal(task.total,1,2,'COMMA')+' zł'}"></span>
+    <span th:if="${task.total != null}" th:text="${'Wycena · '+#pl.zl(task.total)}"></span>
     <form method="post" data-contact-action th:action="@{/today/queue/{kind}/{key}(kind=${task.contact?'contact':'request'},key=${task.id})}">
       <input type="hidden" name="revision" th:value="${task.revision}">
       <input type="hidden" name="awaiting" th:value="${!task.awaiting}">

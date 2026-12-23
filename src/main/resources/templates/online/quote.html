@@ -18,7 +18,7 @@
 <p class="inquiry-body" th:text="${draft.lead.message}"></p>
 <p th:unless="${draft.amounts.empty}">Ilości przepisane z listy klienta. Sprawdź je przed zapisaniem.</p>
 <p th:unless="${draft.unmatched.empty}"><strong>Dodaj ręcznie:</strong> <span th:text="${#strings.listJoin(draft.unmatched,', ')}"></span></p>
-<a th:href="${'mailto:'+draft.lead.email}" th:text="${draft.lead.email}"></a>
+<a class="text-link" th:href="${'mailto:'+draft.lead.email}" th:text="${draft.lead.email}"></a>
 <label>Telefon<input type="tel" name="phone" required maxlength="30" th:value="${draft.lead.phone}"></label>
 <div th:unless="${draft.matches.empty}">
 <p>Ten numer jest w CRM. Sprawdź adres wizyty.</p>

@@ -143,7 +143,7 @@
         change.type='button';
         change.dataset.useDay='';
         change.className='button secondary';
-        change.textContent='Użyj daty ' + selected;
+        change.textContent='Użyj daty ' + selected.split('-').reverse().join('.');
         change.onclick=()=>{
           day.value=selected;
           day.dispatchEvent(new Event('input',{bubbles:true}));

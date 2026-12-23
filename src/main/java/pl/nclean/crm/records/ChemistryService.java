@@ -71,7 +71,10 @@ public class ChemistryService {
         return new HashSet<>(db.queryForList("SELECT i.position FROM booking_item i JOIN service_definition s ON s.id=i.service_id WHERE i.booking_id=? AND s.removed_at IS NULL AND NOT s.chemistry_defined AND s.unit=i.unit",Integer.class,booking));
     }
     public Quote quote(long service,BigDecimal serviceQuantity,Forecast supplied) {
-        Recipe standard=recipes().get(service);
+        return quote(service,serviceQuantity,supplied,recipes(),materials());
+    }
+    private Quote quote(long service,BigDecimal serviceQuantity,Forecast supplied,Map<Long,Recipe> recipes,List<Material> materials) {
+        Recipe standard=recipes.get(service);
         if(standard==null)throw new IllegalArgumentException("Nieznana usługa.");
         boolean defined=supplied==null?standard.defined():supplied.defined();
         var quantities=new LinkedHashMap<Long,BigDecimal>();
@@ -79,7 +82,7 @@ public class ChemistryService {
         else if(supplied.quantities()!=null)quantities.putAll(supplied.quantities());
         if(!defined){if(!quantities.isEmpty())throw new IllegalArgumentException("Uzupełnij prognozę albo usuń jej ilości.");return new Quote(false,List.of(),null);}
         if(quantities.size()>100)throw new IllegalArgumentException("Prognoza pozycji może zawierać do 100 środków.");
-        var known=new HashMap<Long,Material>();materials().forEach(m->known.put(m.id(),m));
+        var known=new HashMap<Long,Material>();materials.forEach(m->known.put(m.id(),m));
         var usages=new ArrayList<Usage>();var total=BigDecimal.ZERO.setScale(2);
         for(var entry:quantities.entrySet()) {
             var material=known.get(entry.getKey());if(material==null)throw new IllegalArgumentException("Nieznany środek w prognozie.");
@@ -92,7 +95,8 @@ public class ChemistryService {
     }
     public Map<Long,BigDecimal> standardCosts() {
         var result=new LinkedHashMap<Long,BigDecimal>();
-        for(var entry:recipes().entrySet())if(entry.getValue().defined())result.put(entry.getKey(),quote(entry.getKey(),BigDecimal.ONE,null).cost());
+        var recipes=recipes();var materials=materials();
+        for(var entry:recipes.entrySet())if(entry.getValue().defined())result.put(entry.getKey(),quote(entry.getKey(),BigDecimal.ONE,null,recipes,materials).cost());
         return result;
     }
 }

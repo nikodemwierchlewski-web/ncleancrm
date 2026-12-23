@@ -163,17 +163,26 @@ public class EquipmentUsageService {
     public Estimate estimate(long counter,LocalDate at,BigDecimal actual,LocalDate actualOn,BigDecimal manual,LocalDate manualOn) {
         boolean manualAnchor=manual!=null && (actual==null || manualOn.isAfter(actualOn));
         var anchorDay=manualAnchor?manualOn:actualOn;var anchor=manualAnchor?manual:actual;
-        var total=db.queryForMap("SELECT COALESCE(SUM(minutes),0) minutes,count(*) FILTER(WHERE minutes>0) jobs FROM equipment_job_usage WHERE counter_id=? AND status='DONE' AND removed_at IS NULL AND day<=?",counter,at);
-        var later=db.queryForMap("SELECT COALESCE(SUM(minutes),0) minutes,max(day) FILTER(WHERE minutes>0) AS usage_day FROM equipment_job_usage WHERE counter_id=? AND status='DONE' AND removed_at IS NULL AND day<=? AND (?::date IS NULL OR day>?)",counter,at,anchorDay,anchorDay);
-        var addition=(BigDecimal)later.get("minutes");
+        var total=db.queryForMap("""
+            SELECT COALESCE(SUM(minutes),0) minutes,count(*) FILTER(WHERE minutes>0) jobs,
+                COALESCE(SUM(minutes) FILTER(WHERE later),0) addition,max(day) FILTER(WHERE later AND minutes>0) usage_day
+            FROM (SELECT day,minutes,(?::date IS NULL OR day>?) later FROM equipment_job_usage
+                WHERE counter_id=? AND status='DONE' AND removed_at IS NULL AND day<=?) used
+            """,anchorDay,anchorDay,counter,at);
+        var addition=(BigDecimal)total.get("addition");
         var value=addition.signum()>0?(anchor==null?BigDecimal.ZERO:anchor).add(hours(addition)):manual;
-        var estimateDay=addition.signum()>0?day(later.get("usage_day")):manualOn;
+        var estimateDay=addition.signum()>0?day(total.get("usage_day")):manualOn;
         return new Estimate(value,estimateDay,hours((BigDecimal)total.get("minutes")),((Number)total.get("jobs")).intValue());
     }
     public static BigDecimal hours(BigDecimal minutes) {return minutes.divide(new BigDecimal("60"),2,RoundingMode.HALF_UP);}
-    public List<Map<String,Object>> history(long asset,String filter,LocalDate boundary) {
+    private static final int NEWEST=50;
+    /** Najnowsze zlecenia albo wszystkie; „total” w każdym wierszu to liczba wszystkich w zakresie. */
+    public List<Map<String,Object>> history(long asset,String filter,LocalDate boundary,boolean all) {
         if(!List.of("all","historical","current").contains(filter))throw new IllegalArgumentException("Sprawdź zakres historii.");
-        return db.queryForList("SELECT u.*,c.name counter_name FROM equipment_job_usage u JOIN equipment_counter c ON c.id=u.counter_id WHERE u.asset_id=? AND u.removed_at IS NULL ORDER BY u.day DESC,u.booking_id DESC,u.counter_id",asset).stream()
-                .filter(r->boundary==null || filter.equals("all") || day(r.get("day")).isBefore(boundary)==filter.equals("historical")).toList();
+        return db.queryForList("""
+            SELECT u.*,c.name counter_name,count(*) OVER() total FROM equipment_job_usage u JOIN equipment_counter c ON c.id=u.counter_id
+            WHERE u.asset_id=? AND u.removed_at IS NULL AND (?::date IS NULL OR ?='all' OR (u.day<?)=(?='historical'))
+            ORDER BY u.day DESC,u.booking_id DESC,u.counter_id LIMIT ?
+            """,asset,boundary,filter,boundary,filter,all?null:NEWEST);
     }
 }

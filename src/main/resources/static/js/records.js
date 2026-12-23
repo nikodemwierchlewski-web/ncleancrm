@@ -95,7 +95,7 @@
       }
       const item=quoteItems.get(id),price=Number(item.querySelector('.agreed-price').value||0);
       const amount=Math.round(price*quantity*100);cents+=amount;
-      item.querySelector('.quote-label').textContent=`${name} · ${quantity} ${line.dataset.unit}`;
+      item.querySelector('.quote-label').textContent=`${name} · ${quantity.toLocaleString('pl-PL')} ${line.dataset.unit}`;
       item.querySelector('.item-amount').textContent=money(amount/100);
       selected.push({id,name,quantity});
     }

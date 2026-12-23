@@ -193,19 +193,21 @@ public class EquipmentService {
         }
         db.update("INSERT INTO equipment_reading(counter_id,request_token,read_on,value,kind,note,actor) VALUES (?,?,?,?,?,?,?)",counter,token,day,value,kind,note.strip(),actor);
     }
+    /** Jeden licznik bywa w kilku planach, a jego stan liczymy ze wszystkich zleceń. */
     public List<Plan> plans(Long asset,LocalDate at) {
+        var counters=new HashMap<Long,Counter>();
         return db.queryForList("SELECT p.*,a.name asset_name,a.active asset_active FROM equipment_maintenance_plan p JOIN equipment_item a ON a.id=p.asset_id WHERE (?::bigint IS NULL OR p.asset_id=?) ORDER BY p.id",asset,asset)
-                .stream().map(r->plan(r,at)).sorted(Comparator.comparingInt(Plan::rank).thenComparingLong(Plan::id)).toList();
+                .stream().map(r->plan(r,at,id->counters.computeIfAbsent(id,known->counter(known,at)))).sorted(Comparator.comparingInt(Plan::rank).thenComparingLong(Plan::id)).toList();
     }
     public Plan plan(long id,LocalDate at) {
         return db.queryForList("SELECT p.*,a.name asset_name,a.active asset_active FROM equipment_maintenance_plan p JOIN equipment_item a ON a.id=p.asset_id WHERE p.id=?",id)
-                .stream().findFirst().map(r->plan(r,at)).orElseThrow(()->new IllegalArgumentException("Nieznany plan serwisu."));
+                .stream().findFirst().map(r->plan(r,at,known->counter(known,at))).orElseThrow(()->new IllegalArgumentException("Nieznany plan serwisu."));
     }
     private static final java.time.format.DateTimeFormatter DAY=java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static String reading(BigDecimal value) { return value.stripTrailingZeros().toPlainString().replace('.',','); }
     private static String days(long days) { return days==1?"1 dzień":days+" dni"; }
-    private Plan plan(Map<String,Object> r,LocalDate at) {
-        Long cid=(Long)r.get("counter_id");var c=cid==null?null:counter(cid,at);
+    private Plan plan(Map<String,Object> r,LocalDate at,java.util.function.LongFunction<Counter> counters) {
+        Long cid=(Long)r.get("counter_id");var c=cid==null?null:counters.apply(cid);
         var due=day(r.get("due_on"));var threshold=(BigDecimal)r.get("due_value");
         var remaining=c==null || c.current()==null || threshold==null?null:threshold.subtract(c.current());
         Long days=due==null?null:ChronoUnit.DAYS.between(at,due);

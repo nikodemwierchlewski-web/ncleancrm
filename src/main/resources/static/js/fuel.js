@@ -1,7 +1,8 @@
 (() => {
   document.querySelectorAll('.fuel-day-form').forEach(form=>{
     const field=form.querySelector('[name=odometer]'),message=form.querySelector('.reading-impact');
-    field.addEventListener('input',()=>{const value=Number(field.value),old=Number(form.dataset.original);if(!form.dataset.original||field.value===''||value===old){message.textContent='';return;}const parts=[];if(form.dataset.previous)parts.push('od poprzedniego odczytu: '+(old-Number(form.dataset.previous)).toFixed(1)+' → '+(value-Number(form.dataset.previous)).toFixed(1)+' km');if(form.dataset.next)parts.push('do następnego odczytu: '+(Number(form.dataset.next)-old).toFixed(1)+' → '+(Number(form.dataset.next)-value).toFixed(1)+' km');message.textContent='Wpływ korekty: '+parts.join('; ')+'. Luki w dniach pozostaną bez automatycznego podziału.';});
+    const km=(from,to)=>(to-from).toLocaleString('pl-PL',{maximumFractionDigits:1});
+    field.addEventListener('input',()=>{const value=Number(field.value),old=Number(form.dataset.original);if(!form.dataset.original||field.value===''||value===old){message.textContent='';return;}const parts=[];if(form.dataset.previous)parts.push('od poprzedniego odczytu: '+km(Number(form.dataset.previous),old)+' → '+km(Number(form.dataset.previous),value)+' km');if(form.dataset.next)parts.push('do następnego odczytu: '+km(old,Number(form.dataset.next))+' → '+km(value,Number(form.dataset.next))+' km');message.textContent='Wpływ korekty: '+parts.join('; ')+'. Luki w dniach pozostaną bez automatycznego podziału.';});
   });
   const form=document.querySelector('#fuel-purchase-form');if(!form)return;
   const status=document.querySelector('#receipt-status'),image=document.querySelector('#receipt-preview'),receipt=document.querySelector('#receipt-id'),retry=document.querySelector('#upload-retry');
