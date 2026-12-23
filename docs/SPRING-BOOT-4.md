@@ -31,30 +31,33 @@ Zostają wpisane na stałe wersje Thymeleafa, Log4j2 i sterownika PostgreSQL.
 ## Drobne różnice w odpowiedziach
 
 - Czas w błędach JSON kończy się na `Z` zamiast `+00:00`.
+- Pliki stylów i skryptów nie mają zbędnego nagłówka `Vary: Origin`.
 - Pola w JSON są ułożone alfabetycznie. Program i strona czytają je po nazwie.
-- Przekierowania strony są względne (`/login` zamiast pełnego adresu). Mówi o nich
-  nagłówek `Location`; przeglądarki i roboty rozumieją oba zapisy.
+- Przekierowania strony są względne (`/login` zamiast pełnego adresu).
+  Przeglądarki i roboty rozumieją oba zapisy.
 - Zapytanie `TRACE` na stronie dostaje 405 zamiast 400.
 - `java.sql.Date` w JSON byłoby teraz znacznikiem czasu. Sprawdziliśmy, że nigdzie
   nie trafia do JSON. **W nowym kodzie zamieniaj datę na `LocalDate` przed wysłaniem.**
 
 ## Co sprawdzono
 
-- CRM: 137 testów bez bazy i 225 na PostgreSQL.
+- CRM: 138 testów bez bazy i 225 na PostgreSQL.
 - CRM w przeglądarce: wszystkie dziewięć zestawów z CI.
-- CRM stary i nowy na sześciu kopiach baz próbnych, po około 330 adresów: ekrany
-  identyczne, różnice tylko z listy wyżej.
+- CRM stary i nowy na sześciu kopiach baz próbnych: razem ponad 3600 adresów,
+  w tym 1100 ekranów. Treść identyczna, różnice tylko z listy wyżej.
 - Zapisane wcześniej polecenia formularzy (ponowienie po zerwanym połączeniu)
   odczytują się tak samo w obu wersjach.
 - Komputer: aktualizacja z TEST.7, powrót i ponowna aktualizacja z zachowaniem danych.
 - Strona: 100 testów, 141 zapytań do starej i nowej wersji na tej samej bazie,
-  zapis wpisów, zdjęć i usług w panelu, przekazanie zapytania do CRM, obraz Docker.
+  zapis wpisów, zdjęć i usług w panelu, obraz Docker.
+- Obie aplikacje razem: zapytanie ze strony trafia do CRM ze źródłem, rezerwacja
+  ze zdjęciem i jej zatwierdzenie, wejście do panelu strony po zalogowaniu do CRM.
 
 Niesprawdzone: prawdziwy Windows, serwer produkcyjny, prawdziwa poczta i chmura edytora.
 
 ## Jak przyjąć
 
-1. Scalić gałąź do `claude/etap-11` (bez konfliktów, dopóki gałąź jest przestawiana na jej koniec).
+1. Scalić gałąź do `claude/etap-11`. Poprawki z tamtej gałęzi są tu dołączane na bieżąco.
 2. Poczekać na zielone CI i nadać kolejny numer wydania.
 3. Zaktualizować komputer zwykłą instrukcją. Powrót nie wymaga cofania danych,
    bo baza się nie zmienia, ale kopię przed aktualizacją i tak robimy.
