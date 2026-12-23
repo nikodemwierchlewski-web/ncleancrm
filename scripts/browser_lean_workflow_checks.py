@@ -184,7 +184,9 @@ def verify_lean_workflow(page,base,output):
     # Kwota z przecinkiem zostaje kwotą także w przeglądarce po angielsku, a kółko myszy przewija stronę i niczego nie zmienia.
     price=f.locator('.agreed-price').first;price.click();page.keyboard.press('Control+a');page.keyboard.type('49,90');expect(price).to_have_value('49.90');page.keyboard.press('ArrowDown');expect(price).to_have_value('49.90')
     note=f.locator('[name=note]');note.fill('1.240,50 zł');page.keyboard.press('Control+a');page.keyboard.press('Control+x');price.focus();page.keyboard.press('Control+a');page.keyboard.press('Control+v');expect(price).to_have_value('1240.50')
-    price.hover();page.mouse.wheel(0,240);page.wait_for_timeout(200);expect(price).to_have_value('1240.50');expect(price).not_to_be_focused()
+    price.hover();top=price.bounding_box()['y']
+    for _ in range(3):page.mouse.wheel(0,20);page.wait_for_timeout(150);expect(price).to_have_value('1240.50')
+    assert price.bounding_box()['y']<top,'Kółko nad kwotą powinno przewijać okno'
     # Wyszukiwarka: strzałki chodzą po wynikach, Enter otwiera jedynego klienta, lista klientów na komputerze od razu przyjmuje pisanie.
     page.goto(base+'/search');field=page.locator('#crm-search');page.keyboard.type('50000519');found=page.locator('a.context-result');expect(found.nth(1)).to_be_visible()
     page.keyboard.press('ArrowDown');expect(found.first).to_be_focused();page.keyboard.press('ArrowDown');expect(found.nth(1)).to_be_focused();page.keyboard.press('ArrowUp');page.keyboard.press('ArrowUp');expect(field).to_be_focused()
