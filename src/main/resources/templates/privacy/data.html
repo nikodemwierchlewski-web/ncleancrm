@@ -8,7 +8,7 @@
 <th:block th:replace="~{fragments/theme :: assets}"></th:block></head>
 <body><header th:replace="~{fragments/navigation :: header('settings')}"></header>
 <main id="main-content" class="main records">
-<div class="work-heading"><h1>Dane klientów</h1><a class="text-link" th:href="@{/settings}">← Ustawienia</a></div>
+<div class="list-heading"><h1>Dane klientów</h1><a class="text-link" th:href="@{/settings}">← Ustawienia</a></div>
 <p class="page-intro">CRM sam nie usuwa danych klientów. Ty wybierasz, co i kiedy znika.</p>
 <p role="status" class="notice" th:if="${erased != null}" th:text="${'Usunięto dane ze zgłoszeń · '+erased}"></p>
 <p role="alert" class="form-errors" th:if="${error != null}" th:text="${error}"></p>

@@ -3,3 +3,4 @@
 @media(max-width:900px){.equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.equipment-columns{grid-template-columns:1fr}}
 @media(max-width:540px){.equipment-grid{grid-template-columns:1fr}.equipment-panel{padding:17px}.equipment-heading{align-items:start;flex-direction:column;gap:12px}.equipment-heading h1{font-size:30px!important}.equipment-fields{grid-template-columns:1fr}.equipment-actions .button{flex-grow:1}.equipment-form,.equipment-form label{min-width:0}.equipment-dialog-head h2{font-size:22px}#equipment-editor{padding:18px}}
 @media(prefers-reduced-motion:reduce){.equipment-main *{animation:none!important;transition:none!important}}
+.equipment-grid .equipment-panel>div:has(>strong+.equipment-tag){display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}

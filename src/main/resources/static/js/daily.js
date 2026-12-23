@@ -38,6 +38,11 @@
     openers.set(dialog, document.activeElement);
     if (!dialog.open) dialog.showModal();
   }
+  function openBooking() {
+    open($('#booking-editor'));
+    // Na komputerze od razu można pisać numer klienta. Na telefonie klawiatura zasłoniłaby usługi.
+    if (matchMedia('(min-width:901px) and (pointer:fine)').matches) $('#customer-picker:not([hidden]) #customer-search')?.focus();
+  }
   function select(day, updateUrl = true) {
     const previous=selected;selected = day;
     main.dataset.selected = day;
@@ -151,7 +156,7 @@
         };
         status.append(change);
       }
-      open($('#booking-editor'));
+      openBooking();
       return;
     }
     if (event.target.closest('.daily-dialog [data-close]')) event.target.closest('dialog').close();
@@ -192,7 +197,7 @@
   if(new URLSearchParams(location.search).get('add')==='true'){
     $('#booking-form [name=day]').value=selected;
     $('#booking-form').dispatchEvent(new CustomEvent('booking:day'));
-    open($('#booking-editor'));
+    openBooking();
     const start=new URLSearchParams(location.search).get('start');
     if(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(start)){
       const field=$('#booking-form [name=starts]');
