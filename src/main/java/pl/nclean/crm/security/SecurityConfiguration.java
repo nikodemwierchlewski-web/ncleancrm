@@ -1,5 +1,6 @@
 package pl.nclean.crm.security;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -16,15 +17,16 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 @Configuration
 public class SecurityConfiguration {
-    private static final String PHONE_CLICK="/rezerwacja/telefon";
+    private static final String BOOKING="/rezerwacja", PHONE_CLICK=BOOKING+"/telefon";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, OwnerDevices devices, @Value("${crm.online.public:false}") boolean publicForm) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/rezerwacja","/rezerwacja/kalendarz").access((principal, context) ->
+                .requestMatchers(BOOKING,BOOKING+"/kalendarz").access((principal, context) ->
                     new org.springframework.security.authorization.AuthorizationDecision(publicForm ||
                         principal.get().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_OWNER"))))
                 // Anonymous counter without personal data, works also before the public calendar opens.
@@ -40,13 +42,36 @@ public class SecurityConfiguration {
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("NCLEAN_CRM_SESSION"))
             .rememberMe(remember -> remember.key(OwnerDevices.KEY).rememberMeServices(devices))
             .addFilterBefore(devices.endedSessions(), SecurityContextHolderFilter.class)
-            .csrf(csrf -> csrf.ignoringRequestMatchers(PHONE_CLICK))
+            .csrf(csrf -> csrf.ignoringRequestMatchers(PHONE_CLICK).ignoringRequestMatchers(SecurityConfiguration::ownBookingForm))
             // Refused for its CSRF key, so nothing has changed yet: session.js may renew the key and send the form once more.
             .exceptionHandling(errors -> errors.accessDeniedHandler((request, response, refused) -> {
                 if (refused instanceof CsrfException) response.setHeader("X-Nclean-Csrf", "renew");
                 new AccessDeniedHandlerImpl().handle(request, response, refused);
             }))
             .build();
+    }
+
+    /**
+     * A client may finish the booking form long after the session ended. The browser itself says which page sent
+     * the form and another website cannot forge that, so the request is accepted without the key from the session.
+     */
+    static boolean ownBookingForm(HttpServletRequest request) {
+        if (!"POST".equals(request.getMethod()) || !(request.getContextPath() + BOOKING).equals(request.getRequestURI())) return false;
+        String site = request.getHeader("Sec-Fetch-Site"), origin = request.getHeader("Origin");
+        if (site != null) return site.equals("same-origin");
+        try {
+            return origin != null && request.getServerName().equalsIgnoreCase(java.net.URI.create(origin).getHost());
+        } catch (IllegalArgumentException malformed) {
+            return false;
+        }
+    }
+
+    /** PostgreSQL cannot store a zero character, so such a form is refused at once instead of failing with error 500. */
+    @Bean
+    StrictHttpFirewall firewall() {
+        var firewall = new StrictHttpFirewall();
+        firewall.setAllowedParameterValues(value -> value == null || value.indexOf('\0') < 0);
+        return firewall;
     }
 
     @Bean

@@ -121,7 +121,7 @@ public class EquipmentService {
     @Transactional public long saveAsset(AssetCommand c, String actor) {
         text(c.name(),160,true); text(c.category(),100,false); text(c.model(),160,false);
         text(c.serial(),160,false); text(c.supplier(),160,false); text(c.note(),2000,false);
-        if (!KINDS.contains(c.kind())) throw new IllegalArgumentException("Wybierz rodzaj sprzętu.");
+        if (c.kind() == null || !KINDS.contains(c.kind())) throw new IllegalArgumentException("Wybierz rodzaj sprzętu.");
         date(c.purchasedOn(),false); date(c.startedOn(),false); date(c.warrantyUntil(),false); date(c.historyBoundary(),false);
         if (c.purchasedOn()!=null && c.startedOn()!=null && c.startedOn().isBefore(c.purchasedOn()))
             throw new IllegalArgumentException("Początek użytkowania nie może poprzedzać zakupu.");
@@ -165,7 +165,7 @@ public class EquipmentService {
     @Transactional public long addCounter(CounterCommand c,String actor) {
         text(c.name(),160,true);
         String target=c.fuelTarget()==null || c.fuelTarget().isBlank()?null:c.fuelTarget();
-        if(!List.of("h","km").contains(c.unit()))throw new IllegalArgumentException("Wybierz godziny lub kilometry.");
+        if(c.unit()==null || !List.of("h","km").contains(c.unit()))throw new IllegalArgumentException("Wybierz godziny lub kilometry.");
         lock();var replay=replay(c.token(),"COUNTER",c);if(replay!=null)return replay;available(c.assetId());
         if(target!=null && (!List.of("CAR","GENERATOR").contains(target) || !asset(c.assetId()).kind().equals(target) || !c.unit().equals(target.equals("CAR")?"km":"h")))
             throw new IllegalArgumentException("Licznik paliwa musi odpowiadać rodzajowi zasobu i jednostce.");
@@ -176,7 +176,7 @@ public class EquipmentService {
     }
     @Transactional public long addReading(ReadingCommand c,String actor) {
         past(c.day());value(c.value(),true);text(c.note(),1000,false);
-        if(!List.of("ACTUAL","ESTIMATE").contains(c.kind()))throw new IllegalArgumentException("Wybierz odczyt lub szacunek.");
+        if(c.kind()==null || !List.of("ACTUAL","ESTIMATE").contains(c.kind()))throw new IllegalArgumentException("Wybierz odczyt lub szacunek.");
         lock();var replay=replay(c.token(),"READING",c);if(replay!=null)return replay;
         var counter=counter(c.counterId(),BusinessDates.today());available(counter.assetId());
         if(counter.fuelTarget()!=null)throw new IllegalArgumentException("Ten licznik pochodzi z Paliwa. Zapisz odczyt w module paliwa.");

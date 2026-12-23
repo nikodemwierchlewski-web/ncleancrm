@@ -60,6 +60,13 @@ class EquipmentPostgresIT {
         service.archive(new EquipmentService.ArchiveCommand(a,service.asset(a).version(),UUID.randomUUID(),true),"owner");
         assertTrue(service.asset(a).active());
     }
+    @Test void missingChoiceIsNamedInsteadOfFailing() {
+        long a=asset("EQUIPMENT"),c=counter(a,"Silnik","h",null);
+        var noUnit=new EquipmentService.CounterCommand(a,UUID.randomUUID(),"Pompa",null,null);
+        assertEquals("Wybierz godziny lub kilometry.",assertThrows(IllegalArgumentException.class,()->service.addCounter(noUnit,"owner")).getMessage());
+        assertEquals("Wybierz odczyt lub szacunek.",assertThrows(IllegalArgumentException.class,()->read(c,today,"10",null)).getMessage());
+        assertEquals("Wybierz rodzaj sprzętu.",assertThrows(IllegalArgumentException.class,()->asset(null)).getMessage());
+    }
     @Test void executionIsAtomicIdempotentAndSnoozeKeepsOverdueState() {
         long a=asset("EQUIPMENT"), c=counter(a,"Silnik","h",null);read(c,today,"101","ACTUAL");
         long plan=service.addPlan(new EquipmentService.PlanCommand(a,UUID.randomUUID(),"Wymiana oleju",c,today.minusDays(3),n("100"),30,n("100"),7,n("5")),"owner");

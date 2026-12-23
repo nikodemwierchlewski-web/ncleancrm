@@ -115,6 +115,34 @@ class OnlineWorkflowTest {
         }
     }
 
+    /** A phone left for a few hours forgets the session, but the customer still has the filled form in front of them. */
+    @Test void formOpenedLongAgoIsAcceptedOnlyFromTheOwnPage() throws Exception {
+        mvc.perform(bookingSent("Accept","text/html")).andExpect(status().isForbidden());
+        for(String foreign:List.of("cross-site","same-site","none"))
+            mvc.perform(bookingSent("Sec-Fetch-Site",foreign)).andExpect(status().isForbidden());
+        for(String foreign:List.of("https://example.invalid","null","http://"))
+            mvc.perform(bookingSent("Origin",foreign)).andExpect(status().isForbidden());
+        verifyNoInteractions(online);
+        mvc.perform(bookingSent("Sec-Fetch-Site","same-origin")).andExpect(status().is3xxRedirection());
+        mvc.perform(bookingSent("Origin","http://localhost")).andExpect(status().is3xxRedirection());
+        verify(online,times(2)).submit(any(),eq("Anna"),eq("600700800"),eq("Test"),eq(2L),eq(1L),any(),isNull(),any(),anyMap(),any());
+        // The exception covers one form only; everything behind the login still needs the key.
+        mvc.perform(post("/online/7/reply").with(user("a").roles("OWNER")).header("Sec-Fetch-Site","same-origin").param("awaiting","true")).andExpect(status().isForbidden());
+    }
+
+    private org.springframework.test.web.servlet.RequestBuilder bookingSent(String header,String value) {
+        return multipart("/rezerwacja").with(user("a").roles("OWNER")).header(header,value)
+            .param("token",UUID.randomUUID().toString()).param("slot","ask").param("service","1").param("area","2")
+            .param("qty","1").param("name","Anna").param("address","Test").param("phone","600700800");
+    }
+
+    @Test void photoOverTheServerLimitGivesTheCustomerAPageNotCode() throws Exception {
+        doThrow(new org.springframework.web.multipart.MaxUploadSizeExceededException(1)).when(online).submit(any(),any(),any(),any(),anyLong(),anyLong(),any(),any(),any(),anyMap(),any());
+        mvc.perform(multipart("/rezerwacja").with(user("a").roles("OWNER")).with(csrf())
+            .param("token",UUID.randomUUID().toString()).param("slot","ask").param("service","1").param("area","2")
+            .param("qty","1").param("name","Anna").param("phone","600700800")).andExpect(status().isContentTooLarge());
+    }
+
     @Test void quoteFetchLeavesConfirmationForBrowserNavigation() throws Exception {
         mvc.perform(post("/crm/online/7/quote").contextPath("/crm")
             .with(user("a").roles("OWNER")).with(csrf())

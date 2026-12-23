@@ -141,5 +141,5 @@ jobs:
           docker run -d --name site --network host -v "$RUNNER_TEMP/uploads:/app/uploads" -e SPRING_DATASOURCE_URL \
             -e SPRING_DATASOURCE_USERNAME -e SPRING_DATASOURCE_PASSWORD -e SPRING_JPA_HIBERNATE_DDL_AUTO \
             -e SPRING_MAIL_HOST -e CMS_MAIL_USERNAME -e CMS_MAIL_PASSWORD nclean-site-ci:${{ github.sha }}
-          for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:9000/robots.txt && break; sleep 1; done
+          for _ in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:9000/robots.txt && break; sleep 1; done
           python3 ../../scripts/verify-site-publication.py http://127.0.0.1:9000 "$RUNNER_TEMP/uploads" || { docker logs --tail 80 site; exit 1; }

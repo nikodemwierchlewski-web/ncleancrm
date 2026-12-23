@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import pl.nclean.crm.shared.DecimalInput;
+import pl.nclean.crm.shared.FormError;
 
 @Controller
 public class EquipmentUsageController {
@@ -42,6 +43,6 @@ public class EquipmentUsageController {
     }
     @ExceptionHandler({IllegalArgumentException.class,org.springframework.validation.BindException.class}) @ResponseBody
     ResponseEntity<?> invalid(Exception ex) {
-        return ResponseEntity.badRequest().body(Map.of("message",ex instanceof org.springframework.validation.BindException?"Sprawdź pola standardu i liczby.":Objects.toString(ex.getMessage(),"Sprawdź formularz.")));
+        return ResponseEntity.badRequest().body(Map.of("message",ex instanceof org.springframework.validation.BindException?"Sprawdź pola standardu i liczby.":FormError.message(ex)));
     }
 }

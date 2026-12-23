@@ -3,16 +3,16 @@
   const form=document.querySelector('#booking-form');if(!form)return;
   const section=form.querySelector('#chemistry-forecast'),container=form.querySelector('#forecast-items');
   const materialRows=[...form.querySelector('#forecast-materials').content.children];
-  const materials=new Map(materialRows.map(row=>[row.dataset.id,{id:row.dataset.id,name:row.dataset.name,unit:row.dataset.unit,cost:Number(row.dataset.cost)}]));
-  const recipes=new Map([...form.querySelector('#forecast-recipes').content.children].map(row=>[row.dataset.service,{defined:row.dataset.defined==='true',quantities:new Map([...row.children].map(c=>[c.dataset.chemical,Number(c.dataset.quantity)]))}]));
+  const materials=new Map(materialRows.map(row=>[row.dataset.id,{id:row.dataset.id,name:row.dataset.name,unit:row.dataset.unit,cost:row.dataset.cost}]));
+  const recipes=new Map([...form.querySelector('#forecast-recipes').content.children].map(row=>[row.dataset.service,{defined:row.dataset.defined==='true',quantities:new Map([...row.children].map(c=>[c.dataset.chemical,c.dataset.quantity]))}]));
   const states=new Map();let selected=[];
   const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
   const money=n=>new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).format(n);
-  const rounded=(base,qty)=>Math.round(base*qty*1000)/1000;
+  const rounded=(base,qty)=>Nclean.multiply(base,qty,3);
   function costs(){
     let total=0,unknown=0;
     for(const service of selected){const state=states.get(service.id);let cents=0;
-      for(const row of state.rows.values()){row.input.disabled=!state.defined;const amount=Math.round(row.quantity*row.material.cost*100);cents+=amount;row.costLabel.textContent=state.defined?'Koszt: '+money(amount/100):'Nie określono';}
+      for(const row of state.rows.values()){row.input.disabled=!state.defined;const amount=Math.round(Nclean.multiply(row.material.cost,row.quantity)*100);cents+=amount;row.costLabel.textContent=state.defined?'Koszt: '+money(amount/100):'Nie określono';}
       state.mode.value=state.defined?'defined':'unknown';state.check.checked=state.defined;
       state.cost.textContent=state.defined?'Przewidywany koszt: '+money(cents/100):'Nie określono prognozy.';
       if(state.defined)total+=cents;else unknown++;

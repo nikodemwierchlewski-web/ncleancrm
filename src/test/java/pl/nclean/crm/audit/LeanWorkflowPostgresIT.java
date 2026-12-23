@@ -139,7 +139,7 @@ class LeanWorkflowPostgresIT {
         var bought=file("/export/costs.csv");
         assertEquals(new BigDecimal("1530.00"),bought.stream().map(row->new BigDecimal(row.get(4).replace(',','.'))).reduce(BigDecimal.ZERO,BigDecimal::add));
         assertEquals(List.of("Zakup sprzętu 1000,00 nie, inwestycja","Zakup chemii 150,00 przez zużycie na zleceniach","Marketing jednorazowy 40,00 tak",
-                "Paliwo 200,00 przez zużycie paliwa","Serwis sprzętu 80,00 tak","Inny wydatek 60,00 w koszcie stałym 06.2026"),
+                "Paliwo 200,00 tak","Serwis sprzętu 80,00 tak","Inny wydatek 60,00 w koszcie stałym 06.2026"),
                 bought.stream().map(row->row.get(1)+" "+row.get(4)+" "+row.get(5)).toList());
         var visits=file("/export/orders.csv").stream().map(row->String.join(" ",row.subList(1,7))+" "+row.get(10)).toList();
         assertTrue(visits.contains("2026-06-09 10:00 Klient z przykładu 500 006 817 Adres QA Wykonane 300,00"),visits.toString());
@@ -221,7 +221,7 @@ class LeanWorkflowPostgresIT {
         file=records.customer(full);
         assertEquals(List.of("+48500006832","REFERRAL","Od sąsiadki","PRIVATE"),List.of(file.get("phone"),file.get("source"),file.get("referral_note"),file.get("customer_type")));
         // Szukanie bez polskich liter, w dowolnej kolejności i po fragmencie numeru
-        for(String query:new String[]{"zaneta","ZDZBLO zan","006-832"})assertEquals(List.of(full),ids(records.customers(query)));
+        for(String query:new String[]{"zaneta","ZDZBLO zan","006-832","0048 500.006.832"})assertEquals(List.of(full),ids(records.customers(query)));
         assertEquals(List.of(plain),ids(records.customerPage("500 006 831",0,true)));
         // Wyłączony klient schodzi na koniec, a z listy aktywnych znika
         records.saveCustomer(plain,0,"Aaa pierwszy QA","500006831","","",false);
@@ -363,6 +363,33 @@ class LeanWorkflowPostgresIT {
         mvc.perform(post("/day-closeout/"+id).with(user("owner").roles("OWNER")).with(csrf()).param("date",today.toString()).param("version","0").param("outcome","DONE").param("final_total","900").param("note","Stara karta").param("return_to","today"))
                 .andExpect(status().isBadRequest());assertEquals(new BigDecimal("120.00"),records.booking(id).get("final_total"));
         long future=book(today.plusDays(1),"Jutro QA");mvc.perform(get("/work/"+future).param("finish","true").with(user("owner").roles("OWNER"))).andExpect(model().attributeDoesNotExist("completionOutcome"));
+    }
+    /** Rendered by the real templates, because a missing field used to fail only while the refused form was drawn again. */
+    @Test void emptyFormsAreRefusedWithoutAServerError() throws Exception {
+        long visit=book(today.plusDays(2),"Pusty formularz QA");
+        for(String path:List.of("/customers","/orders","/orders?calendar=1","/orders/"+visit,"/settings/services","/settings/services/chemicals","/settings/services/category",
+                "/fuel/baseline","/fuel/day","/fuel/parameters","/fuel/purchases","/fuel/purchases?entry_mode=full","/settings/costs/month","/settings/costs/fuel","/costs",
+                "/equipment/asset","/equipment/counter","/equipment/reading","/equipment/plan","/equipment/execute","/equipment/depreciation","/equipment/standards","/equipment/jobs/usage",
+                "/notes","/notes?reminder_config_present=1&reminder_frequency=DAILY","/day-closeout/"+visit+"?date="+today.plusDays(2)+"&version=0&outcome=MOVED","/work/"+visit+"/address","/work/"+visit+"/complete","/work/"+visit+"/timer","/work/"+visit+"/photo-time","/settings/areas"))
+            mvc.perform(post(path).with(user("owner").roles("OWNER")).with(csrf())).andExpect(result->assertEquals(400,result.getResponse().getStatus(),path))
+                .andExpect(content().string(not(containsString("For input string"))));
+        for(String path:List.of("/settings/costs/fuel?day="+today+"&consumption=zły","/settings/costs/month?month="+today.toString().substring(0,7)+"&day="+today+"&name_0=QA&amount_0=zły",
+                "/fuel/day?day="+today,"/fuel/parameters?effective_day="+today+"&token="+UUID.randomUUID(),"/fuel/purchases?purchased_at="+today+"T10:00&target=CAR"))
+            mvc.perform(post(path).with(user("owner").roles("OWNER")).with(csrf())).andExpect(result->assertEquals(400,result.getResponse().getStatus(),path))
+                .andExpect(content().string(allOf(containsString("</html>"),not(containsString("For input string")))));
+        mvc.perform(post("/online/hours").with(user("owner").roles("OWNER")).with(csrf())).andExpect(flash().attribute("error","Sprawdź godziny rozpoczęcia i zakończenia."));
+    }
+    @Test void everyErrorHasOurOwnScreen() throws Exception {
+        var owner=user("owner").roles("OWNER");
+        for(var error:Map.of(403,"Nie można otworzyć tej strony",404,"Nie można otworzyć tej strony",413,"Zdjęcie jest za duże",500,"Coś poszło nie tak").entrySet())
+            mvc.perform(get("/error").accept("text/html").requestAttr("jakarta.servlet.error.status_code",error.getKey()).with(owner))
+                .andExpect(status().is(error.getKey())).andExpect(content().string(allOf(containsString(error.getValue()),containsString("Otwórz kalendarz"),containsString("</html>"))));
+        // Klient z publicznej rezerwacji dostaje telefon, a nie logowanie.
+        mvc.perform(get("/error").accept("text/html").requestAttr("jakarta.servlet.error.status_code",403).requestAttr("jakarta.servlet.error.request_uri","/rezerwacja"))
+            .andExpect(content().string(allOf(containsString("Formularz nie został wysłany"),containsString("tel:+48"),not(containsString("Zaloguj się")))));
+        var down=new org.springframework.transaction.CannotCreateTransactionException("QA",new java.sql.SQLTransientConnectionException("QA"));
+        mvc.perform(get("/error").accept("text/html").requestAttr("jakarta.servlet.error.status_code",500).requestAttr("jakarta.servlet.error.exception",down).with(owner))
+            .andExpect(status().isServiceUnavailable()).andExpect(content().string(containsString("Baza danych nie odpowiada")));
     }
     @Test void editorAndHistoricalWriteStillRequireOwnerAndCsrf() throws Exception {
         mvc.perform(get("/customers/1/edit")).andExpect(status().is3xxRedirection());

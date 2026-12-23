@@ -34,7 +34,7 @@ To przybliżenie na podstawie zdjęć, nie pomiar potwierdzający faktyczną pra
 
 ## Prywatność, zapis i błędy
 
-Zdjęcia są prywatnymi JPEG-ami w PostgreSQL (`booking_photo`), pod losowym UUID. Oryginalna nazwa jest wyłącznie metadanymi do odczytu czasu i wyświetlenia, nie ścieżką pliku. Wspólny walidator obrazu z rachunkami sprawdza zawartość, rozmiar do 8 MiB i wymiary do 20 MP, następnie koduje JPEG bez oryginalnych metadanych. Obsługiwane JPEG/PNG; HEIC wymaga konwersji. Endpoint obrazu wymaga OWNER, ma no-store i nosniff. Nie dodano publicznych adresów zdjęć.
+Zdjęcia są prywatnymi JPEG-ami w PostgreSQL (`booking_photo`), pod losowym UUID. Oryginalna nazwa jest wyłącznie metadanymi do odczytu czasu i wyświetlenia, nie ścieżką pliku. Wspólny walidator obrazu z rachunkami sprawdza zawartość, rozmiar do 15 MB i wymiary do 60 MP, następnie koduje JPEG bez oryginalnych metadanych. Obsługiwane JPEG/PNG; HEIC wymaga konwersji. Endpoint obrazu wymaga OWNER, ma no-store i nosniff. Nie dodano publicznych adresów zdjęć.
 
 Uploady mają token na plik i kontrolę wersji zlecenia. Ponowienie po błędzie sieci nie tworzy kolejnej kopii już przyjętego pliku. W czasie przesyłania etap i wybór plików są zablokowane. Po udanym dodaniu, zmianie godzin lub usunięciu galerii odświeżany jest tylko fragment i wersje formularzy — wpisana robocza notatka/cena/ilości pozostają. Przy zmianie zlecenia w innym oknie aplikacja zgłasza konflikt zamiast bezwarunkowo odświeżać wersję lokalnego formularza.
 

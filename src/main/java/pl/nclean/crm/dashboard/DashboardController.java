@@ -2,6 +2,7 @@ package pl.nclean.crm.dashboard;
 
 import pl.nclean.crm.shared.DecimalInput;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 import java.math.BigDecimal;
 import java.time.*;
 import java.time.format.DateTimeParseException;
@@ -45,20 +46,20 @@ public class DashboardController {
     }
     @GetMapping("/settings/costs") String costsPage(@RequestParam(required=false) YearMonth month,@RequestParam(required=false) LocalDate day,Model m){return costs(month==null?YearMonth.from(BusinessDates.today()):month,day==null?BusinessDates.today():day,m);}
     @PostMapping("/settings/costs/month") String saveMonth(@RequestParam Map<String,String> p,Model m,HttpServletResponse response){
-        var month=YearMonth.parse(p.get("month"));var day=LocalDate.parse(p.get("day"));
+        var month=YearMonth.parse(FormError.required(p,"month"));var day=LocalDate.parse(FormError.required(p,"day"));
         try{
             var costs=new ArrayList<DashboardService.Cost>();
             for(int i=0;i<50;i++){String name=p.get("name_"+i),amount=p.get("amount_"+i);if((name==null||name.isBlank())&&(amount==null||amount.isBlank()))continue;costs.add(new DashboardService.Cost(name,p.get("category_"+i),DecimalInput.parse(amount,2,new BigDecimal("9999999999.99"),false)));}
             service.saveMonth(month,Long.parseLong(p.get("version")),costs);
             return "redirect:/settings/costs?month="+month+"&day="+day+"&saved=month";
-        }catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",ex.getMessage());m.addAttribute("postedMonth",p);return costs(month,day,m);}
+        }catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",FormError.message(ex));m.addAttribute("postedMonth",p);return costs(month,day,m);}
     }
     @PostMapping("/settings/costs/fuel") String saveFuel(@RequestParam Map<String,String> p,Model m,HttpServletResponse response){
-        var day=LocalDate.parse(p.get("day"));var month=YearMonth.from(day);
+        var day=LocalDate.parse(FormError.required(p,"day"));var month=YearMonth.from(day);
         try{
             service.saveFuel(day,Long.parseLong(p.get("version")),DecimalInput.parse(p.get("consumption"),3,new BigDecimal("99999.999"),false),DecimalInput.parse(p.get("litre_price"),3,new BigDecimal("99999.999"),false),DecimalInput.parse(p.get("planned_km"),3,new BigDecimal("9999999.999"),true),DecimalInput.parse(p.get("actual_km"),3,new BigDecimal("9999999.999"),true),DecimalInput.parse(p.get("actual_cost"),2,new BigDecimal("9999999999.99"),true));
             return "redirect:/settings/costs?month="+month+"&day="+day+"&saved=fuel";
-        }catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",ex.getMessage());m.addAttribute("postedFuel",p);return costs(month,day,m);}
+        }catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",FormError.message(ex));m.addAttribute("postedFuel",p);return costs(month,day,m);}
     }
     @ExceptionHandler({IllegalArgumentException.class,DateTimeParseException.class})
     @ResponseStatus(org.springframework.http.HttpStatus.BAD_REQUEST)

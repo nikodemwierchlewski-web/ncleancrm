@@ -21,4 +21,8 @@ class GuideSecurityTest {
  @Test void helpIsOwnerOnlyAndNeverPubliclyCached() throws Exception {
   mvc.perform(get("/help/context")).andExpect(status().is3xxRedirection());mvc.perform(get("/help/context").with(user("employee").roles("EMPLOYEE"))).andExpect(status().isForbidden());when(guide.context(null,null)).thenReturn(Map.of("total",0));mvc.perform(get("/help/context").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"));
  }
+ @Test void dateOutsideTheCalendarIsNotAServerError() throws Exception {
+  when(guide.context(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any())).thenThrow(new IllegalArgumentException("Wybierz datę w latach 2000–2100."));
+  mvc.perform(get("/help/context").param("date","2101-01-01").with(user("owner").roles("OWNER"))).andExpect(status().isBadRequest());
+ }
 }

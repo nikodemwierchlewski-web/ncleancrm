@@ -13,7 +13,7 @@ document.addEventListener('click', event => {
   function refresh() {
     photo.required = form.elements.slot.value !== 'ask';
     form.elements.address.required = photo.required;
-    photo.setCustomValidity(photo.files[0]?.size > 8 * 1024 * 1024 ? 'Wybierz plik do 8 MB.' : '');
+    photo.setCustomValidity(photo.files[0]?.size > 15 * 1024 * 1024 ? 'To zdjęcie jest za duże. Wybierz mniejsze albo zrób zrzut ekranu tego zdjęcia.' : '');
   }
   function showDay() {
     for (const row of form.querySelectorAll('[data-date]')) {
@@ -28,6 +28,25 @@ document.addEventListener('click', event => {
     }
     refresh();
   }
+  // New phones save photos of 24 or 48 megapixels. A smaller copy leaves the phone quickly and always fits.
+  photo.addEventListener('change', async () => {
+    const file = photo.files[0];
+    if (!file) return;
+    const send = form.querySelector('button'), label = send.textContent;
+    send.disabled = true;
+    send.textContent = 'Przygotowuję zdjęcie…';
+    const small = await Nclean.lighterPhoto(file);
+    if (small !== file && photo.files[0] === file) {
+      try {
+        const box = new DataTransfer();
+        box.items.add(new File([small], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }));
+        photo.files = box.files;
+      } catch (_) { /* An old browser sends the photo as it is and the server makes it smaller. */ }
+    }
+    send.textContent = label;
+    send.disabled = false;
+    refresh();
+  });
   form.addEventListener('change',refresh);
   day?.addEventListener('change', () => {
     form.querySelector('[value=ask]').checked = false;

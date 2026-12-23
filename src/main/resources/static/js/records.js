@@ -94,7 +94,7 @@
         item.append(label,suggested,priceLabel,amount,remove);quoteItems.set(id,item);summary.append(item);
       }
       const item=quoteItems.get(id),price=Number(item.querySelector('.agreed-price').value||0);
-      const amount=Math.round(price*quantity*100);cents+=amount;
+      const amount=Math.round(Nclean.multiply(price,quantity)*100);cents+=amount;
       item.querySelector('.quote-label').textContent=`${name} · ${quantity.toLocaleString('pl-PL')} ${line.dataset.unit}`;
       item.querySelector('.item-amount').textContent=money(amount/100);
       selected.push({id,name,quantity});
@@ -258,7 +258,7 @@
 
   function suggestContact() {
     const value = search.value.trim();
-    const number = value.replace(/[\s()-]/g, '');
+    const number = Nclean.phone(value).replace(/^\+48(?=[1-9]\d{8}$)/, '');
     if (suggestedPhone && phone.value === suggestedPhone) phone.value = '';
     if (suggestedName && contactName.value === suggestedName) contactName.value = '';
     if (/^\+?\d{9,15}$/.test(number)) {

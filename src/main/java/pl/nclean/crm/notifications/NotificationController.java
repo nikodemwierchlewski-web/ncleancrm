@@ -3,6 +3,7 @@ package pl.nclean.crm.notifications;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import pl.nclean.crm.shared.FormError;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -15,5 +16,5 @@ public class NotificationController {
     @GetMapping("/notifications") ResponseEntity<?> due(){return noStore(Map.of("notifications",service.due(),"legacyNotifications",legacy.pending(),"channel","IN_APP","zone","Europe/Warsaw"));}
     @PostMapping("/notifications/{id}") ResponseEntity<?> acknowledge(@PathVariable UUID id,@RequestParam long version,@RequestParam String action,@RequestParam(defaultValue="30") int minutes){return noStore(Map.of("saved",true,"claimed",service.acknowledge(id,version,action,minutes)));}
     private static ResponseEntity<?> noStore(Object body){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);}
-    @ExceptionHandler({IllegalArgumentException.class,java.time.DateTimeException.class}) ResponseEntity<?> invalid(Exception ex){return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).body(Map.of("message",Objects.toString(ex.getMessage(),"Sprawdź przypomnienie.")));}
+    @ExceptionHandler({IllegalArgumentException.class,java.time.DateTimeException.class}) ResponseEntity<?> invalid(Exception ex){return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).body(Map.of("message",FormError.message(ex,"Sprawdź przypomnienie.")));}
 }

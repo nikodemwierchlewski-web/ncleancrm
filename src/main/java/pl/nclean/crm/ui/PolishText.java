@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.DecimalInput;
 
 /**
  * One spelling of amounts, quantities, dates and phone numbers for every screen; templates use it as #pl.
@@ -34,7 +35,7 @@ public final class PolishText {
     }
     private static String number(Object value,int least,int most){
         BigDecimal read;
-        try{read=new BigDecimal(value.toString().strip().replace(',','.'));}
+        try{read=value instanceof Number ? new BigDecimal(value.toString()) : DecimalInput.number(value.toString());}
         catch(NumberFormatException exception){return value.toString();}
         var exact=read.setScale(most,RoundingMode.HALF_UP).stripTrailingZeros();
         String text=exact.setScale(Math.max(least,exact.scale())).abs().toPlainString();

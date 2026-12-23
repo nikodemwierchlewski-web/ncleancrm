@@ -65,7 +65,6 @@ public class ExportController {
 
     /** One rule per purchase, the same as on the "Wydatki" list, so nothing is counted twice. */
     private static String result(Map<String,Object> row){
-        if("FUEL".equals(row.get("category")))return "przez zużycie paliwa";
         if("CHEMISTRY".equals(row.get("category")))return "przez zużycie na zleceniach";
         return switch((String)row.get("effect")){
             case "INVESTMENT"->"nie, inwestycja";

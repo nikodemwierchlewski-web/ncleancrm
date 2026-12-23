@@ -52,7 +52,7 @@ Agregat ma na tym etapie wyłącznie szacunek na podstawie czasu. Do rzeczywiste
 
 ## Zdjęcia rachunków
 
-Można zrobić zdjęcie aparatem telefonu lub wybrać plik. Obsługiwane są JPEG i PNG do 8 MiB, do 20 megapikseli. Serwer sprawdza zawartość i wymiary przed pełnym dekodowaniem, następnie ponownie koduje obraz do JPEG bez oryginalnych metadanych. Sama nazwa i deklarowany MIME nie decydują o przyjęciu pliku; HEIC trzeba wcześniej przekonwertować.
+Można zrobić zdjęcie aparatem telefonu lub wybrać plik. Obsługiwane są JPEG i PNG do 15 MB i 60 megapikseli. Przeglądarka zmniejsza duże zdjęcie przed wysłaniem. Serwer sprawdza zawartość i wymiary przed pełnym dekodowaniem, następnie ponownie koduje obraz do JPEG bez oryginalnych metadanych. Sama nazwa i deklarowany MIME nie decydują o przyjęciu pliku; HEIC trzeba wcześniej przekonwertować.
 
 Zdjęcie jest wysyłane osobno, więc błąd uploadu nie kasuje formularza; przycisk **Ponów przesyłanie** wykorzystuje wybrany plik. Po udanym uploadzie jego identyfikator jest zachowany także przy błędzie walidacji tankowania. W trakcie uploadu zapis i wybór kolejnego pliku są blokowane. Podgląd, usunięcie i zastąpienie zdjęcia nie wymagają opuszczania formularza.
 

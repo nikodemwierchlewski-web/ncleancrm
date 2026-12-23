@@ -29,11 +29,38 @@ class ImageOrientationTest {
             boolean topLeftRed=switch(orientation){case 1,4,5,6->true;default->false;};var sample=new Color(result.getRGB(10,10));assertTrue(topLeftRed?sample.getRed()>sample.getBlue():sample.getBlue()>sample.getRed());
         }
     }
-    @Test void rejectsDecodedResolutionBeforeAllocatingPixels() throws Exception {
+    @Test void photoFromANewPhoneIsAcceptedAndMadeSmaller() throws Exception {
         // Complete synthetic 6000x4000 PNG, generated from a solid color, no customer data.
         byte[] bytes;try(var stream=getClass().getResourceAsStream("/images/24mp-synthetic.png")){bytes=stream.readAllBytes();}
-        var file=new MockMultipartFile("image","24mp.png","image/png",bytes);
-        assertTrue(assertThrows(IllegalArgumentException.class,()->new ReceiptService(null).normalize(file)).getMessage().contains("20 megapikseli"));
+        var result=ImageIO.read(new ByteArrayInputStream(new ReceiptService(null).normalize(new MockMultipartFile("image","24mp.png","image/png",bytes))));
+        assertEquals(3000,result.getWidth());assertEquals(2000,result.getHeight());
+    }
+    @Test void rejectsDecodedResolutionBeforeAllocatingPixels() throws Exception {
+        var encoded=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(8,8,BufferedImage.TYPE_INT_RGB),"png",encoded);
+        var png=java.nio.ByteBuffer.wrap(encoded.toByteArray());
+        // Only the header claims 100 megapixels; its checksum is corrected so that nothing but the size can refuse it.
+        png.putInt(16,20000).putInt(20,5000);var sum=new java.util.zip.CRC32();sum.update(png.array(),12,17);png.putInt(29,(int)sum.getValue());
+        assertTooBig(new MockMultipartFile("image","100mp.png","image/png",png.array()));
+    }
+    @Test void progressiveJpegNeedsMoreMemorySoItsLimitIsLower() throws Exception {
+        byte[] small=jpeg(true);
+        assertTrue(ImageOrientation.progressive(small));assertFalse(ImageOrientation.progressive(jpeg(false)));
+        assertFalse(ImageOrientation.progressive(new byte[]{(byte)255,(byte)216,(byte)255,(byte)192}));
+        assertEquals(120,ImageIO.read(new ByteArrayInputStream(new ReceiptService(null).normalize(new MockMultipartFile("image","small.jpg","image/jpeg",small)))).getWidth());
+        int frame=0;while((small[frame]&255)!=255||(small[frame+1]&255)!=0xC2)frame++;
+        java.nio.ByteBuffer.wrap(small).putShort(frame+5,(short)4000).putShort(frame+7,(short)6000);
+        assertTooBig(new MockMultipartFile("image","progressive-24mp.jpg","image/jpeg",small));
+    }
+    private static byte[] jpeg(boolean progressive) throws Exception {
+        var writer=ImageIO.getImageWritersByFormatName("jpeg").next();var options=writer.getDefaultWriteParam();
+        options.setProgressiveMode(progressive?javax.imageio.ImageWriteParam.MODE_DEFAULT:javax.imageio.ImageWriteParam.MODE_DISABLED);
+        var bytes=new ByteArrayOutputStream();
+        try(var out=ImageIO.createImageOutputStream(bytes)){writer.setOutput(out);writer.write(null,new javax.imageio.IIOImage(new BufferedImage(120,60,BufferedImage.TYPE_INT_RGB),null,null),options);}
+        finally{writer.dispose();}
+        return bytes.toByteArray();
+    }
+    private static void assertTooBig(MockMultipartFile file){
+        assertEquals(ReceiptService.TOO_BIG,assertThrows(IllegalArgumentException.class,()->new ReceiptService(null).normalize(file)).getMessage());
     }
     @Test void malformedOffsetsAndHeicAreSafe() {
         assertEquals(1,ImageOrientation.read(new byte[]{(byte)255,(byte)216,(byte)255,(byte)225,127,127}));

@@ -1,0 +1,7 @@
+<!doctype html><html lang="pl" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><title>Błąd</title></head><body>
+<!--/* Klient z publicznej rezerwacji nie ma konta, więc dostaje telefon i powrót do formularza, a nie logowanie. */-->
+<main class="main records" th:fragment="page(title, text, clientTitle, clientText)" th:with="client=${path != null and #strings.endsWith(path,'/rezerwacja')}">
+<h1 th:text="${client ? clientTitle : title}">Błąd</h1><p th:text="${client ? clientText : text}">Opis.</p>
+<div class="contact-actions" th:if="${client}"><a class="button primary" href="tel:+48696857244">Zadzwoń: 696 857 244</a><a class="button secondary" th:href="@{/rezerwacja}">Otwórz formularz od nowa</a></div>
+<div class="contact-actions" th:unless="${client}"><a class="button primary" th:href="@{/calendar}">Otwórz kalendarz</a><a class="button secondary" th:href="@{/login}">Zaloguj się</a></div>
+</main></body></html>

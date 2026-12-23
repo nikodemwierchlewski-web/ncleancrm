@@ -18,4 +18,7 @@ public class GuideController {
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
     }
+    @ExceptionHandler(IllegalArgumentException.class) ResponseEntity<Map<String,String>> invalid(IllegalArgumentException ex){
+        return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).body(Map.of("message",pl.nclean.crm.shared.FormError.message(ex)));
+    }
 }

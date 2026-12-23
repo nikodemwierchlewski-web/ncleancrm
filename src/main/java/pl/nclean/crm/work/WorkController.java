@@ -11,16 +11,17 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import pl.nclean.crm.records.*;
+import pl.nclean.crm.shared.FormError;
 
 @Controller
 public class WorkController {
     private final pl.nclean.crm.records.CompletionDefaults defaults;
     private final pl.nclean.crm.context.ContextService context;
     private final pl.nclean.crm.costs.EquipmentUsageService equipmentUsage;
-    private final DayReviewService review;private final WorkService work;private final CrmRecords records;
+    private final WorkService work;private final CrmRecords records;
     private final AftercareService followup;
     private final pl.nclean.crm.privacy.DataErasure erasure;
-    public WorkController(pl.nclean.crm.privacy.DataErasure erasure,AftercareService followup,pl.nclean.crm.records.CompletionDefaults defaults,WorkService work,CrmRecords records,pl.nclean.crm.context.ContextService context,DayReviewService review,pl.nclean.crm.costs.EquipmentUsageService equipmentUsage){this.erasure=erasure;this.followup=followup;this.defaults=defaults;this.equipmentUsage=equipmentUsage;this.review=review;this.context=context;this.work=work;this.records=records;}
+    public WorkController(pl.nclean.crm.privacy.DataErasure erasure,AftercareService followup,pl.nclean.crm.records.CompletionDefaults defaults,WorkService work,CrmRecords records,pl.nclean.crm.context.ContextService context,pl.nclean.crm.costs.EquipmentUsageService equipmentUsage){this.erasure=erasure;this.followup=followup;this.defaults=defaults;this.equipmentUsage=equipmentUsage;this.context=context;this.work=work;this.records=records;}
     private String panel(long id,Model m){var order=work.order(id);m.addAttribute("timerSeconds",WorkService.timerSeconds(order));m.addAttribute("visitDistricts",records.visitDistricts());var items=records.items(id);
         if("DONE".equals(order.get("status")) && !Boolean.TRUE.equals(order.get("historical")))
             m.addAttribute("aftercare",followup.panel(id,(Long)order.get("customer_id")));
@@ -47,7 +48,7 @@ public class WorkController {
             return "redirect:/work/" + id + "?contactSaved=1";
         } catch (IllegalArgumentException ex) {
             response.setStatus(400);
-            model.addAttribute("error", ex.getMessage());
+            model.addAttribute("error", FormError.message(ex));
             model.addAttribute("addressDraft", address);
             model.addAttribute("phoneDraft", phone);
             model.addAttribute("noteDraft", note);
@@ -56,12 +57,12 @@ public class WorkController {
     }
 
     @PostMapping("/work/{id}/timer") String timer(@PathVariable long id,@RequestParam long version,@RequestParam String action,@RequestParam(defaultValue="order") String return_to,@RequestParam(defaultValue="false") boolean field,Principal actor,Model m,HttpServletResponse response){try{if(!Set.of("start","stop").contains(action))throw new IllegalArgumentException("Wybierz rozpoczęcie lub zakończenie pomiaru.");work.timer(id,version,action.equals("start"),actor.getName());
-        return "today".equals(return_to)?"redirect:/today":"redirect:/work/"+id+(field&&action.equals("start")?"?return_to=today&camera=BEFORE":"");}catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",ex.getMessage());return panel(id,m);}}
+        return "today".equals(return_to)?"redirect:/today":"redirect:/work/"+id+(field&&action.equals("start")?"?return_to=today&camera=BEFORE":"");}catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",FormError.message(ex));return panel(id,m);}}
     @PostMapping("/work/{id}/complete") String complete(@PathVariable long id,@RequestParam Map<String,String> p,Principal actor,Model m,HttpServletResponse response,org.springframework.web.servlet.mvc.support.RedirectAttributes redirect){try{
         var prices=new LinkedHashMap<Integer,BigDecimal>();var times=new LinkedHashMap<Integer,Integer>();var measurements=new ArrayList<WorkService.Measurement>();
         for(var item:records.items(id)){int pos=((Number)item.get("position")).intValue();String price=p.get("amount_"+pos),time=p.get("time_"+pos);if(price!=null&&!price.isBlank())prices.put(pos,WorkService.money(price));if(time!=null&&!time.isBlank())times.put(pos,WorkService.minutes(time));if(p.containsKey("confirm_"+pos)){var values=new LinkedHashMap<Long,BigDecimal>();String prefix="usage_"+pos+"_";p.forEach((key,value)->{if(key.startsWith(prefix)&&!value.isBlank())values.put(Long.valueOf(key.substring(prefix.length())),DecimalInput.parse(value,3,new BigDecimal("99999999999.999"),false));});measurements.add(new WorkService.Measurement(pos,Long.parseLong(p.get("actualVersion_"+pos)),values));}}
         work.complete(id,Long.parseLong(p.get("version")),p.get("final_total"),p.get("minutes"),p.getOrDefault("note",""),prices,times,measurements,actor.getName());redirect.addFlashAttribute("tycoonSignal",Map.of("kind","completed","id",id));return "redirect:/work/"+id+"?saved=1";
-    }catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",ex.getMessage());m.addAttribute("posted",p);return panel(id,m);}}
+    }catch(IllegalArgumentException ex){response.setStatus(400);m.addAttribute("error",FormError.message(ex));m.addAttribute("posted",p);return panel(id,m);}}
     /** Old browser tabs must not silently create a second settlement ledger. */
     @PostMapping({"/work/{id}/payments","/work/{id}/payments/{payment}/reverse"})
     @ResponseStatus(org.springframework.http.HttpStatus.GONE)

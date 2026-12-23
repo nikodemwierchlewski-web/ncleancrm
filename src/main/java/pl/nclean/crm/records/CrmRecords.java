@@ -74,15 +74,20 @@ public class CrmRecords {
  public List<Map<String,Object>> items(long booking){return db.queryForList("SELECT * FROM booking_item WHERE booking_id=? ORDER BY position",booking);}
  static String text(String v,int max,boolean required){return RecordInput.text(v,max,required);}
  public static String phone(String value){return RecordInput.phone(value);}
- static BigDecimal money(String value){try{BigDecimal n=new BigDecimal(value.replace(',','.')).setScale(2,RoundingMode.UNNECESSARY);if(n.signum()<0||n.compareTo(new BigDecimal("9999999999.99"))>0)throw new IllegalArgumentException();return n;}catch(Exception ex){throw new IllegalArgumentException("Podaj cenę od 0 do 9999999999,99, z najwyżej dwoma miejscami po przecinku.");}}
+ static BigDecimal money(String value){try{BigDecimal n=pl.nclean.crm.shared.DecimalInput.number(value).setScale(2,RoundingMode.UNNECESSARY);if(n.signum()<0||n.compareTo(new BigDecimal("9999999999.99"))>0)throw new IllegalArgumentException();return n;}catch(Exception ex){throw new IllegalArgumentException("Podaj cenę od 0 do 9999999999,99, z najwyżej dwoma miejscami po przecinku.");}}
  static void changed(int rows){RecordInput.changed(rows);}
  @Transactional public long saveCustomer(Long id,long version,String name,String number,String address,String notes,boolean active){return customers.save(id,version,name,number,address,notes,active);}
  @Transactional public long saveCustomerProfile(CustomerProfileCommand command){return customers.saveProfile(command);}
- @Transactional public void category(Long id,String name){db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);name=text(name,100,true);if(id==null)db.update("INSERT INTO service_category(name) VALUES (?)",name);else changed(db.update("UPDATE service_category SET name=?,version=version+1 WHERE removed_at IS NULL AND id=?",name,id));}
+ @Transactional public void category(Long id,String name){db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);name=text(name,100,true);if(id==null)db.update("INSERT INTO service_category(name) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM service_category WHERE removed_at IS NULL AND name=?)",name,name);else changed(db.update("UPDATE service_category SET name=?,version=version+1 WHERE removed_at IS NULL AND id=?",name,id));}
  @Transactional public void service(Long id,long version,long category,String name,String unit,String price,int minutes,boolean active){
   db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);name=text(name,120,true);unit=text(unit,20,true);BigDecimal amount=money(price);
   if(minutes<1||minutes>1440||db.queryForObject("SELECT count(*) FROM service_category WHERE removed_at IS NULL AND id=?",Integer.class,category)!=1)throw new IllegalArgumentException("Wybierz kategorię i czas od 1 do 1440 minut.");
-  if(id==null)db.update("INSERT INTO service_definition(category_id,name,unit,price,minutes) VALUES (?,?,?,?,?)",category,name,unit,amount,minutes);
+  // A repeated click after a lost answer sends the same row again; it must not appear on the price list twice.
+  if(id==null)db.update("""
+      INSERT INTO service_definition(category_id,name,unit,price,minutes) SELECT ?,?,?,?,?
+      WHERE NOT EXISTS (SELECT 1 FROM service_definition
+          WHERE removed_at IS NULL AND active AND category_id=? AND name=? AND unit=? AND price=? AND minutes=?)
+      """,category,name,unit,amount,minutes,category,name,unit,amount,minutes);
   else changed(db.update("UPDATE service_definition SET category_id=?,name=?,unit=?,price=?,minutes=?,active=?,version=version+1 WHERE removed_at IS NULL AND id=? AND version=?",category,name,unit,amount,minutes,active,id,version));
  }
  @Transactional public long book(UUID token,LocalDate day,LocalTime starts,Long customer,String name,String number,String address,Map<Long,BigDecimal> quantities){
@@ -173,6 +178,17 @@ public class CrmRecords {
   }
  }
 
+ /** A visit brought back after removal must not land on one arranged in the meantime. The caller holds work_write_guard. */
+ public void checkRestored(long id) {
+  var visit = db.queryForMap("SELECT day,starts,status,historical FROM booking WHERE id=?", id);
+  if (!"PLANNED".equals(visit.get("status")) || Boolean.TRUE.equals(visit.get("historical"))) return;
+  try {
+   checkSchedule(id, ((java.sql.Date)visit.get("day")).toLocalDate(), ((java.sql.Time)visit.get("starts")).toLocalTime());
+  } catch (ScheduleConflict taken) {
+   throw new IllegalArgumentException("Ten termin jest już zajęty przez inną wizytę. Przesuń ją albo dodaj usuniętą wizytę jako nową.");
+  }
+ }
+
  // The caller holds work_write_guard and the booking items already contain the quoted durations.
  private void checkSchedule(long id, LocalDate day, LocalTime starts) {
   if (day.isBefore(BusinessDates.today())) return;
@@ -216,7 +232,8 @@ public class CrmRecords {
   db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE", Integer.class);
   if(district!=null && district!=0 && !db.queryForObject("SELECT EXISTS(SELECT 1 FROM district WHERE id=? AND active)",Boolean.class,district))
       throw new IllegalArgumentException("Wybierz aktywną dzielnicę.");
-  String before = db.queryForObject("SELECT to_jsonb(b)::text FROM booking b WHERE id=? AND removed_at IS NULL FOR UPDATE", String.class, id);
+  String before = db.queryForList("SELECT to_jsonb(b)::text FROM booking b WHERE id=? AND removed_at IS NULL FOR UPDATE", String.class, id)
+      .stream().findFirst().orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
   changed(db.update("""
       UPDATE booking SET route_district_id=nullif(coalesce(?,route_district_id),0),address=?,phone=coalesce(?,phone),work_note=coalesce(?,work_note),version=version+1
       WHERE id=? AND version=? AND removed_at IS NULL

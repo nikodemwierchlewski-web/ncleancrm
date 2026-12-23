@@ -27,7 +27,7 @@ public class ChemistryService {
     static BigDecimal factor(String unit) { baseUnit(unit);return Set.of("l","kg").contains(unit)?new BigDecimal("1000"):BigDecimal.ONE; }
     static BigDecimal quantity(String value,boolean positive) {
         try {
-            var n=new BigDecimal(value.replace(',','.')).setScale(3,RoundingMode.UNNECESSARY);
+            var n=pl.nclean.crm.shared.DecimalInput.number(value).setScale(3,RoundingMode.UNNECESSARY);
             if(n.signum()<0||(positive&&n.signum()==0)||n.compareTo(new BigDecimal("99999999999.999"))>0)throw new IllegalArgumentException();
             return n;
         } catch(Exception ex) { throw new IllegalArgumentException("Podaj ilość do trzech miejsc po przecinku, nie mniejszą od "+(positive?"0,001.":"zera.")); }
@@ -48,7 +48,12 @@ public class ChemistryService {
     @Transactional
     public long saveMaterial(Long id,long version,String name,String packageUnit,String quantity,String price) {
         db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE",Integer.class);name=CrmRecords.text(name,120,true);baseUnit(packageUnit);var amount=quantity(quantity,true);var money=CrmRecords.money(price);
-        if(id==null)return db.queryForObject("INSERT INTO chemical(name,package_unit,package_quantity,package_price) VALUES (?,?,?,?) RETURNING id",Long.class,name,packageUnit,amount,money);
+        if(id==null){
+            // The same row sent again after a lost answer is not a second product.
+            var same=db.queryForList("SELECT id FROM chemical WHERE removed_at IS NULL AND name=? AND package_unit=? AND package_quantity=? AND package_price=? ORDER BY id LIMIT 1",Long.class,name,packageUnit,amount,money);
+            if(!same.isEmpty())return same.get(0);
+            return db.queryForObject("INSERT INTO chemical(name,package_unit,package_quantity,package_price) VALUES (?,?,?,?) RETURNING id",Long.class,name,packageUnit,amount,money);
+        }
         var rows=db.queryForList("SELECT * FROM chemical WHERE removed_at IS NULL AND id=? FOR UPDATE",id);
         if(rows.isEmpty())throw new IllegalArgumentException("Nieznany środek chemiczny.");
         if(!baseUnit((String)rows.get(0).get("package_unit")).equals(baseUnit(packageUnit)) && db.queryForObject("SELECT (SELECT count(*) FROM service_chemical WHERE chemical_id=?)+(SELECT count(*) FROM booking_actual_chemical WHERE chemical_id=?)",Integer.class,id,id)>0)

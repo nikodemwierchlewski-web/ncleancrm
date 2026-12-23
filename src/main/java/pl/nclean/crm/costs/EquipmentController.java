@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 
 @Controller
 public class EquipmentController {
@@ -92,9 +93,23 @@ public class EquipmentController {
     private ResponseEntity<?> save(LongSupplier operation) {
         return ResponseEntity.ok(Map.of("saved",true,"id",operation.getAsLong()));
     }
+    /** The same names as next to the fields in equipment/editor.html. */
+    private static final Map<String,String> LABELS=Map.ofEntries(
+            Map.entry("purchasedOn","Data zakupu"),Map.entry("startedOn","Początek użytkowania"),Map.entry("warrantyUntil","Gwarancja do"),
+            Map.entry("historyBoundary","Data graniczna historii"),Map.entry("day","Data"),Map.entry("value","Wartość licznika"),
+            Map.entry("counterId","Licznik"),Map.entry("dueOn","Pierwszy termin"),Map.entry("dueValue","Pierwszy próg licznika"),
+            Map.entry("intervalDays","Powtarzaj co ile dni"),Map.entry("intervalValue","Powtarzaj co ile jednostek licznika"),
+            Map.entry("warningDays","Ostrzeżenie: dni przed terminem"),Map.entry("warningValue","Ostrzeżenie: jednostki przed progiem"),
+            Map.entry("reading","Rzeczywisty odczyt"),Map.entry("cost","Koszt"),Map.entry("until","Przypomnij ponownie"),
+            Map.entry("initialValue","Wartość początkowa"),Map.entry("residualValue","Przewidywana wartość końcowa"),
+            Map.entry("startMonth","Pierwszy miesiąc"),Map.entry("months","Łączny okres od pierwszego miesiąca"));
+    static String wrongFields(org.springframework.validation.Errors form) {
+        var names=form.getFieldErrors().stream().map(field->LABELS.get(field.getField())).filter(Objects::nonNull).distinct().toList();
+        return names.isEmpty()?"Odśwież stronę i wypełnij formularz jeszcze raz.":"Sprawdź pola: "+String.join(", ",names)+".";
+    }
     @ExceptionHandler({IllegalArgumentException.class,java.time.DateTimeException.class,org.springframework.validation.BindException.class})
     @ResponseBody ResponseEntity<?> invalid(Exception ex) {
-        String message=ex instanceof org.springframework.validation.BindException binding?"Sprawdź pola: "+String.join(", ",binding.getFieldErrors().stream().map(org.springframework.validation.FieldError::getField).distinct().toList())+".":Objects.toString(ex.getMessage(),"Sprawdź pola formularza.");
+        String message=ex instanceof org.springframework.validation.BindException form?wrongFields(form):FormError.message(ex);
         return ResponseEntity.badRequest().body(Map.of("message",message));
     }
 }

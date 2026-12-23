@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import pl.nclean.crm.shared.FormError;
 
 @RestController
 public class ReminderController {
@@ -14,5 +15,5 @@ public class ReminderController {
         boolean changed=reminders.action(id,revision,occurrence,action,minutes);return Map.of("saved",true,"claimed",changed,"reminders",reminders.pending());
     }
     @ExceptionHandler({IllegalArgumentException.class,java.time.DateTimeException.class}) @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String,String> invalid(Exception error){return Map.of("message",error.getMessage()==null?"Sprawdź przypomnienie.":error.getMessage());}
+    public Map<String,String> invalid(Exception error){return Map.of("message",FormError.message(error,"Sprawdź przypomnienie."));}
 }

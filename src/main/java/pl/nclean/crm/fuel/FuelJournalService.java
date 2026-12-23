@@ -165,7 +165,6 @@ public class FuelJournalService {
         db.update("INSERT INTO fuel_audit(kind,record_key,before_data,after_data,actor) SELECT 'PURCHASE',?,?::jsonb,to_jsonb(p),? FROM fuel_purchase p WHERE id=?",Long.toString(id),beforeJson,actor,id);
         if(old==null)replay.remember("FUEL",p.token(),requestPayload,id);return id;
     }
-    private static boolean sameNumber(Object saved,BigDecimal value){return saved==null?value==null:value!=null&&((BigDecimal)saved).compareTo(value)==0;}
     private void validateCounter(Purchase p,BigDecimal reading,String column){
         long id=p.id()==null?-1:p.id(),order=p.id()==null?Long.MAX_VALUE:p.id();
         var before=db.queryForList("SELECT "+column+" reading FROM fuel_purchase WHERE NOT cancelled AND target=? AND "+column+" IS NOT NULL AND id<>? AND (purchased_at<? OR (purchased_at=? AND id<?)) ORDER BY purchased_at DESC,id DESC LIMIT 1",p.target(),id,p.time(),p.time(),order);

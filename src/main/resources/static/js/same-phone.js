@@ -7,8 +7,7 @@
     // Numbers already checked at save or confirmed as another person. A retry after a lost response must not warn about its own record.
     const accepted = new Set();
     let timer, sequence = 0;
-    // Same normalization as CrmRecords.phone().
-    const number = () => phone.value.replace(/[\s()-]/g, '').replace(/^(?=[1-9]\d{8}$)/, '+48');
+    const number = () => Nclean.phone(phone.value);
     const hide = () => { clearTimeout(timer); sequence++; box.hidden = true; list.replaceChildren(); };
 
     function entry(person) {

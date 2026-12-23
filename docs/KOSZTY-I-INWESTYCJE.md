@@ -14,7 +14,7 @@ Zmiany są w prawdziwej aplikacji Spring Boot/Thymeleaf, na gałęzi `feat/costs
 8. Kliknij tytuł wpisu, aby poprawić kwotę, datę i dane. **Anuluj błędny wpis** wymaga powodu. Anulowanie wyłącza kwotę z sum, zachowując rekord, powód, audyt i rachunek. Włącz „Pokaż też anulowane”, żeby zobaczyć historię.
 9. **Lista dla księgowości:** Ustawienia → Listy do Excela → „Wydatki i paliwo”. Plik ma te same wpisy co „Wszystkie wpisy”, bez anulowanych: data, rodzaj, nazwa, sprzedawca, kwota, sposób liczenia w wyniku, czy jest zdjęcie rachunku i notatka. Kosztów stałych w nim nie ma. Kwoty mają przecinek, więc polski Excel je zsumuje. Tak samo działają listy „Klienci” i „Zlecenia”.
 
-Zdjęcie rachunku można wybrać z galerii lub aparatu: JPEG/PNG do 8 MB i 20 MP. Plik jest przechowywany prywatnie w PostgreSQL i dostępny tylko dla OWNER. Zmiana zdjęcia nie usuwa poprzedniego załącznika udokumentowanego w audycie. Nie dodano OCR ani obsługi PDF.
+Zdjęcie rachunku można wybrać z galerii lub aparatu: JPEG/PNG do 15 MB, także zdjęcia 24 i 50 megapikseli. Plik jest przechowywany prywatnie w PostgreSQL i dostępny tylko dla OWNER. Zmiana zdjęcia nie usuwa poprzedniego załącznika udokumentowanego w audycie. Nie dodano OCR ani obsługi PDF.
 
 ## Co oznaczają liczby
 
@@ -22,12 +22,12 @@ Zdjęcie rachunku można wybrać z galerii lub aparatu: JPEG/PNG do 8 MB i 20 MP
 
 **W tym inwestycje**: zakupy sprzętu, będące częścią powyższej sumy. Nie obniżają bieżącego wyniku operacyjnego; nie dodano amortyzacji.
 
-**Koszty realizacji i utrzymania**: istniejąca kalkulacja dashboardu dla całego wybranego okresu — zużycie chemii/paliwa, rozdzielone koszty miesięczne oraz aktywne koszty jednorazowe. Przy niepełnych danych widoczna jest informacja o brakach. Nie należy dodawać tych trzech liczb do siebie.
+**Koszty realizacji i utrzymania**: istniejąca kalkulacja z Finansów dla całego wybranego okresu — rachunki za tankowania, zużycie chemii, rozdzielone koszty miesięczne oraz aktywne koszty jednorazowe. Przy niepełnych danych widoczna jest informacja o brakach. Nie należy dodawać tych trzech liczb do siebie.
 
-- Zakup paliwa/chemii nie jest drugim kosztem ich zużycia.
+- Paliwo liczy się raz, rachunkiem za tankowanie. Chemia liczy się raz, zużyciem na zleceniach; sam zakup chemii nie obniża wyniku.
 - Rachunek powiązany z konfiguracją miesiąca nie obniża wyniku drugi raz. Nie można usunąć z konfiguracji rodzaju kosztu, do którego nadal jest przypisany aktywny rachunek; najpierw trzeba poprawić powiązanie lub anulować rachunek.
 - Jednorazowy marketing trafia do kategorii Marketing, inne koszty jednorazowe do „Utrzymanie i inne”. Są naliczane raz, według daty wydatku.
-- Inwestycje dashboard pokazuje osobno. Wpłaty klientów i historyczne ceny zleceń pozostają osobnymi źródłami.
+- Inwestycje Finanse pokazują osobno. Wpłaty klientów i historyczne ceny zleceń pozostają osobnymi źródłami.
 
 Nie ma automatycznego uzgadniania rachunków z zużyciem. Ekran chemii pokazuje do 200 potwierdzonych pomiarów i do 200 wpisów bez chemii; brak pomiaru nie oznacza zera. Lista zakupów ma strony po 50 wpisów, filtr opisu/sprzedawcy/notatki i okres miesiąc/rok. Kartoteka sprzętu pokazuje całą historię, niezależnie od okresu wybranego w centrum kosztów.
 

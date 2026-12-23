@@ -10,7 +10,7 @@ proxy_set_header X-Forwarded-Host "";
 proxy_set_header X-Forwarded-Prefix "";
 proxy_set_header Forwarded "";
 proxy_hide_header Strict-Transport-Security;
-client_max_body_size 9m;
+client_max_body_size 16m;
 proxy_connect_timeout 5s;
 proxy_read_timeout 60s;
 proxy_send_timeout 60s;

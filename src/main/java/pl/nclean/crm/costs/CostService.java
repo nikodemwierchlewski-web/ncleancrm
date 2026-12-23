@@ -2,6 +2,7 @@ package pl.nclean.crm.costs;
 
 import pl.nclean.crm.shared.DecimalInput;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 import pl.nclean.crm.persistence.RequestReplay;
 import java.math.*;
 import java.time.*;
@@ -65,7 +66,7 @@ public class CostService {
         if(quantity!=null&&quantity.signum()==0)throw new IllegalArgumentException("Ilość musi być dodatnia lub pusta.");if(odo!=null&&!category.startsWith("CAR_"))throw new IllegalArgumentException("Przebieg w tym formularzu dotyczy samochodu.");
         Long id=id(p,"id"),asset=id(p,"asset_id"),chemical=id(p,"chemical_id");long version=Long.parseLong(p.getOrDefault("version","0"));UUID token=UUID.fromString(Objects.toString(p.get("token"),""));UUID receipt=p.getOrDefault("receipt_id","").isBlank()?null:UUID.fromString(p.get("receipt_id"));
         String effect=category.equals("EQUIPMENT_PURCHASE")?"INVESTMENT":category.equals("CHEMISTRY")?"PURCHASE_ONLY":"OPERATING";LocalDate month=null;String covered=null;
-        if(p.containsKey("covered")){if(!effect.equals("OPERATING"))throw new IllegalArgumentException("Ten zakup nie jest kosztem miesięcznym.");month=YearMonth.parse(p.get("covered_month")).atDay(1);BusinessDates.period(month,"day");covered=text(p,"covered_category",20,true);effect="COVERED";}
+        if(p.containsKey("covered")){if(!effect.equals("OPERATING"))throw new IllegalArgumentException("Ten zakup nie jest kosztem miesięcznym.");month=YearMonth.parse(FormError.required(p,"covered_month")).atDay(1);BusinessDates.period(month,"day");covered=text(p,"covered_category",20,true);effect="COVERED";}
         String requestPayload=replay.payload(Arrays.asList(day,category,title,supplier,note,amount,quantity,odo,asset,chemical,receipt,effect,month,covered,p.get("asset_category"),p.get("model"),p.get("serial_number"),p.get("warranty_until")));
         lock();if(id==null){var replay=db.queryForList("SELECT id FROM cost_entry WHERE request_token=?",Long.class,token);if(!replay.isEmpty())return this.replay.existing("COST",token,requestPayload,replay.get(0));}
         var old=id==null?null:entry(id);if(old!=null&&(((Number)old.get("version")).longValue()!=version||(Boolean)old.get("cancelled")))throw new IllegalArgumentException("Wpis zmienił się lub jest anulowany. Zachowaj pola i sprawdź aktualny stan.");

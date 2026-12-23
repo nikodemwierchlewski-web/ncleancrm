@@ -1,5 +1,7 @@
 package pl.nclean.crm.records;
 
+import pl.nclean.crm.shared.PhoneNumber;
+
 /** Checks shared by every record typed into a form. Other modules reach them through CrmRecords. */
 final class RecordInput {
     private RecordInput() {}
@@ -12,11 +14,7 @@ final class RecordInput {
     }
 
     static String phone(String value) {
-        String phone = text(value, 30, true).replaceAll("[\\s()-]", "");
-        if (phone.matches("[1-9][0-9]{8}")) phone = "+48" + phone;
-        if (!phone.matches("\\+[1-9][0-9]{6,14}"))
-            throw new IllegalArgumentException("Podaj poprawny telefon z prefiksem lub polski numer 9-cyfrowy.");
-        return phone;
+        return PhoneNumber.full(text(value, 60, true));
     }
 
     static void changed(int rows) {

@@ -19,6 +19,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import pl.nclean.crm.shared.FormError;
 
 @Controller
 public class CalendarController {
@@ -51,13 +52,13 @@ public class CalendarController {
     @PostMapping("/calendar/areas")
     String assignAreas(@Valid @ModelAttribute("dayAreasForm") DayAreasForm form, BindingResult binding,
                        Model model, HttpServletResponse response) {
-        var errors = binding.getAllErrors().stream().map(error -> error.getDefaultMessage()).toList();
+        var errors = FormError.messages(binding);
         if (errors.isEmpty()) {
             try {
                 CalendarService.validateDate(form.getDate());
                 service.assign(form.getDate(), form.getDistrictIds());
                 return "redirect:/calendar?month=" + YearMonth.from(form.getDate()) + "&day=" + form.getDate() + "&saved=1";
-            } catch (IllegalArgumentException ex) { errors = List.of(ex.getMessage()); }
+            } catch (IllegalArgumentException ex) { errors = List.of(FormError.message(ex)); }
         }
         response.setStatus(HttpStatus.BAD_REQUEST.value());
         LocalDate selectedDate = form.getDate();
@@ -83,7 +84,7 @@ public class CalendarController {
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ResponseBody
-    java.util.Map<String,String> invalidSelection(IllegalArgumentException ex) { return java.util.Map.of("message", ex.getMessage()); }
+    java.util.Map<String,String> invalidSelection(IllegalArgumentException ex) { return java.util.Map.of("message", FormError.message(ex)); }
 
     // Keep existing V1 form submissions working during the interface transition.
     @PostMapping("/calendar/district")

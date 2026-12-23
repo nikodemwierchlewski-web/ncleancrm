@@ -14,7 +14,11 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 @Transactional(readOnly=true)
 public class ReceiptService {
-    public static final int MAX_BYTES=8*1024*1024;
+    public static final int MAX_BYTES=15*1024*1024;
+    public static final String TOO_BIG="Zdjęcie jest za duże. Wybierz mniejsze albo zrób zrzut ekranu tego zdjęcia.";
+    // Phones save 24, 48 or 50 megapixels. A progressive JPEG has to be unpacked whole, so it gets the old limit.
+    private static final long MAX_PIXELS=60_000_000, MAX_PROGRESSIVE=20_000_000;
+    private static final int MAX_STORED=8*1024*1024;
     private final JdbcTemplate db;
     public ReceiptService(JdbcTemplate db){this.db=db;}
     @Transactional public UUID upload(MultipartFile file){
@@ -33,13 +37,14 @@ public class ReceiptService {
     }
 
     private byte[] decode(MultipartFile file){
-        if(file==null||file.isEmpty()||file.getSize()>MAX_BYTES)throw new IllegalArgumentException("Wybierz zdjęcie JPEG lub PNG do 8 MB.");
+        if(file==null||file.isEmpty())throw new IllegalArgumentException("Wybierz zdjęcie JPG lub PNG.");
+        if(file.getSize()>MAX_BYTES)throw new IllegalArgumentException(TOO_BIG);
         byte[] original;try{original=file.getBytes();}catch(IOException ex){throw new IllegalArgumentException("Nie udało się odczytać zdjęcia.");}
         try(var input=new javax.imageio.stream.MemoryCacheImageInputStream(new ByteArrayInputStream(original))){
             var readers=ImageIO.getImageReaders(input);if(!readers.hasNext())throw new IllegalArgumentException("Obsługiwane są poprawne zdjęcia JPEG i PNG. Zapisz HEIC jako JPEG.");
             var reader=readers.next();try{
                 String format=reader.getFormatName().toLowerCase(Locale.ROOT);if(!Set.of("jpeg","jpg","png").contains(format))throw new IllegalArgumentException("Obsługiwane są zdjęcia JPEG i PNG. Zapisz HEIC jako JPEG.");
-                reader.setInput(input,true,true);int width=reader.getWidth(0),height=reader.getHeight(0);if(width<=0||height<=0||(long)width*height>20_000_000)throw new IllegalArgumentException("Zdjęcie może mieć maksymalnie 20 megapikseli.");
+                reader.setInput(input,true,true);int width=reader.getWidth(0),height=reader.getHeight(0);if(width<=0||height<=0||(long)width*height>(ImageOrientation.progressive(original)?MAX_PROGRESSIVE:MAX_PIXELS))throw new IllegalArgumentException(TOO_BIG);
                 var read=reader.getDefaultReadParam();
                 // Bound the decoded buffer even for very wide or tall images.
                 int factor=(Math.max(width,height)+4095)/4096;
@@ -48,7 +53,7 @@ public class ReceiptService {
                 width=image.getWidth();
                 height=image.getHeight();
                 int orientation=ImageOrientation.read(original);int outputWidth=orientation>=5?height:width,outputHeight=orientation>=5?width:height;var normalized=new BufferedImage(outputWidth,outputHeight,BufferedImage.TYPE_INT_RGB);var graphics=normalized.createGraphics();try{graphics.setColor(Color.WHITE);graphics.fillRect(0,0,outputWidth,outputHeight);graphics.drawImage(image,ImageOrientation.transform(orientation,width,height),null);}finally{graphics.dispose();}
-                var bytes=new ByteArrayOutputStream();if(!ImageIO.write(normalized,"jpeg",bytes)||bytes.size()>MAX_BYTES)throw new IllegalArgumentException("Zdjęcie po przetworzeniu przekracza limit. Wybierz mniejszy obraz.");
+                var bytes=new ByteArrayOutputStream();if(!ImageIO.write(normalized,"jpeg",bytes)||bytes.size()>MAX_STORED)throw new IllegalArgumentException(TOO_BIG);
                 return bytes.toByteArray();
             }finally{reader.dispose();}
         }catch(IOException ex){throw new IllegalArgumentException("Nie udało się odczytać zdjęcia. Wybierz poprawny plik JPEG lub PNG.");}

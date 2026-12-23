@@ -23,4 +23,9 @@ class FuelSecurityTest {
   for(String path:new String[]{"/fuel","/fuel/legacy","/fuel/receipts/00000000-0000-0000-0000-000000000001"}){mvc.perform(get(path)).andExpect(status().is3xxRedirection());mvc.perform(get(path).with(user("employee").roles("EMPLOYEE"))).andExpect(status().isForbidden());}
   for(String path:new String[]{"/fuel/baseline","/fuel/day","/fuel/parameters","/fuel/purchases","/fuel/receipts","/fuel/receipts/00000000-0000-0000-0000-000000000001/discard"}){mvc.perform(post(path).with(user("owner").roles("OWNER"))).andExpect(status().isForbidden());mvc.perform(post(path).with(user("employee").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());}
  }
+ @Test void photoOverTheServerLimitGetsATextForTheForm() throws Exception {
+  org.mockito.Mockito.when(receipts.upload(org.mockito.ArgumentMatchers.any())).thenThrow(new org.springframework.web.multipart.MaxUploadSizeExceededException(1));
+  mvc.perform(multipart("/fuel/receipts").file(new org.springframework.mock.web.MockMultipartFile("image",new byte[]{1})).with(user("owner").roles("OWNER")).with(csrf()))
+     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value(ReceiptService.TOO_BIG));
+ }
 }

@@ -13,6 +13,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
+import pl.nclean.crm.shared.FormError;
 
 @Controller
 @RequestMapping("/settings/areas")
@@ -51,7 +52,7 @@ public class AreaSettingsController {
                 var selected=new java.util.LinkedHashSet<Long>();for(var value:values.getOrDefault("weekday_"+day.number(),List.of()))try{selected.add(Long.valueOf(value));}catch(NumberFormatException ignored){}
                 rows.add(new CalendarService.Weekday(day.number(),day.label(),selected));
             }model.addAttribute("weeklyDays",rows);
-            model.addAttribute("weeklyErrors",List.of(ex.getMessage()==null?"Sprawdź plan i datę.":ex.getMessage()));
+            model.addAttribute("weeklyErrors",List.of(FormError.message(ex,"Sprawdź plan i datę.")));
             return "settings/areas";
         }
     }
@@ -75,13 +76,13 @@ public class AreaSettingsController {
     }
 
     private String save(Long id, AreaForm form, BindingResult binding, Model model, HttpServletResponse response) {
-        var errors = binding.getAllErrors().stream().map(error -> error.getDefaultMessage()).toList();
+        var errors = FormError.messages(binding);
         if (errors.isEmpty()) {
             try {
                 if (id == null) service.createArea(form); else service.updateArea(id, form);
                 return "redirect:/settings/areas?saved=1";
             } catch (IllegalArgumentException ex) {
-                errors = List.of(ex.getMessage());
+                errors = List.of(FormError.message(ex));
             } catch (DataIntegrityViolationException ex) {
                 errors = List.of("Obszar o takiej nazwie już istnieje.");
             }
@@ -102,7 +103,7 @@ public class AreaSettingsController {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    ResponseEntity<String> invalidPlan(IllegalArgumentException ex) { return ResponseEntity.badRequest().body(ex.getMessage()); }
+    ResponseEntity<String> invalidPlan(IllegalArgumentException ex) { return ResponseEntity.badRequest().body(FormError.message(ex)); }
 
     @ExceptionHandler(EntityNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)

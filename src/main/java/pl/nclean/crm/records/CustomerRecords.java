@@ -6,6 +6,7 @@ import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import pl.nclean.crm.shared.PhoneNumber;
 import pl.nclean.crm.shared.SearchText;
 
 /**
@@ -108,6 +109,6 @@ final class CustomerRecords {
     }
 
     private static String digits(String typed) {
-        return typed.replaceAll("[\\s()-]", "");
+        return PhoneNumber.fragment(typed);
     }
 }

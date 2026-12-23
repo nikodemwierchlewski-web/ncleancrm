@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 
 /** Full-to-full measurements are separate from cash expenses on purchase dates. */
 @Service
@@ -56,7 +57,7 @@ public class FullTankService {
         var litres=FuelJournalService.decimal(fields.get("litres"),3,"9999999.999",false);
         if(litres.signum()<=0)throw new IllegalArgumentException("Podaj dodatnią liczbę litrów.");
         String id=fields.get("id"),receipt=fields.get("receipt_id");
-        return journal.savePurchase(new FuelJournalService.Purchase(id==null||id.isBlank()?null:Long.valueOf(id),Long.parseLong(fields.get("version")),UUID.fromString(fields.get("request_token")),LocalDateTime.parse(fields.get("purchased_at")),target,fuelType(target),fields.get("amount"),litres.toPlainString(),null,true,target.equals("CAR")?reading.toPlainString():null,true,fields.getOrDefault("note",""),receipt==null||receipt.isBlank()?null:UUID.fromString(receipt),target.equals("GENERATOR")?reading.toPlainString():null,true),actor);
+        return journal.savePurchase(new FuelJournalService.Purchase(id==null||id.isBlank()?null:Long.valueOf(id),Long.parseLong(fields.get("version")),UUID.fromString(FormError.required(fields,"request_token")),LocalDateTime.parse(FormError.required(fields,"purchased_at")),target,fuelType(target),fields.get("amount"),litres.toPlainString(),null,true,target.equals("CAR")?reading.toPlainString():null,true,fields.getOrDefault("note",""),receipt==null||receipt.isBlank()?null:UUID.fromString(receipt),target.equals("GENERATOR")?reading.toPlainString():null,true),actor);
     }
     public record Reading(LocalDateTime time,BigDecimal value){}
     public Reading latestReading(String target,LocalDate through){

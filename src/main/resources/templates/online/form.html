@@ -6,6 +6,7 @@
 <title>Wybierz termin · NClean Wrocław</title>
 <link rel="stylesheet" th:href="@{/css/online.css}">
 <script defer th:src="@{/js/nclean-calendar.js}"></script>
+<script defer th:src="@{/js/routes.js}"></script>
 <script defer th:src="@{/js/online.js}"></script>
 <script defer th:src="@{/js/numbers.js}"></script>
 </head>
@@ -62,7 +63,7 @@
 <div class="pair"><label>Imię<input name="name" maxlength="120" autocomplete="given-name" th:value="${draft?.name}" required></label>
 <label>Telefon<input name="phone" type="tel" autocomplete="tel" maxlength="30" th:value="${draft?.phone}" required></label></div>
 <label>Adres wizyty · potrzebny przy wyborze godziny<input name="address" maxlength="240" autocomplete="street-address" th:value="${draft?.address}"></label>
-<label>Jedno zdjęcie do rezerwacji · JPG lub PNG do 8 MB<input type="file" name="photo" accept="image/jpeg,image/png"></label>
+<label>Jedno zdjęcie do rezerwacji · JPG lub PNG<input type="file" name="photo" accept="image/jpeg,image/png"></label>
 <small>Przy samym zapytaniu adres i zdjęcie są opcjonalne. Unikaj twarzy i dokumentów.</small>
 <button>Wyślij do akceptacji</button>
 <small>Danych użyjemy do wyceny i umówienia wizyty. <a th:href="@{~/polityka-prywatnosci}">Polityka prywatności</a></small>

@@ -87,7 +87,7 @@ public class CalendarService {
     public void saveWeekly(LocalDate from,java.util.Map<Integer,List<Long>> choices) {
         validateDate(from);
         if(from.isBefore(LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"))))throw new IllegalArgumentException("Plan tygodniowy może obowiązywać od dziś lub daty przyszłej. Historia pozostaje bez zmian.");
-        db.execute("SELECT pg_advisory_xact_lock(7194201)");
+        lockPlan();
         var previous=weeklyDays(from).stream().collect(Collectors.toMap(Weekday::number,Weekday::selected));
         if(choices.keySet().stream().anyMatch(i->i==null||i<1||i>7))throw new IllegalArgumentException("Niepoprawny dzień tygodnia.");
         for(var entry:choices.entrySet()){
@@ -114,6 +114,9 @@ public class CalendarService {
         return first.datesUntil(last.plusDays(1)).toList();
     }
 
+    /** Two devices may save the same day at once; the second one waits and sees the first change. */
+    private void lockPlan() { db.execute("SELECT pg_advisory_xact_lock(7194201)"); }
+
     @Transactional
     public void restoreWeekly(LocalDate first,LocalDate last) { span(first,last).forEach(this::restoreWeekly); }
 
@@ -123,6 +126,7 @@ public class CalendarService {
     @Transactional
     public void restoreWeekly(LocalDate date) {
         validateDate(date);
+        lockPlan();
         assignments.deleteAll(assignments.findByDay(date));assignments.flush();
         db.update("DELETE FROM day_area_override WHERE day=?",date);
     }
@@ -134,6 +138,7 @@ public class CalendarService {
         if (selected.size() > 100 || selected.stream().anyMatch(id -> id == null || id <= 0)) {
             throw new IllegalArgumentException("Wybierz poprawne obszary pracy.");
         }
+        lockPlan();
         var existing = assignments.findByDay(date);
         var actualIds = existing.stream().map(a -> a.getDistrict().getId()).collect(Collectors.toSet());
         var existingIds = assignedAreaIds(date);

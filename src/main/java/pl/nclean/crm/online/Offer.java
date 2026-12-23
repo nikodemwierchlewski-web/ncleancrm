@@ -35,14 +35,17 @@ public record Offer(List<Line> lines) {
     public String message(){
         return summary()+" Czy akceptują Państwo wycenę? Termin potwierdzimy osobno.";
     }
+    static void quantity(BigDecimal qty){
+        if(qty.signum()<=0 || qty.scale()>2 || qty.compareTo(BigDecimal.valueOf(9999))>0)
+            throw new IllegalArgumentException("Sprawdź ilość usługi.");
+    }
     static Offer calculate(List<Map<String,Object>> catalog,Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> changes){
         var lines=new ArrayList<Line>();
         for(var item:catalog){
             long id=((Number)item.get("id")).longValue();
             if(!quantities.containsKey(id)) continue;
             var qty=quantities.get(id);
-            if(qty.signum()<=0 || qty.scale()>2 || qty.compareTo(BigDecimal.valueOf(9999))>0)
-                throw new IllegalArgumentException("Sprawdź ilość usługi.");
+            quantity(qty);
             var base=(BigDecimal)item.get("price");
             var price=base.add(changes.getOrDefault(id,BigDecimal.ZERO));
             if(price.signum()<0 || price.scale()>2 || price.precision()>12)

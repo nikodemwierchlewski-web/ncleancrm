@@ -1,6 +1,7 @@
 package pl.nclean.crm.fuel;
 
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 import java.time.*;
 import java.util.*;
 import java.security.Principal;
@@ -50,31 +51,38 @@ public class FuelController {
         m.addAttribute("purchase",purchase);return "fuel/index";
     }
     @PostMapping(value="/fuel/purchases",params="entry_mode=full") String fullPurchase(@RequestParam Map<String,String> fields,Principal actor,Model m,HttpServletResponse response){
-        LocalDate selected=BusinessDates.today();try{selected=LocalDateTime.parse(fields.get("purchased_at")).toLocalDate();full.save(fields,actor.getName());return "redirect:/fuel?date="+selected+"&saved=1#purchases";}
-        catch(IllegalArgumentException|DateTimeException ex){response.setStatus(400);if(ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict){response.setStatus(409);response.setHeader("X-Nclean-Replay",conflict.href());}m.addAttribute("fuelError",ex.getMessage());m.addAttribute("postedPurchase",fields);return simplePage(selected,null,m);}
+        LocalDate selected=BusinessDates.today();try{selected=LocalDateTime.parse(FormError.required(fields,"purchased_at")).toLocalDate();full.save(fields,actor.getName());return "redirect:/fuel?date="+selected+"&saved=1#purchases";}
+        catch(IllegalArgumentException|DateTimeException ex){refuse(ex,m,response);m.addAttribute("postedPurchase",fields);return simplePage(selected,null,m);}
     }
     @PostMapping("/fuel/baseline") String baseline(@RequestParam Map<String,String> fields,Principal actor,Model m,HttpServletResponse response){
-        LocalDate selected=BusinessDates.today();try{var time=LocalDateTime.parse(fields.get("started_at"));selected=time.toLocalDate();full.saveBaseline(fields.get("target"),Long.parseLong(fields.get("version")),UUID.fromString(fields.get("request_token")),time,fields.get("meter"),actor.getName());return "redirect:/fuel?date="+selected+"&saved=1#parameters";}
-        catch(IllegalArgumentException|DateTimeException ex){response.setStatus(400);if(ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict){response.setStatus(409);response.setHeader("X-Nclean-Replay",conflict.href());}m.addAttribute("fuelError",ex.getMessage());m.addAttribute("postedBaseline",fields);return simplePage(selected,null,m);}
+        LocalDate selected=BusinessDates.today();try{var time=LocalDateTime.parse(FormError.required(fields,"started_at"));selected=time.toLocalDate();full.saveBaseline(fields.get("target"),Long.parseLong(fields.get("version")),UUID.fromString(FormError.required(fields,"request_token")),time,fields.get("meter"),actor.getName());return "redirect:/fuel?date="+selected+"&saved=1#parameters";}
+        catch(IllegalArgumentException|DateTimeException ex){refuse(ex,m,response);m.addAttribute("postedBaseline",fields);return simplePage(selected,null,m);}
     }
     @PostMapping("/fuel/day") String saveDay(@RequestParam Map<String,String> p,Principal principal,Model m,HttpServletResponse response){
-        LocalDate date=LocalDate.parse(p.get("day"));try{fuel.saveDay(date,Long.parseLong(p.get("version")),p.get("odometer"),Integer.parseInt(p.get("hours")),Integer.parseInt(p.get("minutes")),p.containsKey("confirmed"),principal.getName());return "redirect:/dashboard?date="+date+"&fuelSaved=1";}
-        catch(IllegalArgumentException ex){response.setStatus(400);if(ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict){response.setStatus(409);response.setHeader("X-Nclean-Replay",conflict.href());}m.addAttribute("fuelError",ex.getMessage());m.addAttribute("postedDay",p);return legacyPage(date,null,m);}
+        LocalDate date=LocalDate.parse(FormError.required(p,"day"));try{fuel.saveDay(date,Long.parseLong(p.get("version")),p.get("odometer"),Integer.parseInt(p.get("hours")),Integer.parseInt(p.get("minutes")),p.containsKey("confirmed"),principal.getName());return "redirect:/dashboard?date="+date+"&fuelSaved=1";}
+        catch(IllegalArgumentException ex){refuse(ex,m,response);m.addAttribute("postedDay",p);return legacyPage(date,null,m);}
     }
     @PostMapping("/fuel/parameters") String parameters(@RequestParam Map<String,String> p,Model m,HttpServletResponse response){
-        LocalDate date=LocalDate.parse(p.get("effective_day"));try{fuel.saveParameters(UUID.fromString(p.get("token")),date,p.get("car_rate"),p.get("generator_rate"),p.get("car_fuel"),p.get("generator_fuel"),p.get("car_price"),p.get("generator_price"));return "redirect:/fuel?date="+date+"&saved=1";}
-        catch(IllegalArgumentException ex){response.setStatus(400);if(ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict){response.setStatus(409);response.setHeader("X-Nclean-Replay",conflict.href());}m.addAttribute("fuelError",ex.getMessage());m.addAttribute("postedParameters",p);return legacyPage(date,null,m);}
+        LocalDate date=LocalDate.parse(FormError.required(p,"effective_day"));try{fuel.saveParameters(UUID.fromString(FormError.required(p,"token")),date,p.get("car_rate"),p.get("generator_rate"),p.get("car_fuel"),p.get("generator_fuel"),p.get("car_price"),p.get("generator_price"));return "redirect:/fuel?date="+date+"&saved=1";}
+        catch(IllegalArgumentException ex){refuse(ex,m,response);m.addAttribute("postedParameters",p);return legacyPage(date,null,m);}
     }
     @PostMapping("/fuel/purchases") String purchase(@RequestParam Map<String,String> p,Principal principal,Model m,HttpServletResponse response){
-        LocalDateTime time=LocalDateTime.parse(p.get("purchased_at"));Long id=blank(p.get("id"))?null:Long.valueOf(p.get("id"));
-        try{var command=new FuelJournalService.Purchase(id,Long.parseLong(p.get("version")),UUID.fromString(p.get("request_token")),time,p.get("target"),p.get("fuel_type"),p.get("amount"),p.get("litres"),p.get("litre_price"),p.containsKey("full_tank"),p.get("odometer"),p.containsKey("records_complete"),p.getOrDefault("note",""),blank(p.get("receipt_id"))?null:UUID.fromString(p.get("receipt_id")));if("quick".equals(p.get("entry_mode")))fuel.saveQuickPurchase(command,p.containsKey("amount_override"),principal.getName());else fuel.savePurchase(command,principal.getName());return "redirect:/fuel?date="+time.toLocalDate()+"&saved=1#purchases";}
-        catch(IllegalArgumentException ex){response.setStatus(400);if(ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict){response.setStatus(409);response.setHeader("X-Nclean-Replay",conflict.href());}m.addAttribute("fuelError",ex.getMessage());m.addAttribute("postedPurchase",p);return legacyPage(time.toLocalDate(),id,m);}
+        LocalDateTime time=LocalDateTime.parse(FormError.required(p,"purchased_at"));Long id=blank(p.get("id"))?null:Long.valueOf(p.get("id"));
+        try{var command=new FuelJournalService.Purchase(id,Long.parseLong(p.get("version")),UUID.fromString(FormError.required(p,"request_token")),time,p.get("target"),p.get("fuel_type"),p.get("amount"),p.get("litres"),p.get("litre_price"),p.containsKey("full_tank"),p.get("odometer"),p.containsKey("records_complete"),p.getOrDefault("note",""),blank(p.get("receipt_id"))?null:UUID.fromString(p.get("receipt_id")));if("quick".equals(p.get("entry_mode")))fuel.saveQuickPurchase(command,p.containsKey("amount_override"),principal.getName());else fuel.savePurchase(command,principal.getName());return "redirect:/fuel?date="+time.toLocalDate()+"&saved=1#purchases";}
+        catch(IllegalArgumentException ex){refuse(ex,m,response);m.addAttribute("postedPurchase",p);return legacyPage(time.toLocalDate(),id,m);}
     }
     private static boolean blank(String s){return s==null||s.isBlank();}
-    @PostMapping("/fuel/receipts") @ResponseBody ResponseEntity<Map<String,Object>> upload(@RequestParam("image") MultipartFile image,jakarta.servlet.http.HttpServletRequest request){try{var id=receipts.upload(image);return ResponseEntity.ok(Map.of("id",id,"url",request.getContextPath()+"/fuel/receipts/"+id));}catch(IllegalArgumentException ex){return ResponseEntity.badRequest().body(Map.of("error",ex.getMessage()));}}
+    private static void refuse(Exception error,Model model,HttpServletResponse response){
+        response.setStatus(400);
+        if(error instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict){
+            response.setStatus(409);response.setHeader("X-Nclean-Replay",conflict.href());
+        }
+        model.addAttribute("fuelError",FormError.message(error));
+    }
+    @PostMapping("/fuel/receipts") @ResponseBody ResponseEntity<Map<String,Object>> upload(@RequestParam("image") MultipartFile image,jakarta.servlet.http.HttpServletRequest request){try{var id=receipts.upload(image);return ResponseEntity.ok(Map.of("id",id,"url",request.getContextPath()+"/fuel/receipts/"+id));}catch(IllegalArgumentException ex){return ResponseEntity.badRequest().body(Map.of("error",FormError.message(ex)));}}
     @GetMapping("/fuel/receipts/{id}") ResponseEntity<byte[]> image(@PathVariable UUID id){return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff").header("Content-Disposition","inline; filename=receipt-"+id+".jpg").body(receipts.image(id));}
     @PostMapping("/fuel/receipts/{id}/discard") @ResponseBody Map<String,Boolean> discard(@PathVariable UUID id){receipts.discard(id);return Map.of("ok",true);}
-    @ExceptionHandler(MaxUploadSizeExceededException.class) @ResponseBody ResponseEntity<Map<String,String>> tooLarge(){return ResponseEntity.badRequest().body(Map.of("error","Zdjęcie jest za duże. Wybierz JPEG lub PNG do 8 MB."));}
+    @ExceptionHandler(MaxUploadSizeExceededException.class) @ResponseBody ResponseEntity<Map<String,String>> tooLarge(){return ResponseEntity.badRequest().body(Map.of("error",ReceiptService.TOO_BIG));}
     @ExceptionHandler({IllegalArgumentException.class,java.time.format.DateTimeParseException.class}) @ResponseStatus(HttpStatus.BAD_REQUEST)
     String invalid(Model m){m.addAttribute("message","Sprawdź daty i pola formularza paliwa.");return "records/error";}
 }

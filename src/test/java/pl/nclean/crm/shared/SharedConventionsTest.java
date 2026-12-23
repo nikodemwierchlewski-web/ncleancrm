@@ -27,6 +27,33 @@ class SharedConventionsTest {
         }
     }
 
+    @Test void shortTextOfAHugeNumberIsRefusedWithoutSpellingItOut() {
+        for(String huge:List.of("1e400000000","1E9","-1e-400000000","9".repeat(41)))
+            assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),()->assertThrows(IllegalArgumentException.class,()->DecimalInput.parse(huge,2,new BigDecimal("100"),true)));
+        assertEquals(new BigDecimal("0.5"),DecimalInput.number(" ,5 "));
+    }
+
+    @Test void pastedPhoneNumbersGiveOnePolishForm() {
+        for(String typed:List.of("600700800","600 700 800","600-700-800","600.700.800","+48 600 700 800","0048 600 700 800","48600700800","0 600 700 800",
+                "(+48) 600/700/800","600\u00a0700\u00a0800","\u202a+48 600 700 800\u202c","+48\u2009600\u2013700\u2013800"))
+            assertEquals("+48600700800",PhoneNumber.full(typed),typed);
+        for(String whole:List.of("0048 600 700 800","48600700800","600.700.800"))assertEquals("600700800",PhoneNumber.fragment(whole));
+        assertEquals("006832",PhoneNumber.fragment("006-832"));
+        assertEquals("+48480070080",PhoneNumber.full("480070080"));
+        assertEquals("+491701234567",PhoneNumber.full("0049 170 1234567"));
+        // One digit missing or too many would leave a customer nobody can call back.
+        for(String wrong:List.of("","60070080","6007008001","+48 600 700 80","+48 600 700 8001","600 700 800 w. 2","telefon","+","0048"))
+            assertThrows(IllegalArgumentException.class,()->PhoneNumber.full(wrong),wrong);
+    }
+
+    @Test void ownerReadsPolishInsteadOfJava() {
+        assertEquals("Sprawdź liczby w formularzu.",FormError.message(assertThrows(NumberFormatException.class,()->Long.parseLong("abc"))));
+        assertEquals("Sprawdź datę i godzinę.",FormError.message(assertThrows(java.time.DateTimeException.class,()->LocalDate.parse("jutro"))));
+        assertEquals("Sprawdź wpis.",FormError.message(assertThrows(IllegalArgumentException.class,()->java.util.UUID.fromString("abc")),"Sprawdź wpis."));
+        assertEquals("Wybierz datę w latach 2000–2100.",FormError.message(assertThrows(IllegalArgumentException.class,()->BusinessDates.period(null,"day"))));
+        assertThrows(IllegalArgumentException.class,()->FormError.required(java.util.Map.of("day"," "),"day"));
+    }
+
     @Test void publicHolidaysFollowTheActAndEaster() {
         var free=LocalDate.of(2027,1,1).datesUntil(LocalDate.of(2028,1,1)).filter(day->PolishHolidays.name(day)!=null).map(LocalDate::toString).toList();
         assertEquals(List.of("2027-01-01","2027-01-06","2027-03-28","2027-03-29","2027-05-01","2027-05-03","2027-05-16",

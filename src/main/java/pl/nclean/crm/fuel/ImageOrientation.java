@@ -29,6 +29,18 @@ final class ImageOrientation {
         }
         return 1;
     }
+    /** The file says before the picture itself how it was packed. */
+    static boolean progressive(byte[] bytes) {
+        if(bytes.length<4||(bytes[0]&255)!=255||(bytes[1]&255)!=216)return false;
+        for(int p=2;p+4<=bytes.length&&(bytes[p]&255)==255;) {
+            int marker=bytes[p+1]&255;
+            if(marker==255){p++;continue;}
+            if(marker>=0xC0&&marker<=0xCF&&marker!=0xC4&&marker!=0xC8&&marker!=0xCC)return marker!=0xC0&&marker!=0xC1;
+            if(marker==218||marker==217)return false;
+            p+=2+(((bytes[p+2]&255)<<8)|(bytes[p+3]&255));
+        }
+        return false;
+    }
     private static long number(byte[] bytes,int p,int size,boolean little){
         long value=0;for(int i=0;i<size;i++)value=(value<<8)|(bytes[p+(little?size-1-i:i)]&255);return value;
     }

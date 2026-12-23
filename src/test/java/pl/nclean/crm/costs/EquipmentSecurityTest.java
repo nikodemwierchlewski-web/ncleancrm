@@ -40,6 +40,16 @@ class EquipmentSecurityTest {
         org.junit.jupiter.api.Assertions.assertEquals(java.time.YearMonth.of(2026,1),command.getValue().startMonth());
         org.junit.jupiter.api.Assertions.assertTrue(command.getValue().enabled());
     }
+    @Test void wrongFieldIsNamedTheSameAsOnTheForm() throws Exception {
+        mvc.perform(post("/equipment/asset").with(user("owner").roles("OWNER")).with(csrf())
+                .param("version","0").param("name","QA").param("purchasedOn","wczoraj").param("warrantyUntil","kiedyś"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Sprawdź pola: Data zakupu, Gwarancja do."));
+        mvc.perform(post("/equipment/plan").with(user("owner").roles("OWNER")).with(csrf())
+                .param("assetId","1").param("token",java.util.UUID.randomUUID().toString()).param("title","QA").param("warningDays","0").param("dueValue","1e9"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Sprawdź pola: Pierwszy próg licznika."));
+        mvc.perform(post("/equipment/archive").with(user("owner").roles("OWNER")).with(csrf()).param("assetId","abc"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Odśwież stronę i wypełnij formularz jeszcze raz."));
+    }
     @Test void missingUsageTokenIsRejectedWithoutWriting() throws Exception {
         mvc.perform(post("/equipment/jobs/usage").with(user("owner").roles("OWNER")).with(csrf())
                 .param("bookingId","1").param("bookingVersion","0").param("version","0").param("minutes_1","30"))

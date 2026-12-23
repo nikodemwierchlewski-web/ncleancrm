@@ -133,6 +133,52 @@ class AuditFixPostgresIT {
   assertEquals("8.000",db.queryForObject("SELECT before_data->'chemicals'->0->>'quantity' FROM chemical_usage_audit WHERE booking_id=? ORDER BY id DESC LIMIT 1",String.class,b));
   assertFalse(actual.history(b).isEmpty());
  }
+ @Autowired pl.nclean.crm.removal.RemovalService removal; @Autowired pl.nclean.crm.calendar.CalendarService calendar;
+ long visit(LocalTime at){return records.book(UUID.randomUUID(),today.plusDays(9),at,null,"Przywracanie QA","500000801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
+ @Test void removedVisitDoesNotReturnToAnOccupiedHour(){
+  long removed=visit(LocalTime.of(9,0));removal.change("booking",removed,0,false,"audit");
+  long next=visit(LocalTime.of(9,0));
+  var refused=assertThrows(IllegalArgumentException.class,()->removal.change("booking",removed,1,true,"audit"));
+  assertTrue(refused.getMessage().contains("zajęty przez inną wizytę"),refused.getMessage());
+  assertNotEquals(removed,next);
+ }
+ @Test void removedVisitReturnsToAFreeHourAndCancelledOneNeedsNone(){
+  long removed=visit(LocalTime.of(9,0));removal.change("booking",removed,0,false,"audit");
+  visit(LocalTime.of(18,0));
+  assertFalse(removal.change("booking",removed,1,true,"audit").removed());
+  assertNull(records.booking(removed).get("removed_at"));
+  records.reschedule(removed,2,today.plusDays(9),LocalTime.of(9,0),"CANCELLED");
+  removal.change("booking",removed,3,false,"audit");visit(LocalTime.of(9,0));
+  assertFalse(removal.change("booking",removed,4,true,"audit").removed());
+ }
+ @Test void contactOfARemovedVisitIsNotFoundInsteadOfFailing(){
+  long removed=visit(LocalTime.of(9,0));removal.change("booking",removed,0,false,"audit");
+  var gone=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->records.updateVisitContact(removed,1,"Nowy adres QA","500000801","Notatka","audit",null));
+  assertEquals(404,gone.getStatusCode().value());
+ }
+ @Test void repeatedClickDoesNotDuplicateThePriceList(){
+  for(int i=0;i<2;i++)records.category(null,"Kategoria powtórki QA");
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM service_category WHERE name='Kategoria powtórki QA'",Integer.class));
+  long category=db.queryForObject("SELECT id FROM service_category WHERE name='Kategoria powtórki QA'",Long.class);
+  for(String price:List.of("100","100,00","120"))records.service(null,0,category,"Usługa powtórki QA","szt",price,60,true);
+  assertEquals(2,db.queryForObject("SELECT count(*) FROM service_definition WHERE name='Usługa powtórki QA'",Integer.class));
+  long small=chemistry.saveMaterial(null,0,"Płyn powtórki QA","l","1","30");
+  assertEquals(small,chemistry.saveMaterial(null,0,"Płyn powtórki QA","l","1,000","30.00"));
+  assertNotEquals(small,chemistry.saveMaterial(null,0,"Płyn powtórki QA","l","5","120"));
+ }
+ @Test @Transactional(propagation=Propagation.NOT_SUPPORTED)
+ void twoDevicesMaySaveTheSameDayOfWorkAtOnce() throws Exception {
+  var day=today.plusDays(400);var areas=db.queryForList("SELECT id FROM district WHERE active ORDER BY id LIMIT 2",Long.class);
+  var pool=java.util.concurrent.Executors.newFixedThreadPool(8);
+  try{
+   for(int round=0;round<5;round++){
+    var start=new java.util.concurrent.CountDownLatch(1);var saves=new ArrayList<java.util.concurrent.Future<?>>();
+    for(int i=0;i<8;i++){var chosen=i%2==0?areas:areas.subList(0,1);boolean weekly=i==7;
+     saves.add(pool.submit(()->{start.await();if(weekly)calendar.restoreWeekly(day);else calendar.assign(day,chosen);return null;}));}
+    start.countDown();for(var save:saves)save.get(20,java.util.concurrent.TimeUnit.SECONDS);
+   }
+  }finally{pool.shutdownNow();calendar.restoreWeekly(day);}
+ }
  @Test void timerRoundsOnlyTheAccumulatedTotal(){
   long b=book(UUID.randomUUID(),"100","QA");
   for(int i=0;i<3;i++){

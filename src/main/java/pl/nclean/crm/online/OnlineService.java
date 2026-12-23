@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 import pl.nclean.crm.records.CrmRecords;
 import pl.nclean.crm.calendar.CalendarService;
 
@@ -30,8 +31,8 @@ public class OnlineService {
     @Transactional public void hours(Map<String,String> p){
         lock();
         for(int i=1;i<=7;i++){
-            var start=LocalTime.parse(p.get("from"+i));
-            var end=LocalTime.parse(p.get("to"+i));
+            var start=LocalTime.parse(FormError.required(p,"from"+i));
+            var end=LocalTime.parse(FormError.required(p,"to"+i));
             if(!end.isAfter(start)) throw new IllegalArgumentException("Koniec pracy musi być później niż początek.");
             db.update("UPDATE online_hours SET opens=?, closes=?, enabled=? WHERE weekday=?", start,end,p.containsKey("active"+i),i);
         }
@@ -160,6 +161,8 @@ public class OnlineService {
     }
     private void request(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
                          LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,UUID contact,Origin origin){
+        // An absurd quantity stops here, before it reaches the database.
+        Offer.quantity(qty);
         lock();
         var all=scope(service,qty,extras);
         if(name.isBlank()||name.length()>120) throw new IllegalArgumentException("Podaj imię.");

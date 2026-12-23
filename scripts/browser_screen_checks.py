@@ -194,6 +194,18 @@ def verify_screens(page, base, out, sql):
         bubbles += shown
         problems.extend(f'{address}: {text}' for text in covered)
     assert bubbles, 'Dymek z przypomnieniem nigdzie się nie pokazał'
+    # Gość dostaje sesję w trakcie wysyłania strony. Przy długim cenniku rezerwacja urywała się wtedy w połowie.
+    sql("INSERT INTO service_definition(name,unit,category_id,price,minutes,active) SELECT 'Usługa dodatkowa '||n,unit,category_id,price,minutes,true"
+        " FROM (SELECT * FROM service_definition WHERE active AND removed_at IS NULL ORDER BY id LIMIT 1) one,generate_series(1,60) n;")
+    guest = page.context.browser.new_context()
+    for address in ('/rezerwacja', '/rezerwacja?service=1&area=1&qty=1'):
+        try:
+            complete = guest.request.get(base + address).text().rstrip().endswith('</html>')
+        except Error:
+            complete = False
+        if not complete:
+            problems.append(f'publiczna strona {address} urywa się przy długim cenniku')
+    guest.close()
     unique = {re.sub(r'\d+', '#', problem): problem for problem in reversed(problems)}  # to samo na wielu ekranach pokazujemy raz
     (out / 'screens.txt').write_text('\n'.join(problems) + '\n', encoding='utf-8')
     assert not unique, '\n' + '\n'.join(list(unique.values())[::-1][:40])

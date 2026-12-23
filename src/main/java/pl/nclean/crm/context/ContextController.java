@@ -1,6 +1,7 @@
 package pl.nclean.crm.context;
 
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 
 import java.util.*;
 import java.time.*;
@@ -53,9 +54,9 @@ public class ContextController {
     if(fromToday)return "redirect:/today?queueResult=postponed#today-actions";
     return card?"redirect:/customers/"+id+"?contactSaved=1":"redirect:/callbacks?saved=1"+(page>0?"&page="+page:"");
  }
- @PostMapping("/work/{id}/photos") @ResponseBody ResponseEntity<Map<String,Object>> upload(@PathVariable long id,@RequestParam String stage,@RequestParam UUID token,@RequestParam MultipartFile image,@RequestParam long version,Principal actor){try{var photo=context.upload(id,stage,token,image,actor.getName(),version);return ResponseEntity.ok(Map.of("id",photo,"saved",true,"version",version+1));}catch(IllegalArgumentException ex){return ResponseEntity.badRequest().body(Map.of("error",ex.getMessage()));}}
+ @PostMapping("/work/{id}/photos") @ResponseBody ResponseEntity<Map<String,Object>> upload(@PathVariable long id,@RequestParam String stage,@RequestParam UUID token,@RequestParam MultipartFile image,@RequestParam long version,Principal actor){try{var photo=context.upload(id,stage,token,image,actor.getName(),version);return ResponseEntity.ok(Map.of("id",photo,"saved",true,"version",version+1));}catch(IllegalArgumentException ex){return ResponseEntity.badRequest().body(Map.of("error",FormError.message(ex)));}}
  @PostMapping("/work/{id}/photos/{photo}/delete") String delete(@PathVariable long id,@PathVariable UUID photo,Principal actor){context.delete(id,photo,actor.getName());return "redirect:/work/"+id+"#photos";}
- @PostMapping("/work/{id}/photo-time") @ResponseBody ResponseEntity<Map<String,Object>> manual(@PathVariable long id,@RequestParam long version,@RequestParam String start,@RequestParam String end,Principal actor){try{return ResponseEntity.ok(Map.of("version",context.manualTime(id,version,LocalDateTime.parse(start),LocalDateTime.parse(end),actor.getName())));}catch(IllegalArgumentException|DateTimeException ex){return ResponseEntity.badRequest().body(Map.of("error","Sprawdź godziny, datę i wersję zlecenia. "+ex.getMessage()));}}
- @ExceptionHandler({IllegalArgumentException.class,DateTimeException.class}) @ResponseBody ResponseEntity<Map<String,String>> invalid(Exception ex){return ResponseEntity.badRequest().body(Map.of("error",ex.getMessage()==null?"Sprawdź dane.":ex.getMessage()));}
+ @PostMapping("/work/{id}/photo-time") @ResponseBody ResponseEntity<Map<String,Object>> manual(@PathVariable long id,@RequestParam long version,@RequestParam String start,@RequestParam String end,Principal actor){try{return ResponseEntity.ok(Map.of("version",context.manualTime(id,version,LocalDateTime.parse(start),LocalDateTime.parse(end),actor.getName())));}catch(IllegalArgumentException|DateTimeException ex){return ResponseEntity.badRequest().body(Map.of("error","Sprawdź godziny, datę i wersję zlecenia. "+FormError.message(ex)));}}
+ @ExceptionHandler({IllegalArgumentException.class,DateTimeException.class}) @ResponseBody ResponseEntity<Map<String,String>> invalid(Exception ex){return ResponseEntity.badRequest().body(Map.of("error",FormError.message(ex)));}
  @GetMapping("/photos/{id}") ResponseEntity<byte[]> image(@PathVariable UUID id){return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff").header("Content-Disposition","inline; filename=service-"+id+".jpg").body(context.image(id));}
 }

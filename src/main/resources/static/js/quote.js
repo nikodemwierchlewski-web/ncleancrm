@@ -111,13 +111,12 @@ for(const editor of document.querySelectorAll('form[data-quote]')){
   status.setAttribute('role','status');
   label.append('Szukaj usługi',search,status);
   rows[0].before(label);
-  const normalize=s=>s.toLocaleLowerCase('pl').replaceAll('ł','l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   search.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
   search.addEventListener('input',()=>{
-    const query=normalize(search.value.trim());
+    const query=Nclean.searchText(search.value.trim());
     let count=0;
     for(const row of rows){
-      const match=normalize(row.querySelector('strong').textContent).includes(query);
+      const match=Nclean.searchText(row.querySelector('strong').textContent).includes(query);
       if(match)count++;
       row.hidden=!match && !row.querySelector('input[type=number]').value;
     }

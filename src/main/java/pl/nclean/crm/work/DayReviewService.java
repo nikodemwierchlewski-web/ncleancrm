@@ -2,6 +2,7 @@ package pl.nclean.crm.work;
 
 import pl.nclean.crm.shared.DecimalInput;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.FormError;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -148,7 +149,7 @@ public class DayReviewService {
         }else{
             var target=day;var starts=((java.sql.Time)b.get("starts")).toLocalTime();
             if(outcome.equals("MOVED")){
-                target=LocalDate.parse(p.get("new_day"));starts=LocalTime.parse(p.get("new_starts"));
+                target=LocalDate.parse(FormError.required(p,"new_day"));starts=LocalTime.parse(FormError.required(p,"new_starts"));
                 if (target.equals(day) && starts.equals(((java.sql.Time)b.get("starts")).toLocalTime()))
                     throw new IllegalArgumentException("Wybierz inną godzinę lub dzień.");
                 if (!target.equals(day)) db.update("INSERT INTO booking_move(booking_id,from_day,to_day,reason) VALUES (?,?,?,?)",id,day,target,limited(p.get("reason"),300));
