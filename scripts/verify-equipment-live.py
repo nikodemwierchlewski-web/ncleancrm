@@ -11,6 +11,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--work-dir',type=Path,required=True)
 parser.add_argument('--java',default='java')
 parser.add_argument('--chromium',default='/usr/bin/chromium')
+parser.add_argument('--webkit',action='store_true',help='Silnik Safari, jak na iPhonie, zamiast Chromium (playwright install webkit).')
 parser.add_argument('--equipment-only',action='store_true',help='Sprzęt i serwis; to samo co bez wyboru zestawu.')
 parser.add_argument('--lean-workflow-only',action='store_true')
 parser.add_argument('--audit-fixes-only',action='store_true')
@@ -78,7 +79,11 @@ try:
   except Exception:time.sleep(.5)
   if process.poll() is not None:raise RuntimeError('Application startup failed; see private QA app.log')
  with sync_playwright() as p:
-  browser=p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox']);context=browser.new_context();page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(f"{e.message} na {page.url} {(e.stack or '').splitlines()[1:3]}"))
+  browser=p.webkit.launch() if args.webkit else p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox'])
+  # Safari: przez service worker test nie widzi zapytań, a po angielsku ginął tam przecinek w kwotach.
+  context=browser.new_context(**({'service_workers':'block','locale':'en-US'} if args.webkit else {}));page=context.new_page();errors=[]
+  # Safari zgłasza jako błąd każde zapytanie przerwane przejściem na inny ekran.
+  page.on('pageerror',lambda e:None if args.webkit and 'due to access control checks' in e.message else errors.append(f"{e.message} na {page.url} {(e.stack or '').splitlines()[1:3]}"))
   # Błąd skryptu bywa skutkiem niewczytanego pliku. Bez tej listy nie widać, czego zabrakło i dlaczego.
   missed=[];page.on('requestfailed',lambda r:missed.append(f'{r.failure} {r.url}') if r.resource_type in ('script','stylesheet') else None);page.on('response',lambda r:missed.append(f'{r.status} {r.url}') if r.status>=400 and r.request.resource_type in ('script','stylesheet') else None)
   page.goto(base+'/login');page.locator('[name=username]').fill(owner);page.locator('[name=password]').fill(password);page.locator('button[type=submit]').click();page.wait_for_url('**/today')

@@ -39,6 +39,10 @@ LAYOUT = """async () => {
   await document.fonts.ready;
   const found = [], root = document.documentElement;
   if (root.scrollWidth > innerWidth) found.push('ekran wystaje o ' + (root.scrollWidth - innerWidth) + ' px');
+  // Takie okno ucieka na boki przy zwykłym przewijaniu palcem.
+  for (const node of document.querySelectorAll('dialog[open], dialog[open] *'))
+    if (['auto', 'scroll'].includes(getComputedStyle(node).overflowX) && node.scrollHeight > node.clientHeight + 1 && node.scrollWidth > node.clientWidth + 1)
+      found.push('okno przesuwa się w bok o ' + (node.scrollWidth - node.clientWidth) + ' px: ' + (node.id || node.className));
   // Bez tego skryptu przeglądarka po angielsku zamienia 49,90 w 4990, a kółko myszy zmienia wpisaną kwotę.
   if (document.querySelector('input[type=number]') && !document.querySelector('script[src*="/js/numbers"]')) found.push('pole liczbowe bez numbers.js');
   for (const image of document.images)

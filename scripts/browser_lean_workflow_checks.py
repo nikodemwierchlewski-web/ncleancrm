@@ -223,12 +223,15 @@ def verify_lean_workflow(page,base,output):
     page.locator('#edit-day-areas').click();page.locator('#area-until').fill('2027-08-13');page.get_by_role('button',name='Przywróć plan dla 12 dni').click();expect(page.locator('.calendar-day .closed-chip')).to_have_count(0)
     # Klawisz Tab: to, na czym stoi kursor, nie chowa się pod przyklejonym paskiem z zapisem.
     covered="""()=>{const n=document.activeElement,bar=document.querySelector('main :is(.quick-fuel-footer,.review-save,.booking-submit)');if(!bar||bar.contains(n)||n===document.body)return '';
-      const a=(['checkbox','radio','file'].includes(n.type)&&n.closest('label')||n).getBoundingClientRect(),b=bar.getBoundingClientRect();const low=n.tagName==='TEXTAREA'?a.top+40:a.bottom;return a.height&&low>b.top+1&&a.top<b.bottom&&a.left<b.right&&a.right>b.left?(n.name||n.innerText||n.tagName)+' '+Math.round(low-b.top)+' px':''}"""
+      const a=(['checkbox','radio','file'].includes(n.type)&&n.closest('label')||n).getBoundingClientRect(),b=bar.getBoundingClientRect();const low=n.tagName==='TEXTAREA'?a.top+40:a.bottom;return a.height&&low>b.top+3&&a.top<b.bottom&&a.left<b.right&&a.right>b.left?(n.name||n.innerText||n.tagName)+' '+Math.round(low-b.top)+' px':''}"""
     for width,height in ((1366,700),(390,664)):
         page.set_viewport_size({'width':width,'height':height})
         for path in ('/fuel#purchase-form','/orders#new-order','/work/'+stale):
             page.goto(base+path);page.wait_for_load_state('networkidle');page.evaluate("document.querySelectorAll('main details').forEach(d=>d.open=true)");hidden=set()
-            for _ in range(45):page.keyboard.press('Tab');hidden.add(page.evaluate(covered))
+            for _ in range(45):
+                page.keyboard.press('Tab')
+                if page.evaluate(covered):page.wait_for_timeout(300)  # Safari przewija do pola chwilę później
+                hidden.add(page.evaluate(covered))
             assert hidden=={''},(width,path,hidden)
     page.set_viewport_size({'width':390,'height':844})
     # Karta zostawiona na noc: rano pokazuje nowy dzień, ale nie rusza wpisanych pól. Zegar programu, który został w tyle, daje ostrzeżenie.

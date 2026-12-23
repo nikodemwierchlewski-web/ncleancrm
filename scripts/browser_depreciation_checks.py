@@ -1,4 +1,5 @@
 """Economic depreciation on the real CRM; requires an isolated synthetic installation."""
+import re
 from calendar import monthrange
 from decimal import Decimal, ROUND_HALF_UP
 from urllib.parse import urlencode
@@ -58,6 +59,7 @@ def verify_depreciation(page, base, output):
     page.goto(dash + '&depreciation=true')
     page.get_by_label('Uwzględnij amortyzację ekonomiczną', exact=True).uncheck()
     page.get_by_role('button', name='Zastosuj', exact=True).click()
+    expect(page).not_to_have_url(re.compile('depreciation=true'))
     assert amount('#remaining') == before
     # A fresh report defaults to the original financial view.
     page.goto(dash)
