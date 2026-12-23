@@ -45,6 +45,8 @@
 <a class="day-step" th:if="${date.year < 2100 or date.dayOfYear < date.lengthOfYear()}" th:href="@{/today(date=${date.plusDays(1)})}" aria-label="Następny dzień">→</a></nav>
 <p class="notice" th:if="${!active.empty}">
 <a th:href="@{/work/{id}(id=${active.id})}" th:text="${'Trwa pomiar czasu: '+active.customer_name+'. Zatrzyma się przy zakończeniu wizyty.'}"></a></p>
+<p class="notice" th:if="${backup != null and backup.late}">
+<a th:href="@{/settings/data}+'#backup'" th:text="${(backup.newest == null ? 'Nie ma kopii danych' : 'Ostatnia kopia danych: '+#pl.date(backup.newest))+'. Sprawdź →'}"></a></p>
 <div class="today-content">
 <div class="today-work-column">
 <section id="today-orders" class="today-plan">

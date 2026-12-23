@@ -6,17 +6,20 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pl.nclean.crm.backup.BackupStatus;
 
 @Controller
 public class PrivacyController {
     private final DataErasure data;
-    public PrivacyController(DataErasure data){this.data=data;}
+    private final BackupStatus backup;
+    public PrivacyController(DataErasure data,BackupStatus backup){this.data=data;this.backup=backup;}
 
     @GetMapping("/settings/data")
     String page(@RequestParam(defaultValue="12") int months,Model m){
         m.addAttribute("old",data.old(DataErasure.MONTHS.contains(months)?months:12));
         m.addAttribute("periods",new TreeSet<>(DataErasure.MONTHS));
         m.addAttribute("history",data.history());
+        m.addAttribute("backup",backup.current());
         return "privacy/data";
     }
 

@@ -28,7 +28,7 @@ PGSERVICE=nclean_cms_restore cms_backup.py check /var/backups/nclean-cms/cms-DAT
 Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 
 1. Świeża kopia CMS. Sprawdź jej sumy poleceniem `check`.
-2. CRM: `crm_ops.py update`. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V39.
+2. CRM: `crm_ops.py update`. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V40.
 3. Baza strony: pierwszy raz `deploy/cms-contact-outbox.sql` i uprawnienia z `docs/skrzynka-zapytan.md`. Gdy kolejka już istnieje, tylko wiersz `ALTER TABLE` z tego pliku.
 4. Nowa wersja strony, na razie bez `NCLEAN_CRM_CONTACTS`. Sprawdź stronę główną, blog, cztery podstrony usług, zdjęcia, `/sitemap.xml` i logowanie.
 5. Włącz pobieranie zapytań w CRM, potem `NCLEAN_CRM_CONTACTS=true` na stronie. Wyślij jedno zapytanie próbne i sprawdź je w CRM oraz w poczcie.
@@ -60,16 +60,18 @@ Zawsze najmniejszy potrzebny krok. Kopii i starych baz nie kasuj.
 | Zła treść podstrony | `cms_content.py undo /root/podstrony-przed.json`. Odmówi, gdy ktoś zmienił stronę po wgraniu. |
 | Strona nie działa | Wróć do poprzedniego obrazu lub JAR. Baza strony zostaje. Kolejka jest dodatkową tabelą, której stara wersja nie używa. |
 | Zapytania nie dochodzą do CRM | `NCLEAN_CRM_CONTACTS=false`. Formularz znów działa tylko przez e-mail. Kolejki nie kasuj, CRM pobierze ją później. |
-| CRM nie działa | `ln -sfn` na poprzednie wydanie i restart usługi. Baza zostaje w V39. |
+| CRM nie działa | `ln -sfn` na poprzednie wydanie i restart usługi. Baza zostaje w V40. |
 | Uszkodzone dane CRM | Odtwórz kopię do nowej bazy, sprawdź ją, nadaj uprawnienia i dopiero przełącz połączenie. Nowsze wpisy przenieś ręcznie. |
 
-Powrót programu CRM na bazę V37 sprawdzono dla wersji z V25. V38 dodaje tylko osobną tabelę z sumami kliknięć, a V39 pięć usług w cenniku. Stara wersja działa i zapisuje, ale nie zna nowych źródeł klienta ani usuwania danych. To rozwiązanie na czas naprawy.
+Powrót programu CRM na bazę V37 sprawdzono dla wersji z V25. V38 dodaje tylko osobną tabelę z sumami kliknięć, V39 pięć usług w cenniku, a V40 osobną tabelę zapamiętanych urządzeń. Stara wersja działa i zapisuje, ale nie zna nowych źródeł klienta ani usuwania danych. To rozwiązanie na czas naprawy.
 
 Po odtworzeniu starszej kopii wracają dane usunięte na prośbę klientów. Przed przełączeniem odczytaj listę z dotychczasowej bazy i usuń je ponownie w CRM:
 
 ```sql
 SELECT kind,customer_id,received_before,created_at FROM data_erasure ORDER BY id;
 ```
+
+W CRM uruchomionym na odtworzonej bazie kliknij też Ustawienia → „Zalogowane urządzenia” → „Wyloguj wszystkie urządzenia”. Stara kopia mogłaby znów wpuścić zgubiony telefon.
 
 ## 4. Dane klientów
 

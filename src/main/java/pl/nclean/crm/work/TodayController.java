@@ -20,7 +20,8 @@ public class TodayController {
     private final NoteService notes;
     private final pl.nclean.crm.costs.EquipmentService equipment;
     private final pl.nclean.crm.costs.DepreciationService depreciation;
-    public TodayController(pl.nclean.crm.context.ContextService contacts,OnlineService online,WorkService work,DayReviewService reviews,DashboardService dashboard,NoteService notes,pl.nclean.crm.costs.EquipmentService equipment,pl.nclean.crm.costs.DepreciationService depreciation){this.contacts=contacts;this.online=online;this.depreciation=depreciation;this.equipment=equipment;this.work=work;this.reviews=reviews;this.dashboard=dashboard;this.notes=notes;}
+    private final pl.nclean.crm.backup.BackupStatus backup;
+    public TodayController(pl.nclean.crm.context.ContextService contacts,OnlineService online,WorkService work,DayReviewService reviews,DashboardService dashboard,NoteService notes,pl.nclean.crm.costs.EquipmentService equipment,pl.nclean.crm.costs.DepreciationService depreciation,pl.nclean.crm.backup.BackupStatus backup){this.backup=backup;this.contacts=contacts;this.online=online;this.depreciation=depreciation;this.equipment=equipment;this.work=work;this.reviews=reviews;this.dashboard=dashboard;this.notes=notes;}
     @GetMapping("/today") String today(@RequestParam(required=false) LocalDate date,@RequestParam(required=false) String range,@RequestParam(required=false) String finance,@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate to,@RequestParam(required=false) LocalDate periodDate,@RequestParam(name="depreciation",defaultValue="false") boolean includeDep,Model model){
         var day=date==null?BusinessDates.today():date;BusinessDates.period(day,"day");
         var review=reviews.review(day);var orders=review.orders();orders.forEach(o->o.put("navigation",Navigation.destination((String)o.get("address"))));
@@ -35,6 +36,7 @@ public class TodayController {
             var callbacks=contacts.priorityCallbacks();
             model.addAttribute("dueCount",callbacks.isEmpty()?0L:callbacks.get(0).get("total"));
             model.addAttribute("callbacks",callbacks);
+            model.addAttribute("backup",backup.current());
         }
         if(!day.isBefore(BusinessDates.today())) model.addAttribute("routeHints",online.routeHints(day));
         var active=work.active();model.addAttribute("active",active);

@@ -24,6 +24,7 @@ class TodaySecurityTest {
  @MockitoBean pl.nclean.crm.context.ContextService contacts;
  @Autowired MockMvc mvc;
  @MockitoBean WorkService work;@MockitoBean DayReviewService reviews;@MockitoBean DashboardService dashboard;@MockitoBean NoteService notes;@MockitoBean ReminderService reminders;
+ @MockitoBean pl.nclean.crm.backup.BackupStatus backup;
  @Test void todayAndRemindersRequireOwner() throws Exception {
   for(String p:new String[]{"/today","/notes/reminders"}){mvc.perform(get(p)).andExpect(status().is3xxRedirection());mvc.perform(get(p).with(user("employee").roles("EMPLOYEE"))).andExpect(status().isForbidden());}
  }
