@@ -49,16 +49,7 @@ python3 deploy/ops/check_site.py
 
 Przed krokiem 6 dodaj `https://nclean.pl --bez-tresci`. Po publikacji ma być samo „OK”.
 
-8. W panelu popraw cenniki kafelków na stronie głównej, żeby zgadzały się z podstronami. Zapisz najpierw stare wartości:
-
-| Kafelek | Pozycja | Teraz | Ma być |
-| --- | --- | --- | --- |
-| Dywany i wykładziny | Pranie dywanu z krótkim włosiem | Od 12zł/mkw | Od 20zł/mkw |
-| Dywany i wykładziny | Pranie wykładziny | Od 12zł/mkw | Od 15zł/mkw |
-| Polerowanie reflektorów | Komplet przód lub tył | Od 150zł/250zł* | 200-300zł |
-| Czyszczenie samochodów | Polerowanie reflektorów | Od 150zł | 200-300zł |
-
-9. W Google Tag Managerze dodaj konwersje dla zdarzeń `nclean_telefon` i `nclean_zapytanie`. Opis w `docs/ETAP-26.md`.
+8. W Google Tag Managerze dodaj konwersje dla zdarzeń `nclean_telefon` i `nclean_zapytanie`. Opis w `docs/ETAP-26.md`.
 
 ## 3. Cofnięcie
 

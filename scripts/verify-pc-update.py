@@ -31,7 +31,7 @@ PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAFUlEQVR4
 
 def main():
     options = argparse.ArgumentParser()
-    options.add_argument('--old', default='nclean-v0.1-test.6')
+    options.add_argument('--old', help='domyślnie ostatnie wydanie inne niż sprawdzany commit')
     options.add_argument('--new', default='HEAD')
     options.add_argument('--pwsh', default='pwsh')
     options.add_argument('--chromium')
@@ -98,10 +98,16 @@ def main():
                   run('docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project=ncleancrm-pc', cwd=ROOT)):
         assert not found.strip(), 'Na tym komputerze jest już CRM. Próba działa tylko na pustej, jednorazowej maszynie.'
     run('git', 'clone', '-q', '--shared', '--no-checkout', ROOT, crm, cwd=ROOT)
-    old, new = (run('git', 'rev-parse', name + '^{commit}', cwd=ROOT).strip() for name in (options.old, options.new))
 
-    def version(commit):
-        run('git', 'switch', '-q', '--detach', commit)
+    def commit(name):
+        return run('git', 'rev-parse', name + '^{commit}', cwd=ROOT).strip()
+
+    new = commit(options.new)
+    releases = run('git', 'tag', '--list', 'nclean-v*', '--sort=-creatordate', cwd=ROOT).split()
+    old = commit(options.old or next(tag for tag in releases if commit(tag) != new))
+
+    def version(chosen):
+        run('git', 'switch', '-q', '--detach', chosen)
 
     try:
         with sync_playwright() as playwright:
