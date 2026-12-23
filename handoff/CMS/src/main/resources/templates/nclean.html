@@ -379,6 +379,7 @@
     window.addEventListener('hashchange', handleUrlHash);
       });
     </script>
+    <script th:if="${calendarEnabled}" defer th:src="@{/js/numbers.js}"></script>
     <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js"
       onerror="document.querySelectorAll('[data-calendar-button],[data-calendar-slot]').forEach(slot=>slot.remove())"></script>
   </body>

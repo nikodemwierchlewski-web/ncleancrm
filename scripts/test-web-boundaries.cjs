@@ -5,6 +5,9 @@ const vm = require('node:vm');
 const path = require('node:path');
 const root = path.join(__dirname, '../src/main/resources/static');
 (async () => {
+  // The site is a separate program, so it keeps its own copy of the number field rules.
+  assert.equal(fs.readFileSync(path.join(__dirname,'../handoff/CMS/src/main/resources/static/js/numbers.js'),'utf8'),
+    fs.readFileSync(path.join(root,'js/numbers.js'),'utf8'),'Copy numbers.js to handoff/CMS/src/main/resources/static/js');
   const templates=path.join(__dirname,'../src/main/resources/templates');
   function walk(directory){return fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(directory,entry.name)):[path.join(directory,entry.name)]);}
   for(const file of walk(templates).filter(file=>file.endsWith('.html'))){
