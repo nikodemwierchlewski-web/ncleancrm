@@ -33,6 +33,18 @@ public class WorkService {
         return (int)((seconds+59)/60);
     }
 
+    /** The nearest day with planned visits, so that their customers can be reminded the evening before. */
+    public record Ahead(LocalDate day,int visits,String label){}
+    /** Looks three days ahead: a free weekend must not hide Monday. */
+    public Ahead ahead(LocalDate today){
+        return db.query("SELECT day,count(*) visits FROM booking WHERE removed_at IS NULL AND status='PLANNED' AND day>? AND day<=? GROUP BY day ORDER BY day LIMIT 1",
+            (row,n)->{var day=row.getObject("day",LocalDate.class);return new Ahead(day,row.getInt("visits"),label(day,today));},today,today.plusDays(3)).stream().findFirst().orElse(null);
+    }
+    private static String label(LocalDate day,LocalDate today){
+        if(day.equals(today.plusDays(1)))return "Jutro";
+        String name=java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM",Locale.forLanguageTag("pl")).format(day);
+        return name.substring(0,1).toUpperCase(Locale.ROOT)+name.substring(1);
+    }
     public Map<String,Object> order(long id){return db.queryForList("SELECT b.*,(SELECT q.id FROM online_request q WHERE q.booking_id=b.id AND q.photo IS NOT NULL) AS online_photo,CASE WHEN b.status='DONE' THEN COALESCE(b.final_total,b.total) ELSE 0 END paid FROM booking b WHERE b.removed_at IS NULL AND id=?",id).stream().findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));}
     public List<Map<String,Object>> orders(LocalDate date){return db.queryForList("SELECT b.*,EXISTS(SELECT 1 FROM booking_photo WHERE booking_id=b.id AND stage='BEFORE') AS has_before,EXISTS(SELECT 1 FROM booking_photo WHERE booking_id=b.id AND stage='AFTER') AS has_after,CASE WHEN b.status='DONE' THEN COALESCE(b.final_total,b.total) ELSE 0 END paid,COALESCE((SELECT string_agg(name,', ' ORDER BY position) FROM booking_item WHERE booking_id=b.id),'') service_label,EXISTS(SELECT 1 FROM booking_item i WHERE i.booking_id=b.id AND (NOT actual_defined OR EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=i.booking_id AND a.item_position=i.position AND a.amount IS NULL) OR EXISTS(SELECT 1 FROM booking_chemical c WHERE c.booking_id=i.booking_id AND c.item_position=i.position AND c.quantity>0 AND NOT EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=c.booking_id AND a.item_position=c.item_position AND a.chemical_id=c.chemical_id AND a.unit=c.unit)))) missing_chem FROM booking b WHERE b.removed_at IS NULL AND day=? ORDER BY starts,id",date);}
     public List<Map<String,Object>> payments(long id){return db.queryForList("SELECT p.*,EXISTS(SELECT 1 FROM booking_payment r WHERE r.reverses=p.id) reversed FROM booking_payment p WHERE booking_id=? ORDER BY id DESC",id);}

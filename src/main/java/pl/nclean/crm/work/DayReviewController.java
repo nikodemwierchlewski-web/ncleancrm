@@ -19,6 +19,7 @@ public class DayReviewController {
     public DayReviewController(pl.nclean.crm.records.CompletionDefaults defaults,DayReviewService service,WorkService work,CrmRecords records,ContextService context,DashboardService dashboard){this.defaults=defaults;this.service=service;this.work=work;this.records=records;this.context=context;this.dashboard=dashboard;}
     @GetMapping("/day-closeout") String page(@RequestParam(required=false) LocalDate date,@RequestParam(required=false) Long order,Model m){
         var day=date==null?BusinessDates.today():date;var review=service.review(day);m.addAttribute("review",review);m.addAttribute("date",day);m.addAttribute("today",BusinessDates.today());m.addAttribute("summary",dashboard.summary(day,"day","actual"));
+        if(review.closed()&&day.equals(BusinessDates.today()))m.addAttribute("ahead",work.ahead(day));
         m.addAttribute("firstIncompleteOrder",review.orders().stream().filter(o->!Boolean.TRUE.equals(o.get("complete"))).findFirst().orElse(null));
         if(order!=null&&review.orders().stream().noneMatch(o->((Number)o.get("id")).longValue()==order))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND,"Wizyta nie należy do tego dnia lub nie istnieje.");
         var chosen=review.orders().stream().filter(o->order!=null&&((Number)o.get("id")).longValue()==order).findFirst().orElseGet(()->review.orders().stream().filter(o->!Boolean.TRUE.equals(o.get("complete"))).findFirst().orElse(null));

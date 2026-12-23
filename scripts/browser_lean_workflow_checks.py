@@ -215,6 +215,8 @@ def verify_lean_workflow(page,base,output):
     for field,value in (('name','Potwierdzenie QA'),('phone','500005193'),('address','Adres QA 5'),('starts','10:00'),('note','Ustalenia QA')):f.locator('[name='+field+']').fill(value)
     with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Zapisz zlecenie',exact=True).click()
     fresh=page.locator('#agenda-orders .visit-message');expect(fresh).to_have_count(1);fresh.get_by_role('button',name='Kopiuj potwierdzenie').click();expect(fresh.locator('[role=status]')).to_contain_text('Adres: Adres QA 5\n')
+    # Plan przyszłego dnia ma przypomnienie przy każdej wizycie, bez otwierania zleceń.
+    page.goto(base+'/today?date='+later);expect(page.locator('.today-order .visit-message')).to_have_count(1);fit('reminders');page.set_viewport_size({'width':1366,'height':844})
     # Urlop: jedno okno zamyka wszystkie dni do wybranej daty, a przywrócenie planu otwiera je z powrotem.
     page.goto(base+'/calendar?day=2027-08-02');page.locator('#edit-day-areas').click();page.locator('#clear-areas').click();page.locator('#area-until').fill('2027-08-13');expect(page.locator('#save-areas')).to_have_text('Zapisz dla 12 dni')
     page.locator('#save-areas').click();expect(page.locator('.calendar-day .closed-chip')).to_have_count(12)

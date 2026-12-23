@@ -62,6 +62,7 @@
 <a th:each="done:${finishedOrders}" th:if="${done.status=='DONE' and done['historical']!=true and done.id.toString()==param.saved[0]}" th:href="@{/work/{id}(id=${done.id})}+'#aftercare'">Wiadomość po wizycie →</a></p>
 <th:block th:each="o:${orders}" th:if="${param.saved != null and o.id.toString()==param.saved[0]}"><th:block th:replace="~{work/visit-message :: confirm(${o},${null})}"></th:block></th:block>
 <p th:if="${orders.empty}" class="field-help">Brak zleceń. Dodaj pierwsze lub wybierz inny dzień.</p>
+<a th:replace="~{work/visit-message :: ahead}"></a>
 <th:block th:if="${nextOrder != null}">
 <article th:replace="~{work/today-visit :: visit(${nextOrder},true)}"></article></th:block>
 <th:block th:each="o:${plannedOrders}">

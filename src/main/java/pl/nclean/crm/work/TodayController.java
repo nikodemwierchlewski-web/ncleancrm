@@ -43,6 +43,7 @@ public class TodayController {
         var planned=orders.stream().filter(o->"PLANNED".equals(o.get("status"))).toList();
         var next=planned.stream().filter(o->o.get("id").equals(active.get("id"))).findFirst().orElse(planned.isEmpty()?null:planned.get(0));
         model.addAttribute("nextOrder",next);model.addAttribute("plannedOrders",planned);
+        if(next==null&&day.equals(BusinessDates.today()))model.addAttribute("ahead",work.ahead(day));
         model.addAttribute("finishedOrders",orders.stream().filter(o->!"PLANNED".equals(o.get("status"))).toList());
         var focus=periodDate==null?day:periodDate;var filter=finance==null?(range==null?"month-to-date":range):finance;
         model.addAttribute("periodFocus",focus);model.addAttribute("financeFilter",filter);var trend=dashboard.trend(focus,filter,from,to);var economic=depreciation.report(trend.summary().period().start(),trend.summary().period().end());
