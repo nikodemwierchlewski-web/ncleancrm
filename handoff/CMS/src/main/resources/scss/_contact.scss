@@ -20,13 +20,28 @@
   font-weight: 700;
   text-shadow: var(--main-text-shadow);
   color: var(--main-grey-color);
-  word-break: break-all;
 }
 .contactFormDescription {
   font-size: var(--main-font-size-descriptions);
   text-shadow: var(--main-text-shadow);
   text-decoration: none;
   color: var(--main-grey-color);
+}
+.contactCall {
+  align-items: center;
+  align-self: flex-start;
+  background-color: var(--main-white-color);
+  border-radius: 5px;
+  color: #0f5796;
+  display: inline-flex;
+  font-weight: 700;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1.1rem;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
 }
 .contactForm {
   display: flex;
@@ -64,7 +79,7 @@
     padding-right: 12px;
   }
 }
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 768px) {
   .contactFirstCol {
     font-family: var(--font-family-main);
     text-align: left;
@@ -81,7 +96,6 @@
   }
   .contactFormHeader {
     font-size: 3.5rem !important;
-    word-break: keep-all;
     font-weight: 700;
   }
 }
@@ -93,9 +107,6 @@
 @media screen and (max-width: 767px) {
   .contactColsMain {
     padding-top: 2rem;
-  }
-  .contactFormHeader {
-    word-break: normal;
   }
 }
 .formPrivacy {

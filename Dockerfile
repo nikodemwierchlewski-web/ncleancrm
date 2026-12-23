@@ -9,8 +9,12 @@ COPY mvnw pom.xml ./
 COPY src/main/ src/main/
 COPY scripts/InitializeLocal.java docker/pc/Healthcheck.java tools/
 # Build inside Docker; verification is a separate release step, not silently
-# represented by this packaging command.
-RUN chmod +x mvnw && ./mvnw -B -ntp -DskipTests package \
+# represented by this packaging command. Maven Central sometimes refuses single
+# downloads; the second attempt takes only the missing files from Google's copy.
+RUN chmod +x mvnw \
+    && { ./mvnw -B -ntp -DskipTests package \
+      || MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2 \
+         ./mvnw -B -ntp -U -s .mvn/central-mirror.xml -DskipTests package; } \
     && mkdir -p /build/extracted /build/tools/lib \
     && cd /build/extracted && jar -xf ../target/nclean-crm-0.0.1-SNAPSHOT.jar \
     && cp BOOT-INF/lib/spring-security-crypto-*.jar BOOT-INF/lib/commons-logging-*.jar /build/tools/lib/ \

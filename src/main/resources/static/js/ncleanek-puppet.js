@@ -4,7 +4,7 @@
  const dock=document.querySelector('.ncleanek-dock'),actor=dock?.querySelector('.ncleanek-launch');
  if(!dock||!actor)return;
  const key='nclean.puppet.position.v1';
- let preferred=null,position={x:0,y:0},gesture=null,frame=0,layoutTimer=0,landingTimer=0,waveTimer=0,suppressClickUntil=0;
+ let preferred=null,position={x:0,y:0},gesture=null,frame=0,layoutTimer=0,landingTimer=0,waveTimer=0,suppressClickUntil=0,chipHeight=54;
  const valid=p=>p&&Number.isFinite(p.rx)&&Number.isFinite(p.ry)&&p.rx>=0&&p.rx<=1&&p.ry>=0&&p.ry<=1;
  try{const p=JSON.parse(localStorage.getItem(key));if(valid(p))preferred=p;}catch{}
  if(typeof dock.showPopover==='function')dock.setAttribute('popover','manual');
@@ -33,12 +33,19 @@
   const focused=document.activeElement;
   const editing=focused?.matches('input:not([type=hidden]),textarea,select,[contenteditable=true]');
   dock.classList.toggle('is-busy',Boolean(editing||document.querySelector('dialog[open],.ncleanek-panel:not([hidden])')));
-  const b=bounds(),chipWidth=Math.min(230,b.right-b.left),chip=dock.querySelector('.ncleanek-reminder-chip');
-  const chipLeft=clamp(position.x+44-chipWidth,b.left,b.right-chipWidth),chipBottom=position.y-8;
-  const chipRect={left:chipLeft,right:chipLeft+chipWidth,top:chipBottom-(chip?.offsetHeight||54),bottom:chipBottom};
-  const controls=[...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea')].filter(n=>!n.closest('.ncleanek-dock,.ncleanek-panel'));
+  const own=n=>n.closest('.ncleanek-dock,.ncleanek-panel');
+  const controls=[...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea')].filter(n=>!own(n));
+  // The note is wide, so it also gives way to section headings and to labels which tick a box; ncLEANEK covers only their edge.
+  const wide=[...document.querySelectorAll('summary,label')].filter(n=>!own(n)&&(n.tagName==='SUMMARY'||n.control?.matches('[type=checkbox],[type=radio]')));
+  const chip=dock.querySelector('.ncleanek-reminder-chip'),covers=()=>{
+   const b=bounds(),width=Math.min(230,b.right-b.left),left=clamp(position.x+44-width,b.left,b.right-width),bottom=position.y-8,gap=4;
+   const rect={left:left-gap,right:left+width+gap,top:bottom-chipHeight-gap,bottom:bottom+gap};
+   return [...controls,...wide].some(n=>n.getClientRects().length&&overlaps(rect,n.getBoundingClientRect()));
+  };
   // Compute the parked rectangle even while hidden: no hide/show oscillation.
-  dock.classList.toggle('is-reminder-blocked',controls.some(n=>n.getClientRects().length&&overlaps(chipRect,n.getBoundingClientRect())));
+  dock.classList.toggle('is-reminder-blocked',covers());
+  // A hidden note has no height, so its last one is used and checked again as soon as the note shows.
+  if(chip?.offsetHeight&&chip.offsetHeight!==chipHeight){chipHeight=chip.offsetHeight;dock.classList.toggle('is-reminder-blocked',covers());}
   const r=dock.getBoundingClientRect();
   const protectedNodes=[...controls,...document.querySelectorAll('.ncleanek-panel:not([hidden])')];
   if(editing)protectedNodes.push(focused,focused.closest('label')||focused);

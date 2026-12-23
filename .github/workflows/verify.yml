@@ -22,8 +22,14 @@ jobs:
           cache: maven
       - name: URL and service-worker isolation checks
         run: for check in scripts/test-*.cjs; do node "$check" || exit 1; done
-      - name: Maven, with retries when its server refuses the download
-        run: for wait in 10 30 60 0; do ./mvnw -B -v && exit 0; sleep $wait; done; exit 1
+      - name: Maven, from the second official server when the first refuses the download
+        run: |
+          for server in '' https://maven-central.storage-download.googleapis.com/maven2 ''; do
+            export MVNW_REPOURL=$server
+            ./mvnw -B -v && echo "MVNW_REPOURL=$server" >> "$GITHUB_ENV" && exit 0
+            sleep 20
+          done
+          exit 1
       - name: Unit, MVC and isolated PostgreSQL integration tests
         run: ./mvnw -B -ntp verify
       - name: Known vulnerability checks with documented applicability
@@ -99,8 +105,14 @@ jobs:
           cache: maven
       - name: Styles
         run: npm ci && npm run build
-      - name: Maven, with retries when its server refuses the download
-        run: for wait in 10 30 60 0; do sh mvnw -B -v && exit 0; sleep $wait; done; exit 1
+      - name: Maven, from the second official server when the first refuses the download
+        run: |
+          for server in '' https://maven-central.storage-download.googleapis.com/maven2 ''; do
+            export MVNW_REPOURL=$server
+            sh mvnw -B -v && echo "MVNW_REPOURL=$server" >> "$GITHUB_ENV" && exit 0
+            sleep 20
+          done
+          exit 1
       - name: Site tests on a disposable database
         run: sh mvnw -B -ntp verify
       - name: Known vulnerability checks for the site libraries

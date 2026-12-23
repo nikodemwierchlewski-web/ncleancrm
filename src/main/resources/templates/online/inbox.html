@@ -88,7 +88,7 @@
 <input type="hidden" name="oldAddress" th:value="${q.address}"><input type="hidden" name="oldArea" th:value="${q.district_id}">
 <p th:if="${q.address == null}">Podaj pełny adres przed zatwierdzeniem terminu.</p>
 <th:block th:if="${q.address == null}"><button type="button" class="button secondary" th:each="c:${q.candidates}" th:unless="${#strings.isEmpty(c.address)}" th:attr="data-use-address=${c.address}" th:text="${c.name+' · '+c.address}"></button></th:block>
-<label>Adres wizyty<input name="address" maxlength="240" required autocomplete="off" th:value="${q.address}"></label>
+<label>Adres wizyty<input name="address" maxlength="240" required autocomplete="off" autocapitalize="words" th:value="${q.address}"></label>
 <label>Dzielnica<select name="area" required><option th:each="d:${areas}" th:value="${d.id}" th:selected="${d.id == q.district_id}" th:text="${d.name}"></option></select></label>
 <button class="button" th:classappend="${q.address == null ? 'primary' : 'secondary'}">Zapisz miejsce</button></form></details>
 <p role="status" class="notice" th:if="${q.address == null}">Termin wybierzesz po zapisaniu adresu.</p>
@@ -115,7 +115,7 @@
 <option value="" th:if="${q['valid'] == null}">Uzgodnij termin z klientem</option>
 <option th:each="t:${q.times}" th:value="${t}" th:text="${#temporals.format(t,'dd.MM.yyyy HH:mm')}"></option>
 </select></label>
-<label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" name="price" step="0.01" min="0" required th:value="${q.price}"></label>
+<label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" inputmode="decimal" name="price" step="0.01" min="0" required th:value="${q.price}"></label>
 <details><summary th:text="${'Źródło klienta · tylko dla nowej kartoteki'+(q['origin'] != null and q.origin.customerSource() != 'UNKNOWN' ? ' · '+acquisitionSources[q.origin.customerSource()] : '')}"></summary>
 <label>Skąd klient zna NClean?
 <select name="source"><option th:each="src:${acquisitionSources}" th:value="${src.key}" th:text="${src.value}" th:selected="${q['origin'] != null and src.key == q.origin.customerSource()}"></option></select>
@@ -154,9 +154,9 @@
 <form method="post" data-native-post th:action="@{/online/routing}">
 <input type="hidden" name="version" th:value="${routing.version}">
 <div class="travel-inputs">
-<label>Dojazd (min)<input type="number" min="0" max="240" required name="travel" th:value="${routing.travel}"></label>
-<label>Przygotowanie (min)<input type="number" min="0" max="120" required name="setup" th:value="${routing.setup}"></label>
-<label>Pakowanie (min)<input type="number" min="0" max="120" required name="pack" th:value="${routing.pack}"></label>
+<label>Dojazd (min)<input type="number" inputmode="numeric" min="0" max="240" required name="travel" th:value="${routing.travel}"></label>
+<label>Przygotowanie (min)<input type="number" inputmode="numeric" min="0" max="120" required name="setup" th:value="${routing.setup}"></label>
+<label>Pakowanie (min)<input type="number" inputmode="numeric" min="0" max="120" required name="pack" th:value="${routing.pack}"></label>
 </div>
 <p>Przerwa między wizytami to suma tych trzech czasów. Przy rezerwacji online przygotowanie i pakowanie muszą też zmieścić się w godzinach pracy.</p>
 <fieldset><legend>Bliskie dzielnice</legend>
@@ -170,7 +170,7 @@
 <p>Włącz dni, w które przyjmujesz zgłoszenia. Obszary ustawisz w kalendarzu. Dzień bez przydziału obsługuje wszystkie dzielnice. Ręczne wyczyszczenie obszarów wyłącza dzień.</p>
 <form data-native-post th:action="@{/online/hours}" method="post">
 <div class="hours" th:each="h:${hours}">
-<label><input type="checkbox" th:name="${'active'+h.weekday}" th:checked="${h.enabled}"> <span th:text="${h.label()}"></span></label>
+<label><input type="checkbox" th:aria-label="${h.label()}" th:name="${'active'+h.weekday}" th:checked="${h.enabled}"> <abbr th:text="${ {'Pon','Wt','Śr','Czw','Pt','Sob','Nd'}[h.weekday - 1] }"></abbr><span th:text="${h.label()}"></span></label>
 <input type="time" required th:aria-label="${h.label()+' od'}" th:name="${'from'+h.weekday}" th:value="${h.opens}">
 <input type="time" required th:aria-label="${h.label()+' do'}" th:name="${'to'+h.weekday}" th:value="${h.closes}">
 </div><button class="button primary">Zapisz godziny</button></form></details>

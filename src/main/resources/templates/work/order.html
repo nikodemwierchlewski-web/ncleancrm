@@ -50,7 +50,7 @@
     </select></label>
 
 <label>Adres tylko dla tej wizyty
-<input name="address" required maxlength="240" th:value="${addressDraft != null ? addressDraft : order.address}"></label>
+<input name="address" required maxlength="240" autocomplete="off" autocapitalize="words" th:value="${addressDraft != null ? addressDraft : order.address}"></label>
 
 <label>Telefon na czas wizyty
 <input type="tel" name="phone" maxlength="30" autocomplete="off" th:required="${!#strings.isEmpty(order.phone)}" th:value="${phoneDraft != null ? phoneDraft : order.phone}"></label>

@@ -23,7 +23,7 @@
     const material=materials.get(id);if(!material)return;
     const node=el('div');node.className='forecast-usage';
     const label=el('label',material.name+' ('+material.unit+')');const costLabel=el('small');costLabel.className='field-help';label.append(costLabel);
-    const input=el('input');Object.assign(input,{type:'number',min:'0',max:'99999999999.999',step:'0.001',value:String(quantity),name:`chem_${state.id}_${id}`,required:true});input.setAttribute('aria-label',`Prognoza: ${state.name} — ${material.name}`);
+    const input=el('input');Object.assign(input,{type:'number',inputMode:'decimal',min:'0',max:'99999999999.999',step:'0.001',value:String(quantity),name:`chem_${state.id}_${id}`,required:true});input.setAttribute('aria-label',`Prognoza: ${state.name} — ${material.name}`);
     const remove=el('button','×');remove.type='button';remove.setAttribute('aria-label','Usuń z prognozy: '+material.name);
     const row={material,quantity,manual,input,node,costLabel};state.rows.set(id,row);
     input.addEventListener('input',()=>{row.quantity=Number(input.value||0);row.manual=true;state.defined=true;costs();});

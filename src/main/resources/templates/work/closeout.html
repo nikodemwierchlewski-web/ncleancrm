@@ -85,7 +85,7 @@
 <button class="button primary" type="submit" th:disabled="${review.closed or date.isAfter(today) or firstIncompleteOrder != null}" th:text="${review.closed ? 'Dzień zamknięty ✓' : 'Zamknij dzień'}"></button></form></section>
 <div class="closeout-finances">
 <div>
-<small>Przychód z wykonanych usług</small>
+<small>Przychód z usług</small>
 <strong th:text="${#pl.zl(summary.revenue)}"></strong></div>
 <div>
 <small>Koszty razem</small>

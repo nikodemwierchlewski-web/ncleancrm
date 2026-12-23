@@ -29,7 +29,7 @@
 <label>Usługa<select name="service" required><option value="">Wybierz usługę</option>
 <option th:each="s:${services}" th:value="${s.id}" th:selected="${service == s.id}" th:text="${s.name+' · '+s.unit}"></option></select></label>
 <div class="pair">
-<label>Ilość w jednostkach usługi<input name="qty" type="number" step="0.01" min="0.01" max="9999" th:value="${qty}" required></label>
+<label>Ilość w jednostkach usługi<input name="qty" type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" th:value="${qty}" required></label>
 <label>Dzielnica<select name="area" required><option value="">Wybierz obszar</option>
 <option th:each="d:${areas}" th:value="${d.id}" th:selected="${area == d.id}" th:text="${d.label}" th:attr="data-names=${#strings.listJoin(d.names,'|')}"></option></select></label>
 </div>
@@ -37,7 +37,7 @@
 <summary>Dodatkowe usługi</summary>
 <p>Wpisz ilość tylko przy dodatkowych usługach. Pomiń usługę główną.</p>
 <label th:each="s:${services}"><span th:text="${s.name+' · '+s.unit}"></span>
-<input type="number" step="0.01" min="0.01" max="9999" placeholder="Ilość" th:name="${'extra_'+s.id}" th:value="${extras == null ? null : extras[s.id]}"></label>
+<input type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" placeholder="Ilość" th:name="${'extra_'+s.id}" th:value="${extras == null ? null : extras[s.id]}"></label>
 </details>
 <button>Sprawdź terminy</button>
 </form>

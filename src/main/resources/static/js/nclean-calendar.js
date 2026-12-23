@@ -55,7 +55,7 @@
     <form hidden id="nc-picker">
       <div class="nc-fields">
         <label>Usługa<select name="service" required></select></label>
-        <label>Ilość<input type="number" step="0.01" min="0.01" max="9999" name="qty" value="1" required></label>
+        <label>Ilość<input type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" name="qty" value="1" required></label>
         <label>Dzielnica<select name="area" required></select></label>
       </div>
       <details data-extras>
@@ -124,7 +124,7 @@
       const label=document.createElement('label');
       label.textContent=service.label;
       const qty=document.createElement('input');
-      Object.assign(qty,{type:'number',step:'0.01',min:'0.01',max:'9999',placeholder:'Ilość',name:'extra_'+service.id});
+      Object.assign(qty,{type:'number',inputMode:'decimal',step:'0.01',min:'0.01',max:'9999',placeholder:'Ilość',name:'extra_'+service.id});
       label.append(qty);
       items.append(label);
     }

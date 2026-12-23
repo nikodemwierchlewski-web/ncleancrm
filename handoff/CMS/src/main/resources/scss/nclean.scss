@@ -101,7 +101,7 @@
 .home_buttons_div {
   width: 100%;
   gap: 1rem;
-  @media screen and (min-width: 769px) {
+  @media screen and (min-width: 768px) {
     flex: 0 0 50%;
     max-width: 50%;
     padding-left: 20px;
@@ -164,7 +164,7 @@
   border-radius: 5px;
   padding: 0.25rem;
 }
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 768px) {
   .adC {
     flex: 50%;
     display: flex;
@@ -783,7 +783,7 @@ img.hoverShadow {
 .google-map {
   width: 100%;
   gap: 1rem;
-  @media screen and (min-width: 769px) {
+  @media screen and (min-width: 768px) {
     flex: 0 0 50%;
     max-width: 50%;
     padding-left: 20px;
@@ -868,19 +868,30 @@ main {
   .itemReview {
     height: auto;
   }
-  #opinionCarousel {
-    padding-bottom: 64px;
-  }
-  #opinionCarousel .carousel-control-prev,
-  #opinionCarousel .carousel-control-next {
+}
+/* Strzałki pod opiniami, nie na ich tekście i linkach */
+#opinionCarousel {
+  padding-bottom: 64px;
+  .carousel-control-prev,
+  .carousel-control-next {
     top: auto;
     bottom: 0;
     height: 56px;
     opacity: 1;
   }
-  #opinionCarousel .carousel-control-prev-icon,
-  #opinionCarousel .carousel-control-next-icon {
+  .carousel-control-prev-icon,
+  .carousel-control-next-icon {
     filter: brightness(0) invert(1);
+  }
+  @media screen and (min-width: 500px) {
+    .carousel-control-prev {
+      left: calc(50% - 64px);
+      width: 56px;
+    }
+    .carousel-control-next {
+      right: calc(50% - 64px);
+      width: 56px;
+    }
   }
 }
 
@@ -904,7 +915,7 @@ main {
 }
 .offerName {
   font-family: var(--font-family-main);
-  font-size: 1.05rem;
+  font-size: clamp(0.8rem, 4.1vw, 1.05rem); // „samochodowej” mieści się w kafelku na małym telefonie
   font-weight: 700;
   margin: 0.75rem 0 0.5rem;
   text-align: center;
@@ -920,6 +931,7 @@ main {
 }
 .whatAreWeDoingButton,
 .whatAreWeDoingButton:hover {
+  padding-inline: 0.25rem;
   background-color: #146088;
   border-color: #146088;
   color: #fff;

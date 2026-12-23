@@ -73,7 +73,7 @@ try:
   except Exception:time.sleep(.5)
   if process.poll() is not None:raise RuntimeError('Application startup failed; see private QA app.log')
  with sync_playwright() as p:
-  browser=p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox']);context=browser.new_context();page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+  browser=p.chromium.launch(executable_path=args.chromium,args=['--no-sandbox']);context=browser.new_context();page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(f"{e.message} na {page.url} {(e.stack or '').splitlines()[1:3]}"))
   page.goto(base+'/login');page.locator('[name=username]').fill(owner);page.locator('[name=password]').fill(password);page.locator('button[type=submit]').click();page.wait_for_url('**/today')
   if args.lean_workflow_only:
    verify_lean_workflow(page,base,out);verify_photo_controls(page,base);verify_day_shortcuts(page,base,out)
