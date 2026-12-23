@@ -1,7 +1,7 @@
 package pl.nclean.crm.costs;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -52,7 +52,7 @@ public class DepreciationService {
     public Revision latest(long asset) { return history(asset).stream().findFirst().orElse(null); }
     private String payload(Command c) {
         try { return json.writeValueAsString(c); }
-        catch (JsonProcessingException ex) { throw new IllegalArgumentException("Nie udało się odczytać formularza."); }
+        catch (JacksonException ex) { throw new IllegalArgumentException("Nie udało się odczytać formularza."); }
     }
     private static void money(BigDecimal value) {
         if(value==null || value.signum()<0 || value.scale()>2 || value.compareTo(new BigDecimal("9999999999.99"))>0)

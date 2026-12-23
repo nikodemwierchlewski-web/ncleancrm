@@ -1,7 +1,7 @@
 package pl.nclean.crm.costs;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -41,7 +41,7 @@ public class EquipmentUsageService {
     private static LocalDate day(Object value) {return value==null?null:((java.sql.Date)value).toLocalDate();}
     private String payload(Object command) {
         try {return json.writeValueAsString(command);}
-        catch(JsonProcessingException ex){throw new IllegalArgumentException("Nie udało się odczytać formularza.");}
+        catch(JacksonException ex){throw new IllegalArgumentException("Nie udało się odczytać formularza.");}
     }
     private Long replay(UUID token,String operation,Object command) {
         if(token==null)throw new IllegalArgumentException("Otwórz nowy formularz.");
