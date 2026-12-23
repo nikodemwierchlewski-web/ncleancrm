@@ -6,7 +6,9 @@ The runner never uses compose, .local, existing volumes or application credentia
 import argparse
 import shutil
 import os,sys,uuid,subprocess,time,socket,urllib.request
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--work-dir',type=Path,required=True)
 parser.add_argument('--java',default='java')
@@ -50,6 +52,9 @@ root=Path(__file__).resolve().parents[1];out=args.work_dir.resolve()
 if not shutil.which(args.java):parser.error('Wskaż Java 17 przez --java.')
 if not (root/'target/nclean-crm-0.0.1-SNAPSHOT.jar').is_file():parser.error('Najpierw zbuduj JAR przez ./mvnw verify.')
 out.mkdir(parents=True,exist_ok=True)
+# Zestawy zapisują wizyty na „dzisiaj”. Gdy w trakcie minie północ, „dzisiaj” w CRM jest już innym dniem.
+now=datetime.now(ZoneInfo('Europe/Warsaw'))
+if now.hour==23 and now.minute>=50:time.sleep((60-now.minute)*60-now.second+5)
 owner='equipment-qa';password=uuid.uuid4().hex;pgpass=uuid.uuid4().hex
 name='nclean-equipment-qa-'+uuid.uuid4().hex[:10]
 def free_port():

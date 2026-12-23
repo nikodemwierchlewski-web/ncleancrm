@@ -1,5 +1,6 @@
 package pl.nclean.crm.security;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.firewall.FirewalledRequest;
+import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 @Configuration
@@ -69,7 +72,17 @@ public class SecurityConfiguration {
     /** PostgreSQL cannot store a zero character, so such a form is refused at once instead of failing with error 500. */
     @Bean
     StrictHttpFirewall firewall() {
-        var firewall = new StrictHttpFirewall();
+        var firewall = new StrictHttpFirewall() {
+            /** A value read only while the screen is being drawn would still end with error 500, so the address is checked first. */
+            @Override
+            public FirewalledRequest getFirewalledRequest(HttpServletRequest request) {
+                String query = request.getQueryString();
+                if (request.getDispatcherType() == DispatcherType.REQUEST && query != null && query.contains("%00")) {
+                    throw new RequestRejectedException("The address contains a zero character.");
+                }
+                return super.getFirewalledRequest(request);
+            }
+        };
         firewall.setAllowedParameterValues(value -> value == null || value.indexOf('\0') < 0);
         return firewall;
     }

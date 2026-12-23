@@ -157,8 +157,8 @@ def verify_lean_workflow(page,base,output):
     # Measured chemistry becomes the missing standard only when asked; the next visit then needs no chemistry decision.
     post('/settings/services/chemicals',{'name':'Środek Lean QA','packageUnit':'l','packageQuantity':'1','packagePrice':'20'})
     page.goto(base+'/settings/services');other=page.locator('.service-card').nth(1).get_attribute('data-service-id');chemical=page.locator('.chemical-card',has_text='Środek Lean QA').get_attribute('data-chemical-id')
-    def visit(phone,starts):return str(post('/orders',{'calendar':'1','token':str(uuid4()),'day':day,'starts':starts,'name':'Chemia QA '+phone,'phone':phone,'address':'Adres QA','customer_type':'PRIVATE','source':'GOOGLE','note':'Ustalenia chemii','qty_'+other:'2','price_'+other:'100'}).json()['id'])
-    stale=visit('500005190','18:30');page.goto(base+'/work/'+stale);old=page.locator('#complete-form [name=version]').input_value()
+    def visit(phone,starts,on=day):return str(post('/orders',{'calendar':'1','token':str(uuid4()),'day':on,'starts':starts,'name':'Chemia QA '+phone,'phone':phone,'address':'Adres QA','customer_type':'PRIVATE','source':'GOOGLE','note':'Ustalenia chemii','qty_'+other:'2','price_'+other:'100'}).json()['id'])
+    tomorrow=visit('500005195','18:30',(date.fromisoformat(day)+timedelta(days=1)).isoformat());stale=visit('500005190','18:30');page.goto(base+'/work/'+stale);old=page.locator('#complete-form [name=version]').input_value()
     first=visit('500005191','20:10');page.goto(base+'/work/'+first+'?finish=true');f=page.locator('#complete-form');keep=f.locator('.remember-standard');expect(keep).not_to_be_visible()
     f.locator('[name=chem_0]').select_option('ZERO');expect(keep).to_be_visible()
     f.locator('[name=chem_0]').select_option('MEASURED');f.locator('[name=usage_0_'+chemical+']').fill('50');keep.locator('input').check();fit('chemistry')
@@ -207,9 +207,9 @@ def verify_lean_workflow(page,base,output):
     page.locator('.area-option:visible').first.click();page.locator('#save-areas').click();expect(day).to_have_attribute('data-schedule-source','Ustawiono indywidualnie');expect(day.locator('.area-chip')).to_have_count(2)
     page.goto(base+'/calendar?day=2027-05-27&add=true');expect(page.locator('#booking-hours p')).to_have_text('Boże Ciało, dzień ustawowo wolny od pracy. Nie masz tego dnia wizyt.')
     # Potwierdzenie wizyty: jeden przycisk na karcie i w oknie kalendarza, na telefonie SMS z tą samą treścią, który wysyła właściciel.
-    page.goto(base+'/work/'+stale);confirm=page.locator('.visit-message');expect(confirm.locator('a')).to_be_hidden();confirm.get_by_role('button',name='Kopiuj potwierdzenie').click()
+    page.goto(base+'/work/'+tomorrow);confirm=page.locator('.visit-message');expect(confirm.locator('a')).to_be_hidden();confirm.get_by_role('button',name='Kopiuj potwierdzenie').click()
     expect(confirm.locator('[role=status]')).to_contain_text('wizytę NClean.\nTermin: ');expect(confirm.locator('[role=status]')).to_contain_text(', godz. 18:30\n')
-    assert confirm.locator('a').get_attribute('href').startswith('sms:+48500005190?&body=Dzie%C5%84%20dobry%21%20Potwierdzam%20')
+    assert confirm.locator('a').get_attribute('href').startswith('sms:+48500005195?&body=Dzie%C5%84%20dobry%21%20Potwierdzam%20')
     # Ten sam przycisk czeka przy zleceniu zaraz po zapisaniu.
     later=(date.today()+timedelta(days=45)).isoformat();page.goto(base+'/calendar?day='+later+'&add=true');f=page.locator('#booking-form');f.locator('[data-category-choice="1"]').click();f.locator('[name=qty_2]').fill('1')
     for field,value in (('name','Potwierdzenie QA'),('phone','500005193'),('address','Adres QA 5'),('starts','10:00'),('note','Ustalenia QA')):f.locator('[name='+field+']').fill(value)

@@ -73,7 +73,7 @@ details.card:not([open]){padding-block:4px}details.card>summary{min-height:44px;
 .records .equipment-filters{display:flex}.records .equipment-filters>label{flex-basis:130px}.records .equipment-filters :is(input,select){height:46px}
 .records #order-list{grid-template-columns:minmax(0,1fr) auto;align-items:end}.records #order-list>.text-link{grid-column:1/-1}
 .records .travel-inputs{align-items:end}.records #catalog-count+.button{margin-top:12px}
-.records>.contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.records>.contact-actions{margin:16px 0}
 .closeout .day-finish form .button{justify-self:end}.card>.list-heading{margin-bottom:8px}
 @media(max-width:767px){.closeout .day-finish{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:768px){body .main .mini-actions{justify-content:flex-start;gap:4px 28px}body .main .cost-kpis>section{justify-content:flex-start}}

@@ -223,7 +223,8 @@ class FieldVisitPostgresIT {
         long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
         db.update("UPDATE service_definition SET callback_months=6 WHERE id=?",service);
         for(int i=0;i<26;i++){
-            var day=today.minusMonths(8).minusDays(i);
+            // Co cztery dni: 30 i 31 marca po pół roku dają ten sam 30 września, a wtedy kolejność ustala numer klienta.
+            var day=today.minusMonths(8).minusDays(4*i);
             long id=records.book(UUID.randomUUID(),day,LocalTime.NOON,null,"Klient "+i,"6000002"+(10+i),"Test",
                 Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
             records.reschedule(id,0,day,LocalTime.NOON,"DONE");

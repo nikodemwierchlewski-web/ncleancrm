@@ -390,6 +390,9 @@ class LeanWorkflowPostgresIT {
         var down=new org.springframework.transaction.CannotCreateTransactionException("QA",new java.sql.SQLTransientConnectionException("QA"));
         mvc.perform(get("/error").accept("text/html").requestAttr("jakarta.servlet.error.status_code",500).requestAttr("jakarta.servlet.error.exception",down).with(owner))
             .andExpect(status().isServiceUnavailable()).andExpect(content().string(containsString("Baza danych nie odpowiada")));
+        // Znak zerowy w adresie czytał dopiero szablon, więc logowanie kończyło się błędem 500.
+        mvc.perform(get(java.net.URI.create("/login?error=%00"))).andExpect(status().isBadRequest());
+        mvc.perform(get(java.net.URI.create("/today?queueResult=a%00b")).with(owner)).andExpect(status().isBadRequest());
     }
     @Test void editorAndHistoricalWriteStillRequireOwnerAndCsrf() throws Exception {
         mvc.perform(get("/customers/1/edit")).andExpect(status().is3xxRedirection());
