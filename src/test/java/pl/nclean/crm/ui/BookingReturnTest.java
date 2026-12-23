@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class BookingReturnTest {
     @Test void navigationIsLimitedToKnownScreensAndUsesTheSavedCustomer() {
         assertEquals("/today?date=2026-11-20&saved=7#today-order-7", BookingReturn.destination(Map.of("origin","today","day","2026-11-20"),7,4L));
+        assertEquals("/calendar?day=2026-11-20&saved=7", BookingReturn.destination(Map.of("origin","calendar","day","2026-11-20"),7,4L));
         assertEquals("/customers/4?saved=7#visit-7", BookingReturn.destination(Map.of("origin","customer","day","2026-11-20","customer","999"),7,4L));
         assertTrue(BookingReturn.destination(Map.of("origin","//evil.example","day","2026-11-20"),7,null).startsWith("/orders?"));
     }

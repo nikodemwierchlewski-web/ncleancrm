@@ -63,7 +63,8 @@
 <div class="actions">
 <a class="button secondary" th:if="${!#strings.isEmpty(order.phone)}" th:href="'tel:'+${order.phone}" th:text="${#pl.phone(order.phone)}"></a>
 <a class="button secondary" th:if="${navigation != null}" th:href="${navigation}" target="_blank" rel="noopener noreferrer">Nawiguj</a>
-<a class="button secondary" th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}">Klient</a></div>
+<a class="button secondary" th:if="${order.customer_id != null}" th:href="@{/customers/{id}(id=${order.customer_id})}">Klient</a>
+<th:block th:replace="~{work/visit-message :: confirm(${order},${items})}"></th:block></div>
 <section th:replace="~{work/aftercare :: panel}"></section>
 <p class="notice" id="settlement" th:if="${order.status == 'DONE'}" th:text="${'Zapłacono · '+#pl.zl(order.paid)+' · w dniu usługi'}"></p>
 <p class="field-help" th:if="${order.status == 'DONE' and order.final_total == null}">Cena końcowa niepotwierdzona — podsumowanie korzysta z wyceny. Uzupełnij kwotę w wykonaniu zlecenia.</p>

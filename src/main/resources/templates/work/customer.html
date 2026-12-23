@@ -27,6 +27,7 @@
 <a th:unless="${#strings.isEmpty(person.phone)}" class="button secondary" th:href="'tel:'+${person.phone}">Zadzwoń</a>
 <a class="button secondary" th:href="@{/customers/{id}/edit(id=${person.id})}">Edytuj kartotekę</a></div>
 <p role="status" class="notice" th:if="${param.saved != null}">Zapisano. Kartoteka i historia wizyt są poniżej.</p>
+<th:block th:each="o:${orders}" th:if="${param.saved != null and o.id.toString()==param.saved[0]}"><th:block th:replace="~{work/visit-message :: confirm(${o},${null})}"></th:block></th:block>
 <p th:text="${#pl.phone(person.phone)}"></p>
 <p th:text="${person.address}"></p>
 <p class="field-help" th:text="${'Rodzaj klienta: '+T(pl.nclean.crm.records.CustomerType).LABELS.get(person.customer_type)+' · '+T(pl.nclean.crm.context.ContextService).SOURCES.get(person.source)+ (person.referral_note != '' ? ' · '+person.referral_note : '')}"></p>

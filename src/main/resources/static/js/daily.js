@@ -50,6 +50,8 @@
     for (const button of document.querySelectorAll('[data-many]')) button.textContent = days > 1 ? `${button.dataset.many} ${days} dni` : button.dataset.one;
   }
   areaUntil.addEventListener('input', showSpan);
+  // Potwierdzenie dla klienta wysyła się zwykle od razu, więc stoi przy właśnie zapisanym zleceniu.
+  const justSaved = new URLSearchParams(location.search).get('saved');
   function select(day, updateUrl = true) {
     const previous=selected;selected = day;
     main.dataset.selected = day;
@@ -73,6 +75,8 @@
       visit.setAttribute('aria-label','Otwórz wizytę ' + [...order.children].map(node=>node.textContent.trim()).join(' '));
       copy.classList.remove('extra-booking');
       $('#agenda-orders').append(copy, visit);
+      const message = order.dataset.order === justSaved && $('#order-' + justSaved).content.querySelector('.visit-message');
+      if (message) $('#agenda-orders').append(message.cloneNode(true));
     }
     if (!$('#agenda-orders').children.length) {
       const empty = document.createElement('p');
@@ -192,9 +196,9 @@
     if (!form.matches('#day-area-form,#restore-weekly-form,.order-update') || event.defaultPrevented) return;
     event.preventDefault();
     if (form.id === 'restore-weekly-form') form.elements.until.value = areaUntil.value;
-    window.NcleanForms.submit(form, form.querySelector('.save-error'), () => {
+    window.NcleanForms.submit(form, form.querySelector('.save-error'), result => {
       const day = form.querySelector('[name=day]')?.value || selected;
-      location.href = Nclean.url(`/calendar?day=${encodeURIComponent(day)}&saved=1`);
+      location.href = Nclean.url(`/calendar?day=${encodeURIComponent(day)}&saved=${result.id || 1}`);
     });
   });
   const updateHeight = () => document.documentElement.style.setProperty('--available-height', `${window.visualViewport?.height || innerHeight}px`);
@@ -205,6 +209,7 @@
   window.addEventListener('hashchange',()=>{if(location.hash==='#agenda')showAgenda();});
   if(main.dataset.areaErrors==='true')showAreas();
   if(new URLSearchParams(location.search).get('saved')&&!new URLSearchParams(location.search).has('add'))showAgenda();
+  $('#agenda-orders').querySelector('.visit-message')?.scrollIntoView({block:'nearest'});
   if(new URLSearchParams(location.search).get('add')==='true'){
     $('#booking-form [name=day]').value=selected;
     $('#booking-form').dispatchEvent(new CustomEvent('booking:day'));

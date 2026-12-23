@@ -206,6 +206,15 @@ def verify_lean_workflow(page,base,output):
     page.locator('#edit-day-areas').click();expect(page.locator('#area-source')).to_contain_text('Boże Ciało. W święta klienci nie widzą terminów online.')
     page.locator('.area-option:visible').first.click();page.locator('#save-areas').click();expect(day).to_have_attribute('data-schedule-source','Ustawiono indywidualnie');expect(day.locator('.area-chip')).to_have_count(2)
     page.goto(base+'/calendar?day=2027-05-27&add=true');expect(page.locator('#booking-hours p')).to_have_text('Boże Ciało, dzień ustawowo wolny od pracy. Nie masz tego dnia wizyt.')
+    # Potwierdzenie wizyty: jeden przycisk na karcie i w oknie kalendarza, na telefonie SMS z tą samą treścią, który wysyła właściciel.
+    page.goto(base+'/work/'+stale);confirm=page.locator('.visit-message');expect(confirm.locator('a')).to_be_hidden();confirm.get_by_role('button',name='Kopiuj potwierdzenie').click()
+    expect(confirm.locator('[role=status]')).to_contain_text('wizytę NClean.\nTermin: ');expect(confirm.locator('[role=status]')).to_contain_text(', godz. 18:30\n')
+    assert confirm.locator('a').get_attribute('href').startswith('sms:+48500005190?&body=Dzie%C5%84%20dobry%21%20Potwierdzam%20')
+    # Ten sam przycisk czeka przy zleceniu zaraz po zapisaniu.
+    later=(date.today()+timedelta(days=45)).isoformat();page.goto(base+'/calendar?day='+later+'&add=true');f=page.locator('#booking-form');f.locator('[data-category-choice="1"]').click();f.locator('[name=qty_2]').fill('1')
+    for field,value in (('name','Potwierdzenie QA'),('phone','500005193'),('address','Adres QA 5'),('starts','10:00'),('note','Ustalenia QA')):f.locator('[name='+field+']').fill(value)
+    with page.expect_navigation(wait_until='load'):f.get_by_role('button',name='Zapisz zlecenie',exact=True).click()
+    fresh=page.locator('#agenda-orders .visit-message');expect(fresh).to_have_count(1);fresh.get_by_role('button',name='Kopiuj potwierdzenie').click();expect(fresh.locator('[role=status]')).to_contain_text('Adres: Adres QA 5\n')
     # Urlop: jedno okno zamyka wszystkie dni do wybranej daty, a przywrócenie planu otwiera je z powrotem.
     page.goto(base+'/calendar?day=2027-08-02');page.locator('#edit-day-areas').click();page.locator('#clear-areas').click();page.locator('#area-until').fill('2027-08-13');expect(page.locator('#save-areas')).to_have_text('Zapisz dla 12 dni')
     page.locator('#save-areas').click();expect(page.locator('.calendar-day .closed-chip')).to_have_count(12)

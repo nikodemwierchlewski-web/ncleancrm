@@ -17,7 +17,7 @@ public final class BookingReturn {
             case "today" -> "/today?date=" + day + "&saved=" + booking + "#today-order-" + booking;
             case "customer" -> customer == null ? "/orders?day=" + day + "&saved=1" :
                     "/customers/" + customer + "?saved=" + booking + "#visit-" + booking;
-            case "calendar" -> "/calendar?day=" + day + "&saved=1";
+            case "calendar" -> "/calendar?day=" + day + "&saved=" + booking;
             default -> "/orders?day=" + day + "&saved=1#order-" + booking;
         };
     }
