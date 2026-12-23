@@ -74,6 +74,7 @@
 <div>
 <h2 th:text="${review.closed ? 'Wszystko zapisane' : 'Gotowe na dziś?'}"></h2>
 <p th:if="${review.closed}">Dane możesz poprawić w dowolnej chwili.</p>
+<a th:replace="~{work/visit-message :: ahead}"></a>
 <p class="closeout-missing" th:if="${firstIncompleteOrder != null}">
 <strong th:text="${'Do zamknięcia dnia brakuje: '+#strings.listJoin(firstIncompleteOrder.missing,', ')}"></strong>
 <br>

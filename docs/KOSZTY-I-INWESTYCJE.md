@@ -12,6 +12,7 @@ Zmiany są w prawdziwej aplikacji Spring Boot/Thymeleaf, na gałęzi `feat/costs
 6. **Zakup chemii** wymaga wskazania środka z istniejącego katalogu. Zakupy i rzeczywiste pomiary zużycia są pokazane osobno. Zakup nie zmienia cen katalogowych ani historycznych wycen zleceń. Nie jest to magazyn; ilość oznacza opakowania, nie pomiar zużycia.
 7. **Rachunek już ujęty w kosztach miesięcznych**: wskaż skonfigurowany miesiąc i rodzaj. Kwota rachunku pozostaje w historii zakupów, ale wynik operacyjny nadal korzysta tylko z konfiguracji miesiąca. Rachunek może mieć inną datę/kwotę niż konfiguracja; nie zmienia jej automatycznie.
 8. Kliknij tytuł wpisu, aby poprawić kwotę, datę i dane. **Anuluj błędny wpis** wymaga powodu. Anulowanie wyłącza kwotę z sum, zachowując rekord, powód, audyt i rachunek. Włącz „Pokaż też anulowane”, żeby zobaczyć historię.
+9. **Lista dla księgowości:** Ustawienia → Listy do Excela → „Wydatki i paliwo”. Plik ma te same wpisy co „Wszystkie wpisy”, bez anulowanych: data, rodzaj, nazwa, sprzedawca, kwota, sposób liczenia w wyniku, czy jest zdjęcie rachunku i notatka. Kosztów stałych w nim nie ma. Kwoty mają przecinek, więc polski Excel je zsumuje. Tak samo działają listy „Klienci” i „Zlecenia”.
 
 Zdjęcie rachunku można wybrać z galerii lub aparatu: JPEG/PNG do 8 MB i 20 MP. Plik jest przechowywany prywatnie w PostgreSQL i dostępny tylko dla OWNER. Zmiana zdjęcia nie usuwa poprzedniego załącznika udokumentowanego w audycie. Nie dodano OCR ani obsługi PDF.
 

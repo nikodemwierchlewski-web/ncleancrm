@@ -870,7 +870,7 @@ class CalendarPostgresIT {
         assertEquals(legacy,work.payments(id));
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);records.reschedule(id,1,yesterday.minusDays(1),java.time.LocalTime.NOON,"DONE");
         assertEquals(0,work.revenue(yesterday,yesterday,"actual").signum());assertEquals(new BigDecimal("200.00"),work.revenue(yesterday.minusDays(1),yesterday.minusDays(1),"actual"));
-        assertTrue(browser.get("/export/orders.csv").body().contains("200.00"));
+        assertTrue(browser.get("/export/orders.csv").body().contains("\"200,00\""));
     }
     @Test void workScreensAndCsvAndPwaRenderWithoutPublicCustomerData() throws Exception {
         long id=workBooking("Usługa interfejsu",DashboardService.today());var browser=app.browser();browser.login();
@@ -1649,7 +1649,7 @@ class CalendarPostgresIT {
         remove.change("booking",id,0,false,OWNER);
         assertTrue(exports.orders().isEmpty());
         var csv=browser.get("/export/orders.csv");assertEquals(200,csv.statusCode());
-        assertFalse(csv.body().contains("Klient dnia"));assertTrue(csv.body().contains("quoted_total"));
+        assertFalse(csv.body().contains("Klient dnia"));assertTrue(csv.body().contains("Kwota końcowa"));
         remove.change("booking",id,1,true,OWNER);assertEquals(original,exports.orders());
         assertTrue(browser.get("/export/orders.csv").body().contains("Klient dnia"));
     }

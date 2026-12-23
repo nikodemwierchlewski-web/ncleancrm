@@ -134,6 +134,20 @@ class LeanWorkflowPostgresIT {
         for(String page:List.of("/dashboard?date=2026-06-09&range=month","/today?date=2026-06-09&finance=month","/day-closeout?date=2026-06-09"))
             assertTrue(screen(page).contains("Koszty i ceny potwierdzone"),page);
         assertFalse(purchases.contains("Zobacz braki"));
+
+        // The file for the accountant has the same purchases and the same total as the list on the screen.
+        var bought=file("/export/costs.csv");
+        assertEquals(new BigDecimal("1530.00"),bought.stream().map(row->new BigDecimal(row.get(4).replace(',','.'))).reduce(BigDecimal.ZERO,BigDecimal::add));
+        assertEquals(List.of("Zakup sprzętu 1000,00 nie, inwestycja","Zakup chemii 150,00 przez zużycie na zleceniach","Marketing jednorazowy 40,00 tak",
+                "Paliwo 200,00 przez zużycie paliwa","Serwis sprzętu 80,00 tak","Inny wydatek 60,00 w koszcie stałym 06.2026"),
+                bought.stream().map(row->row.get(1)+" "+row.get(4)+" "+row.get(5)).toList());
+        var visits=file("/export/orders.csv").stream().map(row->String.join(" ",row.subList(1,7))+" "+row.get(10)).toList();
+        assertTrue(visits.contains("2026-06-09 10:00 Klient z przykładu 500 006 817 Adres QA Wykonane 300,00"),visits.toString());
+        assertTrue(visits.contains("2026-06-09 15:00 Klient z przykładu 500 006 817 Adres QA Anulowane 0"),visits.toString());
+    }
+    /** Rows of June 2026 from a file for Excel. */
+    private List<List<String>> file(String url) throws Exception {
+        return screen(url).lines().filter(line->line.contains("\"2026-06-")).map(line->List.of(line.substring(1,line.length()-1).split("\";\"",-1))).toList();
     }
     @Test void everyGapInTheResultIsNamedAndAnEstimateIsNotAGap() throws Exception {
         var month=YearMonth.from(today);String name=month.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy",Locale.forLanguageTag("pl-PL")));
@@ -163,6 +177,21 @@ class LeanWorkflowPostgresIT {
         // A month that ended without confirmation stays unknown and offers no button that cannot work.
         var closed=dashboard.summary(today.minusMonths(6),"month","actual").gaps();
         assertEquals(1,closed.size());assertNull(closed.get(0).href());assertTrue(closed.get(0).text().startsWith("Koszty stałe niepotwierdzone w zamkniętym miesiącu"));
+    }
+    @Test void anEveningPlanLeadsToTheNextVisitsWithReadyReminders() throws Exception {
+        bookPriced(today.plusDays(4),9,"100");db.update("UPDATE booking SET status='CANCELLED' WHERE id=?",bookPriced(today.plusDays(2),10,"90"));
+        assertNull(work.ahead(today),"nothing planned within a long weekend");assertFalse(screen("/today").contains("Przypomnij klientom"));
+        bookPriced(today.plusDays(3),10,"200");bookPriced(today.plusDays(3),14,"150");
+        assertEquals(List.of(today.plusDays(3),2),List.of(work.ahead(today).day(),work.ahead(today).visits()));
+        String evening=screen("/today"),plan=screen("/today?date="+today.plusDays(3));
+        assertTrue(evening.contains(work.ahead(today).label()+" · 2 wizyty. Przypomnij klientom →")&&evening.contains("/today?date="+today.plusDays(3)));
+        assertEquals(3,plan.split("data-copy-message=\"Dzień dobry! Potwierdzam wizytę NClean",-1).length);assertFalse(plan.contains("Przypomnij klientom"));
+        bookPriced(today.plusDays(1),10,"80");
+        assertTrue(screen("/today").contains("Jutro · 1 wizyta. Przypomnij klientom →"));
+        assertTrue(screen("/today?date="+today.plusDays(1)).contains("Potwierdzam jutrzejszą wizytę NClean"));
+        // Work still waiting today comes first and is not confirmed again.
+        bookPriced(today,10,"120");String working=screen("/today");
+        assertFalse(working.contains("Przypomnij klientom")||working.contains("data-copy-message"));
     }
     private void assertResult(LocalDate day,String range,String revenue,String costs,String remaining) {
         var result=dashboard.summary(day,range,"actual");
