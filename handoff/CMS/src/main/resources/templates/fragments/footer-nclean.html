@@ -57,11 +57,11 @@
                         </tr>
                     </tbody>
                 </table>
-                <p class="footerHeading">Przydatne linki</p>
-                <table class="table table-sm footerTable">
+                <p class="footerHeading" th:unless="${#lists.isEmpty(footerLinks)}">Przydatne linki</p>
+                <table class="table table-sm footerTable" th:unless="${#lists.isEmpty(footerLinks)}">
                     <tbody class="d-flex flex-column w-100">
 <tr class="d-flex flex-column flex-lg-row justify-content-between" 
-    th:each="i : ${#lists.isEmpty(footerLinks) ? {} : #numbers.sequence(0, footerLinks.size() - 1, 2)}">
+    th:each="i : ${#numbers.sequence(0, footerLinks.size() - 1, 2)}">
     
     <td class="tdFooter">
         <a class="footerLinks" 
@@ -79,9 +79,6 @@
     
     <td class="tdFooter" th:if="${i + 1 >= footerLinks.size()}"></td>
 </tr>
-                        <tr th:unless="${!#lists.isEmpty(footerLinks)}" class="d-flex flex-column flex-lg-row justify-content-between">
-                            <td class="tdFooter"><span class="footerLinks">Brak linków, zapraszamy wkrótce!</span></td>
-                        </tr>
                     </tbody>
                 </table>
             </div>

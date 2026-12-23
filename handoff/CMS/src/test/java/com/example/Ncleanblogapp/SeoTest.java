@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest
-@ContextConfiguration(classes={WebSecurityConfig.class,SeoFilter.class,SitemapController.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class,FooterLinksAdvice.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,SeoFilter.class,SitemapController.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class,MyErrorController.class,FooterLinksAdvice.class})
 class SeoTest {
     static final String FURNITURE="/wroclaw/pranie-tapicerki-meblowej-wroclaw";
     @Autowired MockMvc mvc;
@@ -121,6 +121,12 @@ class SeoTest {
             assertFalse(html.contains("googletagmanager.com"),html);
             assertFalse(html.matches("(?s).*<iframe[^>]*\\ssrc=\"https.*"),html);
         }
+    }
+
+    @Test void missingPageKeepsItsLookAndPhoneWithoutTheDatabase() throws Exception {
+        when(pages.getPagesForFooter()).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("QA"));
+        mvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code",404)).andExpect(content().string(
+            allOf(containsString("Nie ma takiej strony"),containsString("tel:+48"),not(containsString("Przydatne linki")),containsString("</html>"))));
     }
 
     @Test void footerLinksAreShort() throws Exception {
