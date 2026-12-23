@@ -20,7 +20,6 @@
   font-weight: 700;
   text-shadow: var(--main-text-shadow);
   color: var(--main-grey-color);
-  word-break: break-all;
 }
 .contactFormDescription {
   font-size: var(--main-font-size-descriptions);
@@ -80,7 +79,7 @@
     padding-right: 12px;
   }
 }
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 768px) {
   .contactFirstCol {
     font-family: var(--font-family-main);
     text-align: left;
@@ -97,7 +96,6 @@
   }
   .contactFormHeader {
     font-size: 3.5rem !important;
-    word-break: keep-all;
     font-weight: 700;
   }
 }
@@ -109,9 +107,6 @@
 @media screen and (max-width: 767px) {
   .contactColsMain {
     padding-top: 2rem;
-  }
-  .contactFormHeader {
-    word-break: normal;
   }
 }
 .formPrivacy {
