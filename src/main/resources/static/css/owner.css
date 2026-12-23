@@ -178,3 +178,11 @@ body:has(.quick-menu[open]) {overflow:hidden}
 
 /* The mascot never shines through a save button in an open window. */
 body:has(dialog[open]) .ncleanek-dock.is-yielding {opacity:0}
+/* Klawisz Tab: pole i przycisk z kursorem nie chowają się pod przyklejonym paskiem z zapisem. */
+@media(min-width:941px) {
+  html:has(.main :is(.quick-fuel-footer,.review-save,#new-order .booking-submit)) {scroll-padding-bottom:112px}
+}
+@media(max-width:940px) {
+  html:not(:has(body.keyboard-open)):has(.main :is(.quick-fuel-footer,#new-order .booking-submit)) {scroll-padding-bottom:200px}
+  html:has(body.keyboard-open) {scroll-padding-bottom:16px}
+}

@@ -70,11 +70,30 @@ public class DayReviewService {
         signatures.forEach((day,sql)->db.update("UPDATE day_review SET fingerprint=("+sql+") WHERE day=?",day,day,day,day,day,day));
     }
     private String fingerprint(LocalDate day){return db.queryForObject(FINGERPRINT_SQL,String.class,day,day,day,day,day);}
+    private static final String STILL_CLOSED_SQL="SELECT ?=("+FINGERPRINT_SQL+") OR ?=("+REGULAR_FINGERPRINT_SQL+")";
+    /** Every past working day with the number of its rows and the sum of the transactions that wrote them, so any change shows, also a deletion. */
+    private static final String DAY_STATES_SQL="""
+        SELECT d.day,r.fingerprint,format('%s %s:%s %s:%s %s:%s %s:%s %s:%s',r.fingerprint,d.n,d.x,i.n,i.x,a.n,a.x,p.n,p.x,m.n,m.x) state
+        FROM (SELECT day,count(*) n,sum(xmin::text::bigint) x FROM booking WHERE day<? GROUP BY day HAVING bool_or(NOT historical AND removed_at IS NULL)) d
+        LEFT JOIN day_review r ON r.day=d.day
+        LEFT JOIN (SELECT b.day,count(*) n,sum(c.xmin::text::bigint) x FROM booking_item c JOIN booking b ON b.id=c.booking_id GROUP BY b.day) i ON i.day=d.day
+        LEFT JOIN (SELECT b.day,count(*) n,sum(c.xmin::text::bigint) x FROM booking_actual_chemical c JOIN booking b ON b.id=c.booking_id GROUP BY b.day) a ON a.day=d.day
+        LEFT JOIN (SELECT b.day,count(*) n,sum(c.xmin::text::bigint) x FROM booking_photo c JOIN booking b ON b.id=c.booking_id GROUP BY b.day) p ON p.day=d.day
+        LEFT JOIN (SELECT from_day AS day,count(*) n,sum(xmin::text::bigint) x FROM booking_move GROUP BY from_day) m ON m.day=d.day
+        ORDER BY d.day DESC
+        """;
+    /** The fingerprint of a whole history takes seconds and this runs on every screen, so a closed day is read again only after a change. */
+    private final Map<LocalDate,String> confirmed=new java.util.concurrent.ConcurrentHashMap<>();
     /** Uses the same canonical fingerprint as closing a day; payments deliberately do not affect it. */
     public Optional<Review> latestOpenBefore(LocalDate day){
         BusinessDates.period(day,"day");
-        var dates=db.queryForList("SELECT d.day FROM (SELECT DISTINCT day FROM booking WHERE NOT historical AND removed_at IS NULL AND day<?) d LEFT JOIN day_review r ON r.day=d.day WHERE r.fingerprint IS DISTINCT FROM ("+FINGERPRINT_SQL.replace("?","d.day")+") AND r.fingerprint IS DISTINCT FROM ("+REGULAR_FINGERPRINT_SQL.replace("?","d.day")+") ORDER BY d.day DESC LIMIT 1",java.sql.Date.class,day);
-        return dates.isEmpty()?Optional.empty():Optional.of(review(dates.get(0).toLocalDate()));
+        for(var row:db.queryForList(DAY_STATES_SQL,day)){
+            var past=((java.sql.Date)row.get("day")).toLocalDate();var saved=(String)row.get("fingerprint");var state=(String)row.get("state");
+            if(saved!=null&&state.equals(confirmed.get(past)))continue;
+            if(saved==null||!Boolean.TRUE.equals(db.queryForObject(STILL_CLOSED_SQL,Boolean.class,saved,past,past,past,past,past,saved,past,past,past,past,past)))return Optional.of(review(past));
+            confirmed.put(past,state);
+        }
+        return Optional.empty();
     }
     @Transactional public void close(LocalDate day,String expected,String actor){
         if(day.isAfter(BusinessDates.today()))throw new IllegalArgumentException("Dzień możesz zamknąć najwcześniej w dniu pracy.");

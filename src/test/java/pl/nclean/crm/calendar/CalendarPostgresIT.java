@@ -1463,6 +1463,27 @@ class CalendarPostgresIT {
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);assertEquals(yesterday,app.context().getBean(pl.nclean.crm.work.DayReviewService.class).latestOpenBefore(today).orElseThrow().day());
     }
 
+    /** Closed days are remembered between screens. Every kind of change must still reopen them, also one that leaves the visit's own version alone. */
+    @Test void rememberedClosedDaysReopenAfterEveryKindOfChange() {
+        var today=DashboardService.today();var older=today.minusDays(40);var newer=today.minusDays(2);
+        var days=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);long first=workBooking("Dawna wizyta",older),second=workBooking("Nowsza wizyta",newer);
+        java.util.function.Consumer<LocalDate> close=day->days.close(day,days.review(day).fingerprint(),OWNER);
+        days.save(first,older,reviewFields(first),OWNER);days.save(second,newer,reviewFields(second),OWNER);close.accept(older);
+        assertEquals(newer,days.latestOpenBefore(today).orElseThrow().day());close.accept(newer);
+        assertTrue(days.latestOpenBefore(today).isEmpty());assertTrue(days.latestOpenBefore(today).isEmpty());
+        for(String change:List.of(
+                "UPDATE booking SET work_note=work_note||' poprawka' WHERE id=?",
+                "UPDATE booking_item SET amount=amount+1 WHERE booking_id=?",
+                "INSERT INTO booking_photo(id,request_token,booking_id,stage,original_name,captured_at,image) SELECT gen_random_uuid(),gen_random_uuid(),id,'BEFORE','proba.jpg',now(),'\\x01' FROM booking WHERE id=?",
+                "DELETE FROM booking_photo WHERE booking_id=?",
+                "INSERT INTO booking_move(booking_id,from_day,to_day) SELECT id,day,day+1 FROM booking WHERE id=?")){
+            assertTrue(jdbc.update(change,first)>0,change);assertEquals(older,days.latestOpenBefore(today).map(pl.nclean.crm.work.DayReviewService.Review::day).orElse(null),change);
+            close.accept(older);assertTrue(days.latestOpenBefore(today).isEmpty(),change);
+        }
+        jdbc.update("UPDATE booking SET removed_at=now() WHERE id=?",first);assertTrue(days.latestOpenBefore(today).isEmpty());
+        jdbc.update("UPDATE booking SET removed_at=NULL WHERE id=?",first);assertTrue(days.latestOpenBefore(today).isEmpty());
+    }
+
     @Test void historicalEntryKeepsUnknownContactAndMeasurementsAndPhotosAfterRestart() throws Exception {
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);
         var day=DashboardService.today().minusMonths(8);long service=estimateService("Dawna kanapa");

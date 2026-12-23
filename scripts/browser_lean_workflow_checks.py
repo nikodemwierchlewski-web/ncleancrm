@@ -184,7 +184,7 @@ def verify_lean_workflow(page,base,output):
     # Kwota z przecinkiem zostaje kwotą także w przeglądarce po angielsku, a kółko myszy przewija stronę i niczego nie zmienia.
     price=f.locator('.agreed-price').first;price.click();page.keyboard.press('Control+a');page.keyboard.type('49,90');expect(price).to_have_value('49.90');page.keyboard.press('ArrowDown');expect(price).to_have_value('49.90')
     note=f.locator('[name=note]');note.fill('1.240,50 zł');page.keyboard.press('Control+a');page.keyboard.press('Control+x');price.focus();page.keyboard.press('Control+a');page.keyboard.press('Control+v');expect(price).to_have_value('1240.50')
-    box=price.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.wheel(0,240);page.wait_for_timeout(200);expect(price).to_have_value('1240.50');expect(price).not_to_be_focused()
+    price.hover();page.mouse.wheel(0,240);page.wait_for_timeout(200);expect(price).to_have_value('1240.50');expect(price).not_to_be_focused()
     # Wyszukiwarka: strzałki chodzą po wynikach, Enter otwiera jedynego klienta, lista klientów na komputerze od razu przyjmuje pisanie.
     page.goto(base+'/search');field=page.locator('#crm-search');page.keyboard.type('50000519');found=page.locator('a.context-result');expect(found.nth(1)).to_be_visible()
     page.keyboard.press('ArrowDown');expect(found.first).to_be_focused();page.keyboard.press('ArrowDown');expect(found.nth(1)).to_be_focused();page.keyboard.press('ArrowUp');page.keyboard.press('ArrowUp');expect(field).to_be_focused()
@@ -198,6 +198,15 @@ def verify_lean_workflow(page,base,output):
         for path,field in places:
             page.goto('about:blank');page.goto(base+path);box=page.locator('#'+path.split('#')[1]);expect(box.locator(field).first if field else box).to_be_focused();page.wait_for_timeout(150);expect(box.locator(field).first if field else box).to_be_focused()
     page.unroute(slow)
+    # Klawisz Tab: to, na czym stoi kursor, nie chowa się pod przyklejonym paskiem z zapisem.
+    covered="""()=>{const n=document.activeElement,bar=document.querySelector('main :is(.quick-fuel-footer,.review-save,.booking-submit)');if(!bar||bar.contains(n)||n===document.body)return '';
+      const a=(['checkbox','radio','file'].includes(n.type)&&n.closest('label')||n).getBoundingClientRect(),b=bar.getBoundingClientRect();const low=n.tagName==='TEXTAREA'?a.top+40:a.bottom;return a.height&&low>b.top+1&&a.top<b.bottom&&a.left<b.right&&a.right>b.left?(n.name||n.innerText||n.tagName)+' '+Math.round(low-b.top)+' px':''}"""
+    for width,height in ((1366,700),(390,664)):
+        page.set_viewport_size({'width':width,'height':height})
+        for path in ('/fuel#purchase-form','/orders#new-order','/work/'+stale):
+            page.goto(base+path);page.wait_for_load_state('networkidle');page.evaluate("document.querySelectorAll('main details').forEach(d=>d.open=true)");hidden=set()
+            for _ in range(45):page.keyboard.press('Tab');hidden.add(page.evaluate(covered))
+            assert hidden=={''},(width,path,hidden)
     page.set_viewport_size({'width':390,'height':844})
     # Karta zostawiona na noc: rano pokazuje nowy dzień, ale nie rusza wpisanych pól. Zegar programu, który został w tyle, daje ostrzeżenie.
     night="(()=>{const real=Date.now;window.old=true;Date.now=()=>real()+864e5;document.dispatchEvent(new Event('visibilitychange'))})()"

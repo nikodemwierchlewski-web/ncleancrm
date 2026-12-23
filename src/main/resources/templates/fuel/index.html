@@ -95,11 +95,11 @@
 <article class="card">
 <h2>Samochód · diesel</h2>
 <strong th:text="${#pl.zl(spentCAR)}"></strong>
-<p th:if="${lastCar != null}" th:text="${'Ostatni licznik: '+#pl.qty(lastCar.value)+' km'}"></p></article>
+<p th:if="${lastCar != null}" th:text="${'Ostatni licznik: '+#pl.qty(lastCar.value)+' km'}"></p></article>
 <article class="card">
 <h2>Agregat · benzyna</h2>
 <strong th:text="${#pl.zl(spentGENERATOR)}"></strong>
-<p th:if="${lastGenerator != null}" th:text="${'Ostatni licznik: '+#pl.qty(lastGenerator.value)+' mth'}"></p></article></div>
+<p th:if="${lastGenerator != null}" th:text="${'Ostatni licznik: '+#pl.qty(lastGenerator.value)+' mth'}"></p></article></div>
 <p class="field-help" th:if="${spentSHARED.signum() gt 0}" th:text="${'Starsze zakupy wspólnego zapasu: '+#pl.zl(spentSHARED)+' — także ujęte w sumie.'}"></p></section></div>
 <details class="card" id="parameters" th:open="${postedBaseline != null}">
 <summary>Stan początkowy — oba zbiorniki do pełna</summary>
