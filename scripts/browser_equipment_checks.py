@@ -57,10 +57,11 @@ def verify_equipment(page, base, output):
     expect(f.locator('.equipment-error')).not_to_contain_text('Zapisywanie')
     assert committed == [200], committed
     f.get_by_role('button', name='Zapisz', exact=True).click()
-    expect(page.locator('#equipment-maintenance')).not_to_contain_text('Kontrola pompy QA')
+    # Without anything to do the whole panel disappears.
+    expect(page.locator('#equipment-maintenance')).to_have_count(0)
     assert 'equipmentReminder' not in page.request.get(base + '/help/context').json()
     page.goto(asset_url)
-    expect(page.locator('.equipment-plan')).to_contain_text('201.00')
+    expect(page.locator('.equipment-plan')).to_contain_text('próg: 201 h')
     assert page.locator('.equipment-row').filter(has_text='Serwis QA').count() == 1
     expect(page.locator('main')).to_contain_text('80,50 zł')
     page.get_by_role('button', name='Archiwizuj', exact=True).click()

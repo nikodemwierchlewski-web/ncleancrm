@@ -42,7 +42,7 @@
 <a class="button primary" th:href="@{/work/{id}(id=${order.id})}">Realizacja</a>
 <h2>
 <span th:text="${#pl.date(order.day)}"></span> ·
-<span th:text="${order.starts}"></span></h2>
+<span th:text="${#strings.substring(order.starts,0,5)}"></span></h2>
 <p>
 <strong th:text="${order.customer_name}"></strong> ·
 <span th:text="${#pl.phone(order.phone)}"></span></p>

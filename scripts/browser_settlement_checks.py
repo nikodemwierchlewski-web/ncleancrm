@@ -9,7 +9,7 @@ def verify_automatic_settlement(page, base, output):
     page.goto(base+'/today?date=2026-10-10&finance=month')
     before=amount('[data-today-revenue]')
     page.goto(base+'/calendar?day=2026-10-10&add=true');f=page.locator('#booking-form')
-    f.locator('[data-category-choice="1"]').click();f.locator('[name=qty_2]').fill('1');f.locator('[name=historical]').check();f.locator('[name=name]').fill('Automatyczna zapłata QA')
+    f.locator('[data-category-choice="1"]').click();f.locator('[name=qty_2]').fill('1');f.locator('[name=historical]').check();f.locator('[name=name]').fill('Automatyczna zapłata QA');f.locator('[name=note]').fill('Ustalenia QA')
     f.get_by_role('button',name='Zapisz zlecenie',exact=True).click();expect(page.locator('#booking-editor')).not_to_be_visible()
     job=page.locator('#agenda-orders [data-order]').filter(has_text='Automatyczna zapłata QA').get_attribute('data-order')
     page.goto(base+'/work/'+job);expect(page.locator('#payment-form')).to_have_count(0)

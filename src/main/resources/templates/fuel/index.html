@@ -95,11 +95,11 @@
 <article class="card">
 <h2>Samochód · diesel</h2>
 <strong th:text="${#pl.zl(spentCAR)}"></strong>
-<p th:if="${lastCar != null}" th:text="${'Ostatni licznik: '+lastCar.value+' km'}"></p></article>
+<p th:if="${lastCar != null}" th:text="${'Ostatni licznik: '+#pl.qty(lastCar.value)+' km'}"></p></article>
 <article class="card">
 <h2>Agregat · benzyna</h2>
 <strong th:text="${#pl.zl(spentGENERATOR)}"></strong>
-<p th:if="${lastGenerator != null}" th:text="${'Ostatni licznik: '+lastGenerator.value+' mth'}"></p></article></div>
+<p th:if="${lastGenerator != null}" th:text="${'Ostatni licznik: '+#pl.qty(lastGenerator.value)+' mth'}"></p></article></div>
 <p class="field-help" th:if="${spentSHARED.signum() gt 0}" th:text="${'Starsze zakupy wspólnego zapasu: '+#pl.zl(spentSHARED)+' — także ujęte w sumie.'}"></p></section></div>
 <details class="card" id="parameters" th:open="${postedBaseline != null}">
 <summary>Stan początkowy — oba zbiorniki do pełna</summary>
@@ -126,7 +126,7 @@
 <p class="field-help" th:if="${intervals.empty}">Ustaw stan początkowy i dopisz tankowanie albo zapisz dwa tankowania do pełna.</p>
 <article class="comparison" th:each="c:${intervals}">
 <strong th:text="${(c.target == 'CAR' ? 'Samochód' : 'Agregat')+' · '+#temporals.format(c.end,'dd.MM.yyyy')}"></strong>
-<p th:if="${c.complete}" th:text="${c.distance+(c.target == 'CAR' ? ' km · ' : ' mth · ')+c.litres+' l → '+c.rate+(c.target == 'CAR' ? ' l/100 km' : ' l/mth')}"></p>
+<p th:if="${c.complete}" th:text="${#pl.qty(c.distance)+(c.target == 'CAR' ? ' km · ' : ' mth · ')+#pl.qty(c.litres)+' l → '+#pl.qty(c.rate)+(c.target == 'CAR' ? ' l/100 km' : ' l/mth')}"></p>
 <p th:unless="${c.complete}" class="field-help">Brak pełnego pomiaru — sprawdź liczniki i litry wcześniejszych wpisów.</p></article></details>
 <section class="card" id="purchases">
 <h2>Historia tankowań</h2>
@@ -135,8 +135,8 @@
 <div>
 <strong th:text="${#dates.format(p.purchased_at,'dd.MM.yyyy HH:mm')}"></strong>
 <span th:text="${p.target == 'CAR' ? 'Samochód' : (p.target == 'GENERATOR' ? 'Agregat' : 'Wspólny zapas — starszy wpis')}"></span>
-<small th:text="${p.litres != null ? p.litres+' l' : 'Brak danych o litrach'}"></small>
-<small th:if="${p.odometer != null}" th:text="${p.odometer+' km'}"></small>
+<small th:text="${p.litres != null ? #pl.qty(p.litres)+' l' : 'Brak danych o litrach'}"></small>
+<small th:if="${p.odometer != null}" th:text="${#pl.qty(p.odometer)+' km'}"></small>
 <small th:if="${p.generator_meter != null}" th:text="${p.generator_meter+' mth'}"></small>
 <small th:if="${p.cancelled}" th:text="${'Anulowane: '+p.cancel_reason}"></small></div>
 <div>

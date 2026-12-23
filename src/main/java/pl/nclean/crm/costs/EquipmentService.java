@@ -201,6 +201,9 @@ public class EquipmentService {
         return db.queryForList("SELECT p.*,a.name asset_name,a.active asset_active FROM equipment_maintenance_plan p JOIN equipment_item a ON a.id=p.asset_id WHERE p.id=?",id)
                 .stream().findFirst().map(r->plan(r,at)).orElseThrow(()->new IllegalArgumentException("Nieznany plan serwisu."));
     }
+    private static final java.time.format.DateTimeFormatter DAY=java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static String reading(BigDecimal value) { return value.stripTrailingZeros().toPlainString().replace('.',','); }
+    private static String days(long days) { return days==1?"1 dzień":days+" dni"; }
     private Plan plan(Map<String,Object> r,LocalDate at) {
         Long cid=(Long)r.get("counter_id");var c=cid==null?null:counter(cid,at);
         var due=day(r.get("due_on"));var threshold=(BigDecimal)r.get("due_value");
@@ -208,13 +211,13 @@ public class EquipmentService {
         Long days=due==null?null:ChronoUnit.DAYS.between(at,due);
         String label;String severity="neutral";int rank;
         if(!Boolean.TRUE.equals(r.get("active"))) {label="Plan zakończony";rank=9;}
-        else if(days!=null && days<0) {label="Termin przekroczony o "+(-days)+" dni";severity="danger";rank=0;}
-        else if(remaining!=null && remaining.signum()<0) {label="Próg przekroczony o "+remaining.abs().stripTrailingZeros().toPlainString()+" "+c.unit();severity="danger";rank=0;}
+        else if(days!=null && days<0) {label="Termin przekroczony o "+days(-days);severity="danger";rank=0;}
+        else if(remaining!=null && remaining.signum()<0) {label="Próg przekroczony o "+reading(remaining.abs())+" "+c.unit();severity="danger";rank=0;}
         else if(days!=null && days==0 || remaining!=null && remaining.signum()==0) {label=days!=null && days==0?"Termin dzisiaj":"Osiągnięty próg";severity="warn";rank=1;}
-        else if(remaining!=null && remaining.compareTo((BigDecimal)r.get("warning_value"))<=0) {label="Pozostało "+remaining.stripTrailingZeros().toPlainString()+" "+c.unit();severity="warn";rank=2;}
-        else if(days!=null && days<=((Number)r.get("warning_days")).intValue()) {label="Termin za "+days+" dni";severity="warn";rank=2;}
+        else if(remaining!=null && remaining.compareTo((BigDecimal)r.get("warning_value"))<=0) {label="Pozostało "+reading(remaining)+" "+c.unit();severity="warn";rank=2;}
+        else if(days!=null && days<=((Number)r.get("warning_days")).intValue()) {label="Termin za "+days(days);severity="warn";rank=2;}
         else if(days==null && remaining==null) {label="Brak danych do oceny";rank=4;}
-        else {label=remaining!=null?"Pozostało "+remaining.stripTrailingZeros().toPlainString()+" "+c.unit():"Termin: "+due;rank=3;}
+        else {label=remaining!=null?"Pozostało "+reading(remaining)+" "+c.unit():"Termin: "+DAY.format(due);rank=3;}
         if(c!=null && c.estimated() && remaining!=null) label+=" · szacunek";
         return new Plan(id(r,"id"),id(r,"asset_id"),id(r,"version"),(String)r.get("asset_name"),(String)r.get("title"),cid,
                 c==null?"":c.unit(),c!=null && c.estimated(),due,threshold,(Integer)r.get("interval_days"),(BigDecimal)r.get("interval_value"),

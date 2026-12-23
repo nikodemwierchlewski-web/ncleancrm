@@ -61,7 +61,7 @@ def verify_audit_fixes(page, base, output):
     page.reload()
     history=page.locator('details').filter(has=page.locator('summary',has_text='Historia zużycia chemii'))
     history.locator('summary').click()
-    expect(history).to_contain_text('8.000 ml');expect(history).to_contain_text('9.000 ml')
+    expect(history).to_contain_text(': 8 ml');expect(history).to_contain_text(': 9 ml')
     expect(history).to_contain_text('equipment-qa')
     for width in (360,390,768,1440):
         page.set_viewport_size({'width':width,'height':844})

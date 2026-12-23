@@ -62,7 +62,7 @@
 <label class="usage-row" th:each="c:${chemicals}">
 <span>
 <span th:text="${c.name+' ('+c.unit+')'}"></span>
-<small class="field-help" th:if="${forecastHints != null and forecastHints.containsKey(i.position+':'+c.id)}" th:text="${'Prognoza przy umawianiu: '+forecastHints.get(i.position+':'+c.id)+' '+c.unit+' — pomoc, nie pomiar'}"></small></span>
+<small class="field-help" th:if="${forecastHints != null and forecastHints.containsKey(i.position+':'+c.id)}" th:text="${'Prognoza przy umawianiu: '+#pl.qty(forecastHints.get(i.position+':'+c.id))+' '+c.unit+' — pomoc, nie pomiar'}"></small></span>
 <input type="number" min="0" max="99999999999.999" step="0.001" inputmode="decimal" th:name="${'usage_'+i.position+'_'+c.id}" th:value="${values.get(c.id)}"></label>
 <p class="field-help" th:if="${chemicals.empty}">Brak środków w cenniku. Dodaj je w ustawieniach lub potwierdź brak użycia chemii.</p></div>
 <label class="check remember-standard" hidden th:if="${withoutStandard != null and withoutStandard.contains(i.position)}">

@@ -81,7 +81,7 @@ def verify_job_defaults(page, base, output):
     job_url = page.url
     booking_id = job_url.rsplit('/', 1)[1]
     expect(page.get_by_role('heading', name='+48500000903', exact=False)).to_be_visible()
-    expect(page.locator('#job-equipment')).to_contain_text('25.0000 min')
+    expect(page.locator('#job-equipment')).to_contain_text('25 min')
     f = page.locator('#complete-form')
     f.locator('[name=outcome][value=DONE]').check()
     f.locator('.completion-extra').evaluate('(e)=>e.open=true')
@@ -99,8 +99,8 @@ def verify_job_defaults(page, base, output):
     page.locator('.completion-extra').evaluate('(e)=>e.open=true')
     expect(page.locator('.completion-extra')).to_contain_text('Zapisany czas pochodzi ze standardu')
     page.goto(asset_url)
-    expect(page.locator('main')).to_contain_text('Szacunek: 0.42 h')
-    expect(page.locator('main')).to_contain_text('Z ujętych zleceń: 0.42 h')
+    expect(page.locator('main')).to_contain_text('Szacunek: 0,42 h')
+    expect(page.locator('main')).to_contain_text('Z ujętych zleceń: 0,42 h')
     expect(page.locator('main')).to_contain_text('Brak odczytu')
 
     usage_url = base + '/equipment/jobs/' + booking_id
@@ -113,7 +113,7 @@ def verify_job_defaults(page, base, output):
     expect(f.locator('[name=minutes_' + counter_id + ']')).to_have_value('30')
     page.context.set_offline(False)
     f.get_by_role('button', name='Zapisz czasy sprzętu', exact=True).click()
-    expect(page.locator('#job-equipment')).to_contain_text('30.00 min')
+    expect(page.locator('#job-equipment')).to_contain_text('30 min')
     # An older form must preserve typed values on a version conflict.
     old = page.context.new_page()
     old.goto(usage_url)
@@ -131,7 +131,7 @@ def verify_job_defaults(page, base, output):
     f.locator('[name=noEquipment]').uncheck()
     f.locator('[name=minutes_' + counter_id + ']').fill('')
     f.get_by_role('button', name='Zapisz czasy sprzętu', exact=True).click()
-    expect(page.locator('#job-equipment')).to_contain_text('25.0000 min')
+    expect(page.locator('#job-equipment')).to_contain_text('25 min')
 
     page.goto(job_url)
     f = page.locator('#complete-form')
@@ -144,7 +144,7 @@ def verify_job_defaults(page, base, output):
     page.locator('.completion-extra').evaluate('(e)=>e.open=true')
     expect(page.locator('[name=minutes]')).to_have_value('17')
     page.goto(asset_url)
-    expect(page.locator('main')).to_contain_text('Szacunek: 0.42 h')
+    expect(page.locator('main')).to_contain_text('Szacunek: 0,42 h')
     for route in (standards_url, usage_url, job_url, base + '/day-closeout?date=' + day, asset_url, base + '/today', base + '/orders?day=' + day):
         page.goto(route)
         for width in (360, 390, 768, 1440):

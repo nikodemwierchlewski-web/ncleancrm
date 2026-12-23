@@ -9,7 +9,7 @@
 <span class="equipment-tag" th:classappend="${p.severity}" th:text="${p.label}"></span>
 <span class="equipment-tag" th:if="${p.snoozedUntil != null}" th:text="${'Odroczono do '+#temporals.format(p.snoozedUntil,'dd.MM.yyyy')}"></span>
 <h3 th:text="${p.title}"></h3><p class="field-help" th:text="${p.assetName}"></p>
-<p class="field-help"><span th:if="${p.dueOn != null}" th:text="${'Termin: '+#temporals.format(p.dueOn,'dd.MM.yyyy')}"></span><span th:if="${p.dueValue != null}" th:text="${' · próg: '+p.dueValue+' '+p.unit}"></span></p>
+<p class="field-help"><span th:if="${p.dueOn != null}" th:text="${'Termin: '+#temporals.format(p.dueOn,'dd.MM.yyyy')}"></span><span th:if="${p.dueValue != null}" th:text="${' · próg: '+#pl.qty(p.dueValue)+' '+p.unit}"></span></p>
 <p class="field-help" th:if="${p.dueOn != null and p.dueValue != null}">Data lub licznik — którykolwiek próg nastąpi wcześniej.</p>
 <div class="equipment-actions"><a class="button secondary" th:href="@{/equipment/{id}(id=${p.assetId})}">Kartoteka</a>
 <th:block th:if="${p.active and p.assetActive}"><a class="button primary" data-equipment-edit th:href="@{/equipment/editor(type='execute',id=${p.id})}">Zapisz wykonanie</a><a class="button secondary" data-equipment-edit th:href="@{/equipment/editor(type='snooze',id=${p.id})}">Odrocz</a><a class="text-link" data-equipment-edit th:href="@{/equipment/editor(type='cancel',id=${p.id})}">Zakończ plan</a></th:block></div>
