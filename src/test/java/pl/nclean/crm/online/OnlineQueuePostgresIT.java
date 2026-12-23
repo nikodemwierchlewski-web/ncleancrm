@@ -9,6 +9,7 @@ import org.springframework.jdbc.datasource.*;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.nclean.crm.calendar.CalendarService;
 import pl.nclean.crm.records.CrmRecords;
+import pl.nclean.crm.shared.PolishHolidays;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -72,6 +73,10 @@ class OnlineQueuePostgresIT {
             var options=(List<?>)single.get("times");
             var available=online.plan(service,BigDecimal.ONE,area).free();
             assertTrue(options.size()>60);
+            assertTrue(available.stream().allMatch(time->PolishHolidays.name(time.toLocalDate())==null));
+            var holiday=online.openingsAt(LocalDateTime.of(2027,5,27,7,0));
+            assertTrue(holiday.openings().isEmpty() && holiday.note().startsWith("Boże Ciało."),holiday.note());
+            assertFalse(online.openingsAt(LocalDateTime.of(2027,5,26,7,0)).openings().isEmpty());
             assertEquals(available.size(),options.size());
             assertTrue(options.containsAll(available));
             var picks=(List<?>)single.get("suggestions");
@@ -167,7 +172,7 @@ class OnlineQueuePostgresIT {
         assertThrows(IllegalArgumentException.class,()->online.decide(id,false,time,null,null,1));
 
         assertEquals(area,db.queryForObject("SELECT route_district_id FROM booking WHERE id=?",Long.class,booking));
-        var day=time.toLocalDate().plusDays(4);
+        var day=time.toLocalDate().plusDays(4).datesUntil(time.toLocalDate().plusDays(12)).filter(date->PolishHolidays.name(date)==null).findFirst().orElseThrow();
         long first=records.book(UUID.randomUUID(),day,LocalTime.NOON,null,"Test","700000001","Adres",
             Map.of(a,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test",false,null,null,area);
         assertEquals(area,db.queryForObject("SELECT route_district_id FROM booking WHERE id=?",Long.class,first));

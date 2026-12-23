@@ -61,9 +61,10 @@ public class RecordsController {
  }
  @PostMapping("/settings/services/category") String category(@RequestParam Map<String,String> p){data.category(id(p,"id"),p.get("name"));return "redirect:/settings/services";}
  @PostMapping("/settings/services") String service(@RequestParam Map<String,String> p){data.service(id(p,"id"),version(p),Long.parseLong(p.get("category")),p.get("name"),p.get("unit"),p.get("price"),Integer.parseInt(p.get("minutes")),p.containsKey("active"));return "redirect:/settings/services";}
+ record DayPlan(String holiday,List<Map<String,Object>> visits){}
  /** Existing visits of a day, so that the booking form can show free hours. */
- @GetMapping(value="/orders/day",produces="application/json") @ResponseBody List<Map<String,Object>> dayPlan(@RequestParam LocalDate day){
-  return data.bookings(day,null).stream().filter(b->!"CANCELLED".equals(b.get("status"))).map(b->Map.<String,Object>of("starts",b.get("starts").toString().substring(0,5),"name",b.get("customer_name"),"address",b.get("address"))).toList();
+ @GetMapping(value="/orders/day",produces="application/json") @ResponseBody DayPlan dayPlan(@RequestParam LocalDate day){
+  return new DayPlan(pl.nclean.crm.shared.PolishHolidays.name(day),data.bookings(day,null).stream().filter(b->!"CANCELLED".equals(b.get("status"))).map(b->Map.<String,Object>of("starts",b.get("starts").toString().substring(0,5),"name",b.get("customer_name"),"address",b.get("address"))).toList());
  }
  @GetMapping("/orders") String orders(@RequestParam Map<String,String> p,Model m){
   common(m);m.addAttribute("bookingHistory","true".equals(p.get("history")));m.addAttribute("bookingOrigin",p.getOrDefault("origin","orders"));m.addAttribute("removedOrders",data.removedBookings());String chosen=p.get("day");LocalDate day=chosen==null||chosen.isBlank()?null:LocalDate.parse(chosen);

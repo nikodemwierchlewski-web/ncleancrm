@@ -208,7 +208,7 @@
 
   // Hours of the chosen day: one tap sets the time, occupied hours stay visible but are never blocked.
   const hours = $('#booking-hours'), hourChoices = hours.querySelector('.hour-choices'), starts = form.elements.starts, dayField = form.elements.day;
-  let dayPlan = [], planSequence = 0;
+  let dayPlan = [], holiday = '', planSequence = 0;
   for (let hour = 8; hour <= 19; hour++) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -225,7 +225,8 @@
       button.setAttribute('aria-label', button.textContent + (busy ? ' — masz już wizytę' : ''));
     }
     const clash = dayPlan.some(visit => visit.starts === starts.value) ? 'O tej godzinie masz już wizytę. ' : '';
-    hours.querySelector('p').textContent = clash + (dayPlan.length ? 'Tego dnia: ' + dayPlan.map(visit => `${visit.starts} ${visit.name || 'bez nazwy'}`).join(' · ') : 'Ten dzień jest wolny.');
+    const free = holiday ? 'Nie masz tego dnia wizyt.' : 'Ten dzień jest wolny.';
+    hours.querySelector('p').textContent = clash + (holiday ? `${holiday}, dzień ustawowo wolny od pracy. ` : '') + (dayPlan.length ? 'Tego dnia: ' + dayPlan.map(visit => `${visit.starts} ${visit.name || 'bez nazwy'}`).join(' · ') : free);
   }
   async function loadDay() {
     const current = ++planSequence, day = dayField.value;
@@ -234,9 +235,10 @@
     try {
       const response = await fetch(Nclean.url('/orders/day?day=' + encodeURIComponent(day)), {headers: {Accept: 'application/json'}});
       if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
-      const visits = await response.json();
+      const plan = await response.json();
       if (current !== planSequence) return;
-      dayPlan = visits.sort((a, b) => a.starts.localeCompare(b.starts));
+      holiday = plan.holiday || '';
+      dayPlan = plan.visits.sort((a, b) => a.starts.localeCompare(b.starts));
       showHours();
       hours.hidden = false;
     } catch (_) { /* The hint is optional; booking works without it. */ }

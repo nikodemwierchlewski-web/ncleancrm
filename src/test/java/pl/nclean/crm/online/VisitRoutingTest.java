@@ -3,6 +3,7 @@ package pl.nclean.crm.online;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import pl.nclean.crm.calendar.CalendarService;
 import pl.nclean.crm.shared.WroclawAreas;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,11 +23,21 @@ class VisitRoutingTest {
         assertTrue(OnlineService.openings(day.atTime(7,0),
             new OnlineService.Hours(1,shift.opens(),shift.closes(),false),policy,List.of()).isEmpty());
     }
+    @Test void holidaysStayClosedUntilTheOwnerPicksAreas(){
+        var krzyki=List.of(new CalendarService.District(8,"Krzyki","",true));
+        var christmas=LocalDate.of(2026,12,25);
+        assertFalse(OnlineService.serves(new CalendarService.Day(christmas,List.of()),8));
+        assertTrue(OnlineService.serves(new CalendarService.Day(christmas,krzyki,true),8));
+        assertFalse(OnlineService.serves(new CalendarService.Day(christmas,krzyki,true),3));
+        assertFalse(OnlineService.serves(new CalendarService.Day(christmas,List.of(),true),8));
+        assertTrue(OnlineService.serves(new CalendarService.Day(christmas.plusDays(3),List.of()),8));
+        assertFalse(OnlineService.serves(new CalendarService.Day(christmas.plusDays(3),List.of(),true),8));
+    }
     @Test void locationHintsAreExplicitAndUnambiguous(){
         var areas=WroclawAreas.options(List.of(
-            new pl.nclean.crm.calendar.CalendarService.District(8,"Krzyki","",true),
-            new pl.nclean.crm.calendar.CalendarService.District(3,"Fabryczna","",true),
-            new pl.nclean.crm.calendar.CalendarService.District(4,"Psie Pole","",false)));
+            new CalendarService.District(8,"Krzyki","",true),
+            new CalendarService.District(3,"Fabryczna","",true),
+            new CalendarService.District(4,"Psie Pole","",false)));
         assertEquals(8,WroclawAreas.match("Wrocław, OLTASZYN",areas).orElseThrow().id());
         assertEquals(3,WroclawAreas.match("Muchobór-Wielki 3",areas).orElseThrow().id());
         assertTrue(WroclawAreas.match("Gajowicka 10",areas).isEmpty());

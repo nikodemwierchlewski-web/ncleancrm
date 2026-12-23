@@ -427,12 +427,14 @@ public class OnlineService {
     }
     public record Availability(String note,List<Opening> openings) {}
 
-    public Availability todayOpenings(){
-        var now=LocalDateTime.now(BusinessDates.WARSAW);
+    public Availability todayOpenings(){return openingsAt(LocalDateTime.now(BusinessDates.WARSAW));}
+
+    Availability openingsAt(LocalDateTime now){
         var date=now.toLocalDate();
         var hours=hours().get(date.getDayOfWeek().getValue()-1);
         if(!hours.enabled())return new Availability("Dziś rezerwacje online są wyłączone.",List.of());
         var day=calendar.days(YearMonth.from(date)).stream().filter(d->date.equals(d.date())).findFirst().orElseThrow();
+        if(day.closedForHoliday())return new Availability(day.holiday()+". W święta klienci nie widzą terminów online.",List.of());
         var areas=calendar.districts().stream().filter(d->serves(day,d.id())).map(CalendarService.District::name).toList();
         if(areas.isEmpty())return new Availability("Brak aktywnych obszarów na dziś.",List.of());
         var policy=routing();
@@ -441,7 +443,8 @@ public class OnlineService {
         return new Availability(windows.isEmpty()?"Brak wolnych okien na co najmniej 30 min.":String.join(", ",areas),windows);
     }
 
-    private static boolean serves(CalendarService.Day day,long area){
+    static boolean serves(CalendarService.Day day,long area){
+        if(day.closedForHoliday()) return false;
         return (!day.overridden() && day.areas().isEmpty()) || day.areas().stream().anyMatch(d->d.id()==area && d.active());
     }
 
