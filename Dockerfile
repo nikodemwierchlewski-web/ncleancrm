@@ -13,7 +13,7 @@ COPY scripts/InitializeLocal.java docker/pc/Healthcheck.java tools/
 RUN chmod +x mvnw && ./mvnw -B -ntp -DskipTests package \
     && mkdir -p /build/extracted /build/tools/lib \
     && cd /build/extracted && jar -xf ../target/nclean-crm-0.0.1-SNAPSHOT.jar \
-    && cp BOOT-INF/lib/spring-security-crypto-*.jar BOOT-INF/lib/spring-jcl-*.jar /build/tools/lib/ \
+    && cp BOOT-INF/lib/spring-security-crypto-*.jar BOOT-INF/lib/commons-logging-*.jar /build/tools/lib/ \
     && javac -cp '/build/tools/lib/*' -d /build/tools /build/tools/*.java
 
 FROM eclipse-temurin:17-jdk@sha256:7a0b2bc7e1372bb05ee361fb79e8a9e822df47343b8716253b3bbaa75060653e AS runtime

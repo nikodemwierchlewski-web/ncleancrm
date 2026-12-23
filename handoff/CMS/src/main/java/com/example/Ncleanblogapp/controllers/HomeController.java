@@ -36,8 +36,8 @@ import com.example.Ncleanblogapp.services.ContactIntake;
 import com.example.Ncleanblogapp.services.NcleanHomeMostChoosedService;
 import com.example.Ncleanblogapp.services.OfferService;
 import com.example.Ncleanblogapp.services.PostService;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
