@@ -4,6 +4,7 @@ Requires both PC images built, Docker Compose >=2.24.4, Python
 Playwright and Chromium. Never uses the PC or development installation's data.
 """
 import base64
+import datetime
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ import subprocess
 import tempfile
 import time
 import uuid
+import zoneinfo
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -51,6 +53,12 @@ def main():
         override.write_text('''services:
   app:
     ports: !override ["127.0.0.1:%s:8081"]
+    volumes:
+      - %s
+  backup:
+    environment: {AUTO_FIRST: "300", AUTO_PAUSE: "1"}
+    volumes:
+      - %s
   init:
     volumes:
       - %s
@@ -67,7 +75,8 @@ secrets:
     file: %s
   postgres_admin_password:
     file: %s
-''' % (port, json.dumps(str(secrets) + ':/workspace/.local'),
+''' % (port, json.dumps(str(backups) + ':/backups:ro'), json.dumps(str(backups) + ':/backups'),
+       json.dumps(str(secrets) + ':/workspace/.local'),
        json.dumps(str(backups) + ':/backups'), volume,
        json.dumps(str(secrets / 'application-local.properties')),
        json.dumps(str(secrets / 'postgres-password')),
@@ -183,20 +192,60 @@ secrets:
                 page.locator('[name=username]').fill('local-owner')
                 page.locator('[name=password]').fill(password)
                 page.get_by_role('button', name='Zaloguj się', exact=True).click()
+                page.wait_for_url(lambda url: '/login' not in url, timeout=10000)
                 page.goto(base + '/work/' + booking)
                 expect(page.locator('body')).to_contain_text('Klient syntetyczny Docker QA')
                 photo_id = sql('SELECT id FROM booking_photo LIMIT 1')
                 photo = page.request.get(base + '/photos/' + photo_id)
                 assert photo.status == 200 and photo.body() == saved_image
+
+                # One automatic copy a day, limited in number; copies made by hand always stay.
+                assert not list(backups.iterdir())
+                page.goto(base + '/settings/data')
+                expect(page.locator('#backup')).to_contain_text('Nie ma jeszcze kopii')
+                day = datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Warsaw')).date()
+                old = [day - datetime.timedelta(days=back) for back in range(1, 60)]
+                name = lambda prefix, when: '%s-%s-120000-aB3dE6.dump' % (prefix, when.strftime('%Y%m%d'))
+                for copy in [name('auto', when) for when in old] + [name('nclean', old[-1])]:
+                    (backups / copy).write_text('old copy')
+                    (backups / (copy + '.sha256')).write_text('old checksum')
+                (backups / 'auto-20260101-120000-aB3dE6.partial').write_text('interrupted')
+                override.write_text(override.read_text().replace('AUTO_FIRST: "300"', 'AUTO_FIRST: "1"'))
+                run(compose + ['up', '-d', '--no-build', '--wait', '--wait-timeout', '180', 'backup'])
+                deadline = time.monotonic() + 60
+                while len(list(backups.glob('auto-*.dump'))) > 7 and time.monotonic() < deadline:
+                    time.sleep(1)
+                time.sleep(4)
+                left = sorted(backups.glob('auto-*.dump'), reverse=True)
+                weeks = {}
+                for when in [day] + old:
+                    weeks.setdefault(when.isocalendar()[:2], when)
+                expected = {day, *old[:2], *list(weeks.values())[:4]}
+                assert {copy.name[5:13] for copy in left} == {when.strftime('%Y%m%d') for when in expected}, left
+                assert {copy.name for copy in backups.iterdir()} == {copy.name + end for copy in left + [backups / name('nclean', old[-1])] for end in ('', '.sha256')}
+                automatic = left[0].name
+                assert not [m for m in json.loads(run(DOCKER + ['inspect', project + '-backup-1']))[0]['Mounts'] if m['Type'] == 'volume']
+                # On a nearly full disk the older automatic copies give way, but two always stay.
+                full = run(compose + ['exec', '-T', '-e', 'AUTO_RESERVE=999999999999', 'backup', 'sh', '/ops/database.sh', 'auto-once'], ok=False)
+                assert 'not enough free disk space' in full, full
+                assert [copy.name for copy in sorted(backups.glob('*.dump'), reverse=True)] == [name('nclean', old[-1])] + [copy.name for copy in left[:2]]
+                page.reload()
+                expect(page.locator('#backup')).to_contain_text('Ostatnia · ' + day.strftime('%d.%m.%Y'))
+                page.goto(base + '/today')
+                expect(page.locator('body')).not_to_contain_text('kopia danych')
                 browser.close()
             print('PASS login, CSRF, four widths, order/photo save, restart and forced recreation with binary data intact', flush=True)
             run(compose + ['--profile', 'tools', 'run', '--rm', 'ops', 'backup'])
-            backup = next(backups.glob('*.dump'))
-            target = 'nclean_restore_' + suffix
-            restore = compose + ['--profile', 'tools', 'run', '--rm', '-e', 'BACKUP_FILE=' + backup.name,
-                                 '-e', 'RESTORE_DATABASE=' + target, 'ops', 'restore-test']
-            run(restore)
-            assert fingerprint(target) == saved
+            backup = max(backups.glob('nclean-*.dump'))
+
+            def restore_test(copy, target):
+                return compose + ['--profile', 'tools', 'run', '--rm', '-e', 'BACKUP_FILE=' + copy,
+                                  '-e', 'RESTORE_DATABASE=' + target, 'ops', 'restore-test']
+
+            for copy, target in ((automatic, 'nclean_restore_auto_' + suffix), (backup.name, 'nclean_restore_' + suffix)):
+                restore = restore_test(copy, target)
+                run(restore)
+                assert fingerprint(target) == saved, copy
             assert 'already exists' in run(restore, ok=False)
             assert 'not empty' in run(compose + ['--profile', 'tools', 'run', '--rm', '-e', 'BACKUP_FILE=' + backup.name, 'ops', 'import-empty'], ok=False)
             run(compose + ['down'])
@@ -217,7 +266,7 @@ secrets:
             run(compose + ['down'])
             run(DOCKER + ['volume', 'inspect', volume])
             run(DOCKER + ['volume', 'inspect', import_volume])
-            print('PASS backup/restore binary fingerprints, import into empty PC, existing target/import/corruption refusal and external volumes survive down', flush=True)
+            print('PASS automatic and manual backup/restore binary fingerprints, daily copies limited in number, import into empty PC, existing target/import/corruption refusal and external volumes survive down', flush=True)
         except Exception:
             print(run(compose + ['logs', '--tail', '40', 'app', 'postgres']))
             raise

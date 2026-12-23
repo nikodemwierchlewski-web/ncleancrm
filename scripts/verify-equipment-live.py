@@ -18,7 +18,7 @@ parser.add_argument('--depreciation-only',action='store_true')
 parser.add_argument('--job-defaults-only',action='store_true')
 parser.add_argument('--customer-sources-only',action='store_true')
 parser.add_argument('--customer-insights-only',action='store_true')
-parser.add_argument('--daily-only',action='store_true',help='Cel, Dzisiaj, przypomnienia, notatki, koszty i szkice.')
+parser.add_argument('--daily-only',action='store_true',help='Cel, Dzisiaj, przypomnienia, notatki, koszty, szkice i logowanie.')
 parser.add_argument('--settlement-only',action='store_true',help='Rozliczenie wizyty, zamknięcie dnia i tankowanie do pełna.')
 parser.add_argument('--screens-only',action='store_true',help='Wszystkie ekrany na danych jak po trzech miesiącach pracy.')
 parser.add_argument('--context-path',default='/crm',choices=['','/crm'])
@@ -44,6 +44,7 @@ from browser_settlement_checks import verify_automatic_settlement
 from browser_closeout_checks import verify_historical_closeout
 from browser_full_tank_checks import verify_full_tank
 from browser_screen_checks import verify_screens
+from browser_login_checks import verify_login
 root=Path(__file__).resolve().parents[1];out=args.work_dir.resolve()
 if not shutil.which(args.java):parser.error('Wskaż Java 17 przez --java.')
 if not (root/'target/nclean-crm-0.0.1-SNAPSHOT.jar').is_file():parser.error('Najpierw zbuduj JAR przez ./mvnw verify.')
@@ -59,8 +60,10 @@ for _ in range(60):
 sock=socket.socket();sock.bind(('127.0.0.1',0));appport=sock.getsockname()[1];sock.close()
 env={k:v for k,v in os.environ.items() if not k.startswith(('CRM_','SPRING_','SERVER_'))}
 env.update(CRM_DB_URL='jdbc:postgresql://127.0.0.1:'+port+'/qa',CRM_DB_USERNAME='qa',CRM_DB_PASSWORD=pgpass,CRM_ADMIN_USERNAME=owner,CRM_ADMIN_PASSWORD_HASH=bcrypt.hashpw(password.encode(),bcrypt.gensalt()).decode())
+copies=out/'backups';copies.mkdir(exist_ok=True)
+for end in ('','.sha256'):(copies/('nclean-20260102-120000-aB3dE6.dump'+end)).write_text('synthetic-qa-only')
 log=(out/'app.log').open('w')
-process=subprocess.Popen([args.java,'-jar',str(root/'target/nclean-crm-0.0.1-SNAPSHOT.jar'),'--spring.config.location=classpath:/application.yml','--spring.profiles.active=integration,tycoon','--server.port='+str(appport),'--server.servlet.context-path='+args.context_path],env=env,cwd=root,stdout=log,stderr=subprocess.STDOUT)
+process=subprocess.Popen([args.java,'-jar',str(root/'target/nclean-crm-0.0.1-SNAPSHOT.jar'),'--spring.config.location=classpath:/application.yml','--spring.profiles.active=integration,tycoon','--server.port='+str(appport),'--server.servlet.context-path='+args.context_path,'--crm.backup.directory='+str(copies)],env=env,cwd=root,stdout=log,stderr=subprocess.STDOUT)
 base=f'http://127.0.0.1:{appport}'+args.context_path
 def sql(text):subprocess.run(['docker','exec','-i',name,'psql','-q','-U','qa','-d','qa'],input=text,text=True,check=True,stdout=subprocess.DEVNULL)
 try:
@@ -82,6 +85,7 @@ try:
   elif args.daily_only:
    # Kolejność ma znaczenie: przypomnienia i podsumowania korzystają z wizyt z pierwszego kroku.
    for check in (verify_main_goal,verify_today_workspace,verify_entity_reminders,verify_lean_disclosures,verify_daily_reliability):check(page,base,out)
+   verify_login(browser,base,owner,password,out)
   elif args.settlement_only:
    for check in (verify_automatic_settlement,verify_historical_closeout,verify_full_tank):check(page,base,out)
   elif args.screens_only:verify_screens(page,base,out,sql)

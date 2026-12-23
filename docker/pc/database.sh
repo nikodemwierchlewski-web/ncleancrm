@@ -9,9 +9,10 @@ fail() { echo "$*" >&2; exit 1; }
 
 backup() {
     # mktemp reserves a unique name; incomplete files are never called .dump.
-    temporary=$(mktemp /backups/nclean-$(date +%Y%m%d-%H%M%S)-XXXXXX.partial)
+    temporary=$(mktemp "/backups/${1:-nclean}-$(date +%Y%m%d-%H%M%S)-XXXXXX.partial")
     trap 'rm -f "$temporary"' EXIT HUP INT TERM
-    pg_dump --format=custom --no-owner --no-acl --file="$temporary"
+    # Photos make most of the copy; this method is many times faster on them than the default one.
+    pg_dump --format=custom --compress=zstd:1 --no-owner --no-acl --file="$temporary"
     pg_restore --list "$temporary" >/dev/null
     name=$(basename "$temporary" .partial).dump
     cd /backups
@@ -20,8 +21,60 @@ backup() {
     echo "Backup verified: $name (database, service photos and receipts)."
 }
 
+# Only these names are ever removed; copies made by hand stay.
+automatic() { ls /backups | grep -E '^auto-[0-9]{8}-[0-9]{6}-[A-Za-z0-9]{6}\.dump$' | sort -r; }
+remove() { rm -f "/backups/$1" "/backups/$1.sha256"; }
+
+rotate() {
+    # The three newest and the last one from each of the four newest weeks.
+    count=0 weeks=0 previous=
+    for name in $(automatic); do
+        day=${name#auto-}
+        week=$(date -d "${day%%-*}" +%G%V)
+        count=$((count + 1))
+        keep=no
+        [ "$count" -gt 3 ] || keep=yes
+        if [ "$week" != "$previous" ]; then
+            previous=$week
+            weeks=$((weeks + 1))
+            [ "$weeks" -gt 4 ] || keep=yes
+        fi
+        [ "$keep" = yes ] || remove "$name"
+    done
+}
+
+fits() {
+    # Zero is a folder that does not tell its free space.
+    free=$(($(stat -f -c '%a * %S / 1024' /backups)))
+    [ "$free" -eq 0 ] || [ "$free" -gt "$1" ]
+}
+
+auto() {
+    # The first copy waits, so that an update can finish its migrations. A failure never stops the loop.
+    rm -f /backups/auto-*.partial
+    pause=${AUTO_FIRST:-300}
+    while sleep "$pause"; do
+        pause=${AUTO_PAUSE:-600}
+        ls /backups | grep -q "^auto-$(date +%Y%m%d)-.*\.dump\.sha256$" || sh "$0" auto-once \
+            || echo 'No automatic backup yet; the next attempt follows in a few minutes.' >&2
+    done
+}
+
 case "${1:-}" in
   backup) backup ;;
+  auto) auto ;;
+  auto-once)
+    size=$(psql -At -v ON_ERROR_STOP=1 -c "SELECT CASE WHEN to_regclass('public.booking') IS NULL THEN 0 ELSE pg_database_size(current_database())/1024 END")
+    [ "$size" -gt 0 ] || exit 0
+    # A full disk would also stop the live database, so older automatic copies make room first. Two always stay.
+    until fits $((size * 3 / 2 + ${AUTO_RESERVE:-1048576})); do
+      oldest=$(automatic | tail -n +3 | tail -n 1)
+      [ -n "$oldest" ] || fail 'Automatic backup skipped: not enough free disk space.'
+      remove "$oldest"
+    done
+    backup auto
+    rotate
+    ;;
   restore-test|import-empty|rollback)
     case "${BACKUP_FILE:-}" in
       ''|*[!a-zA-Z0-9_.-]*|.*) fail 'Set BACKUP_FILE to a backup filename, without a path.' ;;
@@ -55,6 +108,10 @@ case "${1:-}" in
       [ "$count" = 0 ] || fail 'Import refused: CRM database is not empty.'
     fi
     pg_restore --role=crm_dev --no-owner --no-acl --exit-on-error --single-transaction --dbname="$target" "$BACKUP_FILE"
+    if [ "$1" != restore-test ]; then
+      # An older copy could let a lost phone in again, so after a restore every device asks for the password once.
+      psql -q -d "$target" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF to_regclass('public.owner_device_secret') IS NOT NULL THEN UPDATE owner_device_secret SET secret=gen_random_uuid(); END IF; END \$\$;"
+    fi
     # A restored database has no statistics yet; without them the first screens take seconds.
     psql -q -d "$target" -v ON_ERROR_STOP=1 -c 'ANALYZE;'
     psql -d "$target" -v ON_ERROR_STOP=1 -c 'SELECT (SELECT count(*) FROM booking) AS orders, (SELECT count(*) FROM booking_photo) AS photos, (SELECT count(*) FROM fuel_receipt) AS receipts;'
@@ -66,5 +123,5 @@ case "${1:-}" in
       echo "Restore verified: $target. Check the data in the application before relying on this backup."
     fi
     ;;
-  *) fail 'Use backup, restore-test, import-empty or rollback.' ;;
+  *) fail 'Use backup, auto, restore-test, import-empty or rollback.' ;;
 esac

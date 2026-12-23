@@ -2,6 +2,7 @@ package pl.nclean.crm.privacy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -9,8 +10,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import pl.nclean.crm.backup.BackupStatus;
 import pl.nclean.crm.online.OnlineService;
 import pl.nclean.crm.online.SalesReport;
 import pl.nclean.crm.records.CrmRecords;
@@ -18,6 +21,7 @@ import pl.nclean.crm.shared.BusinessDates;
 import pl.nclean.crm.work.DayReviewService;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -43,6 +47,7 @@ class DataErasurePostgresIT {
     @Autowired SalesReport sales;
     @Autowired OnlineService online;
     @Autowired MockMvc mvc;
+    @MockitoBean BackupStatus backup;
 
     private UUID inquiry(String name,String phone,String state,int daysAgo){
         var id=UUID.randomUUID();
@@ -70,6 +75,21 @@ class DataErasurePostgresIT {
         for(String table:db.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",String.class))
             if(db.queryForObject("SELECT EXISTS(SELECT 1 FROM "+table+" t WHERE position(? in t::text)>0)",Boolean.class,text)) found.add(table);
         return found;
+    }
+
+    @Test void lateBackupIsAnnouncedOnTodayAndExplainedWithTheData() throws Exception {
+        var owner=user("test-owner").roles("OWNER");
+        mvc.perform(get("/today").with(owner)).andExpect(content().string(not(containsString("opii danych"))));
+        mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(not(containsString("id=\"backup\""))));
+        when(backup.current()).thenReturn(new BackupStatus.Status(LocalDateTime.of(2026,3,2,18,0),false));
+        mvc.perform(get("/today").with(owner)).andExpect(content().string(not(containsString("02.03.2026"))));
+        mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(allOf(containsString("Ostatnia · 02.03.2026 18:00"),not(containsString("Od ponad 3 dni")))));
+        when(backup.current()).thenReturn(new BackupStatus.Status(LocalDateTime.of(2026,3,2,18,0),true));
+        mvc.perform(get("/today").with(owner)).andExpect(content().string(containsString("Ostatnia kopia danych: 02.03.2026. Sprawdź →")));
+        mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(containsString("Od ponad 3 dni")));
+        when(backup.current()).thenReturn(new BackupStatus.Status(null,true));
+        mvc.perform(get("/today").with(owner)).andExpect(content().string(containsString("Nie ma kopii danych. Sprawdź →")));
+        mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(containsString("Nie ma jeszcze kopii")));
     }
 
     @Test void oldRequestsLoseContactDataButStayInTheReport() throws Exception {

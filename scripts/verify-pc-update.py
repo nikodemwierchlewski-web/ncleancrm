@@ -65,7 +65,8 @@ def main():
 
     def data(database='nclean_crm'):
         tables = sql("SELECT string_agg(table_name,' ') FROM information_schema.tables "
-                     "WHERE table_schema='public' AND table_type='BASE TABLE'", database).split()
+                     "WHERE table_schema='public' AND table_type='BASE TABLE'"
+                     " AND table_name<>'owner_device_secret'", database).split()  # po odtworzeniu kopii zawsze inny
         rows = sql(' UNION ALL '.join("SELECT json_build_object('t','%s','r',(SELECT coalesce(jsonb_agg(x),'[]') FROM %s x))"
                                       % (t, t) for t in tables), database).splitlines()
         return {row['t']: row['r'] for row in map(json.loads, rows)}
@@ -114,9 +115,10 @@ def main():
             browser = playwright.chromium.launch(executable_path=options.chromium)
             page = browser.new_page(viewport={'width': 390, 'height': 844})
 
-            def login():
-                page.context.clear_cookies()
-                page.goto(base + '/login')
+            def login(fresh=True):
+                if fresh:
+                    page.context.clear_cookies()
+                    page.goto(base + '/login')
                 page.locator('[name=username]').fill('local-owner')
                 page.locator('[name=password]').fill(password)
                 page.get_by_role('button', name='Zaloguj się', exact=True).click()
@@ -164,6 +166,7 @@ def main():
             started = time.monotonic()
             log = script('Update')
             assert 'Update completed' in log
+            assert compose('ps', '-q', 'backup').strip(), 'automatyczna kopia ma działać po aktualizacji'
             backup = [line.split()[2] for line in log.splitlines() if 'Backup verified:' in line][-1]
             after = data()
             assert len(after['flyway_schema_history']) == len(list((crm / 'src/main/resources/db/migration').glob('V*.sql')))
@@ -204,6 +207,7 @@ def main():
             assert data() == current and len(sql("SELECT datname FROM pg_database WHERE datname LIKE 'nclean%'").splitlines()) == 1
             assert 'is active again' in script('Rollback', '-BackupFile', backup)
             assert data() == before
+            assert not compose('ps', '-q', 'app', 'backup').strip(), 'po powrocie danych nic nie może pisać do bazy'
             left = sql("SELECT datname FROM pg_database WHERE datname LIKE 'nclean_%' AND datname<>'nclean_crm'").splitlines()
             assert len(left) == 1 and left[0].startswith('nclean_before_rollback_'), left
             assert data(left[0]) == current
@@ -221,6 +225,25 @@ def main():
             assert len(data()['flyway_schema_history']) == len(after['flyway_schema_history'])
             login()
             print('PASS ponowna aktualizacja po powrocie', flush=True)
+
+            # Ta sama wersja programu, dane z kopii automatycznej.
+            page.context.clear_cookies()
+            page.goto(base + '/login')
+            page.locator('[name=remember-me]').check()
+            login(fresh=False)
+            compose('exec', '-T', 'backup', 'sh', '/ops/database.sh', 'auto-once')
+            automatic = next((crm / '.local/pc-backups').glob('auto-*.dump')).name
+            copied = data()
+            page.goto(base + '/orders')
+            order('Klient po kopii', '500000094', day, '16:00', '99')
+            assert data() != copied
+            script('Rollback', '-BackupFile', automatic)
+            script('Start')
+            assert data() == copied and compose('ps', '-q', 'backup').strip()
+            page.goto(base + '/today')
+            assert '/login' in page.url, 'po odtworzeniu danych zapamiętane urządzenie ma podać hasło'
+            login()
+            print('PASS dane z kopii automatycznej bez zmiany wersji, każde urządzenie loguje się od nowa', flush=True)
             browser.close()
     except Exception:
         print(subprocess.run(['docker', 'compose', '-f', str(crm / 'compose.pc.yaml'), 'logs', '--tail', '60', 'app', 'postgres'],

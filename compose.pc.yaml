@@ -17,6 +17,27 @@ x-app: &app
       max-size: "10m"
       max-file: "3"
 
+x-ops: &ops
+  image: postgres:17@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f
+  user: "${CRM_PC_UID:-1000}:${CRM_PC_GID:-1000}"
+  entrypoint: [/bin/sh, /ops/database.sh]
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment:
+    TZ: Europe/Warsaw
+  secrets: [postgres_admin_password]
+  volumes:
+    - ./docker/pc/database.sh:/ops/database.sh:ro
+    - ./.local/pc-backups:/backups
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=32m
+    # Instead of an unnamed volume which this image would create.
+    - /var/lib/postgresql/data:size=64k
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   app:
     <<: *app
@@ -30,11 +51,15 @@ services:
       - --server.address=0.0.0.0
       - --server.port=8081
       - --server.shutdown=graceful
+      - --crm.backup.directory=/backups
     environment:
       TZ: Europe/Warsaw
     secrets:
       - source: app_config
         target: application-local.properties
+    volumes:
+      # Only to show the date of the last copy.
+      - ./.local/pc-backups:/backups:ro
     ports:
       - "127.0.0.1:${CRM_HTTP_PORT:-8081}:8081"
     depends_on:
@@ -85,25 +110,20 @@ services:
     network_mode: none
 
   ops:
-    image: postgres:17@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f
+    <<: *ops
     profiles: [tools]
-    user: "${CRM_PC_UID:-1000}:${CRM_PC_GID:-1000}"
-    entrypoint: [/bin/sh, /ops/database.sh]
     command: [backup]
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      TZ: Europe/Warsaw
-    secrets: [postgres_admin_password]
-    volumes:
-      - ./docker/pc/database.sh:/ops/database.sh:ro
-      - ./.local/pc-backups:/backups
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=32m
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+
+  backup: # One verified copy a day while the computer is on
+    <<: *ops
+    command: [auto]
+    init: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
 
 volumes:
   pc-data:

@@ -1,9 +1,11 @@
 package pl.nclean.crm.security;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -11,13 +13,16 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfException;
 
 @Configuration
 public class SecurityConfiguration {
     private static final String PHONE_CLICK="/rezerwacja/telefon";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, @Value("${crm.online.public:false}") boolean publicForm) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, OwnerDevices devices, @Value("${crm.online.public:false}") boolean publicForm) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/rezerwacja","/rezerwacja/kalendarz").access((principal, context) ->
                     new org.springframework.security.authorization.AuthorizationDecision(publicForm ||
@@ -33,8 +38,20 @@ public class SecurityConfiguration {
                 .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
             .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/today", false).permitAll())
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("NCLEAN_CRM_SESSION"))
+            .rememberMe(remember -> remember.key(OwnerDevices.KEY).rememberMeServices(devices))
+            .addFilterBefore(devices.endedSessions(), SecurityContextHolderFilter.class)
             .csrf(csrf -> csrf.ignoringRequestMatchers(PHONE_CLICK))
+            // Refused for its CSRF key, so nothing has changed yet: session.js may renew the key and send the form once more.
+            .exceptionHandling(errors -> errors.accessDeniedHandler((request, response, refused) -> {
+                if (refused instanceof CsrfException) response.setHeader("X-Nclean-Csrf", "renew");
+                new AccessDeniedHandlerImpl().handle(request, response, refused);
+            }))
             .build();
+    }
+
+    @Bean
+    OwnerDevices ownerDevices(UserDetailsService users, ObjectProvider<JdbcTemplate> db) {
+        return new OwnerDevices(users, db.getIfAvailable());
     }
 
     @Bean

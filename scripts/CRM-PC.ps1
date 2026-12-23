@@ -80,25 +80,30 @@ try {
             Write-Host 'CRM: http://127.0.0.1:8081 (unless CRM_HTTP_PORT was changed). Login: local-owner.'
         }
         'Stop' { Invoke-Compose -Arguments @('stop') }
-        'Status' { Invoke-Compose -Arguments @('ps') }
-        'Logs' { Invoke-Compose -Arguments @('logs','--tail','100','app','postgres') }
+        'Status' {
+            Invoke-Compose -Arguments @('ps')
+            $latest = Get-ChildItem -LiteralPath (Join-Path $root '.local/pc-backups') -Filter '*.dump' | Sort-Object LastWriteTime | Select-Object -Last 1
+            if ($latest) { Write-Host "Latest backup: $($latest.Name)" } else { Write-Host 'No backup yet. The first one is made a few minutes after Start.' }
+        }
+        'Logs' { Invoke-Compose -Arguments @('logs','--tail','100','app','postgres','backup') }
         'Backup' { Invoke-Compose -Arguments @('--profile','tools','run','--rm','ops','backup') }
         'Update' {
             Assert-ExistingDatabaseMount
             # Build failures leave the running installation available. The old container keeps its image ID.
             Invoke-Compose -Arguments @('build','app','postgres')
-            $previousAppId = (& docker @composeArgs ps -q app)
+            $previousIds = @(& docker @composeArgs ps -q app backup)
             if ($LASTEXITCODE -ne 0) { throw 'Cannot determine the currently running app.' }
             $upgradeStarted = $false
             try {
-                Invoke-Compose -Arguments @('stop','app')
+                # A copy running in the background would hold up the migrations.
+                Invoke-Compose -Arguments @('stop','app','backup')
                 Invoke-Compose -Arguments @('--profile','tools','run','--rm','ops','backup')
                 $upgradeStarted = $true
                 Invoke-Compose -Arguments @('up','-d','--no-build','--wait','--wait-timeout','180')
             } catch {
-                if (-not $upgradeStarted -and $previousAppId) {
+                if (-not $upgradeStarted -and $previousIds) {
                     Write-Host 'Update failed before migration. Restarting the previous container without recreation.'
-                    & docker start $previousAppId
+                    & docker start @previousIds
                     if ($LASTEXITCODE -ne 0) { Write-Warning 'Previous app could not be restarted. Data was not removed.' }
                 }
                 if ($upgradeStarted) { Write-Warning 'Startup/migration began. No automatic rollback of code or schema was attempted. To return, use -Action Rollback with the backup named above: docs/AKTUALIZACJA-KOMPUTERA.md.' }
@@ -110,14 +115,15 @@ try {
             # Data only. The previous code is selected afterwards with git, then built by its own Update.
             Assert-BackupFile
             Assert-ExistingDatabaseMount
-            Invoke-Compose -Arguments @('stop','app')
+            Invoke-Compose -Arguments @('stop','app','backup')
             try {
                 Invoke-Compose -Arguments @('--profile','tools','run','--rm','-e',"BACKUP_FILE=$BackupFile",'ops','rollback')
             } catch {
                 Write-Warning 'Rollback did not finish. No database was deleted. Run -Action Start to continue with the current version and check your latest orders.'
                 throw
             }
-            Write-Host 'The CRM is stopped. Do not start it yet: select the previous version with git switch --detach, then run -Action Update.'
+            Write-Host 'The CRM is stopped. Recovering lost data: run -Action Start.'
+            Write-Host 'Returning after an update: do not start it yet, select the previous version with git switch --detach, then run -Action Update.'
         }
         { $_ -in 'RestoreTest','ImportEmpty' } {
             Assert-BackupFile

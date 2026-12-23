@@ -51,7 +51,7 @@ Długi ciąg znaków to dokładny numer sprawdzonej wersji TEST.8. Budowanie pob
 .\scripts\CRM-PC.ps1 -Action Status
 ```
 
-Obie linie mają mieć `healthy`. Otwórz http://127.0.0.1:8081, zaloguj się tak jak dotąd i sprawdź:
+Linie `app` i `postgres` mają mieć `healthy`, a `backup` ma działać (`Up`). To ona robi codzienną kopię. Otwórz http://127.0.0.1:8081, zaloguj się tak jak dotąd i sprawdź:
 
 - ostatnie zlecenie i zdjęcie w nim,
 - Finanse za ostatni miesiąc,
@@ -96,4 +96,4 @@ Te rzeczy kasują dane:
 
 ## Sprawdzenie
 
-Tę samą kolejność przechodzi automatycznie `scripts/verify-pc-update.py`: stara wersja z wpisami, aktualizacja, powrót i ponowna aktualizacja, na prawdziwym Dockerze i PowerShell 7 w Linuksie. Na prawdziwym Windows tych poleceń jeszcze nie sprawdzono.
+Tę samą kolejność przechodzi automatycznie `scripts/verify-pc-update.py`: stara wersja z wpisami, aktualizacja, powrót, ponowna aktualizacja i odzyskanie danych z kopii automatycznej, na prawdziwym Dockerze i PowerShell 7 w Linuksie. Na prawdziwym Windows tych poleceń jeszcze nie sprawdzono.

@@ -88,11 +88,33 @@ może uszkodzić oba, jeżeli kopie są przechowywane tylko na tym komputerze.
 .\scripts\CRM-PC.ps1 -Action Backup
 ```
 
-Kopiuj plik `.dump` i jego `.sha256` na oddzielny nośnik. Zabezpiecz dostęp:
-kopia zawiera dane klientów, zdjęcia i rachunki. Sekrety `.local` zachowaj
-osobno w bezpiecznym miejscu, aby po awarii móc odtworzyć dostęp. Żaden z tych
-plików nie powinien trafić do GitHuba. Backup nie ma jeszcze automatycznego
-harmonogramu — uruchamiaj go po dniu pracy i przed aktualizacją.
+**Kopia robi się sama raz dziennie**, kilka minut po włączeniu komputera, w kontenerze
+`backup`. Włącz w Docker Desktop start razem z Windows (Settings → General →
+Start Docker Desktop when you sign in). Kopie automatyczne mają nazwy `auto-...`.
+Zostają trzy najnowsze i po jednej z czterech ostatnich tygodni. Gdy na dysku jest
+ciasno, najpierw znikają najstarsze z nich, dwie zostają zawsze, a gdy to nie
+wystarczy, nowa kopia się nie robi. Kopii zrobionych ręcznie (`nclean-...`) nic nie usuwa.
+
+Datę ostatniej kopii widać w CRM (Ustawienia → Dane klientów) i w `-Action Status`.
+Gdy ma ponad trzy dni, CRM mówi o tym na ekranie Dzisiaj.
+
+Raz w tygodniu skopiuj najnowszy plik `.dump` i jego `.sha256` na oddzielny nośnik,
+bo awaria dysku zabierze bazę razem z kopiami. Zabezpiecz dostęp: kopia zawiera dane
+klientów, zdjęcia i rachunki. Sekrety `.local` zachowaj osobno w bezpiecznym miejscu,
+aby po awarii móc odtworzyć dostęp. Żaden z tych plików nie powinien trafić do GitHuba.
+
+## Odzyskanie danych z kopii
+
+Na przykład po przypadkowym usunięciu. Program zostaje w tej samej wersji:
+
+```powershell
+.\scripts\CRM-PC.ps1 -Action Rollback -BackupFile auto-RRRRMMDD-GGMMSS-XXXXXX.dump
+.\scripts\CRM-PC.ps1 -Action Start
+```
+
+Wraca stan z chwili tej kopii. Wcześniej skrypt robi świeżą kopię obecnych danych,
+a dotychczasową bazę zachowuje jako `nclean_before_rollback_...`, więc nic nie ginie.
+Każde urządzenie, także zapamiętane, poprosi potem raz o hasło.
 
 ## Aktualizacja bez utraty danych
 
@@ -165,7 +187,7 @@ docker compose -f compose.pc.yaml up -d --no-build --wait --wait-timeout 180
 
 Jeśli sekrety już istnieją, nie uruchamiaj ponownie inicjalizatora.
 Jeżeli wolumen PC istnieje, a sekretów brakuje, przywróć oryginalne sekrety
-zamiast tworzyć nowe. Aktualizacja: `stop app`, `ops backup`, `build app postgres`,
+zamiast tworzyć nowe. Aktualizacja: `stop app backup`, `ops backup`, `build app postgres`,
 `up -d --no-build --wait`, w tej kolejności, z przerwaniem po każdym błędzie.
 
 ```sh
