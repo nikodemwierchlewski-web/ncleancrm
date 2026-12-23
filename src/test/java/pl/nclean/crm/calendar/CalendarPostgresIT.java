@@ -26,7 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
+import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
@@ -1679,7 +1679,7 @@ class CalendarPostgresIT {
         var browser=app.browser();browser.login();
         var form=new LinkedHashMap<String,Object>(Map.of("kind","booking","id",id,"version",0,"confirmed",true));
         var response=browser.settings("/manage/remove",form,true);assertEquals(200,response.statusCode());
-        var json=new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+        var json=tools.jackson.databind.json.JsonMapper.shared().readTree(response.body());
         assertTrue(json.get("saved").asBoolean());assertTrue(json.get("removed").asBoolean());
         assertEquals(id,json.get("id").asLong());assertEquals(1,json.get("version").asLong());
         assertEquals(day.toString(),json.get("day").asText());assertEquals("booking",json.get("kind").asText());

@@ -3,7 +3,7 @@ package pl.nclean.crm.security;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.TestPropertySource;
@@ -73,7 +73,7 @@ class OwnerDevicesTest {
         var lost=remembered();
         var open=(MockHttpSession)mvc.perform(get("/session").cookie(lost)).andExpect(status().isOk()).andReturn().getRequest().getSession(false);
         mvc.perform(get("/session").session(open)).andExpect(status().isOk());
-        mvc.perform(post("/settings/devices/logout").with(csrf())).andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(post("/settings/devices/logout").with(csrf())).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/session").session(open)).andExpect(status().isOk());
 
         mvc.perform(post("/settings/devices/logout").with(csrf()).cookie(remembered())).andExpect(redirectedUrl("/login?logout"));

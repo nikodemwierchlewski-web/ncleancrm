@@ -8,8 +8,8 @@ import java.util.Map;
 
 import com.example.Ncleanblogapp.models.NcleanAdditionalPages;
 import com.example.Ncleanblogapp.models.Post;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /** Główne strony usług i dane strukturalne dla wyszukiwarek. Bez ocen i cen, bo te zmieniają się w panelu. */
 public final class ServicePages {
@@ -206,7 +206,7 @@ public final class ServicePages {
         try {
             // Znak < zapisany kodem, żeby treść z panelu nie mogła zamknąć znacznika script.
             return JSON.writeValueAsString(map("@context", "https://schema.org", "@graph", graph)).replace("<", "\\u003c");
-        } catch (JsonProcessingException impossible) {
+        } catch (JacksonException impossible) {
             throw new IllegalStateException(impossible);
         }
     }

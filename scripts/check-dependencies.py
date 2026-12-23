@@ -8,7 +8,7 @@ for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
     m=re.match(r'\s+([^: ]+):([^: ]+):jar:([^: ]+):(compile|runtime)',line)
     if m: queries.append({'package':{'ecosystem':'Maven','name':m[1]+':'+m[2]},'version':m[3]})
 if not queries:raise SystemExit('No resolved runtime dependencies found')
-# No compatible Spring 6.2 patches are published for these two feature-specific advisories.
+# An exception names one advisory, package and version, a review date and the feature that must stay unused.
 exceptions=json.loads((root/'config/dependency-applicability.json').read_text())
 for marker in exceptions['forbiddenDependencies']:
     if any(marker in q['package']['name'] for q in queries):raise SystemExit('Dependency applicability must be re-evaluated: '+marker)

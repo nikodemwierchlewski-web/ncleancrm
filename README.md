@@ -33,7 +33,7 @@ Wersja 0.1: [dzień pracy, wykonanie, wpłaty, analiza i PWA](docs/WERSJA-0.1.md
 
 Opis dotychczasowej obsługi kalendarza: [docs/KALENDARZ.md](docs/KALENDARZ.md).
 
-Stos: Java 17, Spring Boot 3.5.16, Spring MVC, Thymeleaf, Spring Security, PostgreSQL 17 i Flyway. JPA/Hibernate jest używane obok JdbcTemplate, który obsługuje większość modułów operacyjnych. Cennik i kategorie są edytowalne w PostgreSQL; początkowa oferta pochodzi z migracji SQL. Maven Wrapper pobiera Maven 3.9.11 i sprawdza jego SHA-256. Nie ma Reacta ani osobnej aplikacji SPA.
+Stos: Java 17, Spring Boot 4.2.1, Spring MVC, Thymeleaf, Spring Security, PostgreSQL 17 i Flyway. JPA/Hibernate jest używane obok JdbcTemplate, który obsługuje większość modułów operacyjnych. Cennik i kategorie są edytowalne w PostgreSQL; początkowa oferta pochodzi z migracji SQL. Maven Wrapper pobiera Maven 3.9.11 i sprawdza jego SHA-256. Nie ma Reacta ani osobnej aplikacji SPA.
 
 Aktualny cel wdrożenia: **https://nclean.pl/crm/**, bez subdomeny. [Audyt zgodności ścieżek](deploy/SAME-DOMAIN-AUDIT.md) i [plan wdrożenia](deploy/README.md). Obsługa adresów i izolacja PWA zostały poprawione i sprawdzone lokalnie pod `/crm/` z HTTPS oraz publicznym stubem strony. Odbiór rzeczywistego serwera nadal należy do administratora. [Aktualny audyt](docs/final-audit/REPORT.md), [instrukcja operacyjna](deploy/ops/RUNBOOK.md). Starszy audyt ogólny: [docs/AUDYT-GOTOWOSCI.md](docs/AUDYT-GOTOWOSCI.md).
 

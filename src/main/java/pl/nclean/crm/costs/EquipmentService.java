@@ -1,7 +1,7 @@
 package pl.nclean.crm.costs;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -78,7 +78,7 @@ public class EquipmentService {
     }
     private String json(Object command) {
         try { return json.writeValueAsString(command); }
-        catch (JsonProcessingException ex) { throw new IllegalArgumentException("Nie udało się odczytać polecenia."); }
+        catch (JacksonException ex) { throw new IllegalArgumentException("Nie udało się odczytać polecenia."); }
     }
     private Long replay(UUID token, String operation, Object command) {
         if(token==null)throw new IllegalArgumentException("Brak identyfikatora formularza. Otwórz go ponownie.");

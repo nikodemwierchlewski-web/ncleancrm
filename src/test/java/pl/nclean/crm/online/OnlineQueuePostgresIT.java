@@ -133,7 +133,7 @@ class OnlineQueuePostgresIT {
     }
 
     private void quoteToBooking(JdbcTemplate db,CalendarService cal,long area){
-        var replay=new pl.nclean.crm.persistence.RequestReplay(db,new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules());
+        var replay=new pl.nclean.crm.persistence.RequestReplay(db,tools.jackson.databind.json.JsonMapper.shared());
         var records=new CrmRecords(replay,db,new pl.nclean.crm.records.ChemistryService(db),null,
             mock(pl.nclean.crm.costs.EquipmentUsageService.class));
         var online=new OnlineService(db,cal,records);

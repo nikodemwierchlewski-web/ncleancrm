@@ -11,8 +11,8 @@ import java.net.InetSocketAddress;
 import java.util.Optional;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.domain.*;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.*;
@@ -23,25 +23,25 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(print=org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
 @ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class,MyErrorController.class})
 class CrmBridgeTest {
     @Autowired MockMvc mvc;
-    @MockBean AccountService accounts;
-    @MockBean NarcoHelperDataService helper;
-    @MockBean NarcoModifyRequestService modify;
-    @MockBean NarcoEmailRemoveRequestService removal;
-    @MockBean org.springframework.jdbc.core.JdbcTemplate db;
-    @MockBean FileService files;
-    @MockBean PostService posts;
-    @MockBean NcleanAdditionalPagesService pages;
-    @MockBean NewsletterBodyService newsletter;
-    @MockBean EmailNarcoClientsService clients;
-    @MockBean NcleanHomeMostChoosedService sections;
-    @MockBean NcleanEmailService mail;
-    @MockBean OfferService offers;
-    @MockBean PostRepository repository;
+    @MockitoBean AccountService accounts;
+    @MockitoBean NarcoHelperDataService helper;
+    @MockitoBean NarcoModifyRequestService modify;
+    @MockitoBean NarcoEmailRemoveRequestService removal;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate db;
+    @MockitoBean FileService files;
+    @MockitoBean PostService posts;
+    @MockitoBean NcleanAdditionalPagesService pages;
+    @MockitoBean NewsletterBodyService newsletter;
+    @MockitoBean EmailNarcoClientsService clients;
+    @MockitoBean NcleanHomeMostChoosedService sections;
+    @MockitoBean NcleanEmailService mail;
+    @MockitoBean OfferService offers;
+    @MockitoBean PostRepository repository;
     static HttpServer server;
     static final Cookie cookie = new Cookie("NCLEAN_CRM_SESSION","1234567890abcdefgh");
 

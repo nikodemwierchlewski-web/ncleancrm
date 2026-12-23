@@ -54,7 +54,7 @@ class DistrictQuotePostgresIT {
                 return month.atDay(1).datesUntil(month.plusMonths(1).atDay(1))
                     .map(day->new CalendarService.Day(day,List.of())).toList();
             });
-            var replay=new pl.nclean.crm.persistence.RequestReplay(db,new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules());
+            var replay=new pl.nclean.crm.persistence.RequestReplay(db,tools.jackson.databind.json.JsonMapper.shared());
             online=new OnlineService(db,cal,new CrmRecords(replay,db,new pl.nclean.crm.records.ChemistryService(db),null,
                 mock(pl.nclean.crm.costs.EquipmentUsageService.class)));
             service=(Long)online.services().get(0).get("id");

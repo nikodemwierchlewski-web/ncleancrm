@@ -13,8 +13,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.domain.*;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,15 +29,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SeoTest {
     static final String FURNITURE="/wroclaw/pranie-tapicerki-meblowej-wroclaw";
     @Autowired MockMvc mvc;
-    @MockBean AccountService accounts;
-    @MockBean FileService files;
-    @MockBean PostService posts;
-    @MockBean NcleanAdditionalPagesService pages;
-    @MockBean NcleanHomeMostChoosedService sections;
-    @MockBean ContactIntake intake;
-    @MockBean EmailNarcoClientsService clients;
-    @MockBean OfferService offers;
-    @MockBean PostRepository repository;
+    @MockitoBean AccountService accounts;
+    @MockitoBean FileService files;
+    @MockitoBean PostService posts;
+    @MockitoBean NcleanAdditionalPagesService pages;
+    @MockitoBean NcleanHomeMostChoosedService sections;
+    @MockitoBean ContactIntake intake;
+    @MockitoBean EmailNarcoClientsService clients;
+    @MockitoBean OfferService offers;
+    @MockitoBean PostRepository repository;
 
     @ParameterizedTest @CsvSource({
         "/uslugi/pranie-tapicerki-meblowej,301,"+FURNITURE,
@@ -84,7 +84,7 @@ class SeoTest {
 
     @ParameterizedTest @ValueSource(strings={"/manage/nclean","/panel-blog","/profile","/posts/new","/user/posts/x","/narko-clients","/export-to-excel"})
     void panelStillAsksForLogin(String path) throws Exception {
-        mvc.perform(get(path)).andExpect(status().isFound()).andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get(path)).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
     }
 
     @Test void loginIsNotForSearch() throws Exception {
@@ -181,10 +181,10 @@ class SeoTest {
         assertEquals("",chosen(mvc.perform(get("/").flashAttr("ncleanEmail",form)).andReturn().getResponse().getContentAsString()));
     }
 
-    static com.fasterxml.jackson.databind.JsonNode graph(String html) throws Exception {
+    static tools.jackson.databind.JsonNode graph(String html) throws Exception {
         var match=java.util.regex.Pattern.compile("(?s)<script type=\"application/ld\\+json\">(.*?)</script>").matcher(html);
         assertTrue(match.find());
-        return new com.fasterxml.jackson.databind.ObjectMapper().readTree(match.group(1)).get("@graph");
+        return tools.jackson.databind.json.JsonMapper.shared().readTree(match.group(1)).get("@graph");
     }
 
     static NcleanAdditionalPages page(String url,String title) {

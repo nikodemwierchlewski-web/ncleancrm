@@ -11,7 +11,9 @@ Zrobione w kodzie, bez publikacji. Bez nowej migracji i bez zmian w wyglądzie.
 
 ## Wyjątki w skanie
 
-W `config/dependency-applicability.json` są wyjątki dla siedmiu luk, ważne do 24 stycznia 2027. Dwie ostatnie trafiły do bazy 23 grudnia wieczorem i zatrzymały automatyczne sprawdzenie. Poprawki dla naszej linii Spring są już tylko płatne. Darmowe są dopiero w Spring Boot 4.
+**Nieaktualne od przejścia na [Spring Boot 4](SPRING-BOOT-4.md): lista wyjątków jest pusta.** Dotyczy wydań do TEST.10.
+
+W `config/dependency-applicability.json` były wyjątki dla siedmiu luk, ważne do 24 stycznia 2027. Dwie ostatnie trafiły do bazy 23 grudnia wieczorem i zatrzymały automatyczne sprawdzenie. Poprawki dla naszej linii Spring są już tylko płatne. Darmowe są dopiero w Spring Boot 4.
 
 | Luka | Kiedy grozi | U nas |
 | --- | --- | --- |
@@ -23,7 +25,7 @@ W `config/dependency-applicability.json` są wyjątki dla siedmiu luk, ważne do
 
 Skan pilnuje obu kodów i listy bibliotek. Zatrzyma się, gdy pojawi się którakolwiek z tych funkcji.
 
-**Następny krok w bibliotekach to przejście na Spring Boot 4, najlepiej przed 24 stycznia.** Każda kolejna luka w obecnej linii będzie już bez darmowej poprawki. To osobne zadanie, bo dotyka całej aplikacji.
+Następny krok, czyli przejście na [Spring Boot 4](SPRING-BOOT-4.md), jest już zrobiony.
 
 ## Sprawdzone
 

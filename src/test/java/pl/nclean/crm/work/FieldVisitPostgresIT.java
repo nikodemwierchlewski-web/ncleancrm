@@ -6,7 +6,7 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -472,7 +472,7 @@ class FieldVisitPostgresIT {
             .andExpect(jsonPath("$.minutes").value(90))
             .andExpect(jsonPath("$.slots[0].free").exists()).andExpect(jsonPath("$.suggested").isString())
             .andReturn().getResponse().getContentAsString();
-        var slots=new com.fasterxml.jackson.databind.ObjectMapper().readTree(data).get("slots");
+        var slots=tools.jackson.databind.json.JsonMapper.shared().readTree(data).get("slots");
         var chosen=slots.get(slots.size()-1).get("time").asText();
         mvc.perform(get(url+query).contextPath("/crm").param("preferred",chosen))
             .andExpect(model().attribute("suggestion",java.time.LocalDateTime.parse(chosen)))
