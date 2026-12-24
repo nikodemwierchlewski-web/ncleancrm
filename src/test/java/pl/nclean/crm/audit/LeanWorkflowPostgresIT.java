@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @SpringBootTest(properties={"spring.config.location=classpath:/application.yml","spring.profiles.active=integration","crm.admin.username=lean-qa","crm.admin.password-hash=$2a$12$....................................................."})
 class LeanWorkflowPostgresIT {
-    @Container static final PostgreSQLContainer<?> PG=new PostgreSQLContainer<>("postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f")
+    @Container static final PostgreSQLContainer<?> PG=new PostgreSQLContainer<>("postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57")
             .withDatabaseName("lean_qa").withUsername("lean_qa").withPassword(UUID.randomUUID().toString());
     @DynamicPropertySource static void database(DynamicPropertyRegistry r){r.add("spring.datasource.url",PG::getJdbcUrl);r.add("spring.datasource.username",PG::getUsername);r.add("spring.datasource.password",PG::getPassword);}
     @Autowired JdbcTemplate db;

@@ -66,7 +66,7 @@ port=free_port()
 envfile=out/'postgres.env';envfile.write_text('POSTGRES_PASSWORD='+pgpass+'\nPOSTGRES_USER=qa\nPOSTGRES_DB=qa\nPGPORT='+port+'\n');envfile.chmod(0o600)
 # Sieć hosta, nasłuch tylko lokalny. Kontener z własną siecią zmienia przy starcie i usunięciu interfejsy komputera,
 # a Chromium w sąsiednim zestawie zrywa wtedy pobierane pliki strony (net::ERR_NETWORK_CHANGED).
-subprocess.run(['docker','run','-d','--name',name,'--env-file',str(envfile),'--network','host','--tmpfs','/var/lib/postgresql/data','postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f','-c','listen_addresses=127.0.0.1'],check=True,stdout=subprocess.DEVNULL)
+subprocess.run(['docker','run','-d','--name',name,'--env-file',str(envfile),'--network','host','--tmpfs','/var/lib/postgresql/data','postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57','-c','listen_addresses=127.0.0.1'],check=True,stdout=subprocess.DEVNULL)
 for _ in range(60):
  if subprocess.run(['docker','exec',name,'pg_isready','-h','127.0.0.1','-U','qa','-d','qa'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
  time.sleep(.5)

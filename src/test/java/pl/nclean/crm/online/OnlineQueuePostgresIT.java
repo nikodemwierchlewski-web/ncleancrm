@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 
 class OnlineQueuePostgresIT {
     @Test void queueAndRetries(){
-        try(var pg=new org.testcontainers.containers.PostgreSQLContainer<>("postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f")){
+        try(var pg=new org.testcontainers.containers.PostgreSQLContainer<>("postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57")){
             pg.start();
             checkQueue(new DriverManagerDataSource(pg.getJdbcUrl(),pg.getUsername(),pg.getPassword()));
         }

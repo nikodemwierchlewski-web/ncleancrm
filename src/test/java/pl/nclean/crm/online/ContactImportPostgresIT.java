@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
 /** Zapytania z formularza strony: osobna baza, konto z plików wdrożenia i przerwa w najgorszym momencie. */
 class ContactImportPostgresIT {
     @Test void noInquiryIsLostOrDoubled() throws Exception {
-        try(var pg=new PostgreSQLContainer<>("postgres@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f")){
+        try(var pg=new PostgreSQLContainer<>("postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57")){
             pg.start();
             var crm=database(pg,pg.getDatabaseName(),pg.getUsername(),pg.getPassword());
             org.flywaydb.core.Flyway.configure().dataSource(crm.getDataSource()).load().migrate();

@@ -38,7 +38,7 @@ Gdy strona działa w Dockerze, `docker build handoff/CMS` robi te same kroki sam
 
    Limit dla CRM jest w `deploy/nginx-crm-path-proxy.conf.example`, podmienisz go w kroku 2.2.
 5. Ustaw na stronie zmienną `CMS_ALERT_EMAIL` z prywatnym adresem właściciela. Tam trafią ostrzeżenia o zablokowanym logowaniu. Adresu nie wpisuj do repozytorium. `CMS_CONTACT_EMAIL` jest potrzebne tylko wtedy, gdy zapytania mają iść na inny adres niż dotąd.
-6. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam.
+6. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam. Zainstaluj też zaległe poprawki systemu, w tym PostgreSQL 17.12 lub nowszy z serii 17.
 7. Przygotuj konta do kopii strony. W `deploy/ops/strona-uprawnienia.sql` wpisz konto, którym strona łączy się z bazą, i uruchom plik. Połączenia opisuje `deploy/ops/pg_service.conf.example`, hasła są w `pgpass`.
 
 ```bash

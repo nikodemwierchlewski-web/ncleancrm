@@ -48,6 +48,9 @@ do dopasowania przez administratora, nie potwierdzenie dostępu do jego serwera.
   `ddl-auto=create/update` ani kasowania schematu. Starszych migracji nie edytujemy.
 - Pojemność: zdjęcia do 8MiB/szt. i do40/zlecenie; planuj dysk, rozmiar backupów
   i czas odtworzenia. Aktualizacja głównej wersji PostgreSQL to osobne zadanie.
+- Poprawki w ramach wersji 17 instaluj na bieżąco, co najmniej 17.12 z listopada 2026. To zwykła
+  aktualizacja pakietu z krótkim restartem, bez przenoszenia danych. Obie bazy mają tylko indeksy
+  B-tree na zwykłych typach, więc kroki REINDEX z opisu 17.12 ich nie dotyczą.
 
 ## 3. Sekrety i konfiguracja
 

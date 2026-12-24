@@ -119,6 +119,14 @@ def main():
 
     download()
 
+    def built():
+        # Stare wydanie zna tylko jeden serwer z bibliotekami, a on czasem przez chwilę odmawia. Init weźmie gotowe warstwy.
+        for pause in (30, 60, 120, 0):
+            if subprocess.run(['docker', 'compose', '-f', str(crm / 'compose.pc.yaml'), 'build', 'app', 'postgres'], cwd=crm, env=env,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+                return
+            time.sleep(pause)
+
     def commit(name):
         return run('git', 'rev-parse', name + '^{commit}', cwd=ROOT).strip()
 
@@ -156,6 +164,7 @@ def main():
 
             # Komputer ze starą wersją i zwykłymi wpisami.
             version(old)
+            built()
             typed('Init')
             script('Start')
             login()
