@@ -1,119 +1,92 @@
 <div class="container contactMain" th:fragment="nclean_contact">
-  <div
-    class="d-flex flex-column flex-md-row contactColsMain justify-content-evenly"
-  >
-    <div class="d-flex flex-column contactFirstCol">
+  <div class="contactColsMain">
+    <div>
       <h2 class="contactFormHeader reveal">POPROŚ O WYCENĘ</h2>
-      <p class="contactFormDescription reveal up">
-        Wyślij formularz, a wycenę podamy tego samego dnia.
-      </p>
+      <p class="contactFormDescription reveal up">Wyślij formularz, a wycenę podamy tego samego dnia.</p>
       <p class="contactFormDescription reveal up">Lub</p>
-      <a class="contactCall reveal up" href="tel:+48696857244"
+      <a class="buttonCall reveal up" href="tel:+48696857244"
         ><i class="bi bi-telephone-fill" aria-hidden="true"></i>Zadzwoń: 696 857 244</a
       >
     </div>
-    <div class="d-flex flex-column align-items-stretch contactSecCol">
-      <p th:if="${contactSaved}" role="status" data-zapytanie-wyslane>Dziękujemy za zapytanie. Skontaktujemy się w sprawie wyceny.</p>
-      <p th:if="${contactError}" role="alert" th:text="${contactError}"></p>
-      <form
-        class="contactForm"
-        action="#"
-        th:action="@{'/send-email'}"
-        th:object="${ncleanEmail}"
-        enctype="multipart/form-data"
-        method="POST"
-      >
-        <input type="hidden" th:field="*{origin}" />
-        <div class="formDiv">
-          <input
-            class="form-control"
-            placeholder="Imię i nazwisko lub nazwa firmy"
-            aria-label="Imię i nazwisko lub nazwa firmy"
-            autocomplete="name"
-            type="text"
-            name="name"
-            id="name"
-            th:field="*{name}" maxlength="120"
-            required
-          />
-          <div
-            class="alert alert-warning"
-            th:if="${#fields.hasErrors('name')}"
-            th:errors="*{name}"
-          ></div>
-        </div>
-        <div class="formDiv">
-          <input
-            class="form-control"
-            placeholder="Twój e-mail"
-            aria-label="Twój e-mail"
-            autocomplete="email"
-            type="email"
-            name="email"
-            id="email"
-            th:field="*{email}" maxlength="254"
-            required
-          />
-          <div
-            class="alert alert-warning"
-            th:if="${#fields.hasErrors('email')}"
-            th:errors="*{email}"
-          ></div>
-        </div>
-        <div class="formDiv">
-          <input
-            class="form-control"
-            placeholder="Twój numer telefonu"
-            aria-label="Twój numer telefonu"
-            autocomplete="tel"
-            type="tel"
-            name="telephone"
-            id="telephone"
-            th:field="*{telephone}" maxlength="30"
-            pattern="[^0-9A-Za-z]*([0-9][^0-9A-Za-z]*){9,15}"
-            title="Podaj numer telefonu, np. 600 700 800."
-            required
-          />
-          <div
-            class="alert alert-warning"
-            th:if="${#fields.hasErrors('telephone')}"
-            th:errors="*{telephone}"
-          ></div>
-        </div>
-        <div class="formDiv">
-          <select class="form-select" th:field="*{offer}" aria-label="Usługa">
-            <option value="">Wybierz usługę</option>
-            <option th:each="name : ${formServices}" th:value="${name}" th:text="${name}">Usługa</option>
-          </select>
-        </div>
-        <div class="formDiv">
-          <textarea
-            class="form-control"
-            placeholder="Opisz krótko, co mamy wyczyścić, i podaj dzielnicę."
-            aria-label="Treść wiadomości"
-            name="message"
-            id="message"
-            th:field="*{message}" maxlength="4000"
-            rows="6"
-            required
-          ></textarea>
-          <div
-            class="alert alert-warning"
-            th:if="${#fields.hasErrors('message')}"
-            th:errors="*{message}"
-          ></div>
-        </div>
-        <div class="text-center formDiv">
-          <button
-            type="submit"
-            name="submit"
-            class="btn btn-primary my-1 reveal"
-          >
-            Wyślij zapytanie
-          </button>
-        </div>
-        <p class="formPrivacy">Danych użyjemy do odpowiedzi i wyceny. <a th:href="@{/polityka-prywatnosci}">Polityka prywatności</a></p>
-      </form>
+    <div class="contactSent" id="Wyslane" th:if="${contactSaved}" role="status" tabindex="-1" data-zapytanie-wyslane>
+      <h3>Dziękujemy, mamy Twoje zapytanie</h3>
+      <p>Odezwiemy się z wyceną tego samego dnia. Jeśli to pilne, zadzwoń.</p>
+      <a th:href="@{/cennik}">Zobacz cennik</a>
+      <a th:href="@{/(nowe=1)} + '#Kontakt'">Wyślij kolejne zapytanie</a>
     </div>
+    <form
+      class="contactForm"
+      th:unless="${contactSaved}"
+      th:action="@{'/send-email'}"
+      th:object="${ncleanEmail}"
+      enctype="multipart/form-data"
+      method="POST"
+    >
+      <p class="fieldError" th:if="${contactError}" role="alert" th:text="${contactError}"></p>
+      <input type="hidden" th:field="*{origin}" />
+      <div>
+        <label for="name">Imię lub nazwa firmy</label>
+        <input
+          class="form-control"
+          type="text"
+          th:field="*{name}"
+          autocomplete="name"
+          maxlength="120"
+          required
+          th:attr="aria-invalid=${#fields.hasErrors('name') ? 'true' : null},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}"
+        />
+        <p class="fieldError" id="name-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+      </div>
+      <div>
+        <label for="telephone">Numer telefonu</label>
+        <input
+          class="form-control"
+          type="tel"
+          th:field="*{telephone}"
+          autocomplete="tel"
+          maxlength="30"
+          pattern="[^0-9A-Za-z]*([0-9][^0-9A-Za-z]*){9,15}"
+          title="Podaj numer telefonu, np. 600 700 800."
+          required
+          th:attr="aria-invalid=${#fields.hasErrors('telephone') ? 'true' : null},aria-describedby=${#fields.hasErrors('telephone') ? 'telephone-error' : null}"
+        />
+        <p class="fieldError" id="telephone-error" th:if="${#fields.hasErrors('telephone')}" th:errors="*{telephone}"></p>
+      </div>
+      <div>
+        <label for="email">E-mail <small>(nieobowiązkowo)</small></label>
+        <input
+          class="form-control"
+          type="email"
+          th:field="*{email}"
+          autocomplete="email"
+          maxlength="254"
+          th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null},aria-describedby=${#fields.hasErrors('email') ? 'email-error' : null}"
+        />
+        <p class="fieldError" id="email-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+      </div>
+      <div>
+        <label for="offer">Usługa <small>(nieobowiązkowo)</small></label>
+        <select class="form-select" th:field="*{offer}">
+          <option value="">Wybierz z listy</option>
+          <option th:each="name : ${formServices}" th:value="${name}" th:text="${name}">Usługa</option>
+        </select>
+      </div>
+      <div>
+        <label for="message">Co mamy wyczyścić?</label>
+        <textarea
+          class="form-control"
+          th:field="*{message}"
+          maxlength="4000"
+          rows="5"
+          required
+          th:attr="aria-invalid=${#fields.hasErrors('message') ? 'true' : null},aria-describedby=${#fields.hasErrors('message') ? 'message-error message-hint' : 'message-hint'}"
+        ></textarea>
+        <p class="fieldError" id="message-error" th:if="${#fields.hasErrors('message')}" th:errors="*{message}"></p>
+        <small id="message-hint">Napisz krótko, co to jest, i podaj dzielnicę.</small>
+      </div>
+      <button type="submit" class="buttonQuote">Wyślij zapytanie</button>
+      <p class="formPrivacy">Danych użyjemy do odpowiedzi i wyceny. <a th:href="@{/polityka-prywatnosci}">Polityka prywatności</a></p>
+    </form>
   </div>
+  <script defer th:src="@{/js/formularz.js}"></script>
 </div>

@@ -180,6 +180,16 @@ class SeoTest {
         mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")));
     }
 
+    @ParameterizedTest @CsvSource({"/,STRONA GŁÓWNA","/cennik,CENNIK","/blog,BLOG","/polityka-prywatnosci,"})
+    void menuMarksOnlyTheOpenPage(String path,String name) throws Exception {
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        String html=mvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var marked=java.util.regex.Pattern.compile("(?s)<a[^>]*class=\"nav-link\"[^>]*aria-current=\"page\"[^>]*>\\s*(.*?)\\s*</a").matcher(html).results().map(found->found.group(1)).toList();
+        // Dwa razy: menu komputera i telefonu.
+        assertEquals(name==null ? List.of() : List.of(name,name),marked,html);
+    }
+
     @ParameterizedTest @CsvSource({"kanapa,Pranie kanapy","naroznik,Pranie narożnika","fotele,Pranie foteli i krzeseł","materac,Pranie materaca","meble,Pranie tapicerki meblowej","auta,Pranie tapicerki samochodowej","reflektory,Polerowanie reflektorów","dywany,Pranie dywanów i wykładzin"})
     void chosenServiceIsMarkedInForm(String key,String label) throws Exception {
         when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
@@ -342,6 +352,8 @@ class SeoTest {
         assertTrue(html.contains("/blog?page=2&amp;size=6&amp;sort=id,desc"));
         assertFalse(html.contains("href=\"/?page"));
         assertTrue(html.contains("action=\"/blog\""));
+        assertTrue(html.replaceAll("\\s+"," ").contains("size=6&amp;sort=id,desc\" aria-current=\"page\">1</a>"),html);
+        assertFalse(html.contains("Poprzednia"));
         assertEquals(1,html.split("<h1",-1).length-1);
         when(repository.findByTitleContainingIgnoreCase(org.mockito.ArgumentMatchers.eq("a&b"),org.mockito.ArgumentMatchers.any(Pageable.class)))
             .thenAnswer(call->new org.springframework.data.domain.PageImpl<>(List.of(post),call.getArgument(1),20));

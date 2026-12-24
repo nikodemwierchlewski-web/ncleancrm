@@ -7,41 +7,83 @@
 }
 
 :root {
-  --main-gradient-color: linear-gradient(to top right, #59d7dd, #004aad)
+  /* Biały tekst leży prosto na tle, więc jasny koniec ma z nim kontrast 4,8. Jaśniejszy byłby nieczytelny. */
+  --main-gradient-color: linear-gradient(to top right, #0f78b0, #004aad)
     border-box;
   --font-family-main: "Montserrat", Sans-serif;
   --main-blue-color: #1874c2;
   --main-white-color: white;
   --main-grey-color: #f2f2f2;
   --main-black-color: #000000;
-  --main-turkusowy-color: #35a0ce;
-  --main-text-shadow: 1px 1px #7f828b;
+  --main-turkusowy-color: #0f5796;
+  --main-text-shadow: none;
   --main-box-shadow: -5px 6px 5px -5px rgba(67, 63, 63, 0.75);
-  --main-accord-item-color: #444444;
   --main-font-size-header: clamp(2rem, 1.8846rem + 0.6154vw, 2.5rem);
   --main-font-size-descriptions: clamp(1rem, 0.8846rem + 0.6154vw, 1.5rem);
-  --main-font-size-offcanvas-table: clamp(
-      0.875rem,
-      0.8846rem + 0.6154vw,
-      1,
-      5rem
-    )
-    --font-size-offcanvas-button: clamp(0.875rem, 0.754rem + 0.6452vw, 1.5rem);
-  --font-size-offcanvas-order-now-button: clamp(
-    1.0625rem,
-    0.7743rem + 1.5372vw,
-    2.25rem
-  );
-  --font-size-ouroffer-overlay: clamp(1rem, 0.6359rem + 1.9417vw, 2.5rem);
-  --font-size-contact-header: clamp(2.25rem, 1.3398rem + 4.8544vw, 6rem);
-  --font-size-contact-descriptions: clamp(1.5rem, 1.318rem + 0.9709vw, 2.25rem);
-  --bs-table-bg: red;
-  --main-background-color-offcanvas: #444444;
   --font-size-footer-header: 1.2rem;
   --facebook-color-hover: #4267b2;
   --instagram-color-hover: #e1306c;
-  --scroll-margin-top-mobile: 56px;
-  --scroll-margin-top-desktop: 91.4px;
+}
+
+/* Miejsce na przyklejony nagłówek i na pasek u dołu, gdy strona sama przewija się do odnośnika albo pola. */
+html {
+  scroll-padding-top: 72px;
+  @media (min-width: 992px) {
+    scroll-padding-top: 100px;
+  }
+  &:has(.priceSum:not([hidden])) {
+    scroll-padding-bottom: 90px;
+  }
+  &:has(#zgoda:not([hidden])) {
+    scroll-padding-bottom: 150px;
+  }
+}
+
+/* Jedna obwódka wybranego elementu na całej stronie: żółta widoczna na niebieskim, ciemna na białym. */
+:focus-visible {
+  outline: 3px solid #ffd54a !important;
+  outline-offset: 0 !important;
+  box-shadow: 0 0 0 6px #10324c !important;
+}
+[tabindex="-1"]:focus-visible {
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+select,
+summary {
+  cursor: pointer;
+}
+
+/* Wycena i telefon wyglądają tak samo na każdej stronie. */
+.buttonQuote,
+.buttonCall {
+  align-items: center;
+  border-radius: 5px;
+  display: inline-flex;
+  font-size: 1.125rem;
+  font-weight: 700;
+  gap: 0.6rem;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.6rem 1.25rem;
+  text-align: center;
+}
+.buttonCall {
+  background-color: white;
+  color: #0f5796;
+  &:hover {
+    background-color: #e4f2f8;
+    color: #0f5796;
+  }
+}
+.buttonQuote {
+  background-color: #1a7f3c;
+  color: white;
+  &:hover {
+    background-color: #14632f;
+    color: white;
+  }
 }
 // Wejście z linkiem do formularza trafia od razu na miejsce, płynne przewijanie działa po wczytaniu.
 html:not(.ready) {
@@ -75,9 +117,6 @@ a {
   display: none;
 }
 /* NCLEAN NAVBAR */
-.nav_container {
-  padding: 0;
-}
 .navbar {
   background-color: var(--main-blue-color) !important;
   font-family: var(--font-family-main);
@@ -90,12 +129,13 @@ a {
 }
 .nav-link {
   color: var(--main-white-color) !important;
+  &[aria-current] {
+    text-decoration: underline 3px;
+    text-underline-offset: 0.4em;
+  }
 }
 .navbar-collapse {
   flex-grow: 0 !important;
-}
-.navbar-light .navbar-toggler-icon {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255, 255, 255, 0.5)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
 }
 .offCanvasNav {
   width: 100% !important;
@@ -180,20 +220,27 @@ a {
   font-size: var(--font-size-footer-header);
   font-weight: 500;
 }
-.table {
-  border: none;
-  border-color: rgb(69, 73, 77) !important;
-  background-color: rgb(69, 73, 77) !important;
+.footerList {
+  display: grid;
+  gap: 0 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
 }
-.footerTable {
-  border: none;
-  border-color: rgb(69, 73, 77) !important;
-  background-color: rgb(69, 73, 77) !important;
+.footerContact {
+  grid-template-columns: 1fr;
+  li {
+    display: flex;
+    align-items: center;
+  }
+  .bi {
+    flex: none;
+    width: 1.75rem;
+  }
 }
 .tdFooter {
-  border-color: rgb(69, 73, 77) !important;
-  background-color: rgb(69, 73, 77) !important;
-  color: white !important;
+  color: white;
 }
 .footerLinks {
   text-decoration: none;
@@ -204,17 +251,14 @@ a {
 .footerLinks:hover {
   color: #8cc8ff;
 }
-@media screen and (max-width: 767px) {
-  .footerLinks,
-  a.tdFooter {
-    display: inline-block;
-    padding: 8px 0;
-  }
-  .footerTable td {
-    vertical-align: middle;
+.footerLinks,
+a.tdFooter {
+  display: inline-block;
+  padding: 8px 0;
+  @media (min-width: 768px) {
+    padding: 3px 0;
   }
 }
-
 .linkFooterMedia {
   text-decoration: none;
   color: var(--main-white-color);
@@ -228,6 +272,9 @@ a {
 }
 .fishFooter {
   padding-bottom: 15px;
+  a {
+    padding-block: 8px;
+  }
 }
 .fish-foot-paragraf {
   display: flex;
@@ -324,14 +371,61 @@ a {
   }
 }
 
-/* Miejsce na zdjęcie przed wczytaniem, żeby strona nie skakała */
-.postPhoto {
-  width: 100%;
-  aspect-ratio: auto 1 / 1;
+/* Karta wpisu */
+.postCard {
+  background: white;
+  border-radius: 1rem;
+  color: #212529;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  > div {
+    align-items: flex-start;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.25rem;
+  }
+  h3 {
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+  h3 a {
+    color: inherit;
+    &::after {
+      content: "";
+      inset: 0;
+      position: absolute;
+    }
+  }
+  &:hover h3 a {
+    text-decoration: underline;
+  }
+  &:hover .postMore {
+    background: #0f5796;
+    color: white;
+  }
 }
-
-.card-footer .link-secondary {
-  color: #565e64 !important;
+.postPhoto {
+  // Miejsce na zdjęcie przed wczytaniem, żeby strona nie skakała.
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: cover;
+  width: 100%;
+}
+.postDate {
+  color: #565e64;
+  margin-bottom: 0.5rem;
+}
+.postMore {
+  border: 2px solid #0f5796;
+  border-radius: 5px;
+  color: #0f5796;
+  font-weight: 700;
+  margin-top: auto;
+  padding: 0.4rem 1rem;
 }
 
 /* Zgoda na cookies: pasek na dole, nie zasłania przycisków w nagłówku. Oba wybory wyglądają tak samo. */
@@ -375,11 +469,6 @@ a {
   border: 0;
   border-radius: 6px;
   font: 700 0.9375rem/1.25 var(--font-family-main);
-}
-.cookieBox :focus-visible,
-.mapBox :focus-visible {
-  outline: 3px solid #e27600;
-  outline-offset: 2px;
 }
 .footerPrivacy {
   display: flex;

@@ -151,6 +151,22 @@
    [
     "line-height: 1.12 !important",
     "line-height: 1.12"
+   ],
+   [
+    ">📞 696 857 244</p>",
+    "><a style=\"color: #ffffff\" href=\"tel:+48696857244\">696 857 244</a></p>"
+   ],
+   [
+    "background: rgba(255,255,255,0.10) !important; color: #fff !important; padding: 1.5rem",
+    "background: #0f5796 !important; color: #fff !important; padding: 1.5rem"
+   ],
+   [
+    "color: rgba(255,255,255,0.86) !important",
+    "color: #ffffff !important"
+   ],
+   [
+    "color: rgba(255,255,255,0.88) !important",
+    "color: #ffffff !important"
    ]
   ]
  },

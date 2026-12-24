@@ -80,6 +80,14 @@ class OwnerMailTest {
         assertTrue(sent.getValue().getText().endsWith("Zapytanie czeka też w CRM: https://nclean.pl/crm/online"));
     }
 
+    @Test void inquiryWithoutAnEmailDoesNotShowAnEmptyLine(){
+        service("").sendNow(inquiry(null));
+        var sent=ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(sender).send(sent.capture());
+        assertFalse(sent.getValue().getText().contains("E-mail"),sent.getValue().getText());
+        assertNull(sent.getValue().getReplyTo());
+    }
+
     @Test void brokenClientListDoesNotStopTheMessage(){
         var service=service("");
         var list=mock(EmailClientsService.class);

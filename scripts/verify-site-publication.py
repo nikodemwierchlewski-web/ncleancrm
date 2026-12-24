@@ -46,7 +46,7 @@ for page in json.loads((CONTENT / 'pages.json').read_text(encoding='utf-8')):
 phrases = json.loads((CONTENT / 'zamiany.json').read_text(encoding='utf-8'))
 for url in phrases['pages']:
     own = phrases['each'][url]
-    body = '<section class="nclean-hero-inner"><h1>Dzielnica</h1></section>' + ''.join(f'<p>{old}</p>' for old, _ in phrases['replace'])
+    body = '<section class="nclean-hero-inner"><h1>Dzielnica</h1></section><div style="font-size: 2rem;">🛋️</div><p>🚗 Auto</p>' + ''.join(f'<p>{old}</p>' for old, _ in phrases['replace'])
     body += ''.join(f'<{tag}><p>Do usunięcia</p>{phrase}</{tag}>' for tag, phrase in own['cut'])
     rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
                 f"VALUES (true,$t${own['title'][0]}$t$,$t${own['description'][0]}$t$,'test','{url}',$tresc${body}$tresc$);")
@@ -57,7 +57,7 @@ for post in posts:
     if post in new_posts:
         continue
     before = post['before']
-    body = '<h1>Wpis</h1>' + ''.join(f'<div>{old}</div>' for old, _ in post['replace'])
+    body = '<h1>Wpis</h1><div style="font-size: 2rem;">⏱️</div><p>🚗 Auto</p>' + ''.join(f'<div>{old}</div>' for old, _ in post['replace'])
     rows.append('INSERT INTO post(published,account_id,created_at,updated_at,images,image_file_path,html_url,title,html_title,html_description,image_alt,body) '
                 f"VALUES (true,1,now(),now(),ARRAY['brak.jpg'],'wpis.jpg',$t${post['url']}$t$,$t${before['title']}$t$,$t${before['html_title']}$t$,$t${before['html_description']}$t$,$t${before['image_alt']}$t$,$t${body}$t$);")
 # Usługi z panelu: cztery z własną stroną i jedna otwierana w oknie.
@@ -92,6 +92,8 @@ with tempfile.TemporaryDirectory() as folder:
     for post in posts:
         if f"{post['url']}|{post['after']['image_alt']}|1" not in sql(listing):
             sys.exit(f"Wpis {post['url']}: brak albo stary opis zdjęcia")
+    if sql("SELECT count(*) FROM post WHERE body ~ '🚗|⏱'") != '0':
+        sys.exit('We wpisach zostały emotki')
     run('cms_content.py', 'undo', saved)
     if any(post['url'] in sql(listing) for post in new_posts) or not all(post['before']['image_alt'] in sql(listing) for post in posts if post not in new_posts):
         sys.exit('Po cofnięciu został nowy wpis albo nowy opis zdjęcia')

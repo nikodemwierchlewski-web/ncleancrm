@@ -78,36 +78,25 @@
           ></button>
         </div>
         <div class="offcanvas-body">
-          <div class="row">
-            <div class="col-12 col-lg-6 offerOffcanvasIframe">
-              <div th:if="${offer.offcanvasYoutubeUrl != null and !offer.offcanvasYoutubeUrl.isEmpty()}">
-                <iframe
-                    class="frame youtube-lazy-iframe"
-                    width="100%"
-                    height="415"
-                    th:attr="data-src='https://www.youtube-nocookie.com/embed/' + ${offer.offcanvasYoutubeUrl}"
-                    src="about:blank"
-                    title="YouTube video player"
-                    loading="lazy"
-                    frameborder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowfullscreen>
-                </iframe>
-                <div class="iframeTextDiv">
-                  <p class="iframeTextDescription">
-                    KLIKNIJ POWYŻEJ I ZOBACZ FILM Z USŁUGI
-                  </p>
-                </div>
-              </div>
+          <div class="row" th:with="film=${!#strings.isEmpty(offer.offcanvasYoutubeUrl)}">
+            <div class="col-12 col-lg-6" th:if="${film}">
+              <iframe
+                  class="youtube-lazy-iframe"
+                  width="100%"
+                  height="415"
+                  th:attr="data-src='https://www.youtube-nocookie.com/embed/' + ${offer.offcanvasYoutubeUrl}"
+                  src="about:blank"
+                  title="Film z usługi"
+                  loading="lazy"
+                  frameborder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowfullscreen>
+              </iframe>
             </div>
-            <div class="col-12 col-lg-6 offcanvasAccordion">
-              <div class="offcanvasOfferDescription">
-                <p class="offerDescription" th:text="${offer.offerDescription}">
-                  OPIS USŁUGI TEN Z GÓRY PO PRAWEJ
-                </p>
-              </div>
+            <div class="col-12" th:classappend="${film} ? 'col-lg-6' : 'col-lg-8 mx-auto'">
+              <p class="offcanvasOfferDescription" th:text="${offer.offerDescription}">Opis usługi</p>
               <div
-                class="accordion offcanvasOfferAccordion"
+                class="accordion"
                 th:id="'accordionOffcanvas-' + ${offer.offcanvasOption}"
               >
                 <div class="accordion-item offcanvasOfferAccordionItem">
@@ -129,26 +118,24 @@
                     th:data-bs-parent="'#accordionOffcanvas-' + ${offer.offcanvasOption}"
                   >
                     <div class="accordion-body">
-                      <div class="firstAccordionRow">
-                        <div class="col-12 cleanHowClean">
+                      <div>
+                        <div>
                           <ul class="cleanHowCleanUl">
                             <li
                               th:each="howCleanLi : ${offer.offcanvasHowWeClean}"
-                              class="howCleanLi"
                             >
-                              <i class="bi bi-check-lg howCleanIcons"></i>
+                              <i class="bi bi-check-lg howCleanIcons" aria-hidden="true"></i>
                               <span th:text="${howCleanLi}">Jak czyścimy</span>
                             </li>
                           </ul>
                         </div>
-                        <div class="col-12 stylescleanHowClean">
+                        <div th:unless="${#lists.isEmpty(offer.offcanvasGoodToKnow)}">
                           <ul class="cleanHowCleanUl">
-                            <li class="firstLiHowClean">WARTO WIEDZIEĆ!</li>
+                            <li class="firstLiHowClean">Warto wiedzieć</li>
                             <li
                               th:each="goodToKnow : ${offer.offcanvasGoodToKnow}"
-                              class="howCleanLi"
                             >
-                              <i class="bi bi-check-lg howCleanIcons"></i>
+                              <i class="bi bi-check-lg howCleanIcons" aria-hidden="true"></i>
                               <span th:text="${goodToKnow}">
                                 Warto wiedzieć</span
                               >
@@ -159,7 +146,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="accordion-item offcanvasOfferAccordionItem">
+                <div class="accordion-item offcanvasOfferAccordionItem" th:unless="${#lists.isEmpty(offer.offerqa)}">
                   <h4 class="accordion-header">
                     <button
                       class="accordion-button collapsed"
@@ -178,18 +165,10 @@
                     th:data-bs-parent="'#accordionOffcanvas-' + ${offer.offcanvasOption}"
                   >
                     <div class="accordion-body">
-                      <div class="qa-item" th:each="qaItem : ${offer.offerqa}">
-                        <div class="question">
-                          <p class="questionText" th:text="${qaItem.question}">
-                            Pytanie
-                          </p>
-                        </div>
-                        <div class="answer">
-                          <p class="answerText" th:text="${qaItem.answer}">
-                            Odpowiedź
-                          </p>
-                        </div>
-                      </div>
+                      <th:block th:each="qaItem : ${offer.offerqa}">
+                        <p class="questionText" th:text="${qaItem.question}">Pytanie</p>
+                        <p th:text="${qaItem.answer}">Odpowiedź</p>
+                      </th:block>
                     </div>
                   </div>
                 </div>
@@ -236,7 +215,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="accordion-item offcanvasOfferAccordionItem">
+                <div class="accordion-item offcanvasOfferAccordionItem" th:unless="${#lists.isEmpty(offer.price)}">
                   <h4 class="accordion-header">
                     <button
                       class="accordion-button collapsed"
@@ -255,8 +234,8 @@
                     th:data-bs-parent="'#accordionOffcanvas-' + ${offer.offcanvasOption}"
                   >
                     <div class="accordion-body">
-                      <div class="table-responsive-sm offerPriceTable">
-                        <table class="table offerPriceTable">
+                      <div class="table-responsive-sm">
+                        <table class="table">
                           <tbody>
                             <tr th:each="pItem : ${offer.price}">
                               <td
@@ -279,10 +258,10 @@
                   </div>
                 </div>
                 <a
-                  class="offcanvasOrderNowButton d-flex justify-content-center align-items-center align-self-center mx-auto"
+                  class="offcanvasOrderNowButton buttonQuote"
                   onclick="offerLinkChoice()"
                   href="#Kontakt"
-                  >KLIKNIJ I ZAMÓW</a
+                  >Poproś o wycenę</a
                 >
               </div>
             </div>

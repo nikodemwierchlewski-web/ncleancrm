@@ -16,9 +16,10 @@ public class NcleanEmail {
     @NotBlank(message="Podaj imię lub nazwę firmy.") @Size(max=120, message="Skróć nazwę do 120 znaków.")
     @Pattern(regexp="[^\\r\\n]*", message="Wpisz nazwę w jednym wierszu.")
     private String name;
-    @NotBlank(message="Podaj adres e-mail.") @Email(message="Sprawdź adres e-mail, np. jan@poczta.pl.")
+    /** Nieobowiązkowy: oddzwaniamy na telefon. Brak adresu to pusty tekst, nigdy null. */
+    @Email(message="Sprawdź adres e-mail, np. jan@poczta.pl.")
     @Size(max=254, message="Sprawdź adres e-mail, jest za długi.")
-    private String email;
+    private String email = "";
     @NotNull(message=PHONE) @Size(max=30, message=PHONE)
     @Pattern(regexp=GAP+"(?:"+POLISH+"|"+FOREIGN+")"+GAP, message=PHONE)
     private String telephone;
@@ -28,6 +29,10 @@ public class NcleanEmail {
     private String message;
     /** Źródło wejścia w postaci KANAŁ~/strona. Zła wartość jest pomijana i nie blokuje zapytania. */
     private String origin;
+
+    public void setEmail(String email) {
+        this.email = email == null ? "" : email.strip();
+    }
 
     /** Wklejony numer miewa twarde spacje, inne myślniki i znaki, których nie widać w polu. */
     public void setTelephone(String telephone) {

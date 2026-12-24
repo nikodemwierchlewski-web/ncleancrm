@@ -2,7 +2,6 @@
   th:fragment="opinionCarousel(slides)"
   id="opinionCarousel"
   class="carousel slide"
-  data-bs-ride="carousel"
 >
   <div class="carousel-inner">
     <div
@@ -15,26 +14,18 @@
             <div class="d-flex img">
               <img
                 th:src="@{'/image/profile.png'}"
-                class="rounded-circle roundedImg"
+                class="rounded-circle"
+                width="60"
+                height="60"
                 alt=""
               />
             </div>
             <div class="authorAndRating d-flex flex-column">
               <p class="authorReview" th:text="${op.author}"></p>
-              <div
-                class="d-flex align-items-center align-self-center starsAndData"
-              >
-                <div class="d-flex flex-row">
-                  <i class="bi bi-star-fill reviewStar"></i>
-                  <i class="bi bi-star-fill reviewStar"></i>
-                  <i class="bi bi-star-fill reviewStar"></i>
-                  <i class="bi bi-star-fill reviewStar"></i>
-                  <i class="bi bi-star-fill reviewStar"></i>
-                </div>
-                <div class="d-flex">
-                  <p class="reviewData" th:text="${op.date}"></p>
-                </div>
+              <div class="reviewStars" role="img" aria-label="Ocena 5 na 5">
+                <i th:each="star : ${#numbers.sequence(1,5)}" class="bi bi-star-fill"></i>
               </div>
+              <p class="reviewData" th:text="${op.date}"></p>
             </div>
           </div>
           <div class="reviewsDescription">
@@ -55,7 +46,7 @@
           </div>
           <div th:if="${op.source == 'google'}" class="reviewsMedium d-flex">
             <div class="sentBy">
-              <p class="sentByP">Wysłany przez</p>
+              <p class="sentByP">Wysłany przez:</p>
               <p class="sentG">
                 <span class="g">G</span><span class="oF">o</span
                 ><span class="oS">o</span><span class="gS">g</span

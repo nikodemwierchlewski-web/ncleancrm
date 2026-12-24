@@ -84,12 +84,13 @@ public class NcleanEmailService {
         message.setFrom("\"nclean.pl\" <" + fromMail + ">");
         message.setTo(contactMail);
         message.setSubject("Nowe zapytanie: " + (offer.isEmpty() ? "" : offer + ", ") + oneLine(form.getName()));
-        message.setText("Imię: " + oneLine(form.getName()) + "\nTelefon: " + oneLine(form.getTelephone()) + "\nE-mail: " + oneLine(form.getEmail())
+        message.setText("Imię: " + oneLine(form.getName()) + "\nTelefon: " + oneLine(form.getTelephone())
+            + (form.getEmail().isEmpty() ? "" : "\nE-mail: " + oneLine(form.getEmail()))
             + (offer.isEmpty() ? "" : "\nUsługa: " + offer) + "\n\n" + form.getMessage().strip() + source(form.cleanOrigin())
             + (crmContacts ? "\n\nZapytanie czeka też w CRM: https://nclean.pl/crm/online" : ""));
         try {
-            new InternetAddress(form.getEmail().strip(), true);
-            message.setReplyTo(form.getEmail().strip());
+            new InternetAddress(form.getEmail(), true);
+            message.setReplyTo(form.getEmail());
         } catch (AddressException unusual) {
             // Bez adresu do odpowiedzi wiadomość i tak musi dojść.
         }

@@ -105,7 +105,7 @@ class CrmBridgeTest {
     @Test void contactErrorsArePlainPolish() throws Exception {
         var answer=mvc.perform(post("/send-email").with(csrf()).param("name","").param("telephone","123")
             .param("email","ania").param("message"," ").param("offer","Pranie narożnika")
-            .with(r->{r.setRemoteAddr("192.0.2.77");return r;})).andReturn();
+            .with(r->{r.setRemoteAddr("192.0.2.77");return r;})).andExpect(redirectedUrl("/#name")).andReturn();
         var errors=(org.springframework.validation.BindingResult)answer.getFlashMap().get("org.springframework.validation.BindingResult.ncleanEmail");
         org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("Podaj imię lub nazwę firmy.","Podaj numer telefonu, np. 600 700 800.",
             "Sprawdź adres e-mail, np. jan@poczta.pl.","Napisz krótko, co mamy wyczyścić."),
@@ -114,12 +114,26 @@ class CrmBridgeTest {
         verifyNoInteractions(mail);
     }
 
+    @Test void inquiryNeedsAPhoneNumberButNotAnEmail() throws Exception {
+        String[] without={null,""," "};
+        for(int i=0;i<without.length;i++) {
+            var form=post("/send-email").with(csrf()).param("name","Anna").param("telephone","600 700 800").param("message","Fotel");
+            if(without[i]!=null) form.param("email",without[i]);
+            mvc.perform(form.with(r->{r.setRemoteAddr("192.0.2.78");return r;}))
+                .andExpect(redirectedUrl("/#Wyslane")).andExpect(flash().attribute("contactSaved",true));
+        }
+        verify(mail,times(3)).sendNow(argThat(form->form.getEmail().isEmpty()));
+        mvc.perform(inquiry("").param("email","ania").with(csrf()).with(r->{r.setRemoteAddr("192.0.2.78");return r;}))
+            .andExpect(redirectedUrl("/#telephone"));
+        verifyNoMoreInteractions(mail);
+    }
+
     @Test void throttleContactWithoutSendingMail() throws Exception {
         for(int i=0;i<5;i++)
             mvc.perform(post("/send-email").with(csrf())
                 .param("name","Test 1").param("telephone","600000001")
                 .param("email","test@example.invalid").param("message","Kanapa 2-osobowa, cena?"))
-                .andExpect(redirectedUrl("/#Kontakt"));
+                .andExpect(redirectedUrl("/#Wyslane"));
         mvc.perform(post("/send-email").header("X-Forwarded-For","192.0.2.3"))
             .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After","60"));
         verify(mail,times(5)).sendNow(any());
@@ -129,7 +143,7 @@ class CrmBridgeTest {
         // Bez klucza z sesji, bo sesja wygasła. Liczy się, skąd przeglądarka wysłała formularz.
         for (String[] own : new String[][]{{"Sec-Fetch-Site","same-origin"},{"Origin","http://localhost"}})
             mvc.perform(inquiry().header(own[0],own[1]).with(r->{r.setRemoteAddr("192.0.2.80");return r;}))
-                .andExpect(redirectedUrl("/#Kontakt")).andExpect(flash().attribute("contactSaved",true));
+                .andExpect(redirectedUrl("/#Wyslane")).andExpect(flash().attribute("contactSaved",true));
         verify(mail,times(2)).sendNow(any());
         for (String[] strange : new String[][]{{"Sec-Fetch-Site","cross-site"},{"Sec-Fetch-Site","same-site"},{"Sec-Fetch-Site","none"},
                 {"Origin","https://obca.example"},{"Origin","null"},{"Origin","http://localhost.obca.example"},{"Origin","::"},{"Referer","http://localhost/"}})
@@ -449,7 +463,7 @@ class CrmBridgeTest {
         doThrow(new org.springframework.mail.MailSendException("brak")).when(mail).sendNow(any());
         mvc.perform(post("/send-email").with(csrf()).with(r->{r.setRemoteAddr("192.0.2.45");return r;})
             .param("name","Anna").param("telephone","600000001").param("email","a@example.invalid")
-            .param("message","Fotel")).andExpect(flash().attributeExists("contactError","ncleanEmail"))
+            .param("message","Fotel")).andExpect(redirectedUrl("/#Kontakt")).andExpect(flash().attributeExists("contactError","ncleanEmail"))
             .andExpect(flash().attributeCount(2));
     }
 

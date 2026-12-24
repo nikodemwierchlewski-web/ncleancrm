@@ -12,15 +12,6 @@
     <noscript><link rel="stylesheet" th:href="@{/css/swiper-bundle.min.css}"></noscript>
     <link rel="preload" th:href="@{/css/nclean-icons.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" th:href="@{/css/nclean-icons.css}"></noscript>
-    <link
-  rel="preload"
-  th:href="@{/css/blog-4.css}"
-  as="style"
-  onload="this.onload=null;this.rel='stylesheet'"
-/>
-<noscript>
-  <link rel="stylesheet" th:href="@{/css/blog-4.css}" />
-</noscript>
     <link rel="preload" th:href="@{/font/montserrat-400.woff2}" as="font" type="font/woff2" crossorigin>
     <link
       rel="apple-touch-icon"
@@ -62,7 +53,7 @@
 
   <body>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean(tu='start')}"></div>
 
     <main>
       <div class="container d-flex flex-column flex-md-row justify-content-around mainSectionOne" id="Home">
@@ -144,7 +135,7 @@
         </div>
       </section>
       <section id="ONas">
-        <div class="container whyWe" id="DlaczegoMy">
+        <div class="container" id="DlaczegoMy">
           <h2 class="mainHeading reveal">
             DLACZEGO <span class="spanMainHeading">MY?</span>
           </h2>
@@ -153,11 +144,28 @@
             <strong>Mamy 6&#8209;letnie</strong> doświadczenie w sprzątaniu
             i dziesiątki pozytywnych opinii.
           </p>
-          <div class="d-flex justify-content-center align-self-center mt-4">
-            <div class="row d-flex justify-content-evenly align-items-center">
-              <div th:replace="~{fragments/flipped-box.html :: flippedBox(${flippedBoxes})}"></div>
-            </div>
-          </div>
+          <ul class="whyCards">
+            <li>
+              <i class="bi bi-people-fill" aria-hidden="true"></i>
+              <h3>Wykwalifikowana załoga</h3>
+              <p>Wieloletnie doświadczenie w sprzątaniu i przeszkoleni pracownicy.</p>
+            </li>
+            <li>
+              <i class="bi bi-droplet-fill" aria-hidden="true"></i>
+              <h3>Profesjonalne detergenty</h3>
+              <p>Chemia z atestami, dobrana do materiału i zabrudzenia.</p>
+            </li>
+            <li>
+              <i class="bi bi-house-fill" aria-hidden="true"></i>
+              <h3>Kompleksowa oferta</h3>
+              <p>Meble, materace, auta, dywany, reflektory i sprzątanie.</p>
+            </li>
+            <li>
+              <i class="bi bi-car-front-fill" aria-hidden="true"></i>
+              <h3>Dojazd gratis</h3>
+              <p>Przyjeżdżamy do Ciebie bez dodatkowych kosztów.</p>
+            </li>
+          </ul>
         </div>
       </section>
       <section>
@@ -197,7 +205,7 @@
     >
       <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content bg-dark text-white">
-          <div class="modal-header border-0 offer-box-gallery-header">
+          <div class="modal-header border-0">
             <div class="numberText ms-2"></div>
             <button
               type="button"
@@ -206,7 +214,7 @@
               aria-label="Zamknij"
             ></button>
           </div>
-          <div class="modal-body p-0 position-relative offer-box-gallery-modal-body">
+          <div class="modal-body p-0 position-relative">
             <div id="modalDynamicContent"></div>
             <button
               type="button"

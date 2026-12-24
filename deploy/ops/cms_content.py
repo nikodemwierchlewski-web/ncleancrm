@@ -6,8 +6,9 @@ PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the presen
 PGSERVICE=<CMS service> cms_content.py undo SAVED.json          puts the saved pages back
 
 Pages from pages.json are replaced whole. In the pages listed in zamiany.json the titles, the descriptions and the
-given phrases change, and the sections or questions listed in "cut" disappear.
-In the blog posts from posts.json the titles, the descriptions for Google and of the photos, and the given phrases change.
+given phrases change, the sections or questions listed in "cut" disappear, and so does all text that fits "drop".
+In the blog posts from posts.json the titles, the descriptions for Google and of the photos, and the given phrases change,
+and "drop" works there too.
 A post marked "new" is added with the text from its own file, signed by the author of the newest post. Undo removes it.
 In the services from uslugi.json the lists "Warto wiedzieć" and "Pytania i odpowiedzi" change.
 
@@ -92,6 +93,7 @@ def post_state(urls):
 def prepare_posts(only=None):
     """[(url, before or None, after, status)]"""
     wanted = [p for p in json.loads((CONTENT / 'posts.json').read_text('utf-8')) if only in (None, p['url'])]
+    drop = json.loads((CONTENT / 'zamiany.json').read_text('utf-8'))['drop']
     current = post_state([p['url'] for p in wanted])
     result = []
     for post in wanted:
@@ -115,6 +117,8 @@ def prepare_posts(only=None):
                 after['body'] = after['body'].replace(old, new)
             else:
                 edited = edited or new not in after['body']
+        for pattern in drop:
+            after['body'] = re.sub(pattern, '', after['body'])
         result.append((post['url'], before, after, 'ZMIENIONY W PANELU' if edited else 'gotowe' if before == after else 'do zmiany'))
     return result
 
@@ -187,6 +191,8 @@ def prepare(only=None):
             body = cut(body, tag, phrase)
         for old, new in own['replace']:
             body = body.replace(old, new)
+        for pattern in phrases['drop']:
+            body = re.sub(pattern, '', body)
         page = {'url': url, 'title': own['title'][1], 'description': own['description'][1]}
         if row is None:
             status = 'BRAK STRONY'

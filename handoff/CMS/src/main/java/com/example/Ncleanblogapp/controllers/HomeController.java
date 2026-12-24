@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.Ncleanblogapp.dto.PostDto;
-import com.example.Ncleanblogapp.models.FlippedBox;
 import com.example.Ncleanblogapp.models.NcleanEmail;
 import com.example.Ncleanblogapp.models.NcleanHomeMostChoosed;
 import com.example.Ncleanblogapp.models.Offer;
@@ -84,6 +83,9 @@ public class HomeController {
         SERVICES.put("inne", "Inne zapytanie");
     }
 
+    // W kolejności z formularza (nclean-contact-form.html)
+    private static final List<String> FORM_FIELDS = List.of("name", "telephone", "email", "offer", "message");
+
     @GetMapping("/polityka-prywatnosci")
     public String getPrivacyPolicy() {
         return "polityka-prywatnosci";
@@ -120,17 +122,12 @@ public class HomeController {
         NcleanHomeMostChoosed mostWantedSection = ncleanHomeMostChoosedService.findOneBySectionName("mostChosed");
         //1.  Wczytujemy offcanvasy
         List<Offer> offcanvasOffer = offerService.getAllOffers();
-        // 2. Flipped Boxy
-        ObjectMapper flippedBoxMapper = new ObjectMapper();
         // 3. Opinion wrappery
         ObjectMapper opinionMapper = new ObjectMapper();
         // 4. Posty
         Pageable postPageable = PageRequest.of(0,10,Sort.by("id").descending());
         Page<Post> postPage = postRepository.findAll(postPageable);
         List<PostDto> postsDto = postPage.getContent().stream().map(PostDto::new).collect(Collectors.toList());
-
-        // Wczytujemy flipped boxy
-        List<FlippedBox> flippedBoxes = flippedBoxMapper.readValue(new ClassPathResource("static/textFiles/flippedBoxText.json").getInputStream(), new TypeReference<List<FlippedBox>>() {});
 
         // Wczytujemy opinie
         List<Opinion> allOpinions = opinionMapper.readValue(new ClassPathResource("static/textFiles/opinionBox.json").getInputStream(), new TypeReference<List<Opinion>>() {});
@@ -140,7 +137,6 @@ public class HomeController {
     
         model.addAttribute("mostChoosed", mostWantedSection);
         model.addAttribute("offers", offcanvasOffer);
-        model.addAttribute("flippedBoxes", flippedBoxes);
         model.addAttribute("opinionSlides", slides);
         model.addAttribute("posts", postsDto);
         if (!model.containsAttribute("ncleanEmail")) {
@@ -222,7 +218,10 @@ public class HomeController {
     public String sendContactEmail(@jakarta.validation.Valid @ModelAttribute("ncleanEmail") NcleanEmail form,
             org.springframework.validation.BindingResult errors,
             org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
+        // Przeglądarka sama przewija do miejsca z adresu i stawia tam kursor.
+        String place = "Kontakt";
         if (errors.hasErrors()) {
+            place = FORM_FIELDS.stream().filter(errors::hasFieldErrors).findFirst().orElse(place);
             flash.addFlashAttribute("ncleanEmail", form);
             flash.addFlashAttribute("org.springframework.validation.BindingResult.ncleanEmail", errors);
             flash.addFlashAttribute("contactError", "Sprawdź dane w formularzu. Wiadomość nie została wysłana.");
@@ -230,11 +229,12 @@ public class HomeController {
             try {
                 intake.receive(form);
                 flash.addFlashAttribute("contactSaved", true);
+                place = "Wyslane";
             } catch (RuntimeException failure) {
                 flash.addFlashAttribute("ncleanEmail", form);
                 flash.addFlashAttribute("contactError", "Nie udało się przyjąć zgłoszenia. Spróbuj ponownie lub zadzwoń.");
             }
         }
-        return "redirect:/#Kontakt";
+        return "redirect:/#" + place;
     }
 }

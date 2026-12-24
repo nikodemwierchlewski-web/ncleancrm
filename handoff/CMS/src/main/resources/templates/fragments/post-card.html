@@ -1,0 +1,17 @@
+<!--/* Karta wpisu na stronie głównej i na blogu. Link z tytułu obejmuje całą kartę (.postCard). */-->
+<article class="postCard" th:fragment="card(url, photo, alt, title, text, date)">
+  <img
+    class="postPhoto"
+    th:if="${photo != null}"
+    decoding="async"
+    loading="lazy"
+    th:src="@{'/uploads/mini/800/' + ${photo}}"
+    th:alt="${alt ?: title}"
+  />
+  <div>
+    <p class="postDate"><i class="bi bi-calendar3" aria-hidden="true"></i> <th:block th:text="${date}">08.02.2026</th:block></p>
+    <h3><a th:href="@{'/blog/' + ${url}}" th:text="${title}">Tytuł wpisu</a></h3>
+    <p th:text="${#strings.abbreviate(text ?: '', 170)}">Opis wpisu</p>
+    <span class="postMore" aria-hidden="true">Przeczytaj</span>
+  </div>
+</article>

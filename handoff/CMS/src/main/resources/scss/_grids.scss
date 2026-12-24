@@ -1,0 +1,38 @@
+/* Układ kart w treściach z panelu: podstrony i wpisy */
+.nclean-grid-2,
+.nclean-grid-3,
+.nclean-grid-4,
+.nclean-price-grid,
+.nclean-service-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.nclean-facts {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 359px) {
+  .nclean-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 640px) {
+  .nclean-grid-2,
+  .nclean-grid-3,
+  .nclean-grid-4,
+  .nclean-price-grid,
+  .nclean-service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 992px) {
+  .nclean-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nclean-grid-4,
+  .nclean-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -106,7 +106,35 @@
   [
    "line-height: 1.12 !important",
    "line-height: 1.12"
+  ],
+  [
+   "✅",
+   "✓"
+  ],
+  [
+   ">📞 696 857 244</p>",
+   "><a href=\"tel:+48696857244\">696 857 244</a></p>"
+  ],
+  [
+   "<h2 style=\"color: #111 !important; margin: 0 0 1.25rem 0 !important; font-weight: 900 !important;\">",
+   "<h2 style=\"color: #ffffff !important; margin: 0 0 1.25rem 0 !important; font-weight: 900 !important;\">"
+  ],
+  [
+   "color: rgba(255,255,255,0.80) !important",
+   "color: #ffffff !important"
+  ],
+  [
+   "color: rgba(255,255,255,0.86) !important",
+   "color: #ffffff !important"
+  ],
+  [
+   "color: rgba(255,255,255,0.88) !important",
+   "color: #ffffff !important"
   ]
+ ],
+ "drop": [
+  "<div style=\"font-size: [^\"]*\">[\\U0001F000-\\U0001FAFF⏱]\\uFE0F?</div>\\s*",
+  "[\\U0001F000-\\U0001FAFF]\\uFE0F? ?"
  ],
  "each": {
   "pranie-tapicerki-biskupin": {
@@ -240,6 +268,10 @@
     [
      "Wrocław nie jest jedną prostą lokalizacją. Inaczej",
      "Inaczej"
+    ],
+    [
+     "<a style=\"color: #1a7f3c !important; font-weight: 900 !important;\" href",
+     "<a style=\"color: #1a7f3c !important; font-weight: 900 !important; display: inline-block; padding: 0.6rem 0.2rem;\" href"
     ]
    ]
   },

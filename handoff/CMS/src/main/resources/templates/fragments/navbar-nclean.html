@@ -1,3 +1,4 @@
+<!--/* Strona podaje, gdzie jest: nav_nclean(tu='start'), 'cennik', 'blog' albo 'wpis'. Bez tego menu nic nie zaznacza. */-->
 <div th:fragment="nav_nclean">
   <nav class="navbar navbar-expand-lg sticky-top" aria-label="Nawigacja główna">
     <div class="container d-flex justify-content-between">
@@ -20,9 +21,7 @@
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
           <li class="nav-item">
-            <a class="nav-link active" aria-current="page" th:href="@{'/'}"
-              >STRONA GŁÓWNA</a
-            >
+            <a class="nav-link" th:href="@{/}" th:attr="aria-current=${tu == 'start' ? 'page' : null}">STRONA GŁÓWNA</a>
           </li>
           <li class="nav-item">
             <a class="nav-link" th:href="@{'/#ONas'}">O NAS</a>
@@ -31,10 +30,10 @@
             <a class="nav-link" th:href="@{'/#Uslugi'}">USŁUGI</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" th:href="@{/cennik}">CENNIK</a>
+            <a class="nav-link" th:href="@{/cennik}" th:attr="aria-current=${tu == 'cennik' ? 'page' : null}">CENNIK</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" th:href="@{'/blog'}">BLOG</a>
+            <a class="nav-link" th:href="@{/blog}" th:attr="aria-current=${tu == 'blog' ? 'page' : tu == 'wpis' ? 'true' : null}">BLOG</a>
           </li>
           <li class="nav-item">
             <a class="nav-link" th:href="@{'/#Kontakt'}">KONTAKT</a>
@@ -62,16 +61,16 @@
           <a
             class="nav-link offcanvasFb"
             href="https://www.facebook.com/nicodetaiiing"
-            alt="Profil facebook firmy Nclean"
-            ><i class="bi bi-facebook"></i
+            aria-label="Profil NCLEAN na Facebooku"
+            ><i class="bi bi-facebook" aria-hidden="true"></i
           ></a>
         </div>
         <div class="d-flex">
           <a
             class="nav-link offcanvasInst"
             href="https://www.instagram.com/ncleanwroclaw/"
-            alt="Profil instagram firmy Nclean"
-            ><i class="bi bi-instagram"></i
+            aria-label="Profil NCLEAN na Instagramie"
+            ><i class="bi bi-instagram" aria-hidden="true"></i
           ></a>
         </div>
       </div>
@@ -87,13 +86,7 @@
       <div class="d-flex flex-column justify-content-center align-items-center">
         <ul class="navbar-nav text-center">
           <li class="nav-item">
-            <a
-              class="nav-link active"
-              aria-current="page"
-              href="/"
-              onclick="navLinkChoice()"
-              >STRONA GŁÓWNA</a
-            >
+            <a class="nav-link" href="/" onclick="navLinkChoice()" th:attr="aria-current=${tu == 'start' ? 'page' : null}">STRONA GŁÓWNA</a>
           </li>
           <li class="nav-item">
             <a class="nav-link" href="/#ONas" onclick="navLinkChoice()">O NAS</a>
@@ -104,10 +97,10 @@
             >
           </li>
           <li class="nav-item">
-            <a class="nav-link" th:href="@{/cennik}">CENNIK</a>
+            <a class="nav-link" th:href="@{/cennik}" th:attr="aria-current=${tu == 'cennik' ? 'page' : null}">CENNIK</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" th:href="@{'/blog'}">BLOG</a>
+            <a class="nav-link" th:href="@{/blog}" th:attr="aria-current=${tu == 'blog' ? 'page' : tu == 'wpis' ? 'true' : null}">BLOG</a>
           </li>
           <li class="nav-item">
             <a class="nav-link" href="/#Kontakt" onclick="navLinkChoice()"
@@ -124,7 +117,6 @@
             <a
               class="nav-link d-flex align-items-center nclean-fish-nav-link"
               href="https://www.facebook.com/profile.php?id=100084920133269"
-              style=""
             >
               Stronę zrobił:
               <img

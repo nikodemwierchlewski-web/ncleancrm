@@ -60,7 +60,7 @@
 
   <body>
     <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean(tu='wpis')}"></div>
     <div class="container blog-post-container">
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <main>
@@ -81,7 +81,7 @@
                     Pranie foteli samochodowych brudnych zakażonych pleśnią
                   </h1>
                   <div
-                    class="d-flex justify-content-between align-items-center blog-post-author"
+                    class="blog-post-author"
                   >
                     <a
                       th:href="@{'/account/' + ${post.account.firstName}}"

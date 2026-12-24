@@ -8,14 +8,14 @@ import com.example.Ncleanblogapp.services.*;
 import java.util.Optional;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.domain.*;
 import static org.mockito.Mockito.*;
 
 @org.springframework.boot.test.context.SpringBootTest(classes=Stage7hIT.Config.class,
  webEnvironment=org.springframework.boot.test.context.SpringBootTest.WebEnvironment.DEFINED_PORT,
  properties={"server.address=127.0.0.1","server.port=19003","nclean.crm.site-enabled=true","nclean.crm.port=19002","nclean.crm.owner-id=7","nclean.crm.calendar=true",
- "spring.docker.compose.enabled=false","spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.data.rest.RepositoryRestMvcAutoConfiguration"})
+ "spring.docker.compose.enabled=false","spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"})
 class Stage7hIT {
     @org.springframework.context.annotation.Configuration
     @org.springframework.boot.autoconfigure.EnableAutoConfiguration
@@ -29,18 +29,18 @@ class Stage7hIT {
                   "jdbc:postgresql://127.0.0.1:55432/demo83cms","postgres",System.getenv("TEST_CMS_PASSWORD")));
         }
     }
-    @MockBean NarcoHelperDataService helper;
-    @MockBean NarcoModifyRequestService modify;
-    @MockBean NarcoEmailRemoveRequestService removal;
-    @MockBean AccountService accounts;
-    @MockBean FileService files;
-    @MockBean PostService posts;
-    @MockBean NcleanAdditionalPagesService pages;
-    @MockBean EmailNarcoClientsService clients;
-    @MockBean NcleanHomeMostChoosedService sections;
-    @MockBean NcleanEmailService mail;
-    @MockBean OfferService offers;
-    @MockBean PostRepository repository;
+    @MockitoBean NarcoHelperDataService helper;
+    @MockitoBean NarcoModifyRequestService modify;
+    @MockitoBean NarcoEmailRemoveRequestService removal;
+    @MockitoBean AccountService accounts;
+    @MockitoBean FileService files;
+    @MockitoBean PostService posts;
+    @MockitoBean NcleanAdditionalPagesService pages;
+    @MockitoBean EmailNarcoClientsService clients;
+    @MockitoBean NcleanHomeMostChoosedService sections;
+    @MockitoBean NcleanEmailService mail;
+    @MockitoBean OfferService offers;
+    @MockitoBean PostRepository repository;
     Account owner() {
         var a=new Account();
         a.setId(7L);

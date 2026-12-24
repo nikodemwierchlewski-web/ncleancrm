@@ -120,6 +120,7 @@ def check(base, with_content):
                 if path in districts and 'class="nclean-quote-box"' not in text:
                     problems.append('brak ramki z cenami')
                 if path in districts and with_content and (text.count('<dl>') != 2 or any(old in text for old, _ in phrases['replace'])
+                                                               or any(re.search(pattern, text) for pattern in phrases['drop'])
                                                                or html.unescape(first(r'<title>(.*?)</title>', text)) != phrases['each'][path[9:]]['title'][1]
                                                                or any(phrase in text for _, phrase in phrases['each'][path[9:]]['cut'])):
                     problems.append('treść nie została wgrana')

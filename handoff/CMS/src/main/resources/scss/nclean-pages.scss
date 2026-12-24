@@ -1,86 +1,36 @@
 @import "base";
 @import "shared";
+@import "grids";
 @import "contact";
 
-.nclean-manage-form-main {
-  background: var(--main-gradient-color);
-  color: var(--main-white-color) !important;
-  font-family: var(--font-family-main);
-  padding: 0;
-  height: 100%;
-}
-.nclean-additional-page-header-container {
-  border: 2px solid white;
-  padding: 0.5rem;
-  color: white !important;
-}
 .nclean-additional-body-container {
   color: white !important;
 }
-.nclean-additional-image {
-  width: 100%;
-  max-height: 400px;
+/* Długi wiersz trudno się czyta. Teksty wyśrodkowane zostają bez zmian. */
+.nclean-additional-main :is(p, li):not([style*="center"], [style*="center"] *) {
+  max-width: 70ch;
 }
-.offcanvasOrderNowButton {
-  width: 50%;
-  height: 100px;
-  background-color: var(--main-grey-color);
-  color: var(--main-black-color);
-  font-family: var(--font-family-main);
-  font-size: var(--font-size-offcanvas-order-now-button);
-  border-radius: 15%;
-  border: 2px solid var(--main-blue-color);
-  text-decoration: none;
-  word-break: keep-all;
-  margin-top: 2rem;
-  text-align: center;
-  text-shadow: var(--main-text-shadow);
-  box-shadow: var(--main-box-shadow);
+.nclean-additional-main p a[href^="tel:"] {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.2em;
 }
-.offcanvasOrderNowButton:hover {
-  background-color: var(--main-white-color);
-  color: var(--main-blue-color);
-  border: 5px solid var(--main-blue-color);
+/* Telefon: najpierw przyciski, potem kafelki z dodatkowymi informacjami. */
+@media (max-width: 767px) {
+  .nclean-badge {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .nclean-hero-inner {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    > :is(.nclean-grid-2, .nclean-grid-3, .nclean-grid-4, .nclean-facts) {
+      align-self: stretch;
+      order: 1;
+    }
+  }
 }
 
-/* Układ kart w treści podstron z panelu */
-.nclean-grid-2,
-.nclean-grid-3,
-.nclean-grid-4,
-.nclean-price-grid,
-.nclean-service-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-.nclean-facts {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@media (max-width: 359px) {
-  .nclean-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (min-width: 640px) {
-  .nclean-grid-2,
-  .nclean-grid-3,
-  .nclean-grid-4,
-  .nclean-price-grid,
-  .nclean-service-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 992px) {
-  .nclean-grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .nclean-grid-4,
-  .nclean-facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 .nclean-price-card-inner {
   flex-wrap: wrap;
 }
@@ -229,7 +179,6 @@
   h2 {
     margin-top: 1.75rem;
     font-size: 1.35rem;
-    scroll-margin-top: 90px;
   }
   a,
   code {
@@ -256,6 +205,9 @@
   .priceLead {
     margin: 0 0 1.5rem;
     font-size: 1.125rem;
+  }
+  .contactMain {
+    padding-inline: 0;
   }
 }
 .priceBox {
@@ -341,10 +293,6 @@
       display: none;
     }
   }
-  :focus-visible {
-    outline: 3px solid #e27600;
-    outline-offset: 2px;
-  }
 }
 .priceMore {
   display: inline-flex;
@@ -395,7 +343,4 @@
   .priceSum {
     gap: 2.5rem;
   }
-}
-#Kontakt {
-  scroll-margin-top: 60px;
 }
