@@ -3,6 +3,11 @@ package com.example.Ncleanblogapp.services;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+import org.springframework.web.util.UriUtils;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 import com.example.Ncleanblogapp.models.Offer;
 import com.example.Ncleanblogapp.services.ServicePages.ServicePage;
@@ -36,7 +41,20 @@ public final class SitePhotos {
         "_SprzatanieMieszL.webp", new Art(null, null, "sprzatanie"),
         "_OzonowanieL.webp", new Art(null, null, "ozonowanie"));
 
+    private static final Pattern PHOTO = Pattern.compile("/(?:uploads|images)/(?:mini/\\d+/)?([^\"'\\s/?#]+)");
+
     private SitePhotos() { }
+
+    /** Zdjęcie do podglądu linku na Facebooku i w komunikatorach: efekt pracy albo pierwsze zdjęcie z treści. null to logo. */
+    public static String share(List<Pair> pairs, String html, Predicate<String> exists) {
+        if (!pairs.isEmpty()) return mini(pairs.get(0).after());
+        return PHOTO.matcher(html == null ? "" : html).results().map(found -> UriUtils.decode(found.group(1), UTF_8))
+            .filter(exists).findFirst().map(SitePhotos::mini).orElse(null);
+    }
+
+    private static String mini(String photo) {
+        return "/uploads/mini/800/" + UriUtils.encodePathSegment(photo, UTF_8);
+    }
 
     /** Pary na stronę główną: po jednej z każdej usługi. */
     public static List<Pair> home(Predicate<String> exists) {

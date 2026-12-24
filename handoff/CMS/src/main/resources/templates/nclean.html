@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki Wrocław – samochodowej i meblowej | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Wycena tego samego dnia.'}, '/', null)}"></th:block>
+    <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki Wrocław – samochodowej i meblowej | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Wycena tego samego dnia.'}, '/', ${shareImage})}"></th:block>
   </head>
   <body>
     <th:block th:replace="~{fragments/site.html :: top('start', null)}"></th:block>

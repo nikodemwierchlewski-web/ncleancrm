@@ -111,6 +111,7 @@ public class HomeController {
         model.addAttribute("priceDescription", "Cennik NCLEAN" + (examples.isEmpty() ? "" : ": " + examples)
             + ". Wrocław i okolice, dojazd gratis. Zaznacz, co czyścimy, i poproś o wycenę.");
         model.addAttribute("structuredData", ServicePages.priceListTrail());
+        model.addAttribute("shareImage", SitePhotos.share(SitePhotos.home(fileService::has), null, fileService::has));
         model.addAttribute("loggedUser", request.getUserPrincipal());
         return "cennik";
     }
@@ -138,7 +139,8 @@ public class HomeController {
             .map(offer -> HomeService.of(offer, ncleanAdditionalPagesService::getAdditionalPageByDocumentUrl, fileService::has)).toList();
         model.addAttribute("homeServices", services);
         model.addAttribute("pricesShown", services.stream().anyMatch(service -> !service.prices().isEmpty()));
-        model.addAttribute("pairs", SitePhotos.home(fileService::has));
+        var pairs = SitePhotos.home(fileService::has);
+        model.addAttribute("pairs", pairs).addAttribute("shareImage", SitePhotos.share(pairs, null, fileService::has));
         var sections = ncleanAdditionalPagesService.priceSections();
         model.addAttribute("tiles", Quote.tiles(sections));
         String examples = Quote.examples(sections);

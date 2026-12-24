@@ -163,12 +163,29 @@ def collect(base, paths=()):
     return {'sitemap': listed, 'pages': pages}
 
 
+def stem(word):
+    """Słowo bez końcówki, żeby „kanapę” i „kanapy” liczyć razem."""
+    return word[:6] if len(word) > 6 else word[:max(4, len(word) - 2)]
+
+
 def stems(page):
-    """Słowa bez końcówek, żeby „kanapę” i „kanapy” liczyć razem."""
     found = Counter()
     for word, count in page['words'].items():
-        found[word[:6] if len(word) > 6 else word[:max(4, len(word) - 2)]] += count
+        found[stem(word)] += count
     return found
+
+
+def dropped(old, new):
+    """Słowa z dawnego tytułu, których nie ma już ani w tytule, ani w H1. To pod nie Google najchętniej pokazuje stronę."""
+    def words(text):
+        return re.findall(r'\w{4,}', text.lower().translate(str.maketrans('ąćęłńóśźż', 'acelnoszz')))
+
+    def same(one, other):
+        size = max(3, min(6, len(one) - 1, len(other) - 1))
+        return one[:size] == other[:size]
+
+    now = words(' '.join([new['title'], *(text for tag, text in new['headings'] if tag == 'h1')]))
+    return list(dict.fromkeys(word for word in words(old['title']) if not any(same(word, other) for other in now)))
 
 
 def compare(before, after):
@@ -204,6 +221,8 @@ def compare(before, after):
             note(2, path, f'nagłówków H1: {len(h1)}')
         elif [text.lower() for text in was] != [text.lower() for text in h1]:
             note(1, path, f"H1: „{' / '.join(was) or 'brak'}” → „{h1[0]}”")
+        if dropped(old, new):
+            note(1, path, 'z tytułu i nagłówka zniknęły słowa: ' + ', '.join(dropped(old, new)))
         for name, count in old['phrases'].items():
             # Zapis zrobiony starszą wersją skryptu może nie mieć którejś frazy.
             now = new['phrases'].get(name, count)

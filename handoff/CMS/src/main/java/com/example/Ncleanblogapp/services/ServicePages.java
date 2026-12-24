@@ -19,8 +19,6 @@ public final class ServicePages {
         public String shortName() { return SHORT.get(key); }
     }
     private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace");
-    /** Usługa na stronie głównej: link do jej strony i ceny. */
-    public record Card(ServicePage service, List<Price> prices) { }
     public record Price(String name, String amount) { }
 
     public static final ServicePage FURNITURE = new ServicePage("meble", "pranie-tapicerki-meblowej-wroclaw", "Pranie tapicerki meblowej", "pranie-tapicerki-meblowej");
@@ -140,7 +138,8 @@ public final class ServicePages {
         data.put("hasMap", "https://www.google.com/maps?cid=7440394264077176111");
         data.put("sameAs", List.of("https://www.facebook.com/nicodetaiiing",
             "https://www.instagram.com/ncleanwroclaw/", "https://www.youtube.com/@nicodetailing5706"));
-        return json(List.of(data));
+        // Z tego Google bierze nazwę strony nad wynikiem.
+        return json(List.of(data, map("@type", "WebSite", "name", "NCLEAN", "alternateName", "NCLEAN Wrocław", "url", SITE + "/", "inLanguage", "pl")));
     }
 
     public static String page(NcleanAdditionalPages page) {

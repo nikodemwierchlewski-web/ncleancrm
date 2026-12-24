@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <th:block th:replace="~{fragments/site.html :: headTags(${ncleanAdditionalPages.documentTitle}, ${ncleanAdditionalPages.documentDescription}, ${'/wroclaw/' + ncleanAdditionalPages.documentUrl}, null)}"></th:block>
+    <th:block th:replace="~{fragments/site.html :: headTags(${ncleanAdditionalPages.documentTitle}, ${ncleanAdditionalPages.documentDescription}, ${'/wroclaw/' + ncleanAdditionalPages.documentUrl}, ${shareImage})}"></th:block>
     <meta name="keywords" th:unless="${#strings.isEmpty(ncleanAdditionalPages.documentKeywords)}" th:content="${ncleanAdditionalPages.documentKeywords}" />
     <th:block th:unless="${#lists.isEmpty(pairs)}" th:with="pair=${pairs[0]}">
       <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.after()}}" />

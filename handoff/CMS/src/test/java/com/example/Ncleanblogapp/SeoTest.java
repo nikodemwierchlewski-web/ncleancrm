@@ -228,7 +228,10 @@ class SeoTest {
     @Test void homeDescribesBusinessWithoutRatings() throws Exception {
         when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
-        var data=graph(mvc.perform(get("/")).andReturn().getResponse().getContentAsString()).get(0);
+        var all=graph(mvc.perform(get("/")).andReturn().getResponse().getContentAsString());
+        var data=all.get(0);
+        assertEquals("WebSite",all.get(1).get("@type").asText());
+        assertEquals("NCLEAN",all.get(1).get("name").asText());
         assertEquals("LocalBusiness",data.get("@type").asText());
         assertEquals("+48696857244",data.get("telephone").asText());
         assertFalse(data.has("aggregateRating"));

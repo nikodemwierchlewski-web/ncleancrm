@@ -176,7 +176,9 @@ assert found(usluga=lambda text: text.replace('<h1>Pranie kanapy</h1>', '<h2>Pra
 assert found(usluga=lambda text: text.replace('</head>', '<meta name="robots" content="noindex"></head>')) == [(2, '/wroclaw/Usluga')]
 assert found(start=lambda text: text.replace('/wroclaw/Usluga', '/blog')) == [(2, '/wroclaw/Usluga')]
 assert found(start=lambda text: re.sub(r'słowo[f-j]\w+', '', text)) == [(2, '/')]
-assert found(start=lambda text: text.replace('<title>Start', '<title>Początek')) == [(1, '/')]
+# Inny tytuł to uwaga. Druga uwaga wymienia słowa, których nie ma już ani w tytule, ani w nagłówku.
+assert found(start=lambda text: text.replace('<title>Start', '<title>Początek')) == [(1, '/')] * 2
+assert found(start=lambda text: text.replace('<title>Start', '<title>Od startu')) == [(1, '/')]
 print('PASS nightly copies: which stay, failed copy, interrupted copy, full disk, copies made by hand')
 print('PASS SEO guard: missing page, phrase, heading, link and text, blocked page, new layout is fine')
 print('PASS server update: order, wrong checksum, wrong database, failed backup, version that does not start, file rights')

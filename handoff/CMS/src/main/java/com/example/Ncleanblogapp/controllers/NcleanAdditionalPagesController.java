@@ -138,9 +138,10 @@ public class NcleanAdditionalPagesController {
             .filter(other -> service.offer().equals(other.getOffcanvasOption())).findFirst().orElse(null);
         List<String> gallery = offer == null ? List.of() : offer.getImgRel().stream().distinct()
             .filter(path -> fileService.has(path.replace("/uploads/", ""))).toList();
+        var pairs = service == null ? List.<SitePhotos.Pair>of() : SitePhotos.of(service, fileService::has);
         model.addAttribute("service", service).addAttribute("area", ServicePages.area(searchedPage))
             .addAttribute("look", PageLook.of(searchedPage.getPageBody(), service == null ? null : service.key(), district, !gallery.isEmpty()))
-            .addAttribute("pairs", service == null ? List.of() : SitePhotos.of(service, fileService::has))
+            .addAttribute("pairs", pairs).addAttribute("shareImage", SitePhotos.share(pairs, String.join(" ", gallery) + " " + searchedPage.getPageBody(), fileService::has))
             .addAttribute("gallery", gallery).addAttribute("video", offer == null ? null : offer.getOffcanvasYoutubeUrl());
         if (district) {
             var prices = new java.util.LinkedHashMap<ServicePages.ServicePage, java.util.List<ServicePages.Price>>();
