@@ -1,6 +1,6 @@
 # Aktualizacja CRM na komputerze z Windows
 
-Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Zapomniane hasło, skasowany folder albo nowy komputer: [osobna instrukcja](GDY-STRACISZ-DOSTEP.md). Nowa wersja: TEST.11. Opis zmian: [TEST.11](verification/2026-12-24-test-11.md) oraz zawarte w nim [TEST.10](verification/2026-12-23-test-10.md), [TEST.9](verification/2026-12-23-test-9.md), [TEST.8](verification/2026-12-23-test-8.md) i [TEST.7](verification/2026-12-23-test-7.md).
+Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Zapomniane hasło, skasowany folder albo nowy komputer: [osobna instrukcja](GDY-STRACISZ-DOSTEP.md). Nowa wersja: TEST.12. Opis zmian: [TEST.12](verification/2026-12-24-test-12.md) oraz zawarte w nim [TEST.11](verification/2026-12-24-test-11.md), [TEST.10](verification/2026-12-23-test-10.md), [TEST.9](verification/2026-12-23-test-9.md), [TEST.8](verification/2026-12-23-test-8.md) i [TEST.7](verification/2026-12-23-test-7.md).
 
 ## Zanim zaczniesz
 
@@ -37,11 +37,11 @@ Pojawi się `Backup verified:` i nazwa pliku. Skopiuj plik `.dump` i leżący ob
 
 ```powershell
 git fetch origin claude/etap-11
-git switch --detach 2495d178bbb45426d42a7fdf06fbb1a85351e4a5
+git switch --detach f4f727ae7b63fe193e0faf65b321e93d8940d8a1
 .\scripts\CRM-PC.ps1 -Action Update
 ```
 
-Długi ciąg znaków to dokładny numer sprawdzonej wersji TEST.11. Budowanie pobiera biblioteki z internetu, a CRM w tym czasie działa. Potem na chwilę się zatrzymuje, robi drugą kopię i uruchamia nową wersję. Na końcu ma być `Update completed`.
+Długi ciąg znaków to dokładny numer sprawdzonej wersji TEST.12. Budowanie pobiera biblioteki z internetu, a CRM w tym czasie działa. Potem na chwilę się zatrzymuje, robi drugą kopię i uruchamia nową wersję. Na końcu ma być `Update completed`.
 
 **Zapisz nazwę pliku z drugiego `Backup verified:`.** To stan tuż przed aktualizacją, potrzebny do ewentualnego powrotu.
 

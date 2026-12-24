@@ -6,7 +6,7 @@ Do skopiowania i wysłania, gdy zdecydujesz się opublikować nową stronę i CR
 Cześć! Nowa wersja nclean.pl i CRM jest gotowa do wgrania. Pomożesz mi z serwerem?
 
 Kod: https://github.com/nikodemwierchlewski-web/ncleancrm
-Gałąź claude/etap-11, wersja 2495d178bbb4. Strona jest w katalogu handoff/CMS, CRM w głównym.
+Gałąź claude/etap-11, wersja f4f727ae7b63. Strona jest w katalogu handoff/CMS, CRM w głównym.
 Instrukcja krok po kroku: deploy/PUBLIKACJA.md. Szczegóły serwera: deploy/ops/RUNBOOK.md.
 
 Zanim zaczniesz, napisz mi proszę:
