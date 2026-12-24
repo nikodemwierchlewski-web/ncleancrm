@@ -1,58 +1,70 @@
 <!doctype html>
-<html
-  lang="pl"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" th:href="@{/css/nclean-icons.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" th:href="@{/css/nclean-icons.css}"></noscript>
-    <link rel="preload" th:href="@{/font/montserrat-400.woff2}" as="font" type="font/woff2" crossorigin>
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      th:href="@{/favicon/nclean-apple-touch-icon.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      th:href="@{/favicon/nclean-favicon-32x32.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      th:href="@{/favicon/nclean-favicon-16x16.png}"
-    />
-    <link rel="stylesheet" th:href="@{/css/nclean-pages.css}" />
-    <title>[[${ncleanAdditionalPages.documentTitle}]]</title>
-    <meta name="description" th:attr="content=${ncleanAdditionalPages.documentDescription}"/>
-    <link rel="canonical" th:href="@{https://nclean.pl/wroclaw/{documentUrl}(documentUrl=${ncleanAdditionalPages.documentUrl})}"/>
-    <meta name="keywords" th:attr="content=${ncleanAdditionalPages.documentKeywords}"/>
-    <meta name="author" content="FishWeb" />
-    <th:block th:replace="~{fragments/share.html :: share(${ncleanAdditionalPages.documentTitle}, ${ncleanAdditionalPages.documentDescription}, ${'/wroclaw/' + ncleanAdditionalPages.documentUrl}, null)}"></th:block>
-    <script type="application/ld+json" th:if="${structuredData != null}" th:utext="${structuredData}"></script>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
+    <th:block th:replace="~{fragments/site.html :: headTags(${ncleanAdditionalPages.documentTitle}, ${ncleanAdditionalPages.documentDescription}, ${'/wroclaw/' + ncleanAdditionalPages.documentUrl}, null)}"></th:block>
+    <meta name="keywords" th:unless="${#strings.isEmpty(ncleanAdditionalPages.documentKeywords)}" th:content="${ncleanAdditionalPages.documentKeywords}" />
+    <th:block th:unless="${#lists.isEmpty(pairs)}" th:with="pair=${pairs[0]}">
+      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.after()}}" />
+      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.before()}}" />
+    </th:block>
   </head>
   <body>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-      <main class="container-fluid nclean-additional-main pt-4 pb-4">
-        <div class="nclean-additional-body-container pb-5">
-          <div th:if="${insertAt == null}" th:utext="${ncleanAdditionalPages.pageBody}">Ciało podstrony</div>
-          <div th:unless="${insertAt == null}">
-            <th:block th:utext="${ncleanAdditionalPages.pageBody.substring(0, insertAt)}">Wstęp</th:block>
-            <th:block th:if="${districtPrices != null}"><section th:replace="~{fragments/nclean-district-prices.html :: prices(${districtPrices})}"></section></th:block>
-            <th:block th:if="${gallery != null}"><section th:replace="~{fragments/nclean-gallery.html :: gallery(${service.name()}, ${gallery}, ${video})}"></section></th:block>
-            <th:block th:utext="${ncleanAdditionalPages.pageBody.substring(insertAt)}">Dalsza treść</th:block>
+    <th:block th:replace="~{fragments/site.html :: top(null, ${service?.key()})}"></th:block>
+    <!--/* Treść z panelu przechodzi przez PageLook: ten sam tekst, nagłówki, kotwice i linki, ale klasy zamiast wpisanych stylów. */-->
+    <main id="tresc" data-tresc th:attr="data-okolica=${area}">
+      <section class="hero onDark" th:if="${look.hero() != null}" th:classappend="${tiles != null} ? 'hero--area' : (${#lists.isEmpty(pairs)} ? 'hero--low')">
+        <div>
+          <p class="trail"><a th:href="@{/}">NCLEAN</a><a th:if="${area != null and districtsPage}" th:href="@{/wroclaw/pranie-tapicerki-dzielnice-wroclawia}">Dzielnice Wrocławia</a></p>
+          <th:block th:utext="${look.hero()}">Nagłówek, wstęp i ceny</th:block>
+        </div>
+        <th:block th:unless="${#lists.isEmpty(pairs)}"><div th:replace="~{fragments/houses.html :: houses(${pairs}, true)}"></div></th:block>
+        <th:block th:if="${tiles != null}"><div th:replace="~{fragments/quote.html :: ask(${tiles})}"></div></th:block>
+        <div th:if="${look.lead() != null}" th:utext="${look.lead()}">Pierwszy akapit</div>
+      </section>
+      <section class="band" th:if="${look.intro() != null}"><div class="intro" th:utext="${look.intro()}">Dalszy ciąg wstępu</div></section>
+
+      <!--/* Ceny na stronach dzielnic pochodzą ze stron usług, tutaj się ich nie wpisuje. */-->
+      <section class="band quoteBox" th:classappend="${look.mistPrices()} ? 'band--mist'" th:if="${districtPrices != null}">
+        <h2>Ile kosztuje pranie tapicerki?</h2>
+        <p>Pranie kanapy, narożnika, foteli i krzeseł, a także pranie materaca wyceniamy za sztukę. W aucie liczymy fotel, tylną kanapę albo komplet tapicerki. Dojazd gratis, a dokładną cenę podamy po zdjęciach.</p>
+        <div class="quoteServices">
+          <div th:each="s : ${districtPrices}">
+            <h3 th:text="${s.key.name()}">Usługa</h3>
+            <dl class="prices" th:unless="${s.value.isEmpty()}">
+              <div th:each="p : ${s.value}"><dt th:text="${p.name()}">Kanapa</dt><dd th:text="${p.amount()}">od 0 zł</dd></div>
+            </dl>
+            <div class="go">
+              <a class="btn" data-wycena th:href="@{/(usluga=${s.key.key()})} + '#Kontakt'" th:attr="aria-label=|Poproś o wycenę: ${s.key.name()}|">Poproś o wycenę</a>
+              <a th:href="@{${s.key.path()}}" th:text="|${s.key.name()}: ceny i zdjęcia|">Cały cennik</a>
+            </div>
           </div>
         </div>
-      </main>
-    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
-    <script th:src="@{/js/navbar.js}"></script>
+      </section>
+
+      <th:block th:if="${look.hero() != null}" th:utext="${look.before()}">Treść</th:block>
+      <div class="band plain" th:if="${look.hero() == null}" th:utext="${look.before()}">Treść bez wstępu</div>
+
+      <!--/* Zdjęcia i film z panelu usług („Realizacje”). */-->
+      <section class="band" id="realizacje" th:classappend="${look.mistGallery()} ? 'band--mist'" th:unless="${#lists.isEmpty(gallery)}">
+        <!--/* Zdjęcia dywanów są poglądowe, dopóki właściciel nie doda własnych. */-->
+        <h2 th:text="${service.key() == 'dywany'} ? 'Pranie wykładzin na zdjęciach' : 'Nasze realizacje'">Nasze realizacje</h2>
+        <div data-zdjecia>
+          <ul class="photos photos--wide">
+            <li th:each="photo, i : ${gallery}" th:if="${i.index lt 8}"><a th:href="${photo}"><img th:src="${#strings.replace(photo, '/uploads/', '/uploads/mini/320/')}" th:alt="|${service.name()}, ${service.key() == 'dywany' ? 'zdjęcie' : 'realizacja'} ${i.count}|" width="320" height="320" loading="lazy" decoding="async" /></a></li>
+          </ul>
+          <details class="morePhotos" th:if="${gallery.size() gt 8}">
+            <summary th:text="|Pokaż wszystkie zdjęcia (${gallery.size()})|">Pokaż wszystkie zdjęcia</summary>
+            <ul class="photos photos--wide">
+              <li th:each="photo, i : ${gallery}" th:if="${i.index ge 8}"><a th:href="${photo}"><img th:src="${#strings.replace(photo, '/uploads/', '/uploads/mini/320/')}" th:alt="|${service.name()}, ${service.key() == 'dywany' ? 'zdjęcie' : 'realizacja'} ${i.count}|" width="320" height="320" loading="lazy" decoding="async" /></a></li>
+            </ul>
+          </details>
+        </div>
+        <p class="allPrices" th:unless="${#strings.isEmpty(video)}"><a th:href="@{https://www.youtube.com/watch(v=${video})}" target="_blank" rel="noopener">Zobacz film z naszej pracy</a></p>
+      </section>
+
+      <th:block th:utext="${look.after()}">Dalsza treść</th:block>
+    </main>
+    <footer th:replace="~{fragments/site.html :: foot}"></footer>
+    <nav th:replace="~{fragments/site.html :: bar(${service?.key()})}"></nav>
   </body>
 </html>

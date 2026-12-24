@@ -9,8 +9,10 @@ message = 'Ile kosztuje pranie 2 foteli? <b>Wrocław</b>'
 
 def submit(page, offline=False):
     page.goto(base + '/')
+    page.click('#zgoda [data-zgoda=nie]')
     form = page.locator('form[action="/send-email"]')
     form.locator('[name=name]').fill('Biuro 2')
+    form.locator('.moreFields > summary').click()
     form.locator('[name=email]').fill('biuro@example.invalid')
     form.locator('[name=telephone]').fill('+48 600 000 111')
     form.locator('[name=message]').fill(message)

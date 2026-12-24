@@ -23,11 +23,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.Ncleanblogapp.errors.UnauthorizedException;
 import com.example.Ncleanblogapp.models.Account;
+import com.example.Ncleanblogapp.dto.PostDto;
 import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.services.AccountService;
 import com.example.Ncleanblogapp.services.FileService;
 import com.example.Ncleanblogapp.services.FormRejected;
 import com.example.Ncleanblogapp.services.PostService;
+import com.example.Ncleanblogapp.services.PageLook;
 import com.example.Ncleanblogapp.services.ServicePages;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -67,7 +69,7 @@ public class PostController {
                 .sorted(java.util.Comparator.comparing((Post other) -> ServicePages.related(other) != service)
                     .thenComparing(Post::getId, java.util.Comparator.reverseOrder())).limit(3).toList());
             model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", ServicePages.postBody(post.getBody()));
+            model.addAttribute("postBody", PageLook.article(post.getBody(), service == null ? null : service.key())).addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
             model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
             return "blog-post";
         } else {
@@ -85,7 +87,7 @@ public class PostController {
             Post post = optionalPost.get();
             model.addAttribute("post", post);
             model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", ServicePages.postBody(post.getBody()));
+            model.addAttribute("postBody", PageLook.article(post.getBody(), null)).addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
             model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
             return "blog-post";
         } else {

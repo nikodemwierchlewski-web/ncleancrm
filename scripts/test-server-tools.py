@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -147,6 +148,36 @@ with tempfile.TemporaryDirectory() as folder:
         raise SystemExit('Kopia na pełnym dysku')
     except ValueError:
         assert [copy.name[12:13] for copy in nightly.automatic(copies)] == ['6', '5'] and (copies / 'cms-20260101T120000000001Z').is_dir()
+# Bezpiecznik SEO: zgubiona fraza, nagłówek, adres albo treść to błąd, a samo nowe ułożenie strony nie.
+import seo_guard  # noqa: E402
+
+
+def site_copy(**changed):
+    text = ' '.join(f'słowo{chr(97 + first)}{chr(97 + second)}' for first in range(10) for second in range(20))
+    page = lambda path, title, body: ('<!doctype html><html><head><title>%s</title><meta name="description" content="Opis %s">'
+        '<link rel="canonical" href="https://nclean.pl%s"></head><body><nav><a href="/blog">Blog</a></nav><main>%s</main></body></html>') % (title, title, path, body)
+    pages = {
+        '/': page('/', 'Start', '<h1>Pranie tapicerki Wrocław</h1><p>Pranie kanapy z dojazdem. %s</p><a href="/wroclaw/Usluga">Usługa</a>' % text),
+        '/wroclaw/Usluga': page('/wroclaw/Usluga', 'Usługa', '<h1>Pranie kanapy</h1><p>Pranie narożnika i kanapy. %s</p>' % text),
+    }
+    pages.update({'/' if key == 'start' else '/wroclaw/Usluga': value(pages['/' if key == 'start' else '/wroclaw/Usluga']) for key, value in changed.items()})
+    return {'sitemap': sorted(pages), 'pages': {path: {'code': 200, **seo_guard.print_of(path, body)} if body else {'code': 404} for path, body in pages.items()}}
+
+
+def found(**changed):
+    return [(weight, path) for weight, path, _ in seo_guard.compare(site_copy(), site_copy(**changed))]
+
+
+assert found() == []
+assert found(usluga=lambda text: text.replace('<main>', '<main><div class="nowy">').replace('</main>', '</div></main>')) == []
+assert found(usluga=lambda text: None) == [(2, '/wroclaw/Usluga')]
+assert found(usluga=lambda text: text.replace('narożnika', 'mebli')) == [(2, '/wroclaw/Usluga')]
+assert found(usluga=lambda text: text.replace('<h1>Pranie kanapy</h1>', '<h2>Pranie kanapy</h2>')) == [(2, '/wroclaw/Usluga')]
+assert found(usluga=lambda text: text.replace('</head>', '<meta name="robots" content="noindex"></head>')) == [(2, '/wroclaw/Usluga')]
+assert found(start=lambda text: text.replace('/wroclaw/Usluga', '/blog')) == [(2, '/wroclaw/Usluga')]
+assert found(start=lambda text: re.sub(r'słowo[f-j]\w+', '', text)) == [(2, '/')]
+assert found(start=lambda text: text.replace('<title>Start', '<title>Początek')) == [(1, '/')]
 print('PASS nightly copies: which stay, failed copy, interrupted copy, full disk, copies made by hand')
+print('PASS SEO guard: missing page, phrase, heading, link and text, blocked page, new layout is fine')
 print('PASS server update: order, wrong checksum, wrong database, failed backup, version that does not start, file rights')
 print('PASS server restore: own copy, copy from the computer, damaged copy, Polish letter order')

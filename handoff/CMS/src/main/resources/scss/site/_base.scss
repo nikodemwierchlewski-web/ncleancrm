@@ -1,0 +1,271 @@
+@font-face {
+  font-family: "Montserrat";
+  src: url("../font/montserrat.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --ink: #06283d;
+  --soft: #41596b;
+  --deep: #004aad;
+  --sea: #0f78b0;
+  --sky: #66bfff;
+  --mist: #edf6fe;
+  --line: #c5dcf0;
+  --go: #1a7f3c;
+  --go-dark: #14632f;
+  --star: #ffc83d;
+  --bad: #b3261e;
+  --wave: linear-gradient(118deg, var(--sea), var(--deep) 58%);
+  --bar: 0px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 5.5rem;
+}
+
+// Płynne przewijanie dopiero po wczytaniu, żeby wejście z kotwicą nie jechało przez całą stronę.
+html.ready {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 1rem/1.6 "Montserrat", "Montserrat zapas", Arial, sans-serif;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2rem, 1.25rem + 3.2vw, 3.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-size: clamp(1.55rem, 1.25rem + 1.4vw, 2.3rem);
+}
+
+h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+h2 + p,
+h2 + :is(ul, ol),
+h2 + .caption {
+  margin-top: 0.6rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+img,
+svg,
+iframe {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+a {
+  color: var(--deep);
+  text-underline-offset: 0.18em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+summary {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--deep);
+  outline-offset: 3px;
+}
+
+.onDark :focus-visible,
+.onDark:focus-visible {
+  outline-color: var(--star);
+}
+
+// Pole wewnątrz ciemnej sekcji leży na białej karcie.
+.onDark :is(.sheet, .ask, .contactForm, .quoteBox) :focus-visible {
+  outline-color: var(--deep);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Sekcja na całą szerokość, treść w kolumnie do 70rem.
+.band {
+  padding: clamp(2.75rem, 6vw, 5rem) max(1rem, calc((100% - 70rem) / 2));
+
+  > h2 + p {
+    max-width: 44rem;
+  }
+
+  &--mist {
+    background: var(--mist);
+  }
+
+  &--deep {
+    background: var(--wave);
+    color: #fff;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.7rem 1.4rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--go);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--go-dark);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &--line {
+    background: transparent;
+    border-color: currentColor;
+    color: var(--deep);
+
+    &:hover {
+      background: var(--mist);
+    }
+  }
+
+  &--light {
+    background: #fff;
+    color: var(--deep);
+
+    &:hover {
+      background: var(--mist);
+    }
+  }
+}
+
+.onDark .btn--line {
+  color: #fff;
+
+  &:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+}
+
+.skip {
+  position: absolute;
+  z-index: 50;
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  transform: translateY(-120%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+.fieldError:empty {
+  display: none;
+}
+
+.fieldError {
+  margin-top: 0.35rem;
+  color: var(--bad);
+  font-weight: 600;
+  font-size: 0.925rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ready {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

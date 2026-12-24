@@ -1,20 +1,13 @@
 <!doctype html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <th:block th:replace="~{fragments/site.html :: headTags('Polityka prywatności | NCLEAN', null, '/polityka-prywatnosci', null)}"></th:block>
     <meta name="robots" content="noindex" />
-    <link rel="stylesheet" th:href="@{/css/nclean-icons.css}" />
-    <link rel="stylesheet" th:href="@{/css/nclean-pages.css}" />
-    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/nclean-favicon-32x32.png}" />
-    <link rel="canonical" href="https://nclean.pl/polityka-prywatnosci" />
-    <title>Polityka prywatności | NCLEAN</title>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
   </head>
   <body>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container policyPage">
+    <th:block th:replace="~{fragments/site.html :: top(null, null)}"></th:block>
+    <main id="tresc" class="band">
+      <div class="text">
       <h1>Polityka prywatności</h1>
       <p>Obowiązuje na nclean.pl i w kalendarzu rezerwacji.</p>
 
@@ -79,13 +72,14 @@
         Może też odczytać e-mail, telefon i adres wpisane w formularzu i użyć ich w zaszyfrowanej postaci (skrót) do pomiaru i dopasowania reklam.
         Bez zgody znacznik się nie wczytuje.
       </p>
-      <p><button type="button" class="policyButton" data-zgoda-ustawienia hidden>Zmień decyzję o cookies</button></p>
+      <p><button type="button" class="btn btn--line" data-zgoda-ustawienia hidden>Zmień decyzję o cookies</button></p>
       <p><strong>Mapa i film:</strong> mapa Google wczytuje się dopiero po kliknięciu „Pokaż mapę”. Film w opisie usługi pochodzi z YouTube w trybie ograniczonych cookies. Google otrzymuje wtedy adres IP i może zapisać własne cookies.</p>
 
       <h2>Liczenie kliknięć w telefon</h2>
       <p>Liczymy, ile razy dziennie ktoś dotknął naszego numeru i z jakiego źródła trafił na stronę. Zapisujemy samą sumę, bez cookies i bez danych, po których można rozpoznać osobę.</p>
+      </div>
     </main>
-    <div th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"></div>
-    <script defer th:src="@{/js/navbar.js}"></script>
+    <footer th:replace="~{fragments/site.html :: foot}"></footer>
+    <nav th:replace="~{fragments/site.html :: bar(null)}"></nav>
   </body>
 </html>

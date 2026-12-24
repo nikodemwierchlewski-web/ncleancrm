@@ -62,7 +62,7 @@ async function run(){
   form.querySelector('button').click();
   await tick();
   assert.ok(one('[data-results]').hidden);
-  assert.match(one('#nc-termin [role=status]').textContent,/niedostępny/);
+  assert.match(one('#nc-termin > [role=status]').textContent,/niedostępny/);
   assert.equal(one('form[action="/send-email"]').outerHTML,contact);
   assert.ok(one('#Home a[href="tel:+48696857244"]'));
   assert.ok(one('#Home a[href="#nc-termin"]'));

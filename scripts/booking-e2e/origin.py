@@ -48,26 +48,33 @@ def contact(browser):
     c = context(browser)
     p = c.new_page()
     p.goto(base + '/blog', referer='https://www.google.com/')
-    link = p.locator('.navQuote').first
+    p.click('.menuButton')
+    link = p.locator('#menu').get_by_role('link', name='Kontakt')
     href = link.get_attribute('href')
     link.click()
-    p.wait_for_selector(field, state='attached')
-    assert '_z' not in p.url and p.url.endswith('#Kontakt'), p.url
+    p.wait_for_url(base + '/#Kontakt')
     assert p.locator(field).input_value() == 'GOOGLE_SEO~/blog'
     p.reload()
     assert p.locator(field).input_value() == 'GOOGLE_SEO~/blog'
     p.go_back()
-    assert p.locator('.navQuote').first.get_attribute('href') == href
-    p.go_forward()
-    p.wait_for_selector(field, state='attached')
+    assert p.locator('#menu a', has_text='Kontakt').get_attribute('href') == href
+    # The quote window opens on the same page and the browser's back button closes it.
+    sheet = p.locator('dialog.sheet')
+    p.click('.bar .btn')
+    sheet.locator('[name=telephone]').wait_for()
+    p.go_back()
+    sheet.wait_for(state='hidden')
+    assert p.url == base + '/blog', p.url
+    p.click('.bar .btn')
     assert p.evaluate('localStorage.length + sessionStorage.length') == 0
     assert not [x for x in c.cookies() if 'GOOGLE' in x['value']]
-    for name, value in dict(name='Ola Blog', email='ola@example.invalid', telephone='600000301', message='Kanapa').items():
-        p.fill(f'form.contactForm [name={name}]', value)
-    p.click('form.contactForm button[type=submit]')
-    p.locator('#Kontakt [role=status]').wait_for()
+    sheet.locator('[name=telephone]').fill('600000301')
+    sheet.locator('[name=name]').fill('Ola Blog')
+    sheet.locator('button[type=submit]').click()
+    sheet.locator('[role=status]', has_text='Zapytanie wysłane').wait_for()
+    assert p.url == base + '/blog', p.url
     c.close()
-    print('PASS source survives links and reload without cookies or browser storage')
+    print('PASS source survives links, reload and the quote window without cookies or browser storage')
 
 
 def phone(browser):
@@ -91,6 +98,7 @@ def calendar(browser):
     c = context(browser)
     p = c.new_page()
     p.goto(base + '/?gclid=test')
+    p.click('#zgoda [data-zgoda=nie]')
     p.click('#nc-termin [data-load]')
     p.select_option('#nc-picker [name=service]', '3')
     p.select_option('#nc-picker [name=area]', '1')
@@ -98,7 +106,8 @@ def calendar(browser):
     p.locator('[data-times] a').first.wait_for()
     p.locator('[data-times] a').first.click()
     p.wait_for_selector('#terminy')
-    # Checking hours again must keep the source.
+    # Checking hours again must keep the source. The chosen service is folded into one line.
+    p.click('.choice > summary')
     p.click('form[method=get] button')
     p.wait_for_selector('#terminy')
     assert p.locator('#terminy [name=_z]').input_value() == 'GOOGLE_ADS~/'

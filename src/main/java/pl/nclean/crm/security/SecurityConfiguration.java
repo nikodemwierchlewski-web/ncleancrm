@@ -34,7 +34,7 @@ public class SecurityConfiguration {
                         principal.get().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_OWNER"))))
                 // Anonymous counter without personal data, works also before the public calendar opens.
                 .requestMatchers(HttpMethod.POST,PHONE_CLICK).permitAll()
-                .requestMatchers("/login","/css/**","/js/**","/font/**","/pixel/**","/icons.svg","/error","/manifest.webmanifest","/sw.js","/offline.html","/pwa/icon-192.png","/pwa/icon-512.png").permitAll()
+                .requestMatchers("/login","/css/**","/js/**","/font/**","/pixel/**","/icons.svg","/error","/manifest.webmanifest","/sw.js","/offline.html","/pwa/icon-192.png","/pwa/icon-512.png","/pwa/logo.webp").permitAll()
                 .anyRequest().hasRole("OWNER"))
             .headers(headers -> headers
                 // The CRM shares nclean.pl with the public site, so it must not decide for other subdomains.

@@ -65,18 +65,21 @@ with sync_playwright() as pw:
     c.close()
     print('PASS consent can be given and withdrawn in the footer')
 
-    # Consent is remembered and a sent form is reported without the usual delay.
+    # Consent is remembered and a sent form is reported at once.
     c, p, outside = visit(b)
     p.goto(base + '/')
     p.locator('#zgoda [data-zgoda=tak]').click()
     p.wait_for_function('window.stub===1')
-    for name, value in dict(name='Test Zgoda', email='z@example.invalid', telephone='600 000 303', message='Kanapa').items():
+    for name, value in dict(telephone='600 000 303', name='Test Zgoda').items():
         p.fill(f'form.contactForm [name={name}]', value)
     p.click('form.contactForm button[type=submit]')
     p.locator('#Kontakt [role=status]').wait_for()
-    p.wait_for_function('window.stub===1', timeout=2500)
-    assert events(p)[:3] == ['consent', 'gtm.js', 'nclean_zapytanie'], events(p)
-    assert p.locator('#zgoda').is_hidden()
+    assert events(p) == ['consent', 'gtm.js', 'nclean_lejek_kontakt', 'nclean_zapytanie'], events(p)
+    # The next page waits for nobody's answer and Google starts after the page itself.
+    p.goto(base + '/blog')
+    assert p.locator('#zgoda').is_hidden() and p.evaluate('window.stub') is None
+    p.wait_for_function('window.stub===1')
+    p.goto(base + '/')
     # An old answer expires.
     p.evaluate("localStorage.setItem('nclean_zgoda_1','tak:'+(Date.now()-181*864e5))")
     p.reload()
@@ -91,7 +94,7 @@ with sync_playwright() as pw:
     p.wait_for_timeout(500)
     assert [x for x in outside if x.startswith('https://www.google.com/maps/embed')], outside
     p.goto(base + '/')
-    p.locator('.formPrivacy a').click()
+    p.locator('.formNote a').first.click()
     p.wait_for_url('**/polityka-prywatnosci')
     p.locator('main [data-zgoda-ustawienia]').click()
     assert p.locator('#zgoda').is_visible()

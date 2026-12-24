@@ -1,0 +1,63 @@
+/* Publiczna rezerwacja terminu. Ten sam wygląd co strona nclean.pl (handoff/CMS/src/main/resources/scss/site). */
+@font-face {font-family:Montserrat;src:url('../font/Montserrat.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root {--ink:#06283d;--soft:#41596b;--deep:#004aad;--sky:#66bfff;--mist:#edf6fe;--line:#c5dcf0;--go:#1a7f3c;--go-dark:#14632f;--bad:#b3261e}
+*,*::before,*::after {box-sizing:border-box}
+html {-webkit-text-size-adjust:100%}
+body {margin:0;background:var(--mist);color:var(--ink);font:400 1rem/1.6 Montserrat,Arial,sans-serif;overflow-wrap:break-word}
+h1,h2,p {margin:0}
+h1,h2 {font-weight:800;line-height:1.15;letter-spacing:-.015em;text-wrap:balance}
+h1 {font-size:clamp(1.75rem,1.4rem + 1.6vw,2.5rem)}
+h2 {font-size:1.35rem}
+a {color:var(--deep);text-underline-offset:.18em}
+button,input,select {font:inherit;color:inherit}
+[hidden] {display:none!important}
+:focus-visible {outline:3px solid var(--deep);outline-offset:3px}
+body>header {display:flex;align-items:center;justify-content:space-between;min-height:3.75rem;padding:.35rem max(1rem,calc((100% - 46rem)/2));background:#fff;box-shadow:0 1px 0 var(--line)}
+.logo {height:3rem;aspect-ratio:500/352;overflow:hidden}
+.logo img {display:block;width:100%;height:auto;margin-top:-7.6%}
+.call {display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .4rem;font-weight:700;text-decoration:none}
+main {max-width:46rem;margin:auto;padding:1.5rem 1rem 4rem}
+h1 + p {margin-top:.6rem}
+form,section,.choice {margin-top:1.1rem;padding:clamp(1rem,4vw,1.75rem);border:2px solid var(--line);border-radius:20px;background:#fff}
+section p,section a {display:block;margin-top:.75rem}
+.demo {margin-bottom:1rem;padding:.6rem .8rem;border-radius:10px;background:#fff1cd;color:#60400e;font-size:.9rem}
+label {display:block;min-width:0;margin-top:1rem;font-weight:700}
+label small {display:block;margin-top:.35rem;color:var(--soft);font-size:.875rem;font-weight:400;line-height:1.45}
+:is(input:not([type=radio]),select) {display:block;width:100%;min-width:0;min-height:3.1rem;margin-top:.3rem;padding:.6rem .8rem;border:2px solid #7d95a6;border-radius:10px;background:#fff;font-size:1.05rem;font-weight:400}
+:is(input,select):focus {border-color:var(--deep)}
+select {cursor:pointer}
+form>label:first-of-type,form>p:first-child {margin-top:0}
+form p {margin-top:.4rem}
+.pair {display:grid;gap:0 1rem;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))}
+button {width:100%;min-height:3.25rem;margin-top:1.25rem;padding:.7rem 1.4rem;border:0;border-radius:10px;background:var(--deep);color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer}
+button:hover {background:#003a89}
+/* Zielony, jak na stronie, oznacza wysłanie zgłoszenia. */
+#terminy button {background:var(--go)}
+#terminy button:hover {background:var(--go-dark)}
+button:disabled {opacity:.75;cursor:wait}
+summary {min-height:2.75rem;padding:.6rem 0;color:var(--deep);font-weight:600;cursor:pointer}
+form details {margin-top:.4rem}
+.choice {padding-block:.4rem}
+.choice>summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none;color:var(--ink);font-weight:700}
+.choice>summary::-webkit-details-marker {display:none}
+.choice>summary span:last-child {color:var(--deep);text-decoration:underline;text-underline-offset:.18em}
+.choice>summary small {display:block;color:var(--soft);font-weight:400}
+.choice form {margin:0;padding:0 0 1rem;border:0}
+#terminy h2:not(:first-of-type) {margin-top:2rem}
+.hint,.note {color:var(--soft);font-size:.925rem;line-height:1.5}
+.slots {display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr));gap:.5rem;margin-top:1rem}
+.slots b {grid-column:1/-1}
+.by-day .slots b {display:none}
+.slots label {position:relative;margin:0}
+.slots input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.slots span {display:grid;place-items:center;min-height:3rem;padding:.3rem;border:2px solid var(--line);border-radius:10px;background:#fff;text-align:center;line-height:1.2}
+.slots label:hover :enabled + span {border-color:var(--deep)}
+.slots :checked + span {border-color:var(--deep);background:var(--deep);color:#fff}
+.slots :focus-visible + span {outline:3px solid var(--deep);outline-offset:3px}
+.slots :disabled + span {border-color:transparent;background:#eef1f4;color:#55656f;font-size:.8rem;font-weight:400}
+.ask {display:flex;align-items:center;gap:.6rem;min-height:2.75rem;font-weight:600}
+.ask input {width:1.25rem;height:1.25rem;margin:0;accent-color:var(--deep)}
+.note {margin-top:.75rem}
+[role=alert] {margin-top:1rem;padding:.7rem .9rem;border-radius:10px;background:#fdeceb;color:var(--bad);font-weight:600;scroll-margin:16px 0 60vh}
+[role=alert]:focus {outline:none}
+@media(prefers-reduced-motion:reduce) {* {transition:none!important}}

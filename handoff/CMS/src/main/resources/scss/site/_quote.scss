@@ -1,0 +1,536 @@
+// Szybka wycena: lista rzeczy z cennika, numer telefonu i imię. Ta sama w oknie i na /cennik.
+.contactForm {
+  label,
+  legend {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-weight: 700;
+
+    small {
+      color: var(--soft);
+      font-weight: 400;
+    }
+  }
+
+  // 16 px i więcej, inaczej iPhone powiększa całą stronę po dotknięciu pola.
+  :is(input, select, textarea):not([type="hidden"]) {
+    width: 100%;
+    min-height: 3.1rem;
+    padding: 0.6rem 0.8rem;
+    border: 2px solid #7d95a6;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 1.05rem;
+
+    &:focus {
+      border-color: var(--deep);
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--bad);
+    }
+  }
+
+  textarea {
+    display: block;
+    min-height: 6rem;
+    resize: vertical;
+  }
+
+  > div,
+  > details,
+  > .fieldPair {
+    margin-top: 0.9rem;
+  }
+
+  > div:first-of-type {
+    margin-top: 0;
+  }
+
+  > .sumLine:not([hidden]) + div:first-of-type,
+  > .groups + .sumLine[hidden] + div:first-of-type {
+    margin-top: 1.1rem;
+  }
+
+  [type="submit"] {
+    width: 100%;
+    margin-top: 1.1rem;
+    font-size: 1.15rem;
+
+    &[aria-disabled="true"] {
+      opacity: 0.75;
+    }
+  }
+}
+
+.orBook {
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+
+  a {
+    display: inline-block;
+    padding: 0.35rem 0;
+    font-weight: 700;
+  }
+}
+
+.orBook + .formNote {
+  margin-top: 0.4rem;
+}
+
+.formNote {
+  margin-top: 0.75rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.moreFields > summary,
+.groups > details > summary,
+.blogTools > summary,
+.morePhotos > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--deep);
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    background: currentColor;
+    mask: var(--i-down) center / contain no-repeat;
+  }
+
+  [open] > &::after {
+    transform: rotate(180deg);
+  }
+}
+
+.moreFields {
+  > summary {
+    padding: 0.5rem 0;
+    font-weight: 600;
+  }
+
+  > div + div {
+    margin-top: 0.9rem;
+  }
+}
+
+.contactSent {
+  h2,
+  h3 {
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+
+  p {
+    margin-top: 0.6rem;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 1.1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .btn {
+    width: 100%;
+  }
+}
+
+.pickFirst {
+  padding: 0;
+  list-style: none;
+}
+
+// Wiersz cennika: nazwa, cena i licznik.
+.priceBox {
+  h2 {
+    font-size: 1.35rem;
+  }
+
+  > ul,
+  > div > ul {
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.priceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.9rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  p {
+    color: var(--soft);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  &.picked {
+    margin-inline: -0.6rem;
+    padding-inline: 0.6rem;
+    border-radius: 10px;
+    background: var(--mist);
+  }
+}
+
+.priceAmount {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--deep);
+}
+
+.priceQty {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--deep);
+
+    &:hover {
+      background: var(--mist);
+    }
+  }
+
+  // Zanim ktoś coś doda, widać sam przycisk „Dodaj”.
+  .priceRow:not(.picked) & {
+    :is([data-zmiana="-1"], label) {
+      display: none;
+    }
+
+    [data-zmiana="1"] {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      width: auto;
+      padding: 0 0.9rem 0 0.7rem;
+      font-weight: 700;
+    }
+  }
+
+  .picked & [data-zmiana] span {
+    display: none;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    font-weight: 700;
+  }
+
+  input:not([type="hidden"]) {
+    width: 2.4rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      margin: 0;
+      -webkit-appearance: none;
+    }
+  }
+
+  &--area input:not([type="hidden"]) {
+    width: 3.2rem;
+  }
+}
+
+.sumLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.75rem 0 0;
+
+  output {
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+
+  small {
+    flex-basis: 100%;
+    color: var(--soft);
+  }
+}
+
+.groups {
+  > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    color: var(--deep);
+    font-weight: 700;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] > summary .i {
+    transform: rotate(45deg);
+  }
+
+  > details {
+    border-bottom: 1px solid var(--line);
+
+    > summary {
+      padding: 0.75rem 0;
+      font-weight: 600;
+    }
+
+    > ul {
+      padding: 0 0 0.5rem;
+      list-style: none;
+    }
+  }
+}
+
+// Okno wyceny. Na telefonie wysuwa się od dołu, dach ma z domku w logo.
+.sheet {
+  width: 100%;
+  max-width: 33rem;
+  max-height: none;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+
+  &::backdrop {
+    background: rgb(6 40 61 / 0.62);
+  }
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 0.5rem);
+    animation: rise 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  > svg {
+    flex: none;
+    display: block;
+    width: 100%;
+    height: 3.25rem;
+    margin-bottom: -1px;
+    overflow: visible;
+  }
+
+  .roofFill {
+    fill: #fff;
+  }
+
+  .roofLine {
+    fill: none;
+    stroke: var(--sky);
+    stroke-width: 9px;
+  }
+
+  @media (min-width: 44rem) {
+    margin: auto;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
+  }
+}
+
+.sheetIn {
+  flex: 1 1 auto;
+  min-height: 12rem;
+  padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+
+  @media (min-width: 44rem) {
+    padding: 0 2rem 1.75rem;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .contactForm,
+  .contactSent {
+    padding: 0;
+    border-radius: 0;
+  }
+}
+
+.sheetTop {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-inline: -1rem;
+  padding: 0 0.5rem 0.4rem 1rem;
+  background: #fff;
+
+  h2 {
+    font-size: 1.45rem;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: none;
+    font-size: 1.1rem;
+  }
+}
+
+.sheetWait {
+  padding: 1.5rem 0 2rem;
+  text-align: center;
+}
+
+body:has(.sheet[open], .viewer[open]) {
+  overflow: hidden;
+}
+
+// Strona /cennik: lista po lewej, wycena obok. Na telefonie suma jedzie na dole.
+.pricePage {
+  display: grid;
+  gap: 2rem 4rem;
+
+  @media (min-width: 66rem) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .priceBox + .priceBox {
+    margin-top: 2.25rem;
+  }
+
+  .priceMore {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0;
+    font-weight: 600;
+  }
+}
+
+.pricePanel {
+  scroll-margin-top: 1rem;
+
+  > div {
+    padding: 1.25rem 1rem;
+    border: 2px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+
+    @media (min-width: 44rem) {
+      padding: 1.5rem;
+    }
+  }
+
+  .contactForm,
+  .contactSent {
+    padding: 0;
+  }
+
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.45rem;
+  }
+
+  @media (min-width: 66rem) {
+    position: sticky;
+    top: 5.75rem;
+    max-height: calc(100vh - 6.75rem);
+    overflow-y: auto;
+  }
+}
+
+.pickedList {
+  margin-bottom: 0.25rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.priceSum {
+  position: fixed;
+  z-index: 31;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+  background: var(--ink);
+  color: #fff;
+
+  p {
+    line-height: 1.25;
+  }
+
+  output {
+    display: block;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  small {
+    font-size: 0.8rem;
+  }
+
+  @media (min-width: 66rem) {
+    display: none;
+  }
+}

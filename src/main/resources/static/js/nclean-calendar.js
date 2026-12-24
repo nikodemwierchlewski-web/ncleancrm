@@ -36,22 +36,17 @@
     });
   }
   locationHint(document.querySelector('body.public-form form[method=get] select[name=area]'));
+  // Nowa strona ma gotowe miejsce z nagłówkiem, opisem i linkiem. Na starej kalendarz dokłada całą sekcję.
+  const place=document.querySelector('#nc-termin[data-calendar-slot]');
   const hero=document.querySelector('main #Home');
-  if(location.pathname!=='/' || !hero || document.getElementById('nc-termin'))return;
-  const phone=hero.querySelector('a[href^="tel:"]');
+  if(location.pathname!=='/' || document.getElementById('nc-picker') || !place && !hero)return;
   const booking='/crm/rezerwacja';
   const css=document.createElement('link');
   css.rel='stylesheet';
   css.href='/crm/css/nclean-calendar.css?v=2'; // Starsze wydania kazały przeglądarce trzymać ten plik przez rok.
   document.head.append(css);
-  const section=document.createElement('section');
-  section.id='nc-termin';
-  section.setAttribute('aria-labelledby','nc-heading');
-  section.innerHTML=`
-    <h2 id="nc-heading">Sprawdź termin we Wrocławiu</h2>
-    <p>Wybierz usługę i dzielnicę. Termin potwierdzimy po sprawdzeniu zgłoszenia i zdjęcia.</p>
-    <button type="button" data-load aria-expanded="false" aria-controls="nc-picker">Pokaż kalendarz</button>
-    <p role="status"></p>
+  const section=place||document.createElement('section');
+  const picker=`
     <form hidden id="nc-picker">
       <div class="nc-fields">
         <label>Usługa<select name="service" required></select></label>
@@ -65,19 +60,39 @@
       </details>
       <button type="submit">Sprawdź dostępność</button>
     </form>
+    <p role="status"></p>
     <div hidden data-results>
       <label>Dzień<select data-day></select></label>
       <div data-times></div>
       <a data-ask>Zapytaj o inny termin</a>
-    </div>
+    </div>`;
+  if(place){
+    const link=place.querySelector('[data-load]'),button=document.createElement('button');
+    Object.assign(button,{type:'button',className:link.className,textContent:link.textContent});
+    button.dataset.load='';
+    link.replaceWith(button);
+    place.insertAdjacentHTML('beforeend',picker);
+  }else{
+    section.id='nc-termin';
+    section.setAttribute('aria-labelledby','nc-heading');
+    section.innerHTML=`
+    <h2 id="nc-heading">Sprawdź termin we Wrocławiu</h2>
+    <p>Wybierz usługę i dzielnicę. Termin potwierdzimy po sprawdzeniu zgłoszenia i zdjęcia.</p>
+    <button type="button" data-load>Pokaż wolne godziny</button>${picker}
     <p><a href="#Kontakt">Poproś o wycenę przez formularz kontaktowy</a></p>`;
-  // The site keeps room for both parts, so nothing below them moves.
-  const slot=document.querySelector('[data-calendar-slot]');
-  if(slot)slot.append(section);else hero.after(section);
+    hero.after(section);
+    const phone=hero.querySelector('a[href^="tel:"]'),cta=document.createElement('a');
+    cta.className='nc-calendar-link';
+    cta.href='#nc-termin';
+    cta.textContent='Sprawdź termin';
+    phone?.after(cta);
+  }
   const one=selector=>section.querySelector(selector);
   const form=one('form'),load=one('[data-load]'),status=one('[role=status]');
   const day=one('[data-day]'),results=one('[data-results]'),times=one('[data-times]');
-  let controller,days,selection,options;
+  let controller,catalog,days,selection,options,applied='';
+  load.setAttribute('aria-expanded','false');
+  load.setAttribute('aria-controls','nc-picker');
   async function get(query=''){
     controller?.abort();
     const current=controller=new AbortController();
@@ -97,11 +112,47 @@
       return null;
     }finally{clearTimeout(timeout);}
   }
+  // Strona podaje, co klient już wybrał: [[pozycja z cennika, ilość]] i osiedle. Nieznaną nazwę klient wybiera sam.
+  function known(){
+    const address=new URLSearchParams(location.search);
+    const picks=window.ncleanWybrane?.length?window.ncleanWybrane:address.getAll('wybrane').map(row=>{
+      const cut=row.lastIndexOf('*');
+      return [row.slice(0,cut),Number(row.slice(cut+1))];
+    });
+    const counts=new Map();
+    for(const [name,count] of picks)for(const service of catalog.services){
+      const units=service.site?.[name];
+      if(units && count>0)counts.set(service.id,Math.round(((counts.get(service.id)||0)+units*count)*100)/100);
+    }
+    return {counts,town:window.ncleanOkolica||address.get('dzielnica')||''};
+  }
+  function apply(){
+    const {counts,town}=known(),same=JSON.stringify([...counts])+town;
+    if(same===applied)return;
+    applied=same;
+    if(counts.size){
+      const [[main,qty],...others]=counts;
+      form.elements.service.value=String(main);
+      form.elements.qty.value=qty;
+      for(const field of section.querySelectorAll('[data-items] input'))field.value='';
+      form.elements.service.dispatchEvent(new Event('change',{bubbles:true}));
+      for(const [id,count] of others)form.elements['extra_'+id].value=count;
+      one('[data-extras]').open=others.length>0;
+    }
+    const hint=one('[data-location-hint] input');
+    if(town && hint && !form.elements.area.value){
+      hint.value=town;
+      hint.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    // Usługa i dzielnica znane, więc od razu pokazujemy godziny.
+    if(counts.size && form.elements.area.value)form.requestSubmit();
+  }
   async function open(){
-    if(!form.hidden || load.disabled)return;
+    if(load.disabled)return;
+    if(!form.hidden)return apply();
     load.disabled=true;
     status.textContent='Pobieranie usług…';
-    const catalog=await get();
+    catalog=await get();
     load.disabled=false;
     if(!catalog)return;
     if(!catalog.services?.length || !catalog.areas?.length){
@@ -146,17 +197,15 @@
     form.hidden=false;
     status.textContent='';
     form.elements.service.focus({preventScroll:true});
-  }
-  if(phone){
-    const cta=document.createElement('a');
-    cta.className='nc-calendar-link';
-    cta.href='#nc-termin';
-    cta.textContent='Sprawdź termin';
-    cta.addEventListener('click',open);
-    const place=hero.querySelector('[data-calendar-button]');
-    if(place)place.append(cta);else phone.after(cta);
+    apply();
   }
   load.addEventListener('click',open);
+  // Każdy link „Sprawdź termin” od razu otwiera kalendarz, także z innej strony.
+  document.addEventListener('click',event=>{
+    const link=event.target.closest?.('a[href$="#nc-termin"]');
+    if(link && link.pathname===location.pathname)open();
+  });
+  if(location.hash==='#nc-termin')open();
   function url(slot){
     const query=new URLSearchParams(selection);
     query.set('preferred',slot);
@@ -168,7 +217,7 @@
       const button=document.createElement(slot.free?'a':'span');
       button.textContent=slot.time.slice(11,16)+(slot.free?'':' zajęte');
       if(slot.free)button.href=url(slot.time);
-      if(slot.time===options.suggested)button.textContent+=' · proponujemy';
+      if(slot.time===options.suggested){button.textContent+=', najbliższy';button.dataset.first='';}
       times.append(button);
     }
   }
@@ -196,8 +245,8 @@
     }
     day.replaceChildren();
     for(const [key,slots] of days){
-      const label=key.split('-').reverse().join('.')+' · wolne godziny: '+slots.filter(s=>s.free).length;
-      day.add(new Option(label,key));
+      const name=new Date(key+'T12:00').toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
+      day.add(new Option(name+', wolne godziny: '+slots.filter(s=>s.free).length,key));
     }
     day.parentElement.hidden=!days.size;
     if(options.suggested)day.value=options.suggested.slice(0,10);
@@ -205,5 +254,6 @@
     one('[data-ask]').href=url('ask');
     showDay();
     results.hidden=false;
+    results.scrollIntoView?.({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   });
 })();

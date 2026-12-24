@@ -35,6 +35,13 @@ record PickedServices(Map<String,BigDecimal> amounts,List<String> unmatched) {
         entry("Pranie wykładziny",new Match("Pranie wykładziny",1)),
         entry("Polerowanie reflektorów",new Match("Polerowanie pary reflektorów",1)));
 
+    /** Website names of one CRM service with their units, so the calendar on nclean.pl can start from the client's list. */
+    static Map<String,Integer> siteNames(String service){
+        var names=new TreeMap<String,Integer>();
+        SERVICES.forEach((name,match)->{if(match.service().equals(service)) names.put(name,match.units());});
+        return names;
+    }
+
     /** @param available names of the services the owner still offers */
     static PickedServices read(String message,Set<String> available){
         var amounts=new LinkedHashMap<String,BigDecimal>();

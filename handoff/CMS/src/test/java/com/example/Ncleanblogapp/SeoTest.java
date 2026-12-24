@@ -132,7 +132,8 @@ class SeoTest {
     @Test void onlyFilesWithContentInTheNameStayInTheBrowser() throws Exception {
         String missing=mvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code",404)
             .with(r->{r.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);return r;})).andReturn().getResponse().getContentAsString();
-        var link=java.util.regex.Pattern.compile("/css/nclean-icons-[0-9a-f]{32}\\.css").matcher(missing);
+        // site.css powstaje dopiero przy budowaniu strony, więc sprawdzamy skrypt.
+        var link=java.util.regex.Pattern.compile("/js/site-[0-9a-f]{32}\\.js").matcher(missing);
         assertTrue(link.find());
         mvc.perform(get(link.group())).andExpect(status().isOk()).andExpect(header().string("Cache-Control","max-age=2592000, public"));
         String tag=mvc.perform(get("/css/nclean-icons.css")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-cache, public"))
@@ -160,13 +161,13 @@ class SeoTest {
         when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
         when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-samochodowej-wroclaw")).thenReturn(page("pranie-tapicerki-samochodowej-wroclaw","Auta | NCLEAN"));
         String html=mvc.perform(get("/wroclaw/"+slug)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        int box=html.indexOf("nclean-quote-box");
-        assertTrue(html.indexOf("<h1>Gaj</h1></section>")<box && box<html.indexOf("DALEJ"),html);
+        int box=html.indexOf("quoteBox");
+        assertTrue(html.contains("<h1>Gaj</h1>") && html.indexOf("<h1>Gaj</h1>")<box && box<html.indexOf("DALEJ"),html);
         assertTrue(html.contains("<dt>Kanapa</dt><dd>od 120 zł</dd>"),html);
         assertTrue(html.contains("<dt>Fotel</dt><dd>od 70 zł</dd>"),html);
         assertFalse(html.contains("<dt>Dojazd</dt>"));
         assertTrue(html.contains("href=\"/?usluga=meble#Kontakt\"") && html.contains("href=\"/?usluga=auta#Kontakt\""),html);
-        assertFalse(mvc.perform(get("/wroclaw/pranie-tapicerki-meblowej-wroclaw")).andReturn().getResponse().getContentAsString().contains("nclean-quote-box"));
+        assertFalse(mvc.perform(get("/wroclaw/pranie-tapicerki-meblowej-wroclaw")).andReturn().getResponse().getContentAsString().contains("quoteBox"));
     }
 
     @Test void homeAndBlogHaveOneCanonicalAddress() throws Exception {
@@ -180,14 +181,15 @@ class SeoTest {
         mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")));
     }
 
-    @ParameterizedTest @CsvSource({"/,STRONA GŁÓWNA","/cennik,CENNIK","/blog,BLOG","/polityka-prywatnosci,"})
+    @ParameterizedTest @CsvSource({"/,","/cennik,Cennik","/blog,Blog","/polityka-prywatnosci,"})
     void menuMarksOnlyTheOpenPage(String path,String name) throws Exception {
         when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
         String html=mvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         var marked=java.util.regex.Pattern.compile("(?s)<a[^>]*class=\"nav-link\"[^>]*aria-current=\"page\"[^>]*>\\s*(.*?)\\s*</a").matcher(html).results().map(found->found.group(1)).toList();
-        // Dwa razy: menu komputera i telefonu.
-        assertEquals(name==null ? List.of() : List.of(name,name),marked,html);
+        assertEquals(name==null ? List.of() : List.of(name),marked,html);
+        // Przycisk w menu otwiera okno wyceny. W cenniku formularz stoi obok, więc prowadzi do niego.
+        assertEquals(!path.equals("/cennik"),html.contains("data-wycena=\"okno\""),html);
     }
 
     @ParameterizedTest @CsvSource({"kanapa,Pranie kanapy","naroznik,Pranie narożnika","fotele,Pranie foteli i krzeseł","materac,Pranie materaca","meble,Pranie tapicerki meblowej","auta,Pranie tapicerki samochodowej","reflektory,Polerowanie reflektorów","dywany,Pranie dywanów i wykładzin"})
@@ -271,7 +273,7 @@ class SeoTest {
         when(posts.getByHtmlUrl(url)).thenReturn(Optional.of(post));
         String html=mvc.perform(get("/blog/{url}",url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(html.contains("href=\"/?usluga="+key+"#Kontakt\""));
-        assertTrue(html.contains("Kanapa od 120 zł. Dojazd gratis."),html);
+        assertTrue(html.contains("Kanapa <strong>od 120 zł</strong>") && html.contains("dojazd gratis"),html);
         assertTrue(html.contains("href=\"/blog/inny\"") && !html.contains("href=\"/blog/"+url+"\""),html);
         assertEquals("2026-01-02",graph(html).get(0).get("datePublished").asText());
     }
@@ -291,7 +293,8 @@ class SeoTest {
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
         String empty=mvc.perform(get("/cennik")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(empty.contains("class=\"contactForm\"") && !empty.contains("data-nazwa"));
-        assertTrue(mvc.perform(get("/")).andReturn().getResponse().getContentAsString().contains("content=\"Pranie kanap, narożników"));
+        assertTrue(mvc.perform(get("/")).andReturn().getResponse().getContentAsString().contains("content=\"Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy"));
+        when(pages.priceSections()).thenCallRealMethod();
 
         var furniture=page("pranie-tapicerki-meblowej-wroclaw","Meble | NCLEAN");
         furniture.setPageBody("<div class=\"nclean-facts\"><div><span>Kanapa</span><strong>od 120 zł</strong></div><div><span>Dojazd</span><strong>gratis</strong></div></div>"
@@ -310,11 +313,16 @@ class SeoTest {
         assertTrue(html.contains(">Ochrona</h3>") && !html.contains("data-nazwa=\"Ochrona\""));
         assertTrue(html.indexOf("data-usluga=\"Pranie tapicerki meblowej\"")<html.indexOf("data-usluga=\"Pranie dywanów i wykładzin\""));
         assertTrue(html.contains("<link rel=\"canonical\" href=\"https://nclean.pl/cennik\""));
-        assertTrue(html.contains("content=\"Cennik NCLEAN: kanapa od 120 zł. Wrocław"),html);
+        assertTrue(html.contains("content=\"Cennik NCLEAN: narożnik od 1 160 zł, dywan od 20 zł/m². Wrocław"),html);
         assertEquals("Cennik",graph(html).get(0).get("itemListElement").get(1).get("name").asText());
         assertTrue(html.replaceAll("(?s).*<title>(.*?)</title>.*","$1").length()<=60);
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
-        assertTrue(home.contains("dojazd gratis: kanapa od 120 zł. Pierzemy też auta") && home.contains("href=\"/cennik\""));
+        assertTrue(home.contains("dojazd gratis: narożnik od 1 160 zł, dywan od 20 zł/m². Wycena tego samego dnia.") && home.contains("href=\"/cennik\""),home);
+        // Okno wyceny to kawałek strony, więc nie trafia do Google.
+        String window=mvc.perform(get("/cennik").param("okno","1").param("usluga","naroznik")).andExpect(status().isOk())
+            .andExpect(header().string("X-Robots-Tag","noindex")).andReturn().getResponse().getContentAsString();
+        assertTrue(window.contains("class=\"pickFirst\"") && window.contains("data-nazwa=\"Narożnik duży\"") && window.contains("name=\"telephone\"") && !window.contains("<html"),window);
+        assertTrue(chosen(window).contains("Pranie narożnika"),window);
         mvc.perform(get("/cennik/")).andExpect(status().isMovedPermanently()).andExpect(header().string("Location","/cennik"));
     }
 
@@ -332,7 +340,7 @@ class SeoTest {
         when(pages.getAdditionalPageByDocumentUrl("pranie-materacy-wroclaw")).thenReturn(page);
         String html=mvc.perform(get("/wroclaw/pranie-materacy-wroclaw")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertEquals("Pranie materacy Wrocław",graph(html).get(0).get("name").asText());
-        assertFalse(html.contains("nclean-quote-box"));
+        assertFalse(html.contains("quoteBox"));
     }
 
     @Test void blogSearchAndPagesStayOnBlog() throws Exception {
@@ -424,7 +432,7 @@ class SeoTest {
         when(sections.findOneBySectionName("mostChosed")).thenReturn(section);
         when(offers.getAllOffers()).thenReturn(java.util.List.of(offer("pranie-tapicerki-meblowej","PRANIE TAPICERKI MEBLOWEJ"),offer("ozonowanie","OZONOWANIE")));
 
-        // Bez strony usługi zostaje okno z panelu i sekcja z panelu.
+        // Bez strony usługi zostaje sekcja z panelu, a zdjęcia i opis usługi są na stronie głównej.
         String before=mvc.perform(get("/")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(before.strip().endsWith("</html>") && before.contains("Sekcja z panelu") && before.contains("Opis PRANIE TAPICERKI MEBLOWEJ"));
 
@@ -435,8 +443,10 @@ class SeoTest {
         assertTrue(home.strip().endsWith("</html>"),"Strona główna urywa się");
         assertTrue(home.contains("alt=\"Fotel po praniu\"") && home.contains("Zajawka z panelu"));
         assertTrue(home.contains("Kanapa <strong>od 120 zł</strong>"));
-        assertTrue(home.contains("data-offer=\"pranie-tapicerki-meblowej\""));
-        assertFalse(home.contains("Sekcja z panelu") || home.contains("Opis PRANIE TAPICERKI MEBLOWEJ"));
+        assertTrue(home.contains("href=\"/?usluga=meble#Kontakt\"") && home.contains("href=\""+FURNITURE+"\""),home);
+        assertFalse(home.contains("Sekcja z panelu"));
+        // Opis zostaje, bo za tę treść Google pokazuje stronę główną.
+        assertTrue(home.contains("Opis PRANIE TAPICERKI MEBLOWEJ"));
         assertTrue(home.contains("Opis OZONOWANIE") && home.contains("id=\"ozonowanie\""));
         assertEquals(1,home.split("/uploads/mini/320/z0.jpg",-1).length-1);
         assertEquals(1,home.split("<h1",-1).length-1);
@@ -444,7 +454,7 @@ class SeoTest {
 
     @Test void servicePageShowsExistingPhotosFromPanel() throws Exception {
         var furniture=page("pranie-tapicerki-meblowej-wroclaw","Meble");
-        furniture.setPageBody("<h1>x</h1><section><h2>Efekt przed i po – kanapa</h2></section><p id=\"dalej\">Dalej</p>");
+        furniture.setPageBody("<div><section class=\"nclean-hero-inner\"><h1>x</h1></section><section><h2>Efekt przed i po – kanapa</h2></section><section id=\"dalej\"><h2>Dalej</h2></section></div>");
         when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
         var offer=offer("pranie-tapicerki-meblowej","MEBLE");
         offer.setOffcanvasYoutubeUrl("abc123");

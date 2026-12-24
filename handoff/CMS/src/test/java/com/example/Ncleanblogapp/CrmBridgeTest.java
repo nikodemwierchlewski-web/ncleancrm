@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
-@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class,MyErrorController.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class,MyErrorController.class,FooterLinksAdvice.class})
 class CrmBridgeTest {
     @Autowired MockMvc mvc;
     @MockitoBean AccountService accounts;
@@ -105,13 +105,24 @@ class CrmBridgeTest {
     @Test void contactErrorsArePlainPolish() throws Exception {
         var answer=mvc.perform(post("/send-email").with(csrf()).param("name","").param("telephone","123")
             .param("email","ania").param("message"," ").param("offer","Pranie narożnika")
-            .with(r->{r.setRemoteAddr("192.0.2.77");return r;})).andExpect(redirectedUrl("/#name")).andReturn();
+            .with(r->{r.setRemoteAddr("192.0.2.77");return r;})).andExpect(redirectedUrl("/#telephone")).andReturn();
         var errors=(org.springframework.validation.BindingResult)answer.getFlashMap().get("org.springframework.validation.BindingResult.ncleanEmail");
         org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("Podaj imię lub nazwę firmy.","Podaj numer telefonu, np. 600 700 800.",
             "Sprawdź adres e-mail, np. jan@poczta.pl.","Napisz krótko, co mamy wyczyścić."),
             new java.util.HashSet<>(errors.getFieldErrors().stream().map(e->e.getDefaultMessage()).toList()));
         org.junit.jupiter.api.Assertions.assertEquals(4,errors.getErrorCount());
         verifyNoInteractions(mail);
+    }
+
+    @Test void quoteWindowAnswersWithoutReloadingThePage() throws Exception {
+        java.util.function.Function<String,org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> quote=telephone->
+            inquiry(telephone).header("X-Nclean","1").header("Sec-Fetch-Site","same-origin").with(r->{r.setRemoteAddr("192.0.2.79");return r;});
+        mvc.perform(quote.apply("600 700 800")).andExpect(status().isOk()).andExpect(content().json("{\"ok\":true}"));
+        mvc.perform(quote.apply("123")).andExpect(status().is(422))
+            .andExpect(content().json("{\"fields\":{\"telephone\":\"Podaj numer telefonu, np. 600 700 800.\"}}"));
+        doThrow(new IllegalStateException("QA")).when(mail).sendNow(any());
+        mvc.perform(quote.apply("600 700 800")).andExpect(status().is(503)).andExpect(content().string(containsString("zadzwoń")));
+        verify(mail,times(2)).sendNow(any());
     }
 
     @Test void inquiryNeedsAPhoneNumberButNotAnEmail() throws Exception {

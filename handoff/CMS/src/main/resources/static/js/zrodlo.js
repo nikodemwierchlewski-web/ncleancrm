@@ -56,8 +56,9 @@
   });
   if (!known) return;
 
-  const field = document.querySelector('form.contactForm [name=origin]');
-  if (field) field.value = origin;
+  // Okno wyceny (wycena.js) powstaje dopiero po dotknięciu i samo dopisuje źródło.
+  window.ncleanZrodlo = origin;
+  for (const field of document.querySelectorAll('form.contactForm [name=origin]')) field.value = origin;
 
   function carry(event) {
     const link = event.target.closest?.('a[href]');

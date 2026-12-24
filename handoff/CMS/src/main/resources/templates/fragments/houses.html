@@ -1,0 +1,17 @@
+<!--/* Prawdziwe zdjęcia przed i po z tego samego miejsca. Suwak działa palcem, myszą i strzałkami. */-->
+<div class="houses" data-przed-po th:fragment="houses(pairs, wolno)">
+  <figure class="house" th:each="pair, i : ${pairs}" th:hidden="${!i.first}">
+    <div class="houseIn">
+      <img th:src="@{'/uploads/mini/800/' + ${pair.after()}}" th:alt="|${pair.name()} po czyszczeniu|" width="800" height="800" decoding="async" th:loading="${wolno or !i.first ? 'lazy' : null}" />
+      <img class="houseBefore" th:src="@{'/uploads/mini/800/' + ${pair.before()}}" th:alt="|${pair.name()} przed czyszczeniem|" width="800" height="800" decoding="async" th:loading="${wolno or !i.first ? 'lazy' : null}" />
+      <span class="houseTag" aria-hidden="true">Przed</span>
+      <span class="houseTag" aria-hidden="true">Po</span>
+      <input type="range" min="0" max="100" value="50" th:aria-label="|${pair.name()}: ile zdjęcia sprzed czyszczenia widać|" />
+      <div class="houseLine" aria-hidden="true"><span><i class="i i-spark"></i></span></div>
+    </div>
+    <svg class="houseRoof" viewBox="0 0 100 100" aria-hidden="true"><path d="M-6 32.400 50 1 106 32.400" /></svg>
+  </figure>
+  <div class="houseTabs" role="group" aria-label="Zdjęcia przed i po" th:if="${#lists.size(pairs) > 1}">
+    <button type="button" th:each="pair, i : ${pairs}" th:text="${pair.label()}" th:attr="aria-pressed=${i.first}">Narożnik</button>
+  </div>
+</div>

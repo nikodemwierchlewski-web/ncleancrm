@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -18,6 +19,8 @@ import com.example.Ncleanblogapp.services.ServicePages;
 public class FooterLinksAdvice {
     @Autowired
     private NcleanAdditionalPagesService ncleanAdditionalPagesService;
+    @Value("${nclean.crm.calendar:false}")
+    private boolean calendarEnabled;
 
     /** Linki w stopce oraz do stron dywanów i materacy, które istnieją dopiero po dodaniu ich w panelu. */
     @ModelAttribute
@@ -36,6 +39,6 @@ public class FooterLinksAdvice {
                 if (error == null) throw databaseDown;
             }
         }
-        model.addAttribute("carpetsPage", carpets).addAttribute("mattressesPage", mattresses).addAttribute("footerLinks", footer);
+        model.addAttribute("calendarEnabled", calendarEnabled).addAttribute("carpetsPage", carpets).addAttribute("mattressesPage", mattresses).addAttribute("footerLinks", footer);
     }
 }

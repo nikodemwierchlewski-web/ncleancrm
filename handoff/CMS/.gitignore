@@ -36,3 +36,9 @@ build/
 .env.*
 *.dump
 *.pgpass
+
+### Arkusze budowane z src/main/resources/scss (npm run build) ###
+/src/main/resources/static/css/*
+!/src/main/resources/static/css/bootstrap-icons.min.css
+!/src/main/resources/static/css/nclean-icons.css
+!/src/main/resources/static/css/swiper-bundle.min.css

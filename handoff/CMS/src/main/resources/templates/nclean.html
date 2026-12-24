@@ -1,395 +1,243 @@
 <!doctype html>
-<html
-  lang="pl"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" th:href="@{/css/swiper-bundle.min.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" th:href="@{/css/swiper-bundle.min.css}"></noscript>
-    <link rel="preload" th:href="@{/css/nclean-icons.css}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" th:href="@{/css/nclean-icons.css}"></noscript>
-    <link rel="preload" th:href="@{/font/montserrat-400.woff2}" as="font" type="font/woff2" crossorigin>
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      th:href="@{/favicon/nclean-apple-touch-icon.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      th:href="@{/favicon/nclean-favicon-32x32.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      th:href="@{/favicon/nclean-favicon-16x16.png}"
-    />
-
-    <link rel="stylesheet" th:href="@{/css/nclean.css}" />
-    <title>
-      Pranie tapicerki Wrocław z dojazdem – meble i auta | NCLEAN
-    </title>
-    <link rel="canonical" href="https://nclean.pl/" />
-    <meta
-      name="description"
-      th:attr="content=${homeDescription} ?: _"
-      content="Pranie kanap, narożników, materacy i tapicerki samochodowej we Wrocławiu i okolicach. Dojeżdżamy do klienta. Polerujemy też reflektory. Poproś o wycenę."
-    />
-    <meta
-      name="keywords"
-      content="Pranie tapicerki samochodowej Wrocław, czyszczenie samochodow Wrocław, polerowanie reflektorów wrocław, pranie tapicerki wroclaw, pranie tapicerki samochodowej wrocław, polerowanie reflektorów z dojazdem do klienta."
-    />
-    <meta name="author" content="FishWeb" />
-    <th:block th:replace="~{fragments/share.html :: share('Pranie tapicerki Wrocław z dojazdem – meble i auta', 'Pranie kanap, narożników, materacy i tapicerki samochodowej we Wrocławiu i okolicach. Dojazd gratis.', '/', null)}"></th:block>
-    <script type="application/ld+json" th:if="${structuredData != null}" th:utext="${structuredData}"></script>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
+    <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki Wrocław – samochodowej i meblowej | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Wycena tego samego dnia.'}, '/', null)}"></th:block>
+    <th:block th:each="pair : ${#lists.isEmpty(pairs) ? null : pairs.subList(0, 1)}">
+      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.after()}}" />
+      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.before()}}" />
+    </th:block>
   </head>
-
   <body>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean(tu='start')}"></div>
-
-    <main>
-      <div class="container d-flex flex-column flex-md-row justify-content-around mainSectionOne" id="Home">
-        <img
-          th:src="@{'/image/logoM.webp'}"
-          decoding="async"
-          fetchpriority="high"
-          class="img-fluid"
-          width="400"
-          height="400"
-          alt="NCLEAN, mobilne pranie tapicerki we Wrocławiu"
-        />
-        <div class="d-flex flex-column home_buttons_div">
-          <div>
-            <h1 class="homeTitle">Pranie tapicerki Wrocław</h1>
-            <p class="home_company_paragraf">
-              Pierzemy kanapy, narożniki, materace, dywany i tapicerkę w autach.
-              Usuwamy plamy i zapachy.
-            </p>
-            <p class="home_company_paragraf">
-              <strong>Przyjeżdżamy do Ciebie, dojazd gratis.</strong>
-            </p>
-          </div>
-          <a class="d-flex buttonMainSectionOne buttonQuote justify-content-center align-items-center" href="#Kontakt">Poproś o wycenę</a>
-          <a
-            class="d-flex buttonMainSectionOne justify-content-center align-items-center"
-            href="tel:+48696857244"
-          >
-            ZADZWOŃ <br />
-            696 857 244</a
-          >
-          <!--/* Miejsce na przycisk i kalendarz z CRM, żeby strona nie skakała po ich dołączeniu. */-->
-          <div th:if="${calendarEnabled}" class="calendarButtonSlot" data-calendar-button></div>
-          <p class="home_company_paragraf">Codziennie od 9:00. Wycena tego samego dnia.</p>
-        </div>
-      </div>
-      <div th:if="${calendarEnabled}" class="calendarSlot" data-calendar-slot></div>
-      <section id="Uslugi">
-        <div class="container">
-          <h2 class="mainHeading reveal">
-            USŁUGI <span class="spanMainHeading">I CENY</span>
-          </h2>
-          <div class="col-4 col-xl-2 mainBorder reveal right"></div>
-        </div>
-        <div th:replace="~{fragments/nclean-offer-box.html :: offerOffcanvas(${offers})}"></div>
-        <a class="priceListLink" th:href="@{/cennik}">Policz kilka rzeczy naraz: cały cennik</a>
-      </section>
-      <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
-      <div th:if="${!pricesShown and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
-      <section id="Opinie">
-        <div class="container speakCustomer">
-          <h2 class="mainHeading reveal">
-            CO MÓWIĄ O NAS <span class="spanMainHeading">NASI KLIENCI</span>
-          </h2>
-          <div class="col-4 col-xl-2 mainBorder reveal left"></div>
-          <div th:replace="~{fragments/nclean-opinion-carousel.html :: opinionCarousel(${opinionSlides})}"></div>
-        </div>
-      </section>
-      <section id="JakToDziala">
-        <div class="container">
-          <h2 class="mainHeading reveal">
-            JAK TO <span class="spanMainHeading">DZIAŁA?</span>
-          </h2>
-          <div class="col-4 col-xl-2 mainBorder reveal right"></div>
-          <ol class="homeSteps">
-            <li>
-              <h3>Napisz lub zadzwoń</h3>
-              <p>Powiedz, co mamy wyczyścić i w jakiej dzielnicy.</p>
-            </li>
-            <li>
-              <h3>Dostajesz wycenę</h3>
-              <p>Tego samego dnia. Potem ustalamy termin.</p>
-            </li>
-            <li>
-              <h3>Przyjeżdżamy i pierzemy</h3>
-              <p>Do prania potrzebujemy tylko prądu i ciepłej wody.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-      <section id="ONas">
-        <div class="container" id="DlaczegoMy">
-          <h2 class="mainHeading reveal">
-            DLACZEGO <span class="spanMainHeading">MY?</span>
-          </h2>
-          <div class="col-4 col-xl-2 mainBorder reveal left"></div>
-          <p class="whatAreWeDoing">
-            <strong>Mamy 6&#8209;letnie</strong> doświadczenie w sprzątaniu
-            i dziesiątki pozytywnych opinii.
+    <th:block th:replace="~{fragments/site.html :: top('start', null)}"></th:block>
+    <main id="tresc">
+      <section class="hero onDark" id="Home">
+        <div>
+          <h1>Pranie tapicerki Wrocław</h1>
+          <p class="lead">Pierzemy kanapy, narożniki, materace, dywany i tapicerkę w autach. Usuwamy plamy i zapachy. <strong>Przyjeżdżamy do Ciebie, dojazd gratis.</strong></p>
+          <div th:replace="~{fragments/quote.html :: ask(${tiles})}"></div>
+          <p class="heroAlso">
+            <a href="tel:+48696857244"><i class="i i-phone"></i>696 857 244</a>
+            <a th:if="${calendarEnabled}" href="#nc-termin"><i class="i i-calendar"></i>Sprawdź termin</a>
           </p>
-          <ul class="whyCards">
+        </div>
+        <th:block th:unless="${#lists.isEmpty(pairs)}"><div th:replace="~{fragments/houses.html :: houses(${pairs}, true)}"></div></th:block>
+      </section>
+
+      <section class="band" id="Uslugi">
+        <h2>Usługi i ceny</h2>
+        <p>Potrzebujesz zadbać o czystość w swoim otoczeniu? Zajmiemy się tym kompleksowo: pranie tapicerki, czyszczenie samochodów, pranie dywanów, ozonowanie pomieszczeń, sprzątanie mieszkania i biura.</p>
+        <div class="services" th:unless="${#lists.isEmpty(homeServices)}">
+          <article class="service" th:each="service, i : ${homeServices}" th:id="${service.offer().offcanvasOption}" th:classappend="${i.index lt 2} ? 'service--big'" th:with="art=${service.art()}, page=${service.page()}">
+            <div class="servicePhoto" th:if="${art.photo() != null}">
+              <img th:src="@{'/uploads/mini/800/' + ${art.photo()}}" th:srcset="@{'/uploads/mini/320/' + ${art.photo()}} + ' 320w, ' + @{'/uploads/mini/800/' + ${art.photo()}} + ' 800w'"
+                th:sizes="${i.index lt 2} ? '(min-width: 48rem) 34rem, 100vw' : '(min-width: 48rem) 22rem, 7rem'" th:alt="${art.alt()}" width="800" height="600" loading="lazy" decoding="async" />
+            </div>
+            <div class="servicePhoto servicePhoto--icon" th:if="${art.photo() == null}"><i class="i" th:classappend="'i-' + ${art.icon()}"></i></div>
+            <div class="serviceText">
+              <h3><a th:if="${page != null}" th:href="@{${page.path()}}" th:text="${service.name()}">Usługa</a><th:block th:if="${page == null}" th:text="${service.name()}">Usługa</th:block></h3>
+              <ul class="prices" th:unless="${#lists.isEmpty(service.prices())}">
+                <li th:each="price, p : ${service.prices()}" th:if="${p.index lt (i.index lt 2 ? 4 : 2)}">[[${price.name()}]] <strong th:text="${price.amount()}">od 0 zł</strong></li>
+              </ul>
+              <p th:if="${#lists.isEmpty(service.prices())}">Wycena po krótkim opisie.</p>
+            </div>
+            <div class="serviceGo">
+              <a class="btn" data-wycena th:href="@{/(usluga=${service.key()})} + '#Kontakt'" th:attr="aria-label=|Poproś o wycenę: ${service.name()}|">Poproś o wycenę</a>
+              <a th:if="${page != null}" th:href="@{${page.path()}}" th:attr="aria-label=|${service.name()}: opis i zdjęcia|">Opis i zdjęcia</a>
+            </div>
+          </article>
+        </div>
+        <p class="allPrices"><a class="btn btn--line" th:href="@{/cennik}">Zobacz cały cennik</a></p>
+        <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
+        <div th:if="${!pricesShown and mostChoosed != null and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
+      </section>
+
+      <section class="band band--mist" id="JakToDziala">
+        <h2>Jak to działa?</h2>
+        <ol class="steps">
+          <li>
+            <h3>Napisz lub zadzwoń</h3>
+            <p>Powiedz, co mamy wyczyścić i w jakiej dzielnicy.</p>
+          </li>
+          <li>
+            <h3>Dostajesz wycenę</h3>
+            <p>Tego samego dnia. Potem ustalamy termin.</p>
+          </li>
+          <li>
+            <h3>Przyjeżdżamy i pierzemy</h3>
+            <p>Do prania potrzebujemy tylko prądu i ciepłej wody.</p>
+          </li>
+        </ol>
+        <!--/* Kalendarz z CRM wypełnia to miejsce. Bez niego i bez JavaScriptu zostaje zwykły link do rezerwacji. */-->
+        <section class="calendar" id="nc-termin" data-calendar-slot aria-labelledby="nc-heading" th:if="${calendarEnabled}">
+          <h2 id="nc-heading">Sprawdź termin we Wrocławiu</h2>
+          <p>Wybierz usługę i dzielnicę. Termin potwierdzimy po sprawdzeniu zgłoszenia i zdjęcia.</p>
+          <a class="btn btn--line" href="/crm/rezerwacja" data-load>Pokaż wolne godziny</a>
+        </section>
+      </section>
+
+      <section class="band band--deep onDark" id="Opinie">
+        <h2>Co mówią o nas nasi klienci</h2>
+        <ul class="rail" tabindex="0" aria-label="Opinie klientów, przewiń w bok" data-szyna>
+          <li class="opinion" th:each="op : ${opinions}">
+            <div class="stars" role="img" aria-label="Ocena 5 na 5"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></div>
+            <blockquote th:text="${op.description}">Opinia</blockquote>
+            <footer><b th:text="${op.author}">Imię</b>, <span th:text="${op.date}">data</span><br />
+              <a th:if="${not #strings.isEmpty(op.link)}" th:href="${op.link}" th:attr="aria-label=|Zobacz opinię: ${op.author}|" th:text="${op.source == 'fb' ? 'Opinia na Facebooku' : 'Opinia w Google'}">Zobacz opinię</a></footer>
+          </li>
+        </ul>
+      </section>
+
+      <section class="band" id="ONas">
+        <div id="DlaczegoMy">
+          <h2>Dlaczego my?</h2>
+          <p><strong>Mamy 6-letnie doświadczenie</strong> w usługach sprzątających i dziesiątki pozytywnych opinii.</p>
+          <ul class="why">
             <li>
-              <i class="bi bi-people-fill" aria-hidden="true"></i>
+              <i class="i i-spark"></i>
               <h3>Wykwalifikowana załoga</h3>
               <p>Wieloletnie doświadczenie w sprzątaniu i przeszkoleni pracownicy.</p>
             </li>
             <li>
-              <i class="bi bi-droplet-fill" aria-hidden="true"></i>
+              <i class="i i-spark"></i>
               <h3>Profesjonalne detergenty</h3>
-              <p>Chemia z atestami, dobrana do materiału i zabrudzenia.</p>
+              <p>Korzystamy tylko z chemii przeznaczonej do zadań profesjonalnych. Dobieramy ją do materiału i zabrudzenia, ma atesty i certyfikaty.</p>
             </li>
             <li>
-              <i class="bi bi-house-fill" aria-hidden="true"></i>
+              <i class="i i-spark"></i>
               <h3>Kompleksowa oferta</h3>
-              <p>Meble, materace, auta, dywany, reflektory i sprzątanie.</p>
+              <p>Meble, materace, auta, dywany, reflektory i sprzątanie. Zakres dostosowujemy do Twoich potrzeb.</p>
             </li>
             <li>
-              <i class="bi bi-car-front-fill" aria-hidden="true"></i>
+              <i class="i i-spark"></i>
               <h3>Dojazd gratis</h3>
               <p>Przyjeżdżamy do Ciebie bez dodatkowych kosztów.</p>
             </li>
           </ul>
         </div>
       </section>
-      <section>
-        <div class="container">
-          <h2 class="mainHeading reveal">
-            SPRZĄTANIE <span class="spanMainHeading">DOMÓW I FIRM</span>
-          </h2>
-          <div class="col-4 col-xl-2 mainBorder reveal right"></div>
-          <div th:replace="~{fragments/nclean-cleaning.html :: cleaning}"></div>
+
+      <section class="band band--mist" id="Pytania" th:unless="${#lists.isEmpty(homeServices)}">
+        <h2>Jak pracujemy i co warto wiedzieć</h2>
+        <p>Wybierz usługę, żeby zobaczyć przebieg czyszczenia, czas schnięcia i odpowiedzi na pytania.</p>
+        <div class="know">
+          <details th:each="service : ${homeServices}" th:with="offer=${service.offer()}, page=${service.page()}">
+            <summary><h3 th:text="${service.name()}">Usługa</h3></summary>
+            <div>
+              <div>
+                <p th:text="${offer.offerDescription}">Opis usługi</p>
+                <th:block th:unless="${#lists.isEmpty(offer.offcanvasHowWeClean)}">
+                  <h4>Jak przebiega czyszczenie?</h4>
+                  <ol><li th:each="step : ${offer.offcanvasHowWeClean}" th:text="${step}">Krok</li></ol>
+                </th:block>
+                <th:block th:unless="${#lists.isEmpty(offer.offcanvasGoodToKnow)}">
+                  <h4>Warto wiedzieć</h4>
+                  <ul><li th:each="tip : ${offer.offcanvasGoodToKnow}" th:text="${tip}">Rada</li></ul>
+                </th:block>
+                <!--/* Usługa bez własnej strony pokazuje tu także cennik, film i zdjęcia z panelu. */-->
+                <th:block th:if="${page == null}">
+                  <th:block th:unless="${#lists.isEmpty(offer.price)}">
+                    <h4>Cennik</h4>
+                    <ul class="prices"><li th:each="item : ${offer.price}">[[${item.itemName}]] <strong th:text="${item.itemPrice}">Cena</strong></li></ul>
+                  </th:block>
+                  <p th:unless="${#strings.isEmpty(offer.offcanvasYoutubeUrl)}"><a th:href="'https://www.youtube.com/watch?v=' + ${offer.offcanvasYoutubeUrl}">Zobacz film z usługi</a></p>
+                  <ul class="photos" data-zdjecia th:unless="${#lists.isEmpty(offer.imgRel)}">
+                    <li th:each="photo, n : ${offer.imgRel}"><a th:href="${photo}"><img th:src="${#strings.replace(photo, '/uploads/', '/uploads/mini/320/')}" th:alt="|${service.name()}, realizacja ${n.count}|" width="320" height="320" loading="lazy" decoding="async" /></a></li>
+                  </ul>
+                </th:block>
+                <p th:if="${page != null}"><a th:href="@{${page.path()}}" th:text="|${service.name()} Wrocław: ceny i zdjęcia|">Strona usługi</a></p>
+              </div>
+              <dl th:unless="${#lists.isEmpty(offer.offerqa)}">
+                <th:block th:each="qa : ${offer.offerqa}"><dt th:text="${qa.question}">Pytanie</dt><dd th:text="${qa.answer}">Odpowiedź</dd></th:block>
+              </dl>
+            </div>
+          </details>
         </div>
       </section>
-      <section id="Aktualnosci" th:unless="${#lists.isEmpty(posts)}">
-        <div class="container">
-          <h2 class="mainHeading reveal">
-            NASZE <span class="spanMainHeading">REALIZACJE I PORADY</span>
-          </h2>
-          <div class="col-4 col-xl-2 mainBorder reveal left"></div>
-          <div th:replace="~{fragments/nclean-posts-carousel.html :: nclean-news(${posts})}"></div>
+
+      <section class="band">
+        <h2>Sprzątanie domów i firm</h2>
+        <div class="cleaning">
+          <article id="OfertaIndywidualna">
+            <img th:src="@{'/image/custOfferOne.webp'}" alt="" decoding="async" loading="lazy" width="1620" height="1080" />
+            <h3>Dla domu</h3>
+            <ul>
+              <li>sprzątanie mieszkań i domów</li>
+              <li>sprzątanie po remoncie</li>
+              <li>mycie okien</li>
+              <li>ozonowanie pomieszczeń</li>
+            </ul>
+            <a class="btn btn--line" data-wycena th:href="@{/(usluga='sprzatanie')} + '#Kontakt'" aria-label="Poproś o wycenę sprzątania domu">Poproś o wycenę</a>
+          </article>
+          <article id="OfertaDlaFirm">
+            <img th:src="@{'/image/companyOne.webp'}" alt="" decoding="async" loading="lazy" width="1620" height="1080" />
+            <h3>Dla firm</h3>
+            <ul>
+              <li>cykliczne sprzątanie biur</li>
+              <li>pranie wykładzin w salach konferencyjnych i przedszkolach</li>
+              <li>czyszczenie floty samochodów</li>
+              <li>sprzątanie po remoncie</li>
+            </ul>
+            <a class="btn btn--line" data-wycena th:href="@{/(usluga='firma')} + '#Kontakt'" aria-label="Poproś o wycenę dla firmy">Poproś o wycenę</a>
+          </article>
         </div>
       </section>
-      <section id="Kontakt">
-        <div th:replace="~{fragments/nclean-contact-form.html :: nclean_contact}"></div>
+
+      <section class="band band--mist" id="Aktualnosci" th:unless="${#lists.isEmpty(posts)}">
+        <h2>Nasze realizacje i porady</h2>
+        <ul class="rail" tabindex="0" aria-label="Wpisy, przewiń w bok" data-szyna>
+          <li th:each="post : ${posts}"><article th:replace="~{fragments/post-card.html :: card(${post.htmlUrl}, ${post.imageFilePath}, ${post.imageAlt}, ${post.title}, ${post.summary}, ${post.formattedCreatedAt})}"></article></li>
+        </ul>
+        <p class="allPrices"><a class="btn btn--line" th:href="@{/blog}">Wszystkie wpisy</a></p>
       </section>
-      <div th:replace="~{fragments/nclean-seo-section.html :: nclean_seo_section}"></div>
+
+      <section class="band where" aria-labelledby="gdzie">
+        <div>
+          <h2 id="gdzie">Mobilne pranie tapicerki we Wrocławiu i okolicach</h2>
+          <p>
+            Skutecznie usuwamy plamy, zapachy i alergeny, przywracając świeżość meblom i wnętrzu auta. Pracujemy u klienta. Pierzemy
+            <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy}">kanapy</a>,
+            <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-naroznika}">narożniki</a>,
+            <a th:href="${mattressesPage} ? '/wroclaw/pranie-materacy-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca'">materace</a>,
+            <th:block th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">dywany i wykładziny</a></th:block><th:block th:unless="${carpetsPage}">dywany i wykładziny</th:block>
+            oraz <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">tapicerkę samochodową</a>.
+            <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerujemy też reflektory</a>.
+          </p>
+          <h3>Gdzie dojeżdżamy</h3>
+          <p>
+            <strong>Wrocław:</strong> Krzyki, Fabryczna, Psie Pole, Śródmieście, Stare Miasto, Jagodno,
+            Ołtaszyn, Gaj, Huby, Leśnica, Nowy Dwór, Maślice i pozostałe osiedla.
+            <a th:if="${districtsPage}" th:href="@{/wroclaw/pranie-tapicerki-dzielnice-wroclawia}">Zobacz swoją dzielnicę</a>
+          </p>
+          <p>
+            <strong>Okolice:</strong> Bielany Wrocławskie, Kobierzyce, Smolec, Długołęka, Kiełczów,
+            Siechnice, Żórawina, Wysoka, Iwiny i Kąty Wrocławskie.
+          </p>
+        </div>
+        <div class="mapBox">
+          <p><strong>NCLEAN</strong><br />Melchiora Wańkowicza 62<br />54-622 Wrocław</p>
+          <button type="button" class="btn btn--line" hidden
+            data-mapa="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2505.3966150303304!2d16.95014547689105!3d51.101142140300084!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x470fc3f69e3d69d5%3A0x674197298b2c8d2f!2sNCLEAN%20-%20mobilne%20pranie%20tapicerki!5e0!3m2!1spl!2spl!4v1773762249603!5m2!1spl!2spl">Pokaż mapę</button>
+          <a href="https://www.google.com/maps?cid=7440394264077176111" target="_blank" rel="noopener">Otwórz w Mapach Google</a>
+          <small>Po kliknięciu Google może zapisać swoje cookies.</small>
+        </div>
+      </section>
+
+      <section class="band band--deep onDark" id="Kontakt">
+        <div class="contact">
+          <div class="contactAside">
+            <h2>Poproś o wycenę</h2>
+            <p>Zostaw numer, a wycenę podamy tego samego dnia. Szybciej będzie, jeśli zadzwonisz.</p>
+            <a class="callBig" href="tel:+48696857244"><i class="i i-phone"></i>696 857 244</a>
+            <p>Codziennie od 9:00, w niedziele do 17:00.</p>
+          </div>
+          <th:block th:replace="~{fragments/quote.html :: contact('', false)}"></th:block>
+        </div>
+      </section>
     </main>
-
-    <div
-      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
-    ></div>
-        <!-- ####################### -->
-    <div
-      class="modal fade"
-      id="myModal"
-      tabindex="-1"
-      aria-label="Galeria zdjęć"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content bg-dark text-white">
-          <div class="modal-header border-0">
-            <div class="numberText ms-2"></div>
-            <button
-              type="button"
-              class="btn-close btn-close-white"
-              data-bs-dismiss="modal"
-              aria-label="Zamknij"
-            ></button>
-          </div>
-          <div class="modal-body p-0 position-relative">
-            <div id="modalDynamicContent"></div>
-            <button
-              type="button"
-              aria-label="Poprzednie zdjęcie"
-              class="prev btn position-absolute top-50 start-0 translate-middle-y"
-              onclick="changeSlide(-1)"
-            >
-              &#10094;
-            </button>
-            <button
-              type="button"
-              aria-label="Następne zdjęcie"
-              class="next btn position-absolute top-50 end-0 translate-middle-y"
-              onclick="changeSlide(1)"
-            >
-              &#10095;
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-<script defer th:src="@{/js/swiper-12.2.0.bundle.min.js}"></script>
-<script type="text/javascript">
-  let currentImages = [];
-  let currentImageIndex = 0;
-  const options = {
-    rootMargin: '0px 0px -150px 0px',
-    threshold: 0
-  }
-  // Płynne przewijanie dopiero po wczytaniu (_shared.scss).
-  window.addEventListener('load', () => setTimeout(() => document.documentElement.classList.add('ready')));
-  const revealElements = () => {
-    const observer = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if(entry.isIntersecting) {
-          entry.target.classList.add('active');
-          observer.unobserve(entry.target);
-        }
-      });
-    },options);
-    const targets = document.querySelectorAll('.reveal');
-    targets.forEach(target => {
-      observer.observe(target);
-    })
-  }
-  // Zdjęcia tylko z tej usługi, w pełnym rozmiarze.
-  function openGallery(thumb) {
-    const thumbs = [...thumb.closest('.row').querySelectorAll('.gallery-thumb-wrapper')];
-    currentImages = thumbs.map(item => item.querySelector('img'));
-    currentImageIndex = thumbs.indexOf(thumb);
-    renderSlide();
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('myModal')).show();
-  }
-  function renderSlide(){
-    const thumb = currentImages[currentImageIndex];
-    if (!thumb) return;
-    const image = new Image();
-    image.className = 'd-block w-100 animate__animated animate__fadeIn';
-    image.style.cssText = 'max-height: 80vh; object-fit: contain;';
-    image.alt = thumb.alt;
-    image.src = thumb.src.replace('/uploads/mini/320/', '/uploads/');
-    document.getElementById('modalDynamicContent').replaceChildren(image);
-    document.querySelector('.numberText').innerText = `${currentImageIndex + 1} / ${currentImages.length}`;
-  }
-  function changeSlide(direction) {
-    currentImageIndex += direction;
-         if (currentImageIndex >= currentImages.length) currentImageIndex = 0;
-        if (currentImageIndex < 0) currentImageIndex = currentImages.length - 1;
-        renderSlide();   
-  }
-  function navLinkChoice() {
-      const timeOut = setTimeout(navCloseClick, 500);
-    }
-  function navCloseClick(){
-      let offCanvaButtonClose = document.getElementById('navbarOffcanvaCloseButton');
-      offCanvaButtonClose.click();
-  }
-  function offerLinkChoice() {
-      const timeOut = setTimeout(closeOfferOffcanvas,500);
-  }
-  function closeOfferOffcanvas() {
-      let offerOffcanvasClose = document.querySelectorAll('.offerOffcanvas.show .btn-close');
-      offerOffcanvasClose.forEach(button => {
-        button.click();
-      })
-  }
-  document.addEventListener('DOMContentLoaded', function() {
-    revealElements();
-    let navOffcanvas = document.getElementById('offcanvasExample');
-    let bsNavOffcanvas = new bootstrap.Offcanvas(navOffcanvas);
-
-    document.getElementById("openNavOffcanvas").addEventListener('click',function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      bsNavOffcanvas.toggle();
-    });
-
-        document.addEventListener('show.bs.offcanvas', function(event) {
-          const offerOffcanvas = event.target;
-          const iframe = offerOffcanvas.querySelector('.youtube-lazy-iframe');           
-            if(iframe) {
-              const currentSrc = iframe.getAttribute('src');
-              const realSrc = iframe.getAttribute('data-src');
-              if (!currentSrc || currentSrc === 'about:blank' || currentSrc === 'null') {
-            
-            if (realSrc) {
-                iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-                iframe.setAttribute('src', realSrc);
-            }
-        }
-            }
-        });
-
-        document.addEventListener('hide.bs.offcanvas', function(event) {
-         const iframe = event.target.querySelector('.youtube-lazy-iframe');
-        if (iframe) {
-            iframe.setAttribute('src', 'about:blank');
-        }
-        });
-    // Mapa Google dopiero po kliknięciu.
-    const mapButton = document.querySelector('[data-mapa]');
-    if (mapButton) {
-        mapButton.hidden = false;
-        mapButton.addEventListener('click', () => {
-            const map = document.createElement('iframe');
-            Object.assign(map, { title: 'NCLEAN na mapie Google', src: mapButton.dataset.mapa, allowFullscreen: true, tabIndex: 0 });
-            const box = mapButton.closest('.mapBox');
-            box.classList.add('mapOpen');
-            box.replaceChildren(map);
-            map.focus({ preventScroll: true });
-        });
-    }
-    // 3. Inicjalizacja Swipera (Przeniesiona wyżej, żeby zawsze działała)
-    const swiperElement = document.querySelector(".mySwiper");
-    if (swiperElement) {
-        new Swiper(".swiper", {
-            slidesPerView: 1,
-            spaceBetween: 50,
-            breakpoints: {
-                576: { slidesPerView: 1 },
-                768: { slidesPerView: 2 },
-                960: { slidesPerView: 3 },
-                1500: { slidesPerView: 3 },
-            },
-            navigation: { nextEl: ".swiper-button-next", prevEl: ".swiper-button-prev" },
-            pagination: { el: ".swiper-pagination", clickable: true },
-            a11y: { prevSlideMessage: 'Poprzedni wpis', nextSlideMessage: 'Następny wpis', firstSlideMessage: 'To pierwszy wpis', lastSlideMessage: 'To ostatni wpis', paginationBulletMessage: 'Pokaż wpis {{index}}' },
-        });
-    }
-
-    const handleUrlHash = () => {
-        const rawHash = window.location.hash;
-        if (!rawHash) return; // Teraz return przerywa tylko tę funkcję, a nie cały skrypt
-
-        const hash = decodeURIComponent(rawHash);
-
-        // Dawne linki do okien usług prowadzą teraz na strony usług.
-        const moved = [...document.querySelectorAll('[data-offer]')].find(link => '#' + link.dataset.offer === hash);
-        if (moved) return window.location.replace(moved.href);
-        const selector = `[data-bs-target="${hash}"], [href="${hash}"]`;
-        const triggerButton = document.querySelector(selector);
-
-        if (triggerButton) {
-            setTimeout(() => {
-                triggerButton.click();
-            }, 500); // Zwiększone do 500ms dla pewności
-        }
-    };
-    handleUrlHash();
-    window.addEventListener('hashchange', handleUrlHash);
-      });
-    </script>
+    <footer th:replace="~{fragments/site.html :: foot}"></footer>
+    <nav th:replace="~{fragments/site.html :: bar(null)}"></nav>
     <script th:if="${calendarEnabled}" defer th:src="@{/js/numbers.js}"></script>
     <!-- ?v=2: starsze wydania kazały przeglądarce trzymać ten plik przez rok. -->
-    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js?v=2"
-      onerror="document.querySelectorAll('[data-calendar-button],[data-calendar-slot]').forEach(slot=>slot.remove())"></script>
+    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js?v=2"></script>
   </body>
 </html>

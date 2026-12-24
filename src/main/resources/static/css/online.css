@@ -1,31 +1,6 @@
-.public-form {margin:0;background:#eff6fa;color:#10324c;font:16px/1.5 system-ui,sans-serif}
-.public-form * {box-sizing:border-box}
-.public-form main,.inbox.main {max-width:740px;margin:auto;padding:20px 14px 100px}
-.public-form header {display:flex;align-items:center;justify-content:space-between}
-.public-form header b {font-size:24px;letter-spacing:-1px}
-.public-form .demo {background:#fff1cd;color:#60400e;padding:10px;font-size:14px}
-.public-form form,.public-form section {padding:clamp(16px,4vw,30px);margin:18px 0;background:white;box-shadow:0 6px 26px #1338470c;border-radius:20px}
-.public-form label,.inbox article label {display:grid;gap:6px;margin:12px 0;font-weight:600;min-width:0}
-.public-form header a {display:inline-flex;align-items:center;gap:6px;min-height:44px;color:inherit;font-weight:600;text-decoration:none}
-.public-form :is(input:not([type=radio]),select) {color:inherit;width:100%;min-width:0;max-width:100%;background:#fafcfe;font:inherit;border:1px solid #aebfcc;border-radius:10px;padding:12px}
-.public-form button {color:inherit;width:100%;background:#fafcfe;font:inherit;border:1px solid #aebfcc;border-radius:10px;padding:12px}
-.public-form form button {border:none;background:#006ab5;color:white;font-weight:700;margin-top:16px;cursor:pointer}
-.public-form .pair,.public-form .slots {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
-.public-form .slots {grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
-.public-form [hidden] {display:none!important}
-.public-form select {cursor:pointer}
-.public-form :focus-visible {outline:3px solid #b45309;outline-offset:2px}
-.public-form .slots b {grid-column:1/-1;margin-top:14px}
-.public-form .by-day .slots b {display:none}
-.public-form .slots label {margin:0;position:relative}
-.public-form .slots input {opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.public-form .slots span {padding:12px 2px;background:#e4f6f1;border-radius:9px;text-align:center;font-size:14px}
-.public-form .slots :checked + span {background:#005e9a;color:white}
-.public-form .slots :focus-visible + span {outline:3px solid #b45309}
-.public-form .slots :disabled + span {background:#eee;color:#555;font-size:12px}
-.public-form .ask,.inbox .hours label {display:flex;align-items:center;gap:6px;min-height:44px}
-.public-form [role=alert] {color:#991e29;background:#fdf1f1;border-left:4px solid;border-radius:6px;padding:10px 12px;scroll-margin:16px 0 60vh}
-.public-form [role=alert]:focus {outline:none}
+.inbox.main {max-width:740px;margin:auto;padding:20px 14px 100px}
+.inbox article label {display:grid;gap:6px;margin:12px 0;font-weight:600;min-width:0}
+.inbox .hours label {display:flex;align-items:center;gap:6px;min-height:44px}
 .inbox .hours {display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:5px;margin:8px 0;align-items:center}
 .inbox .hours input[type=time] {min-width:0;width:100%;padding:5px;font-size:16px}
 .inbox .hours label {font-size:13px;margin:0}
@@ -43,7 +18,6 @@
 .inbox .quote-fields input,.saved-offer textarea {width:100%;min-width:0;box-sizing:border-box}
 .inbox .quote-summary {position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;z-index:2}
 .inbox article[id],.quote-line {scroll-margin-block:100px}
-.public-form summary {cursor:pointer;padding:12px 0}
 .inbox .travel-inputs {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .inbox .travel-inputs input {width:100%;min-width:0;box-sizing:border-box}
 .inbox .route-pair {display:flex;align-items:center;gap:8px;min-height:44px}

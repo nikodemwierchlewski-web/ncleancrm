@@ -165,7 +165,7 @@ def verify_online(browser, owner, base, output, **context):
     assert 1 < free() < before
 
     # Plan tygodniowy: klient dostaje godziny tylko w dni przypisane do swojej dzielnicy.
-    home, away = (guest.locator('[name=area] option').nth(place).inner_text() for place in (1, 2))
+    home, away = (guest.locator('[name=area] option').nth(place).text_content().strip() for place in (1, 2))
 
     def weekly(area, since=None):
         owner.goto(base + '/settings/areas')

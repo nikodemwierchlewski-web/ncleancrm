@@ -1,0 +1,437 @@
+// Nagłówek, menu, dolny pasek na telefonie, okno zgody i stopka.
+.top {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.75rem;
+  padding: 0.35rem max(1rem, calc((100% - 74rem) / 2));
+  background: #fff;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+// Oryginalne logo bez pustych marginesów z pliku. Znak, proporcje i kolory zostają.
+.logo {
+  flex: none;
+  height: 3rem;
+  aspect-ratio: 500 / 352;
+  margin-right: auto;
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: -7.6%;
+  }
+}
+
+.navPhone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.4rem;
+  color: var(--deep);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  // Na telefonie menu stoi na samym brzegu, pod kciukiem.
+  order: 2;
+  margin-right: -0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.35rem;
+}
+
+.menu {
+  .nav-link {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--deep);
+      text-decoration: underline;
+    }
+
+    &[aria-current] {
+      color: var(--deep);
+    }
+  }
+}
+
+.top .navQuote {
+  display: none;
+}
+
+@media (max-width: 69.99rem) {
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .menu {
+    order: 9;
+    width: 100%;
+    padding: 0.25rem 0 0.75rem;
+
+    .nav-link {
+      padding: 0.75rem 0;
+      border-top: 1px solid var(--line);
+      font-size: 1.1rem;
+    }
+
+    .menuServices {
+      padding: 0 0 0.75rem 1rem;
+      list-style: none;
+
+      a {
+        display: block;
+        padding: 0.55rem 0;
+        color: var(--deep);
+        text-decoration: none;
+      }
+    }
+  }
+
+  // Bez JavaScriptu menu jest po prostu widoczne pod logo.
+  .js .menu:not(.open) {
+    display: none;
+  }
+}
+
+@media (min-width: 44rem) {
+  .top .navQuote {
+    display: inline-flex;
+    min-height: 2.9rem;
+    padding: 0.5rem 1.1rem;
+  }
+}
+
+@media (min-width: 70rem) {
+  .top {
+    position: sticky;
+    top: 0;
+    gap: 0.75rem;
+    min-height: 4.5rem;
+  }
+
+  .logo {
+    height: 3.6rem;
+    margin-right: 0.5rem;
+  }
+
+  .menuButton,
+  .menuServices {
+    display: none;
+  }
+
+  .menu {
+    display: flex;
+    align-items: center;
+    margin-right: auto;
+
+    .nav-link {
+      padding: 0.6rem 0.75rem;
+
+      &[aria-current] {
+        box-shadow: inset 0 -3px var(--sky);
+      }
+    }
+  }
+}
+
+.account {
+  position: relative;
+
+  summary {
+    padding: 0.6rem 0.75rem;
+    font-weight: 600;
+  }
+
+  ul {
+    padding: 0.5rem 0;
+    list-style: none;
+    background: #fff;
+  }
+
+  :is(li > a, li button) {
+    display: block;
+    width: 100%;
+    padding: 0.6rem 1rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--mist);
+    }
+  }
+
+  @media (min-width: 70rem) {
+    ul {
+      position: absolute;
+      right: 0;
+      width: 17rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgb(6 40 61 / 0.18);
+    }
+  }
+}
+
+// Dolny pasek: trzy drogi do zamówienia zawsze pod kciukiem.
+.bar {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1fr minmax(9.5rem, 1.7fr) 1fr;
+  gap: 0.25rem;
+  padding: 0.4rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgb(6 40 61 / 0.1);
+  transition: transform 0.2s;
+
+  a:not(.btn) {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.15rem;
+    min-height: 3rem;
+    color: var(--deep);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-decoration: none;
+
+    .i {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+  }
+
+  .btn {
+    min-height: 3rem;
+    padding: 0.4rem 0.6rem;
+    line-height: 1.15;
+  }
+
+  &--two {
+    grid-template-columns: 1fr 1.7fr;
+  }
+
+  &--off:not(:focus-within) {
+    transform: translateY(110%);
+  }
+
+  // Klawiatura telefonu zajmuje pół ekranu, pasek nie może zasłaniać pola.
+  .typing & {
+    display: none;
+  }
+}
+
+@media (max-width: 43.99rem) {
+  :root {
+    --bar: 4.1rem;
+  }
+
+  .foot {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  // Pytanie o cookies wraca, gdy klient skończy wpisywać numer.
+  .typing .cookieBox {
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 44rem) {
+  .bar {
+    display: none;
+  }
+}
+
+.cookieBox {
+  position: fixed;
+  z-index: 40;
+  right: 0.75rem;
+  bottom: calc(var(--bar) + 0.75rem + env(safe-area-inset-bottom));
+  left: 0.75rem;
+  max-width: 31rem;
+  margin-inline: auto;
+  padding: 0.85rem 1rem 1rem;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  box-shadow: 0 10px 34px rgb(6 40 61 / 0.35);
+  transition: bottom 0.2s;
+
+  // Póki dolny pasek jest schowany, okienko nie wisi w połowie małego ekranu.
+  body:has(.bar--off:not(:focus-within)) & {
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  a {
+    color: var(--sky);
+  }
+
+  div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-top: 0.7rem;
+  }
+
+  button {
+    min-height: 2.75rem;
+    border: 1px solid #fff;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  :focus-visible {
+    outline-color: var(--star);
+  }
+
+  // Na komputerze jeden niski wiersz, który nie zasłania przycisku z pierwszego ekranu.
+  @media (min-width: 62rem) {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    max-width: 64rem;
+    padding: 0.7rem 0.8rem 0.7rem 1.25rem;
+
+    p {
+      flex: 1;
+    }
+
+    div {
+      width: 23rem;
+      margin-top: 0;
+    }
+  }
+}
+
+.foot {
+  padding: clamp(2.5rem, 5vw, 4rem) max(1rem, calc((100% - 70rem) / 2)) 2rem;
+  background: var(--ink);
+  color: #d5e4ef;
+  font-size: 0.95rem;
+
+  a,
+  button {
+    color: #fff;
+  }
+
+  h2 {
+    margin-bottom: 0.75rem;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+
+  li a {
+    display: inline-block;
+    padding: 0.35rem 0;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.footCols {
+  display: grid;
+  gap: 2rem 3rem;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  @media (min-width: 70rem) {
+    grid-template-columns: 19rem 16rem 1fr;
+  }
+}
+
+.footContact {
+  p + p,
+  p + ul,
+  ul + p {
+    margin-top: 0.75rem;
+  }
+
+  .i {
+    margin-right: 0.5rem;
+    color: var(--sky);
+  }
+}
+
+.footPlaces ul {
+  columns: 2 9.5rem;
+  column-gap: 1.5rem;
+
+  li {
+    break-inside: avoid;
+  }
+}
+
+.footEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+
+  a,
+  button {
+    min-height: 2.75rem;
+    padding: 0.6rem 0;
+    border: 0;
+    background: none;
+    font-weight: 400;
+    text-decoration: underline;
+  }
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  p img {
+    display: block;
+  }
+}

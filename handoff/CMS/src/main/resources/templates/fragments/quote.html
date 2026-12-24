@@ -1,0 +1,112 @@
+<!--/* Szybka wycena. Te same wiersze i ten sam formularz działają na stronie głównej, w cenniku i w oknie. */-->
+<div class="ask" th:fragment="ask(tiles)">
+  <h2>Co mamy wyczyścić?</h2>
+  <ul class="tiles">
+    <li th:each="tile : ${tiles}"><a class="tile" data-wycena th:href="@{/(usluga=${tile.key()})} + '#Kontakt'"><i class="i" th:classappend="'i-' + ${tile.key()}"></i><span><b th:text="${tile.name()}">Kanapa</b><small th:if="${tile.amount() != null}" th:text="${tile.amount()}">od 0 zł</small></span></a></li>
+  </ul>
+  <a class="btn" th:href="@{'/#Kontakt'}" data-wycena>Poproś o wycenę</a>
+</div>
+
+<li class="priceRow" th:fragment="row(item, usluga, wybrane)" th:classappend="${wybrane} ? 'picked'"
+  th:data-nazwa="${item.canPick() ? item.name() : null}" th:data-od="${item.from()}" th:data-jednostka="${item.unit()}" th:data-usluga="${usluga}">
+  <div>
+    <h3 th:text="${item.name()}">Pozycja</h3>
+    <p th:unless="${#strings.isEmpty(item.note())}" th:text="${item.note()}">Opis</p>
+    <strong class="priceAmount" th:text="${item.amount()}">od 0 zł</strong>
+  </div>
+  <div class="priceQty" th:if="${item.canPick()}" th:classappend="${item.unit() == 'm²'} ? 'priceQty--area'">
+    <button type="button" data-zmiana="-1" th:attr="aria-label=|Mniej: ${item.name()}|"><i class="i i-minus"></i></button>
+    <label><span class="visually-hidden" th:text="|${item.name()}, ${item.unit() == 'm²' ? 'metry kwadratowe' : 'ile sztuk'}|">Ile sztuk</span>
+      <input type="text" th:attr="inputmode=${item.unit() == 'm²' ? 'decimal' : 'numeric'}" th:value="${wybrane ? 1 : 0}" maxlength="6" autocomplete="off" /><span th:if="${item.unit() == 'm²'}" aria-hidden="true">m²</span></label>
+    <button type="button" data-zmiana="1" th:attr="aria-label=|Dodaj: ${item.name()}|"><i class="i i-plus"></i><span>Dodaj</span></button>
+  </div>
+</li>
+
+<div class="contactSent" th:fragment="sent" role="status" tabindex="-1" data-zapytanie-wyslane>
+  <h3>Zapytanie wysłane</h3>
+  <p>Odezwiemy się z wyceną tego samego dnia. Zdjęcie pomoże nam podać dokładną cenę.</p>
+  <ul>
+    <li><a class="btn" href="sms:+48696857244"><i class="i i-photo"></i>Wyślij zdjęcie SMS-em</a></li>
+    <li th:if="${calendarEnabled}"><a class="btn btn--line" th:href="@{'/#nc-termin'}"><i class="i i-calendar"></i>Sprawdź termin</a></li>
+    <li><a class="btn btn--line" href="tel:+48696857244"><i class="i i-phone"></i>Zadzwoń: 696 857 244</a></li>
+  </ul>
+</div>
+
+<!--/* p: początek identyfikatorów pól, żeby okno i formularz na stronie się nie myliły.
+       lista: czy obok są wiersze cennika do zaznaczenia. okno: wiersze są w środku, a opis nie jest potrzebny. */-->
+<form class="contactForm" th:fragment="quoteForm(p, lista, okno)" th:action="@{/send-email}" th:object="${ncleanEmail}" enctype="multipart/form-data" method="post">
+  <p class="fieldError" role="alert" data-blad th:hidden="${contactError == null}" th:text="${contactError}"></p>
+  <input type="hidden" name="origin" th:value="*{origin}" />
+  <th:block th:if="${okno != null}">
+    <ul class="pickFirst" th:unless="${#lists.isEmpty(okno.first())}">
+      <th:block th:each="row : ${okno.first()}"><li th:replace="~{fragments/quote.html :: row(${row.item()}, ${row.service().name()}, ${okno.picked()})}"></li></th:block>
+    </ul>
+    <details class="groups" th:unless="${#lists.isEmpty(okno.rest())}">
+      <summary><i class="i i-plus"></i>[[${okno.first().isEmpty() ? 'Dodaj coś z cennika' : 'Dodaj kolejną rzecz'}]]</summary>
+      <details th:each="section : ${okno.rest()}">
+        <summary th:text="${section.service().name()}">Usługa</summary>
+        <ul><th:block th:each="item : ${section.items()}"><li th:replace="~{fragments/quote.html :: row(${item}, ${section.service().name()}, false)}"></li></th:block></ul>
+      </details>
+    </details>
+    <p class="sumLine" data-suma hidden><span>Razem</span><output></output><small>Cena orientacyjna, dojazd gratis</small></p>
+  </th:block>
+  <div>
+    <label th:for="${p + 'telephone'}">Numer telefonu</label>
+    <input type="tel" name="telephone" th:id="${p + 'telephone'}" th:value="*{telephone}" autocomplete="tel" maxlength="30"
+      pattern="[^0-9A-Za-z]*([0-9][^0-9A-Za-z]*){9,15}" title="Podaj numer telefonu, np. 600 700 800." required
+      th:attr="aria-invalid=${#fields.hasErrors('telephone') ? 'true' : null},aria-describedby=${p + 'telephone-error'}" />
+    <p class="fieldError" th:id="${p + 'telephone-error'}" th:text="${#strings.listJoin(#fields.errors('telephone'), ' ')}"></p>
+  </div>
+  <div>
+    <label th:for="${p + 'name'}">Imię lub nazwa firmy</label>
+    <input type="text" name="name" th:id="${p + 'name'}" th:value="*{name}" autocomplete="name" maxlength="120" required
+      th:attr="aria-invalid=${#fields.hasErrors('name') ? 'true' : null},aria-describedby=${p + 'name-error'}" />
+    <p class="fieldError" th:id="${p + 'name-error'}" th:text="${#strings.listJoin(#fields.errors('name'), ' ')}"></p>
+  </div>
+  <th:block th:if="${okno == null or okno.describe()}"><div th:replace="~{fragments/quote.html :: description(${p}, ${lista or okno != null})}"></div></th:block>
+  <details class="moreFields" th:open="${#fields.hasErrors('email')}">
+    <summary>Dodaj szczegóły <small>(nieobowiązkowo)</small></summary>
+    <div data-dzielnica-pole hidden>
+      <label th:for="${p + 'area'}">Dzielnica lub miejscowość</label>
+      <input type="text" th:id="${p + 'area'}" data-dzielnica autocomplete="address-level3" maxlength="60" />
+    </div>
+    <th:block th:if="${okno != null and !okno.describe()}"><div th:replace="~{fragments/quote.html :: description(${p}, true)}"></div></th:block>
+    <div>
+      <label th:for="${p + 'offer'}">Usługa</label>
+      <select name="offer" th:id="${p + 'offer'}">
+        <option value="">Wybierz z listy</option>
+        <option th:each="name : ${formServices}" th:value="${name}" th:text="${name}" th:selected="${name == ncleanEmail.offer}">Usługa</option>
+      </select>
+    </div>
+    <div>
+      <label th:for="${p + 'email'}">E-mail</label>
+      <input type="email" name="email" th:id="${p + 'email'}" th:value="*{email}" autocomplete="email" maxlength="254"
+        th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null},aria-describedby=${p + 'email-error'}" />
+      <p class="fieldError" th:id="${p + 'email-error'}" th:text="${#strings.listJoin(#fields.errors('email'), ' ')}"></p>
+    </div>
+  </details>
+  <button type="submit" class="btn">Wyślij zapytanie</button>
+  <p class="orBook" th:if="${calendarEnabled}">Wolisz od razu wybrać godzinę? <a th:href="@{'/#nc-termin'}">Sprawdź termin</a></p>
+  <p class="formNote">Danych użyjemy do odpowiedzi i wyceny. <a th:href="@{/polityka-prywatnosci}">Polityka prywatności</a></p>
+</form>
+
+<div th:fragment="description(p, nieobowiazkowo)">
+  <label th:for="${p + 'message'}">Co mamy wyczyścić?</label>
+  <textarea name="message" th:id="${p + 'message'}" maxlength="3000" rows="4" th:text="*{message}" th:required="${!nieobowiazkowo}"
+    th:attr="aria-invalid=${#fields.hasErrors('message') ? 'true' : null},aria-describedby=${p + 'message-error ' + p + 'message-hint'}"></textarea>
+  <p class="fieldError" th:id="${p + 'message-error'}" th:text="${#strings.listJoin(#fields.errors('message'), ' ')}"></p>
+  <p class="formNote" th:id="${p + 'message-hint'}">Napisz krótko, co to jest, i podaj dzielnicę.</p>
+</div>
+
+<!--/* Formularz na stronie: po wysłaniu bez JavaScriptu na jego miejscu jest potwierdzenie. */-->
+<div class="contactBox" th:fragment="contact(p, lista)" data-wycena-tresc>
+  <div id="Wyslane" th:if="${contactSaved}"><div th:replace="~{fragments/quote.html :: sent}"></div></div>
+  <th:block th:unless="${contactSaved}"><form th:replace="~{fragments/quote.html :: quoteForm(${p}, ${lista}, null)}"></form></th:block>
+  <template data-wyslane><div th:replace="~{fragments/quote.html :: sent}"></div></template>
+</div>
+
+<!--/* Zawartość okna, /cennik?okno=1 */-->
+<section th:fragment="window" class="quoteWindow" data-wycena-tresc>
+  <form th:replace="~{fragments/quote.html :: quoteForm('w-', true, ${quote})}"></form>
+  <template data-wyslane><div th:replace="~{fragments/quote.html :: sent}"></div></template>
+</section>

@@ -1,64 +1,27 @@
 <!doctype html>
-<html
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-  lang="pl"
->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      th:href="@{/favicon/apple-touch-icon.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      th:href="@{/favicon/favicon-32x32.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      th:href="@{/favicon/favicon-16x16.png}"
-    />
-    <link
-      rel="preload"
-      th:href="@{/css/bootstrap-icons.min.css}"
-      as="style"
-      onload="
-        this.onload = null;
-        this.rel = 'stylesheet';
-      "
-    />
-    <noscript
-      ><link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"
-    /></noscript>
-    <link
-      rel="preload"
-      th:href="@{/font/montserrat-400.woff2}"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
-    <title>[[${accountPrev.firstName}]], autor bloga | NCLEAN</title>
-    <meta
-      name="description"
-      content="Autor wpisów na blogu NCLEAN: pranie tapicerki meblowej i samochodowej oraz polerowanie reflektorów we Wrocławiu, z dojazdem do klienta."
-    />
-    <meta name="author" content="FishWeb" />
+    <th:block th:replace="~{fragments/site.html :: headTags(${accountPrev.firstName + ', autor bloga | NCLEAN'}, 'Autor wpisów na blogu NCLEAN: pranie tapicerki meblowej i samochodowej oraz polerowanie reflektorów we Wrocławiu, z dojazdem do klienta.', null, null)}"></th:block>
   </head>
-
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <div th:replace="~{fragments/nclean-profile.html :: nclean_profile}"></div>
-    <div
-      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
-    ></div>
-    <script th:src="@{/js/navbar.js}"></script>
+    <th:block th:replace="~{fragments/site.html :: top(null, null)}"></th:block>
+    <main id="tresc" th:with="own=${loggedUser != null and accountPrev.email == loggedUser.name}">
+      <section class="hero hero--low onDark">
+        <div>
+          <p class="trail"><a th:href="@{/}">NCLEAN</a><a th:href="@{/blog}">Blog</a></p>
+          <h1 th:text="${accountPrev.firstName}">Autor</h1>
+          <p class="lead">Autor wpisów na blogu NCLEAN</p>
+          <div class="go" th:if="${own}"><a class="btn btn--line" th:href="@{'/user/edit/' + ${accountPrev.id}}">Edytuj profil</a></div>
+        </div>
+      </section>
+      <div class="band">
+        <div class="text" th:if="${accountPrev.accountBio != null}" th:utext="${accountPrev.accountBio}">O autorze</div>
+        <p th:if="${own and accountPrev.accountBio == null}">Twój profil jest jeszcze pusty. Dopisz kilka słów o sobie.</p>
+        <p class="allPrices"><a class="btn btn--line" th:href="@{/blog}">Wszystkie wpisy</a></p>
+      </div>
+      <section th:replace="~{fragments/site.html :: services}"></section>
+    </main>
+    <footer th:replace="~{fragments/site.html :: foot}"></footer>
+    <nav th:replace="~{fragments/site.html :: bar(null)}"></nav>
   </body>
 </html>

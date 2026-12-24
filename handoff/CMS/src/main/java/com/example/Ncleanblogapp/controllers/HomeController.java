@@ -1,11 +1,11 @@
 package com.example.Ncleanblogapp.controllers;
+import com.example.Ncleanblogapp.services.Quote;
 import com.example.Ncleanblogapp.services.ServicePages;
+import com.example.Ncleanblogapp.services.SitePhotos;
 import java.io.IOException;
 import java.security.Principal;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
@@ -15,10 +15,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.domain.Sort.Order;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -26,7 +28,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.Ncleanblogapp.dto.PostDto;
 import com.example.Ncleanblogapp.models.NcleanEmail;
-import com.example.Ncleanblogapp.models.NcleanHomeMostChoosed;
 import com.example.Ncleanblogapp.models.Offer;
 import com.example.Ncleanblogapp.models.Opinion;
 import com.example.Ncleanblogapp.models.Post;
@@ -62,10 +63,6 @@ public class HomeController {
     @Autowired
     private com.example.Ncleanblogapp.services.NcleanAdditionalPagesService ncleanAdditionalPagesService;
 
-
-    @org.springframework.beans.factory.annotation.Value("${nclean.crm.calendar:false}")
-    private boolean calendarEnabled;
-
     // Usługi w formularzu. Podstrony wybierają je kluczem, np. /?usluga=kanapa#Kontakt
     private static final java.util.Map<String, String> SERVICES = new java.util.LinkedHashMap<>();
     static {
@@ -83,30 +80,35 @@ public class HomeController {
         SERVICES.put("inne", "Inne zapytanie");
     }
 
-    // W kolejności z formularza (nclean-contact-form.html)
-    private static final List<String> FORM_FIELDS = List.of("name", "telephone", "email", "offer", "message");
+    // W kolejności z formularza (fragments/quote.html)
+    private static final List<String> FORM_FIELDS = List.of("telephone", "name", "message", "offer", "email");
+
+    private static final String NOT_ACCEPTED = "Nie udało się przyjąć zgłoszenia. Spróbuj ponownie lub zadzwoń.";
 
     @GetMapping("/polityka-prywatnosci")
     public String getPrivacyPolicy() {
         return "polityka-prywatnosci";
     }
 
-    // Cały cennik w jednym miejscu. Ceny pochodzą ze stron usług, tutaj się ich nie wpisuje.
-    @GetMapping("/cennik")
-    public String getPriceList(Model model, HttpServletRequest request) {
-        var sections = new ArrayList<ServicePages.PriceSection>();
-        String examples = "";
-        for (var service : ServicePages.PRICE_LIST) {
-            var page = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(service.slug());
-            if (page == null) continue;
-            if (service == ServicePages.FURNITURE) examples = ServicePages.priceSentence(ServicePages.prices(page.getPageBody()));
-            var items = ServicePages.priceList(page.getPageBody());
-            if (!items.isEmpty()) sections.add(new ServicePages.PriceSection(service, items));
+    @Autowired
+    private com.example.Ncleanblogapp.services.FileService fileService;
+
+    private void contactForm(Model model, String usluga) {
+        if (!model.containsAttribute("ncleanEmail")) {
+            NcleanEmail email = new NcleanEmail();
+            if (usluga != null) email.setOffer(SERVICES.get(usluga));
+            model.addAttribute("ncleanEmail", email);
         }
-        if (!model.containsAttribute("ncleanEmail")) model.addAttribute("ncleanEmail", new NcleanEmail());
         model.addAttribute("formServices", SERVICES.values());
-        model.addAttribute("serviceNames", SERVICES);
+    }
+
+    // Cały cennik w jednym miejscu.
+    @GetMapping("/cennik")
+    public String getPriceList(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) {
+        var sections = ncleanAdditionalPagesService.priceSections();
+        contactForm(model, usluga);
         model.addAttribute("priceSections", sections);
+        String examples = Quote.examples(sections);
         model.addAttribute("priceDescription", "Cennik NCLEAN" + (examples.isEmpty() ? "" : ": " + examples)
             + ". Wrocław i okolice, dojazd gratis. Zaznacz, co czyścimy, i poproś o wycenę.");
         model.addAttribute("structuredData", ServicePages.priceListTrail());
@@ -114,56 +116,53 @@ public class HomeController {
         return "cennik";
     }
 
+    /** Środek okna „Poproś o wycenę”: pozycje cennika dla tej usługi i krótki formularz. Nie jest osobną stroną. */
+    @GetMapping(value = "/cennik", params = "okno")
+    public String getQuoteWindow(Model model, HttpServletResponse response, @RequestParam(required = false) String usluga) {
+        response.setHeader("X-Robots-Tag", "noindex");
+        contactForm(model, usluga);
+        model.addAttribute("quote", Quote.window(usluga, ncleanAdditionalPagesService.priceSections(), SERVICES.containsKey(usluga == null ? "" : usluga)));
+        return "fragments/quote :: window";
+    }
+
+    /** Usługa na stronie głównej. page to jej własna strona albo null, wtedy całą treść pokazuje strona główna. */
+    public record HomeService(Offer offer, String name, String key, ServicePages.ServicePage page, List<ServicePages.Price> prices, SitePhotos.Art art) { }
+
+    private HomeService homeService(Offer offer) {
+        var service = ServicePages.byOffer(offer.getOffcanvasOption());
+        var page = service == null ? null : ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(service.slug());
+        String header = offer.getOfferHeader() == null ? "" : offer.getOfferHeader().strip(), option = String.valueOf(offer.getOffcanvasOption());
+        String name = page != null || header.isEmpty() ? service == null ? option : service.name()
+            : header.substring(0, 1).toUpperCase() + header.substring(1).toLowerCase();
+        String key = service != null ? service.key() : option.startsWith("sprz") ? "sprzatanie" : option.startsWith("ozon") ? "ozonowanie" : "inne";
+        return new HomeService(offer, name, key, page == null ? null : service,
+            page == null ? List.of() : ServicePages.prices(page.getPageBody()), SitePhotos.art(offer, fileService::has));
+    }
+
     // Nclean Homepage
     @GetMapping("/")
     public String getHomePage(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) throws IOException {
-        Principal loggedUser = request.getUserPrincipal();
-        //0. Wczytujemy sekcje CMS
-        NcleanHomeMostChoosed mostWantedSection = ncleanHomeMostChoosedService.findOneBySectionName("mostChosed");
-        //1.  Wczytujemy offcanvasy
-        List<Offer> offcanvasOffer = offerService.getAllOffers();
-        // 3. Opinion wrappery
-        ObjectMapper opinionMapper = new ObjectMapper();
-        // 4. Posty
-        Pageable postPageable = PageRequest.of(0,10,Sort.by("id").descending());
-        Page<Post> postPage = postRepository.findAll(postPageable);
-        List<PostDto> postsDto = postPage.getContent().stream().map(PostDto::new).collect(Collectors.toList());
+        var newest = postRepository.findAll(PageRequest.of(0, 10, Sort.by("id").descending()));
 
-        // Wczytujemy opinie
-        List<Opinion> allOpinions = opinionMapper.readValue(new ClassPathResource("static/textFiles/opinionBox.json").getInputStream(), new TypeReference<List<Opinion>>() {});
-        
-        // Dzielimy listę na 4 mniejsze listy po 4 elementy (slajdy)
-        List<List<Opinion>> slides = IntStream.range(0, (allOpinions.size() + 3) / 4).mapToObj(i -> allOpinions.subList(i * 4, Math.min(allOpinions.size(),(i+1) * 4))).collect(Collectors.toList());
-    
-        model.addAttribute("mostChoosed", mostWantedSection);
-        model.addAttribute("offers", offcanvasOffer);
-        model.addAttribute("opinionSlides", slides);
-        model.addAttribute("posts", postsDto);
-        if (!model.containsAttribute("ncleanEmail")) {
-            NcleanEmail email = new NcleanEmail();
-            if (usluga != null) email.setOffer(SERVICES.get(usluga));
-            model.addAttribute("ncleanEmail", email);
-        }
-        model.addAttribute("formServices", SERVICES.values());
-        // Usługi, które mają własną stronę, prowadzą z kafelka prosto do niej.
-        var cards = new java.util.HashMap<String, ServicePages.Card>();
-        for (var service : ServicePages.all()) {
-            var page = ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(service.slug());
-            if (page != null) cards.put(service.offer(), new ServicePages.Card(service, ServicePages.prices(page.getPageBody())));
-        }
-        model.addAttribute("serviceCards", cards);
-        var furniture = cards.get(ServicePages.FURNITURE.offer());
-        String examples = furniture == null ? "" : ServicePages.priceSentence(furniture.prices());
+        model.addAttribute("mostChoosed", ncleanHomeMostChoosedService.findOneBySectionName("mostChosed"));
+        model.addAttribute("opinions", new ObjectMapper().readValue(new ClassPathResource("static/textFiles/opinionBox.json").getInputStream(),
+            new TypeReference<List<Opinion>>() {}));
+        model.addAttribute("posts", newest.getContent().stream().map(PostDto::new).toList());
+        contactForm(model, usluga);
+        var services = offerService.getAllOffers().stream().map(this::homeService).toList();
+        model.addAttribute("homeServices", services);
+        model.addAttribute("pricesShown", services.stream().anyMatch(service -> !service.prices().isEmpty()));
+        model.addAttribute("pairs", SitePhotos.home(fileService::has));
+        var sections = ncleanAdditionalPagesService.priceSections();
+        model.addAttribute("tiles", Quote.tiles(sections));
+        String examples = Quote.examples(sections);
         if (!examples.isEmpty()) model.addAttribute("homeDescription",
-            "Pranie tapicerki we Wrocławiu, dojazd gratis: " + examples + ". Pierzemy też auta i dywany. Poproś o wycenę.");
-        model.addAttribute("pricesShown", cards.values().stream().anyMatch(card -> !card.prices().isEmpty()));
+            "Pranie tapicerki samochodowej i meblowej we Wrocławiu, dojazd gratis: " + examples + ". Wycena tego samego dnia.");
         model.addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS));
-        model.addAttribute("loggedUser", loggedUser);
+        model.addAttribute("loggedUser", request.getUserPrincipal());
         model.addAttribute("structuredData", ServicePages.business());
-        model.addAttribute("calendarEnabled", calendarEnabled);
         return "nclean";
     }
-    
 
     // NEW HOME
     @GetMapping("/blog")
@@ -171,10 +170,6 @@ public class HomeController {
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "6") int size,
             @RequestParam(defaultValue = "id,desc") String[] sort, HttpServletRequest request) {
         Principal loggedUser = request.getUserPrincipal();
-        List<Post> posts = new ArrayList<Post>();
-
-        model.addAttribute("services", ServicePages.all().stream()
-            .filter(service -> ncleanAdditionalPagesService.exists(service.slug())).toList());
         String sortField = "title".equals(sort[0]) ? "title" : "id";
         String sortDirection = sort.length > 1 && "asc".equals(sort[1]) ? "asc" : "desc";
         page = Math.max(page, 1);
@@ -193,14 +188,8 @@ public class HomeController {
             model.addAttribute("keyword", keyword);
         }
 
-        posts = pageTuts.getContent();
-        String emptyMessage = "Nie znaleziono żadnych postów.";
-        
-        if(posts.isEmpty()){
-            model.addAttribute("emptyMessage", emptyMessage);
-            model.addAttribute("posts", new ArrayList<>());
-        } else {
-            model.addAttribute("posts", posts);
+        model.addAttribute("posts", pageTuts.getContent().stream().map(PostDto::new).toList());
+        if (!pageTuts.isEmpty()) {
             model.addAttribute("currentPage", pageTuts.getNumber() + 1);
             model.addAttribute("totalItems", pageTuts.getTotalElements());
             model.addAttribute("totalPages", pageTuts.getTotalPages());
@@ -214,6 +203,24 @@ public class HomeController {
         return "blog";
     }
 
+    /** Zapytanie z JavaScriptem: strona się nie przeładowuje, a po błędzie wszystkie pola zostają na miejscu. */
+    @PostMapping(value = "/send-email", headers = "X-Nclean")
+    public ResponseEntity<Map<String, Object>> sendQuote(@jakarta.validation.Valid @ModelAttribute("ncleanEmail") NcleanEmail form,
+            org.springframework.validation.BindingResult errors) {
+        if (errors.hasErrors()) {
+            var fields = new java.util.LinkedHashMap<String, Object>();
+            for (String field : FORM_FIELDS) if (errors.hasFieldErrors(field)) fields.put(field, errors.getFieldError(field).getDefaultMessage());
+            return ResponseEntity.unprocessableContent().body(Map.of("fields", fields));
+        }
+        try {
+            intake.receive(form);
+            return ResponseEntity.ok(Map.of("ok", true));
+        } catch (RuntimeException failure) {
+            return ResponseEntity.status(503).body(Map.of("error", NOT_ACCEPTED));
+        }
+    }
+
+    // Droga bez JavaScriptu.
     @PostMapping("/send-email")
     public String sendContactEmail(@jakarta.validation.Valid @ModelAttribute("ncleanEmail") NcleanEmail form,
             org.springframework.validation.BindingResult errors,
@@ -232,7 +239,7 @@ public class HomeController {
                 place = "Wyslane";
             } catch (RuntimeException failure) {
                 flash.addFlashAttribute("ncleanEmail", form);
-                flash.addFlashAttribute("contactError", "Nie udało się przyjąć zgłoszenia. Spróbuj ponownie lub zadzwoń.");
+                flash.addFlashAttribute("contactError", NOT_ACCEPTED);
             }
         }
         return "redirect:/#" + place;

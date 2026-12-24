@@ -46,6 +46,7 @@ def blog(p):
  print('PASS CMS navigation, local confirmation, owner blog, editor and session revocation')
 def booking(p,o,last=False):
  visit(p,'/')
+ p.click('#zgoda [data-zgoda=nie]')
  p.click('#nc-termin [data-load]')
  p.select_option('#nc-picker [name=service]','3')
  p.select_option('#nc-picker [name=area]','1')

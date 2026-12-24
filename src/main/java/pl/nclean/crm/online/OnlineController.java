@@ -32,7 +32,8 @@ public class OnlineController {
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private BookingNotice bookingNotice;
 
-    public record Option(long id,String label){}
+    /** @param site nazwy z cennika na nclean.pl i ile sztuk tej usługi znaczy jedna pozycja */
+    public record Option(long id,String label,Map<String,Integer> site){}
     public record Window(String time,boolean free){}
     public record Availability(int minutes,List<Window> slots,String suggested){}
 
@@ -42,7 +43,8 @@ public class OnlineController {
                                @RequestParam(defaultValue="1") BigDecimal qty,@RequestParam Map<String,String> params){
         var response=ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Robots-Tag","noindex, nofollow");
         if(service==null && area==null){
-            var services=online.services().stream().map(s->new Option((Long)s.get("id"),s.get("name")+" · "+s.get("unit"))).toList();
+            var services=online.services().stream()
+                .map(s->new Option((Long)s.get("id"),s.get("name")+" · "+s.get("unit"),PickedServices.siteNames((String)s.get("name")))).toList();
             var areas=WroclawAreas.options(calendar.districts());
             return response.body(Map.of("services",services,"areas",areas,"demo",!publicForm));
         }
@@ -77,6 +79,7 @@ public class OnlineController {
                 var plan=(extras.isEmpty()?online.plan(service,qty,area):online.plan(service,qty,area,extras))
                     .forClient(LocalDateTime.now(BusinessDates.WARSAW),retry==null?null:retry.toString());
                 m.addAttribute("plan",plan);
+                m.addAttribute("chosen",chosen(service,qty,extras));
                 var days=new LinkedHashMap<LocalDate,List<OnlineService.Slot>>();
                 for(var slot:plan.slots()) days.computeIfAbsent(slot.time().toLocalDate(),k->new ArrayList<>()).add(slot);
                 m.addAttribute("days",days);
@@ -117,6 +120,16 @@ public class OnlineController {
         // Other websites and the owner checking their own page do not count.
         if((site==null || site.equals("same-origin")) && !request.isUserInRole("OWNER")) phones.add(Origin.parse(origin));
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+    /** "Narożnik × 2, Pranie wykładziny × 12 m²": the client sees in one line what the hours are for. */
+    private String chosen(long service,BigDecimal qty,Map<Long,BigDecimal> extras){
+        var amounts=new LinkedHashMap<Long,BigDecimal>(Map.of(service,qty));
+        extras.forEach(amounts::putIfAbsent);
+        var text=new pl.nclean.crm.ui.PolishText();
+        return online.services().stream().filter(s->amounts.containsKey(s.get("id")))
+            .sorted(Comparator.comparing(s->!s.get("id").equals(service)))
+            .map(s->s.get("name")+" × "+text.qty(amounts.get(s.get("id")))+("m²".equals(s.get("unit"))?" m²":""))
+            .collect(java.util.stream.Collectors.joining(", "));
     }
     private Map<Long,BigDecimal> values(Map<String,String> params,String prefix){
         var result=new LinkedHashMap<Long,BigDecimal>();

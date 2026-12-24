@@ -117,9 +117,9 @@ def check(base, with_content):
                     problems.append('zablokowana dla Google')
                 if path in wanted and first(r'<title>(.*?)</title>', text) != wanted[path]['title']:
                     problems.append('stary tytuł, treść nie została wgrana')
-                if path in districts and 'class="nclean-quote-box"' not in text:
+                if path in districts and 'quoteBox' not in text:
                     problems.append('brak ramki z cenami')
-                if path in districts and with_content and (text.count('<dl>') != 2 or any(old in text for old, _ in phrases['replace'])
+                if path in districts and with_content and (text.count('<dl class="prices">') != 2 or any(old in text for old, _ in phrases['replace'])
                                                                or any(re.search(pattern, text) for pattern in phrases['drop'])
                                                                or html.unescape(first(r'<title>(.*?)</title>', text)) != phrases['each'][path[9:]]['title'][1]
                                                                or any(phrase in text for _, phrase in phrases['each'][path[9:]]['cut'])):
@@ -150,6 +150,10 @@ def check(base, with_content):
         report('strony wczytują się do końca', not cut, ', '.join(cut[:3]))
         report('bez obietnic o koronawirusie', not with_content or not re.search('koron|sars', home, re.I))
         report('formularz wyceny na stronie głównej', 'id="Kontakt"' in home and 'name="_csrf"' in home)
+        code, headers, body = get(base + '/cennik?okno=1&usluga=auta')
+        quote = html.unescape(body.decode('utf-8', 'replace'))
+        report('okno wyceny otwiera się i jest poza Google', code == 200 and 'noindex' in (headers.get('X-Robots-Tag') or '')
+               and 'name="telephone"' in quote and '<html' not in quote and (not with_content or 'data-nazwa="' in quote), f'kod {code}')
         chosen = get(base + '/?usluga=auta')[2].decode('utf-8', 'replace')
         report('przycisk wyceny zaznacza usługę', re.search(r'<option[^>]*value="Pranie tapicerki samochodowej"[^>]*selected', chosen) is not None)
         report('strona główna prowadzi do strony samochodowej', 'href="/wroclaw/pranie-tapicerki-samochodowej-wroclaw"' in home)

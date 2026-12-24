@@ -19,7 +19,7 @@ import static org.mockito.Mockito.*;
 class Stage7hIT {
     @org.springframework.context.annotation.Configuration
     @org.springframework.boot.autoconfigure.EnableAutoConfiguration
-    @org.springframework.context.annotation.Import({WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NcleanHomePageAdmin.class})
+    @org.springframework.context.annotation.Import({WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NcleanHomePageAdmin.class,FooterLinksAdvice.class})
     static class Config {
         @org.springframework.context.annotation.Bean
         org.springframework.jdbc.core.JdbcTemplate contactDb() {

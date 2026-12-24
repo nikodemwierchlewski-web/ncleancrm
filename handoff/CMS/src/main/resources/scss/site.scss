@@ -1,0 +1,11 @@
+// Publiczna strona nclean.pl. Jeden arkusz bez Bootstrapa; panel ma własne style.
+// Zielony kolor oznacza tylko jedno: krok do wyceny. Domek z logo pojawia się w dwóch miejscach:
+// jako ramka zdjęcia przed i po oraz jako okno wyceny.
+@use "site/base";
+@use "site/icons";
+@use "site/frame";
+@use "site/house";
+@use "site/home";
+@use "site/quote";
+@use "site/page";
+@use "site/blog";

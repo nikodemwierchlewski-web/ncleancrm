@@ -1,0 +1,349 @@
+// Blog i wpisy.
+.postCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+
+  > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.1rem 1.1rem;
+  }
+
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &:hover {
+      color: var(--deep);
+      text-decoration: underline;
+    }
+  }
+}
+
+.postPhoto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--mist);
+  object-fit: cover;
+}
+
+.postDate {
+  margin-top: auto;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.postList {
+  display: grid;
+  gap: 1rem;
+
+  @media (min-width: 44rem) {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1.5rem;
+  }
+
+  // Na telefonie wpis to wiersz ze zdjęciem z boku, więc widać kilka naraz.
+  @media (max-width: 43.99rem) {
+    .postCard {
+      display: grid;
+      grid-template-columns: 7rem minmax(0, 1fr);
+      height: auto;
+    }
+
+    .postPhoto {
+      height: 100%;
+      aspect-ratio: auto;
+      min-height: 7rem;
+    }
+
+    .postCard > div {
+      padding: 0.8rem 0.9rem;
+    }
+
+    .postCard h3 {
+      font-size: 1.05rem;
+    }
+
+    .postCard p:not(.postDate) {
+      display: -webkit-box;
+      overflow: hidden;
+      color: var(--soft);
+      font-size: 0.925rem;
+      line-height: 1.45;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+}
+
+.blogTools {
+  margin-bottom: 1.25rem;
+
+  summary {
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem 1rem;
+    padding-bottom: 0.5rem;
+  }
+
+  label {
+    flex: 1 1 12rem;
+    font-weight: 600;
+  }
+
+  :is(input, select) {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    margin-top: 0.3rem;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid #6b8194;
+    border-radius: 10px;
+    background: #fff;
+  }
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.8rem;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--deep);
+    }
+  }
+
+  [aria-current] {
+    border-color: var(--deep);
+    background: var(--deep);
+    color: #fff;
+  }
+}
+
+// Wpis: tekst w wygodnej szerokości, obok ceny usługi, której dotyczy.
+.post {
+  padding-top: clamp(1.25rem, 3vw, 2.5rem);
+
+  h1 {
+    font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+    line-height: 1.12;
+  }
+
+  header .small {
+    margin-top: 0.6rem;
+  }
+
+  @media (min-width: 66rem) {
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) minmax(0, 20rem);
+    justify-content: space-between;
+    align-items: start;
+  }
+}
+
+.postCover {
+  display: block;
+  width: 100%;
+  max-height: 32rem;
+  margin-top: 1.25rem;
+  border-radius: 20px;
+  background: var(--mist);
+  object-fit: cover;
+}
+
+.postOffer {
+  margin-top: 2rem;
+  padding: 1.35rem 1.25rem;
+  border-radius: 20px;
+  background: var(--mist);
+
+  h2 {
+    font-size: 1.35rem;
+  }
+
+  p {
+    margin-top: 0.75rem;
+  }
+
+  .btn {
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+
+  .more {
+    margin-top: 0.4rem;
+  }
+
+  @media (min-width: 66rem) {
+    position: sticky;
+    top: 6rem;
+    margin-top: 0;
+  }
+}
+
+.ownerTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1rem;
+
+  summary {
+    padding: 0.8rem 0;
+    font-weight: 600;
+  }
+
+  form .btn {
+    margin-top: 0.6rem;
+  }
+}
+
+.btn--danger {
+  background: var(--bad);
+
+  &:hover {
+    background: #8c1d18;
+  }
+}
+
+// Zwykły tekst z edytora: wpis, polityka prywatności, opis autora.
+.text {
+  max-width: 44rem;
+
+  > * + *,
+  > section > * + * {
+    margin-top: 1rem;
+  }
+
+  h1 + p {
+    margin-top: 0.75rem;
+  }
+
+  :is(h2, h3) {
+    margin-top: 2rem;
+  }
+
+  h2 {
+    font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.75rem);
+  }
+
+  > section {
+    margin-top: 2.25rem;
+
+    > h2:first-child {
+      margin-top: 0;
+    }
+  }
+
+  :is(h2, h3) + :is(p, ul, ol, .caption) {
+    margin-top: 0.5rem;
+  }
+
+  :is(.points, .cards, .callout, .linkCards) :is(h2, h3) {
+    margin-top: 0;
+  }
+
+  > :is(ul, ol),
+  > section > :is(ul, ol) {
+    padding-left: 1.3rem;
+  }
+
+  li + li {
+    margin-top: 0.35rem;
+  }
+
+  // Trzy krótkie punkty nie mieszczą się obok siebie w wąskiej kolumnie wpisu.
+  :is(.points, .cards) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shot {
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 66rem) {
+    .shots,
+    .linkCards {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}
+
+.post .text {
+  margin-top: 1.5rem;
+}
+
+.post h2:has(+ .photos) {
+  margin-top: 2.5rem;
+}
+
+.tableBox {
+  overflow-x: auto;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  :is(th, td) {
+    padding: 0.6rem 0.9rem 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    border-bottom-color: var(--sky);
+    border-bottom-width: 3px;
+  }
+}
+
+// Komunikat po zapisaniu wpisu przez właściciela.
+.alert {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: var(--mist);
+  font-weight: 600;
+
+  &-danger {
+    background: #fdeceb;
+    color: var(--bad);
+  }
+}

@@ -84,6 +84,17 @@ public class NcleanAdditionalPagesService {
         return ncleanAdditionalPagesRepository.getAdditionalPageByDocumentUrl(documentUrl);
     }
 
+    /** Ceny pochodzą ze stron usług, nigdzie indziej się ich nie wpisuje. */
+    public List<ServicePages.PriceSection> priceSections() {
+        var sections = new java.util.ArrayList<ServicePages.PriceSection>();
+        for (var service : ServicePages.PRICE_LIST) {
+            var page = getAdditionalPageByDocumentUrl(service.slug());
+            var items = page == null ? List.<ServicePages.PriceItem>of() : ServicePages.priceList(page.getPageBody());
+            if (!items.isEmpty()) sections.add(new ServicePages.PriceSection(service, items));
+        }
+        return sections;
+    }
+
     // Usuwanie podstrony
     @Transactional(rollbackOn = Exception.class)
     public void deleteNcleanAdditionalPage(Long id){

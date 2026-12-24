@@ -15,7 +15,10 @@ import tools.jackson.databind.ObjectMapper;
 public final class ServicePages {
     public record ServicePage(String key, String slug, String name, String offer) {
         public String path() { return "/wroclaw/" + slug; }
+        /** Nazwa na przycisk, np. „Meble” zamiast „Pranie tapicerki meblowej”. */
+        public String shortName() { return SHORT.get(key); }
     }
+    private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace");
     /** Usługa na stronie głównej: link do jej strony i ceny. */
     public record Card(ServicePage service, List<Price> prices) { }
     public record Price(String name, String amount) { }
@@ -61,16 +64,11 @@ public final class ServicePages {
         return null;
     }
 
-    /** Tytuł wpisu jest jedynym H1. Nagłówki H1 z treści schodzą o poziom niżej, puste znikają. */
-    public static String postBody(String body) {
-        if (body == null) return "";
-        var document = org.jsoup.Jsoup.parseBodyFragment(body);
-        document.outputSettings().prettyPrint(false);
-        for (var heading : document.select("h1")) {
-            if (heading.text().isBlank() && heading.select("img,video,iframe").isEmpty()) heading.remove();
-            else heading.tagName("h2");
-        }
-        return document.body().html();
+    /** Nazwa dzielnicy z tytułu jej strony, np. „Krzyki”. Lista dzielnic i strony usług dają null. */
+    public static String area(NcleanAdditionalPages page) {
+        if (!isDistrict(page.getDocumentUrl()) || DISTRICTS.equals(page.getDocumentUrl())) return null;
+        String name = shortName(page.getDocumentTitle()).replaceFirst("(?i)^(?:mobilne )?pranie tapicerki ", "").replaceFirst("(?i)^wrocław ", "").strip();
+        return name.isEmpty() ? null : name;
     }
 
     /** Strona dzielnicy albo lista dzielnic, a nie strona usługi. */
@@ -106,39 +104,27 @@ public final class ServicePages {
     /** Cały cennik ze strony usługi, z kart w .nclean-price-grid. Zmiana ceny w panelu zmienia też /cennik. */
     public static List<PriceItem> priceList(String body) {
         if (body == null) return List.of();
-        List<PriceItem> items = new ArrayList<>();
-        for (var card : org.jsoup.Jsoup.parseBodyFragment(body).select(".nclean-price-grid > *")) {
-            var name = card.selectFirst("h3");
-            var note = card.selectFirst("p");
-            var badge = card.selectFirst(".nclean-price-badge");
-            if (badge == null) badge = card.lastElementChild();
-            if (name == null || badge == null || badge == name || badge == note || badge.text().isBlank()) continue;
-            String amount = badge.text().replace('\u00a0', ' ').strip();
-            var found = AMOUNT.matcher(amount);
-            var from = found.find() ? new java.math.BigDecimal(found.group(1).replace(" ", "").replace(',', '.')) : null;
-            items.add(new PriceItem(name.text(), note == null ? "" : note.text(), amount, from,
-                amount.contains("m²") || amount.contains("mkw") ? "m²" : "szt."));
-        }
-        return items;
+        return org.jsoup.Jsoup.parseBodyFragment(body).select(".nclean-price-grid > *").stream()
+            .map(ServicePages::priceItem).filter(java.util.Objects::nonNull).toList();
+    }
+
+    /** Jedna karta cennika albo null, gdy nie ma w niej nazwy i kwoty. */
+    static PriceItem priceItem(org.jsoup.nodes.Element card) {
+        var name = card.selectFirst("h3");
+        var note = card.selectFirst("p");
+        var badge = card.selectFirst(".nclean-price-badge");
+        if (badge == null) badge = card.lastElementChild();
+        if (name == null || badge == null || badge == name || badge == note || badge.text().isBlank()) return null;
+        String amount = badge.text().replace('\u00a0', ' ').strip();
+        var found = AMOUNT.matcher(amount);
+        var from = found.find() ? new java.math.BigDecimal(found.group(1).replace(" ", "").replace(',', '.')) : null;
+        return new PriceItem(name.text(), note == null ? "" : note.text(), amount, from,
+            amount.contains("m²") || amount.contains("mkw") ? "m²" : "szt.");
     }
 
     public static String priceListTrail() {
         return json(List.of(map("@type", "BreadcrumbList", "itemListElement",
             List.of(crumb(1, "NCLEAN", SITE + "/"), crumb(2, "Cennik", SITE + "/cennik")))));
-    }
-
-    /** Miejsce zaraz za wstępem strony albo jej koniec. */
-    public static int introEnd(String body) {
-        int intro = body.indexOf("nclean-hero-inner");
-        int end = intro < 0 ? -1 : body.indexOf("</section>", intro);
-        return end < 0 ? body.length() : end + "</section>".length();
-    }
-
-    /** Miejsce za sekcją „Efekt przed i po” albo koniec strony. */
-    public static int galleryAt(String body) {
-        int effect = body.indexOf("Efekt przed i po");
-        int end = effect < 0 ? -1 : body.indexOf("</section>", effect);
-        return end < 0 ? body.length() : end + "</section>".length();
     }
 
     public static String business() {

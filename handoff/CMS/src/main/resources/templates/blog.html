@@ -1,116 +1,53 @@
 <!doctype html>
-<html
-  lang="pl"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" th:with="path=${keyword == null and currentPage != null and currentPage > 1 ? '/blog?page=' + currentPage : '/blog'}">
   <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="preload"
-      th:href="@{/css/nclean-icons.css}"
-      as="style"
-      onload="
-        this.onload = null;
-        this.rel = 'stylesheet';
-      "
-    />
-    <noscript
-      ><link rel="stylesheet" th:href="@{/css/nclean-icons.css}"
-    /></noscript>
-    <link
-      rel="preload"
-      th:href="@{/font/montserrat-400.woff2}"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      th:href="@{/favicon/apple-touch-icon.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      th:href="@{/favicon/favicon-32x32.png}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      th:href="@{/favicon/favicon-16x16.png}"
-    />
-
-    <link rel="stylesheet" th:href="@{/css/nclean-blog.css}" />
-    <title>Blog o praniu tapicerki i reflektorach Wrocław | NCLEAN</title>
+    <th:block th:replace="~{fragments/site.html :: headTags('Blog o praniu tapicerki i reflektorach Wrocław | NCLEAN', 'Realizacje i porady NCLEAN z Wrocławia: pranie narożników, foteli samochodowych i kabin TIR oraz polerowanie reflektorów. Zdjęcia, czas pracy i ceny.', ${path}, null)}"></th:block>
     <meta name="robots" content="noindex, follow" th:if="${keyword != null}" />
-    <link rel="canonical" th:with="path=${keyword == null and currentPage != null and currentPage > 1 ? '/blog?page=' + currentPage : '/blog'}" th:href="${'https://nclean.pl' + path}" />
-    <meta
-      name="description"
-      content="Realizacje i porady NCLEAN z Wrocławia: pranie narożników, foteli samochodowych i kabin TIR oraz polerowanie reflektorów. Zdjęcia, czas pracy i ceny."
-    />
-    <meta name="author" content="FishWeb" />
-    <th:block th:replace="~{fragments/share.html :: share('Blog NCLEAN: porady i realizacje', 'Pranie tapicerki i polerowanie reflektorów we Wrocławiu.', ${keyword == null and currentPage != null and currentPage > 1 ? '/blog?page=' + currentPage : '/blog'}, null)}"></th:block>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-head}"></div>
   </head>
-
   <body>
-    <div th:replace="~{fragments/gtm-scripts.html :: gtm-body('GTM-WD9GZ7Q5')}"></div>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean(tu='blog')}"></div>
-
-    <main class="container blogPage">
-      <header class="blogHead">
-        <img th:src="@{'/image/ncleanblog500.webp'}" width="500" height="500" decoding="async" fetchpriority="high" alt="" />
-        <h1 th:if="${keyword == null}">BLOG NCLEAN: <strong>PORADY I REALIZACJE</strong></h1>
-        <h1 th:if="${keyword != null}">WYNIKI: <strong th:text="${keyword}">szukane</strong></h1>
-      </header>
-      <details class="blogTools" th:if="${keyword != null or (totalPages != null and totalPages > 1)}" th:open="${keyword != null}">
-        <summary>Szukaj i sortuj</summary>
-        <form th:action="@{/blog}" method="get">
-          <label>Słowo w tytule<input type="search" class="form-control" name="keyword" th:value="${keyword}" /></label>
-          <label>Kolejność<select class="form-select" name="sort">
-            <option value="id,desc">Od najnowszych</option>
-            <option value="id,asc" th:selected="${sortDirection == 'asc'}">Od najstarszych</option>
-          </select></label>
-          <label>Wpisów na stronie<select class="form-select" name="size">
-            <option th:each="s : ${ {6,12,24}}" th:value="${s}" th:text="${s}" th:selected="${s == pageSize}">6</option>
-          </select></label>
-          <button type="submit" class="btn btn-primary">Pokaż</button>
-          <a class="btn btn-light" th:if="${keyword != null}" th:href="@{/blog}">Wszystkie wpisy</a>
-        </form>
-      </details>
-      <section class="blogList" th:unless="${#lists.isEmpty(posts)}">
-        <h2 class="visually-hidden">Wpisy</h2>
-        <th:block th:each="post : ${posts}"><article th:replace="~{fragments/post-card.html :: card(${post.htmlUrl}, ${post.imageFilePath}, ${post.imageAlt}, ${post.title}, ${post.htmlDescription}, ${#temporals.format(post.createdAt, 'dd.MM.yyyy')})}"></article></th:block>
+    <th:block th:replace="~{fragments/site.html :: top('blog', null)}"></th:block>
+    <main id="tresc">
+      <section class="hero hero--low onDark">
+        <div>
+          <h1 th:if="${keyword == null}">Blog NCLEAN: porady i realizacje</h1>
+          <h1 th:if="${keyword != null}">Wyniki: <span th:text="${keyword}">szukane</span></h1>
+          <p class="lead">Zobacz, jak pierzemy tapicerkę i polerujemy reflektory we Wrocławiu, ile to trwa i co przygotować przed wizytą.</p>
+        </div>
       </section>
-      <p class="blogEmpty" th:if="${#lists.isEmpty(posts)}">Nie ma takich wpisów. <a th:href="@{/blog}">Pokaż wszystkie</a></p>
-      <nav aria-label="Strony bloga" th:if="${totalPages != null and totalPages > 1}">
-        <ul class="pagination">
-          <li th:if="${currentPage > 1}"><a th:replace="~{fragments/paging.html :: paging(${currentPage - 1}, 'Poprzednia')}"></a></li>
-          <li th:each="page : ${#numbers.sequence(currentPage > 2 ? currentPage - 2 : 1, currentPage + 2 < totalPages ? currentPage + 2 : totalPages)}" th:class="${page == currentPage ? 'active' : null}">
-            <a th:replace="~{fragments/paging.html :: paging(${page}, ${page})}"></a>
-          </li>
-          <li th:if="${currentPage < totalPages}"><a th:replace="~{fragments/paging.html :: paging(${currentPage + 1}, 'Następna')}"></a></li>
-        </ul>
-      </nav>
-      <nav class="blog-services" aria-labelledby="blogServices">
-        <h2 id="blogServices">Usługi i ceny</h2>
-        <ul>
-          <li th:each="s : ${services}"><a th:href="@{${s.path()}}" th:text="${s.name()}">Usługa</a></li>
-        </ul>
-        <a class="buttonQuote" th:href="@{'/#Kontakt'}">Poproś o wycenę</a>
-        <a class="buttonCall" href="tel:+48696857244"><i class="bi bi-telephone-fill" aria-hidden="true"></i>Zadzwoń: 696 857 244</a>
-      </nav>
+      <section class="band" aria-labelledby="wpisy">
+        <h2 id="wpisy" class="visually-hidden">Wpisy</h2>
+        <details class="blogTools" th:if="${keyword != null or (totalPages != null and totalPages > 1)}" th:open="${keyword != null}">
+          <summary>Szukaj i sortuj</summary>
+          <form th:action="@{/blog}" method="get">
+            <label>Słowo w tytule<input type="search" name="keyword" th:value="${keyword}" /></label>
+            <label>Kolejność<select name="sort">
+              <option value="id,desc">Od najnowszych</option>
+              <option value="id,asc" th:selected="${sortDirection == 'asc'}">Od najstarszych</option>
+            </select></label>
+            <label>Wpisów na stronie<select name="size">
+              <option th:each="s : ${ {6,12,24}}" th:value="${s}" th:text="${s}" th:selected="${s == pageSize}">6</option>
+            </select></label>
+            <button type="submit" class="btn btn--line">Pokaż</button>
+            <a class="more" th:if="${keyword != null}" th:href="@{/blog}">Wszystkie wpisy</a>
+          </form>
+        </details>
+        <div class="postList" th:unless="${#lists.isEmpty(posts)}">
+          <th:block th:each="post : ${posts}"><article th:replace="~{fragments/post-card.html :: card(${post.htmlUrl}, ${post.imageFilePath}, ${post.imageAlt}, ${post.title}, ${post.summary}, ${post.formattedCreatedAt})}"></article></th:block>
+        </div>
+        <p th:if="${#lists.isEmpty(posts)}">Nie ma takich wpisów. <a th:href="@{/blog}">Pokaż wszystkie</a></p>
+        <nav aria-label="Strony bloga" th:if="${totalPages != null and totalPages > 1}">
+          <ul class="pages">
+            <li th:if="${currentPage > 1}"><a th:replace="~{fragments/paging.html :: paging(${currentPage - 1}, 'Poprzednia')}"></a></li>
+            <li th:each="page : ${#numbers.sequence(currentPage > 2 ? currentPage - 2 : 1, currentPage + 2 < totalPages ? currentPage + 2 : totalPages)}">
+              <a th:replace="~{fragments/paging.html :: paging(${page}, ${page})}"></a>
+            </li>
+            <li th:if="${currentPage < totalPages}"><a th:replace="~{fragments/paging.html :: paging(${currentPage + 1}, 'Następna')}"></a></li>
+          </ul>
+        </nav>
+      </section>
+      <section th:replace="~{fragments/site.html :: services}"></section>
     </main>
-
-    <div
-      th:replace="~{fragments/footer-nclean.html :: nclean_html_footer}"
-    ></div>
-    <script th:src="@{/js/navbar.js}"></script>
+    <footer th:replace="~{fragments/site.html :: foot}"></footer>
+    <nav th:replace="~{fragments/site.html :: bar(null)}"></nav>
   </body>
 </html>
