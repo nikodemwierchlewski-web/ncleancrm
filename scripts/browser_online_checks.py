@@ -128,7 +128,30 @@ def verify_online(browser, owner, base, output, **context):
     owner.get_by_role('button', name='Zapisz ustawienia trasy').click()
     expect(owner.locator('summary', has_text='60 min między wizytami')).to_be_visible()
     assert 1 < free() < before
+
+    # Plan tygodniowy: klient dostaje godziny tylko w dni przypisane do swojej dzielnicy.
+    home, away = (guest.locator('[name=area] option').nth(place).inner_text() for place in (1, 2))
+
+    def weekly(area, since=None):
+        owner.goto(base + '/settings/areas')
+        plan = owner.locator('#weekly-plan-form')
+        for choice in plan.locator('fieldset label').all():
+            choice.locator('input').set_checked(choice.locator('span').inner_text() == area)
+        if since:
+            plan.locator('[name=validFrom]').evaluate("(field, day) => { field.min = ''; field.value = day }", since)
+        plan.get_by_role('button', name='Zapisz plan tygodniowy').click()
+
+    weekly(away)
+    expect(owner.locator('.notice[role=status]')).to_contain_text('Zapisano')
+    assert free() == 1, 'zostaje tylko pytanie o termin'
+    weekly(home, '2020-01-06')
+    expect(owner.locator('.weekly-plan [role=alert]')).to_contain_text('od dziś')
+    assert owner.locator('#weekly-plan-form input:checked').count() == 7, 'wybrane dni nie mogą zniknąć po błędzie'
+    assert free() == 1
+    weekly(home)
+    expect(owner.locator('.notice[role=status]')).to_contain_text('Zapisano')
+    assert free() > 1
     assert guest.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     phone.close()
-    print('PASS online booking: closed days, hidden wrong amount, photo over 8 MB, private photo, taken slot, question only, decline and restore, travel time', flush=True)
+    print('PASS online booking: closed days, hidden wrong amount, photo over 8 MB, private photo, taken slot, question only, decline and restore, travel time, weekly area plan', flush=True)

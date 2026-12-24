@@ -2,7 +2,7 @@
 from playwright.sync_api import expect
 
 
-def verify_job_defaults(page, base, output):
+def verify_job_defaults(page, base, output, sql):
     def post(path, values):
         token = page.locator('input[name=_csrf]').first.input_value()
         response = page.request.post(base + path, form={**values, '_csrf': token})
@@ -155,6 +155,13 @@ def verify_job_defaults(page, base, output):
                 page.screenshot(path=str(output / 'booking-note-390.png'), full_page=True)
             if route == usage_url and width in (390, 1440):
                 page.screenshot(path=str(output / f'job-usage-{width}.png'), full_page=True)
+    # A visit older than the equipment standards has no estimate until the owner asks for one.
+    sql('DELETE FROM booking_equipment_state WHERE booking_id=' + booking_id)
+    page.goto(usage_url)
+    expect(page.locator('#job-equipment')).to_contain_text('Nie przygotowano szacunku')
+    page.get_by_role('button', name='Użyj obecnych standardów', exact=True).click()
+    expect(page.locator('[name=minutes_' + counter_id + ']')).to_be_visible()
+    expect(page.locator('#job-equipment')).to_contain_text('25 min')
     page.emulate_media(reduced_motion='reduce')
     page.goto(usage_url)
     page.keyboard.press('Tab')

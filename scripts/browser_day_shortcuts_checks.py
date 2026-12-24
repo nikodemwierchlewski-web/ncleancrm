@@ -44,6 +44,25 @@ def verify_day_shortcuts(page, base, output):
     form.locator('#change-customer').click()
     assert chosen() == 'Bez przypisania', chosen()
 
+    # An address corrected on the visit stays there: the customer's card keeps its own. A second window cannot undo it.
+    other = page.context.new_page()
+    for window, street in ((page, 'Poprawiona 8, Wrocław'), (other, 'Stara karta 9, Wrocław')):
+        window.goto(base + '/work/' + visit)
+        window.locator('#visit-address>summary').click()
+        window.locator('#visit-address [name=address]').fill(street)
+    page.locator('#visit-address [name=district]').select_option(label='Fabryczna')
+    page.get_by_role('button', name='Zapisz dane wizyty', exact=True).click()
+    page.wait_for_url('**/work/' + visit + '?contactSaved=1')
+    other.get_by_role('button', name='Zapisz dane wizyty', exact=True).click()
+    expect(other.locator('#visit-address .session-form-error')).to_contain_text('zmienił się')
+    expect(other.locator('#visit-address [name=address]')).to_have_value('Stara karta 9, Wrocław')
+    other.close()
+    page.goto(base + '/work/' + visit)
+    expect(page.locator('#visit-address [name=address]')).to_have_value('Poprawiona 8, Wrocław')
+    expect(page.locator('#visit-address [name=district] option:checked')).to_have_text('Fabryczna')
+    page.get_by_role('link', name='Klient', exact=True).click()
+    expect(page.locator('main')).to_contain_text('Zwykła 7, Wrocław')
+
     # The photo goes out by itself. Without a connection it waits and nothing else can be saved over it.
     page.goto(base + '/work/' + visit + '?finish=true&return_to=today')
     page.locator('#photos').evaluate('e=>e.open=true')
@@ -104,4 +123,4 @@ def verify_day_shortcuts(page, base, output):
     cost.get_by_role('button', name='Zapisz wydatek', exact=True).click()
     expect(page.locator('#cost-editor')).not_to_be_visible()
     expect(page.locator('.expense-row', has_text='Materiały eksploatacyjne')).to_contain_text('48,90')
-    print('PASS day shortcuts: district from address or earlier visit, photo on one tap and after a lost connection, missing data first, quick expense.', flush=True)
+    print('PASS day shortcuts: district from address or earlier visit, address corrected on the visit, photo on one tap and after a lost connection, missing data first, quick expense.', flush=True)

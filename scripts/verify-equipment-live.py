@@ -111,7 +111,7 @@ try:
   elif args.audit_fixes_only:verify_audit_fixes(page,base,out)
   elif args.customer_insights_only:verify_customer_insights(page,base,out)
   elif args.customer_sources_only:verify_customer_sources(page,base,out)
-  elif args.job_defaults_only:verify_job_defaults(page,base,out)
+  elif args.job_defaults_only:verify_job_defaults(page,base,out,sql)
   elif args.depreciation_only:verify_depreciation(page,base,out)
   elif args.daily_only:
    # Kolejność ma znaczenie: przypomnienia i podsumowania korzystają z wizyt z pierwszego kroku.
