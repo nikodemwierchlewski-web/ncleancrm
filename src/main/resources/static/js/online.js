@@ -37,15 +37,15 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
     if (!file) return;
     send.disabled = true;
     send.textContent = 'Przygotowuję zdjęcie…';
-    const small = await Nclean.lighterPhoto(file);
-    if (photo.files.length && photo.files[0] !== file) return; // Another photo was chosen meanwhile and will finish this.
-    if (small !== file && photo.files.length) {
-      try {
+    try {
+      const small = await Promise.race([Nclean.lighterPhoto(file), new Promise(done => setTimeout(done, 20000, file))]);
+      if (photo.files.length && photo.files[0] !== file) return; // Another photo was chosen meanwhile and will finish this.
+      if (small !== file && photo.files.length) {
         const box = new DataTransfer();
         box.items.add(new File([small], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }));
         photo.files = box.files;
-      } catch (_) { /* An old browser sends the photo as it is and the server makes it smaller. */ }
-    }
+      }
+    } catch (_) { /* An old or weak phone, or a script lost on the way: the photo goes as it is and the server makes it smaller. */ }
     send.textContent = label;
     send.disabled = false;
     refresh();

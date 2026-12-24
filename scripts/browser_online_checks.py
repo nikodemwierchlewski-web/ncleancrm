@@ -78,6 +78,13 @@ def verify_online(browser, owner, base, output, **context):
         } }"""))
     assert 8 << 20 < len(picture) < 15 << 20, len(picture)
     file = {'name': 'IMG_0001.jpg', 'mimeType': 'image/jpeg', 'buffer': picture}
+    # Zerwane pobieranie jednego skryptu nie może zostawić klienta z wyłączonym przyciskiem.
+    torn = phone.new_page()
+    torn.route('**/routes*.js', lambda route: route.abort())
+    times(torn)
+    torn.set_input_files('[name=photo]', file)
+    expect(torn.get_by_role('button', name='Wyślij do akceptacji')).to_be_enabled()
+    torn.close()
     guest.set_input_files('[name=photo]', file)
     guest.get_by_role('button', name='Wyślij do akceptacji').click()
     expect(guest.locator('h1')).to_have_text('Dziękujemy za zgłoszenie')
