@@ -14,6 +14,7 @@
           <p class="heroAlso">
             <a href="tel:+48696857244"><i class="i i-phone"></i>696 857 244</a>
             <a th:if="${calendarEnabled}" href="#nc-termin"><i class="i i-calendar"></i>Sprawdź termin</a>
+            <a th:unless="${#lists.isEmpty(opinions)}" href="#Opinie"><span class="stars" aria-hidden="true"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></span>Opinie klientów</a>
           </p>
         </div>
         <th:block th:unless="${#lists.isEmpty(pairs)}"><div th:replace="~{fragments/houses.html :: houses(${pairs}, false)}"></div></th:block>

@@ -297,6 +297,39 @@ class PanelSaveTest {
         assertThrows(FormRejected.class, () -> offers.update(id, form, true, true, null, null, null));
     }
 
+    /** Strona pokazuje listy tak, jak leżą w tabeli, a baza wstawia nowe wiersze w wolne miejsca, czasem przed pozostałe. */
+    @Test void stepsQuestionsAndPricesStayInTheirOrder() throws Exception {
+        var tables = java.util.Map.of("offer_offcanvas_how_we_clean", "offcanvas_how_we_clean", "offer_offcanvas_good_to_know", "offcanvas_good_to_know",
+            "offer_qa", "question", "offer_prices", "item_name");
+        var random = new java.util.Random(7);
+        var ids = new ArrayList<Long>();
+        for (int number = 0; number < 8; number++) ids.add(offers.create(longLists("Usługa " + number, 5 + number), jpg("a.jpg"), null).getId());
+        for (int round = 0; round < 120; round++) {
+            // To samo dzieje się na serwerze: baza oddaje miejsce po skasowanych wierszach, a połączenia się odnawiają.
+            if (random.nextInt(4) == 0) for (String table : tables.keySet()) db.execute("VACUUM " + table);
+            if (random.nextInt(2) == 0) db.getDataSource().unwrap(com.zaxxer.hikari.HikariDataSource.class).getHikariPoolMXBean().softEvictConnections();
+            int number = random.nextInt(ids.size());
+            var form = longLists("Usługa " + number, 4 + random.nextInt(9));
+            offers.update(ids.get(number), form, true, true, null, null, null);
+            var expected = java.util.Map.of("offer_offcanvas_how_we_clean", form.getOffcanvasHowWeClean(), "offer_offcanvas_good_to_know", form.getOffcanvasGoodToKnow(),
+                "offer_qa", form.getOfferqa().stream().map(OfferQa::getQuestion).toList(), "offer_prices", form.getPrice().stream().map(PriceItem::getItemName).toList());
+            for (String table : tables.keySet()) {
+                assertEquals(expected.get(table), db.queryForList("SELECT " + tables.get(table) + " FROM " + table + " WHERE offer_id=?", String.class, ids.get(number)), table + ", zapis " + round);
+            }
+        }
+    }
+
+    static Offer longLists(String name, int rows) {
+        var form = service(name);
+        for (int row = 1; row <= rows; row++) {
+            form.getOffcanvasHowWeClean().add(row + ". " + "krok ".repeat(45));
+            form.getOffcanvasGoodToKnow().add(row + ". " + "warto ".repeat(40));
+            form.getOfferqa().add(new OfferQa(row + ". Pytanie?", "Odpowiedź ".repeat(25)));
+            form.getPrice().add(new PriceItem(row + ". " + "pozycja ".repeat(20), "od " + row * 10 + " zł"));
+        }
+        return form;
+    }
+
     static Offer filmOnly() {
         var form = service("Ozonowanie");
         form.setOffcanvasYoutubeUrl("ou6h3P7MLp4");

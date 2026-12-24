@@ -339,10 +339,10 @@ public final class PageLook {
         if (proof != null) proof.remove();
         for (Node node : new ArrayList<>(top.childNodes())) rest.appendChild(node);
         top.remove();
-        // Jedno krótkie zdanie nie potrzebuje osobnej sekcji.
-        if (priced && rest.children().stream().allMatch(part -> part.is("p")) && rest.text().length() < 200) {
-            for (Element line : new ArrayList<>(rest.children())) first.appendChild(line.attr("class", "small"));
-            rest.empty();
+        // Krótkie zdania zostają pod przyciskami. Dłuższy akapit idzie do osobnej sekcji niżej.
+        int room = 200;
+        while (priced && !rest.children().isEmpty() && rest.child(0).is("p") && (room -= rest.child(0).text().length()) > 0) {
+            first.appendChild(rest.child(0).attr("class", "small"));
         }
         if (proof != null) first.appendChild(proof);
         styles(first);

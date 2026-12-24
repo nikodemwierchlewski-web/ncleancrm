@@ -70,15 +70,21 @@ OFFER_UPDATE = """
             AND x.how=e->'old'->'how' AND x.description=e->'old'->>'description';
         SELECT 1/(CASE WHEN (SELECT count(*) FROM done_offers)=(SELECT jsonb_array_length(v->'offers') FROM input) THEN 1 ELSE 0 END);
         UPDATE offer o SET offer_description=d.lists->>'description' FROM done_offers d WHERE o.id=d.id AND coalesce(o.offer_description,'')<>d.lists->>'description';
-        DELETE FROM offer_offcanvas_how_we_clean WHERE offer_id IN (SELECT id FROM done_offers);
-        INSERT INTO offer_offcanvas_how_we_clean(offer_id,offcanvas_how_we_clean)
-            SELECT id,t FROM done_offers, jsonb_array_elements_text(lists->'how') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
-        DELETE FROM offer_offcanvas_good_to_know WHERE offer_id IN (SELECT id FROM done_offers);
-        DELETE FROM offer_qa WHERE offer_id IN (SELECT id FROM done_offers);
-        INSERT INTO offer_offcanvas_good_to_know(offer_id,offcanvas_good_to_know)
-            SELECT id,t FROM done_offers, jsonb_array_elements_text(lists->'good') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
-        INSERT INTO offer_qa(offer_id,question,answer)
-            SELECT id,t->>0,t->>1 FROM done_offers, jsonb_array_elements(lists->'qa') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
+        -- The lists have no column with their order. The site shows them as the rows lie in the table, and a new row may land
+        -- in free space before the others. Every attempt leaves its deleted rows there, so the next one has less of it.
+        DO $do$ BEGIN FOR attempt IN 1..50 LOOP
+            DELETE FROM offer_offcanvas_how_we_clean WHERE offer_id IN (SELECT id FROM done_offers);
+            DELETE FROM offer_offcanvas_good_to_know WHERE offer_id IN (SELECT id FROM done_offers);
+            DELETE FROM offer_qa WHERE offer_id IN (SELECT id FROM done_offers);
+            INSERT INTO offer_offcanvas_how_we_clean(offer_id,offcanvas_how_we_clean)
+                SELECT id,t FROM done_offers, jsonb_array_elements_text(lists->'how') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
+            INSERT INTO offer_offcanvas_good_to_know(offer_id,offcanvas_good_to_know)
+                SELECT id,t FROM done_offers, jsonb_array_elements_text(lists->'good') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
+            INSERT INTO offer_qa(offer_id,question,answer)
+                SELECT id,t->>0,t->>1 FROM done_offers, jsonb_array_elements(lists->'qa') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
+            EXIT WHEN NOT EXISTS (SELECT 1 FROM done_offers d JOIN (SELECT o.id,""" + OFFER_LISTS + """ FROM offer o) x ON x.id=d.id
+                WHERE x.how<>d.lists->'how' OR x.good<>d.lists->'good' OR x.qa<>d.lists->'qa');
+        END LOOP; END $do$;
         """
 
 
@@ -261,10 +267,15 @@ def apply(saved, only=None):
     print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + ', usług: ' + str(len(offer_changes)) + '. Cofnięcie: undo ' + str(saved))
 
 
+def equal(a, b):
+    """The lists of a service have no order in the database, so only what is in them counts."""
+    return a == b if not isinstance(a, list) else sorted(map(json.dumps, a)) == sorted(map(json.dumps, b))
+
+
 def undone(row, saved, fields):
     """Already as before, for example put back alone earlier."""
     before = saved['before']
-    return row is None if before is None else row is not None and all(row[f] == before[f] for f in fields)
+    return row is None if before is None else row is not None and all(equal(row[f], before[f]) for f in fields)
 
 
 def undo(saved, only=None):
@@ -291,7 +302,7 @@ def undo(saved, only=None):
     offers = [o for o in offers if not undone(services.get(o['offer']), o, o['before'])]
     for offer in offers:
         now = services.get(offer['offer'])
-        if now is None or any(now[field] != text for field, text in offer['written'].items()):
+        if now is None or not all(equal(now[field], text) for field, text in offer['written'].items()):
             raise ValueError('Usługa ' + offer['offer'] + ' zmieniła się po wgraniu. Nic nie cofnięto.')
     sql("""
         UPDATE nclean_additional_pages p SET document_title=b->>'document_title',document_description=b->>'document_description',page_body=b->>'page_body'

@@ -6,12 +6,14 @@ import com.example.Ncleanblogapp.models.OfferQa;
 import com.example.Ncleanblogapp.models.PriceItem;
 import com.example.Ncleanblogapp.repositories.OfferRepository;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,6 +27,10 @@ public class OfferService {
 
     private final OfferRepository offers;
     private final PanelPhotos photos;
+    private final JdbcTemplate db;
+
+    /** Tabela jednej listy usługi, jej kolumny i wiersze po kolei. */
+    private record Rows(String table, List<String> columns, List<List<String>> values) { }
 
     public List<Offer> getAllOffers() {
         return offers.findAllByOrderByIdAsc();
@@ -94,7 +100,7 @@ public class OfferService {
             offer.setFrontImageDesktop(path);
         }
         if (gallery != null) for (MultipartFile file : gallery) if (chosen(file)) offer.getImgRel().add(photos.addPath(file));
-        return offers.save(offer);
+        return keepOrder(offers.saveAndFlush(offer));
     }
 
     private static void copy(Offer form, Offer offer) {
@@ -150,5 +156,34 @@ public class OfferService {
 
     private static boolean chosen(MultipartFile file) {
         return file != null && !file.isEmpty();
+    }
+
+    /**
+     * Listy usługi nie mają w bazie numerów, a strona pokazuje je tak, jak leżą w tabeli. Baza wstawia nowe wiersze w wolne miejsca,
+     * czasem przed pozostałe. Każda próba zostawia tam swoje skasowane wiersze, więc następna ma tych miejsc mniej.
+     */
+    private Offer keepOrder(Offer offer) {
+        for (Rows list : List.of(
+                new Rows("offer_offcanvas_how_we_clean", List.of("offcanvas_how_we_clean"), offer.getOffcanvasHowWeClean().stream().map(Arrays::asList).toList()),
+                new Rows("offer_offcanvas_good_to_know", List.of("offcanvas_good_to_know"), offer.getOffcanvasGoodToKnow().stream().map(Arrays::asList).toList()),
+                new Rows("offer_img_rel", List.of("img_rel"), offer.getImgRel().stream().map(Arrays::asList).toList()),
+                new Rows("offer_qa", List.of("question", "answer"), offer.getOfferqa().stream().map(row -> Arrays.asList(row.getQuestion(), row.getAnswer())).toList()),
+                new Rows("offer_prices", List.of("item_name", "item_price"), offer.getPrice().stream().map(row -> Arrays.asList(row.getItemName(), row.getItemPrice())).toList()))) {
+            String columns = String.join(",", list.columns());
+            for (int attempt = 0; attempt < 50 && !list.values().equals(stored(list, columns, offer.getId())); attempt++) {
+                db.update("DELETE FROM " + list.table() + " WHERE offer_id=?", offer.getId());
+                db.batchUpdate("INSERT INTO " + list.table() + "(" + columns + ",offer_id) VALUES (" + "?,".repeat(list.columns().size()) + offer.getId() + ")",
+                    list.values().stream().map(List::toArray).toList());
+            }
+        }
+        return offer;
+    }
+
+    private List<List<String>> stored(Rows list, String columns, Long id) {
+        return db.query("SELECT " + columns + " FROM " + list.table() + " WHERE offer_id=? ORDER BY ctid", (row, number) -> {
+            List<String> values = new ArrayList<>();
+            for (String column : list.columns()) values.add(row.getString(column));
+            return values;
+        }, id);
     }
 }

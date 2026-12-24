@@ -4,13 +4,15 @@ Stan: gotowe w kodzie i w przygotowanej treści, bez publikacji. Adresy bez zmia
 
 ## Droga klienta
 
-1. **Pierwszy ekran** mówi, co i gdzie robimy, i od razu pyta „Co mamy wyczyścić?”. Sześć kafelków z ceną od, zielony przycisk „Poproś o wycenę”, telefon i „Sprawdź termin”.
+1. **Pierwszy ekran** mówi, co i gdzie robimy, i od razu pyta „Co mamy wyczyścić?”. Sześć kafelków z ceną od, zielony przycisk „Poproś o wycenę”, telefon, „Sprawdź termin” i link do opinii klientów.
 2. **Okno wyceny** otwiera się na tej samej stronie, z już zaznaczoną rzeczą. Klient dodaje kolejne z cennika i widzi sumę. Wymagane są tylko telefon i imię. Dzielnica, opis i e-mail są do rozwinięcia.
 3. **Wysłanie** nie przeładowuje strony. Po błędzie albo awarii wpisane dane zostają, a obok jest telefon.
 4. **Kalendarz** jest częścią strony głównej i zaczyna od wybranych rzeczy.
 5. **Dolny pasek na telefonie** (Zadzwoń, Poproś o wycenę, Termin) pojawia się po minięciu przycisku z pierwszego ekranu i chowa się przy pisaniu.
 
 Tak samo działają strony usług, dzielnic, wpisy i `/cennik`. Bez JavaScriptu przyciski prowadzą do zwykłego formularza.
+
+Na stronach usług najkrótszy argument stoi zaraz pod przyciskami: „Nie potrzebujemy prądu ani wody” przy autach, „12 miesięcy gwarancji” przy reflektorach. Gwiazdki są tylko tam, gdzie obok jest wzmianka o opiniach.
 
 Zdarzenia dla Google Tag Managera, bez danych klienta: `nclean_lejek_start` (wybrana rzecz), `nclean_lejek_kontakt` (zaczęte pole telefonu lub imienia), `nclean_zapytanie` (przyjęte), `nclean_telefon`. Widać po nich, w którym miejscu ludzie odchodzą. Konwersje podpina się tylko do dwóch ostatnich, według `docs/ETAP-26.md`.
 
@@ -62,9 +64,19 @@ Wcześniejszy pomiar tej samej strony głównej dał 1,49 s, więc różnice do 
 
 - `scripts/verify-site-browser.py`: droga od pierwszego ekranu do wysłanego zapytania w Chromium i w silniku Safari, telefon i komputer, awaria, brak JavaScriptu, zgoda na cookies. Ponad 450 sprawdzeń, bez błędów. Test działa też w CI, na stronie po próbnej publikacji.
 - Test sam został sprawdzony siedmioma celowymi usterkami, na przykład: „Wstecz” wychodzi ze strony, zła suma, pola znikają po awarii, dolny pasek zasłania „Wyślij” albo stopkę. Wykrył wszystkie.
-- 153 testy strony, wspólny scenariusz strona i CRM, próbna publikacja z cofnięciem.
+- 154 testy strony, wspólny scenariusz strona i CRM, próbna publikacja z cofnięciem całości i jednej strony.
 - Dostępność (axe) na 40 adresach i w otwartych oknach, klawiatura na 7 stronach, szerokości 320, 360, 768 i 1024 px.
 - Porównanie z publiczną stroną: 31 stron, bez błędów.
+
+## Znalezione przy próbach cofania
+
+Kroki „Jak czyścimy”, „Warto wiedzieć”, pytania, cennik i zdjęcia usługi nie mają w bazie zapisanej kolejności. Strona pokazuje je tak, jak leżą w tabeli, a baza wstawia nowe wiersze w wolne miejsca, czasem przed pozostałe. Działo się to także przy zwykłym zapisie usługi w panelu, w próbie mniej więcej raz na osiem zapisów. Po wgraniu treści skutkiem była też odmowa `undo`, bo narzędzie brało inną kolejność za ręczną zmianę.
+
+Teraz panel i `cms_content.py` po zapisie sprawdzają kolejność i układają wiersze ponownie, aż będzie dobra. Budowa bazy się nie zmienia. Pilnują tego test panelu (120 zapisów) i próba publikacji (12 wgrań i cofnięć). Oba testy bez poprawki się nie udają.
+
+## Do decyzji właściciela
+
+- **12 miesięcy gwarancji na polerowanie reflektorów.** Dotąd obiecywał ją tylko tytuł i opis w Google, na stronie nie było o niej ani słowa. Teraz jest w obu miejscach. Jeśli już nie obowiązuje, trzeba usunąć ją z opisu i ze strony.
 
 ## Czego to nie obiecuje
 

@@ -80,6 +80,11 @@ for name in set(offers) - {'sprzątanie-mieszkań-i-biur'}:
         if '?' not in old:
             rows.append(f"INSERT INTO offer_offcanvas_good_to_know VALUES ({present % name},$t${old}$t$);")
 rows.append("INSERT INTO offer_qa(offer_id,question,answer) VALUES (5,'1. Jak?','1. Tak.'),(5,'2. Czy ozonowanie zabija koronowirusa?','2. Tak.'),(5,'3. Auta?','3. Tak.');")
+# Punkty i pytania, których pakiet nie zna. Mają zostać, a tabele zajmują przez nie kilka stron, jak na prawdziwej stronie.
+for table, values in (('offer_offcanvas_how_we_clean(offer_id,offcanvas_how_we_clean)', "'Krok '||n||' '||repeat('próba ',30)"),
+                      ('offer_offcanvas_good_to_know(offer_id,offcanvas_good_to_know)', "'Uwaga '||n||' '||repeat('próba ',30)"),
+                      ('offer_qa(offer_id,question,answer)', "(n+3)||'. Próba?',repeat('próba ',38)")):
+    rows.append(f"INSERT INTO {table} SELECT o.id,{values} FROM offer o, generate_series(1,8) n ORDER BY o.id,n;")
 sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
 for name in {'wpis.jpg'} | {post['photo'] for post in new_posts} | {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:
@@ -90,9 +95,10 @@ with tempfile.TemporaryDirectory() as folder:
     service.write_text('[site]\ndbname=postgres\n')
     environment = {**os.environ, 'PGSERVICE': 'site', 'PGSERVICEFILE': str(service)}
 
-    def run(script, *arguments, code=0):
+    def run(script, *arguments, code=0, quiet=False):
         answer = subprocess.run([sys.executable, str(ROOT / 'deploy/ops' / script), *arguments], env=environment, text=True, capture_output=True)
-        print(answer.stdout + answer.stderr)
+        if not quiet or answer.returncode != code:
+            print(answer.stdout + answer.stderr)
         if answer.returncode != code:
             sys.exit(f'{script} {arguments}: kod {answer.returncode}, oczekiwany {code}')
 
@@ -127,6 +133,20 @@ with tempfile.TemporaryDirectory() as folder:
         sys.exit('Teksty usług nie wróciły po cofnięciu')
     if any(post['url'] in sql(listing) for post in new_posts) or not all(post['before']['image_alt'] in sql(listing) for post in posts if post not in new_posts):
         sys.exit('Po cofnięciu został nowy wpis albo nowy opis zdjęcia')
+    # Strona pokazuje kroki i pytania tak, jak leżą w tabeli, a nowe wiersze trafiają w wolne miejsca. Mimo to mają zostać po kolei.
+    rows_in_order = lambda column, table: f"(SELECT coalesce(jsonb_agg({column} ORDER BY t.ctid),'[]') FROM {table} t WHERE t.offer_id=o.id)"
+    in_order = ("SELECT jsonb_object_agg(offcanvas_option,jsonb_build_object('how'," + rows_in_order('offcanvas_how_we_clean', 'offer_offcanvas_how_we_clean')
+                + ",'good'," + rows_in_order('offcanvas_good_to_know', 'offer_offcanvas_good_to_know')
+                + ",'qa'," + rows_in_order('jsonb_build_array(question,answer)', 'offer_qa') + ')) FROM offer o')
+    for number in range(12):
+        again = Path(folder) / f'kolejnosc-{number}.json'
+        for command, side in (('apply', 'written'), ('undo', 'before')):
+            run('cms_content.py', command, str(again), quiet=True)
+            now = json.loads(sql(in_order))
+            for offer in json.loads(again.read_text('utf-8')):
+                if 'offer' in offer and any(now[offer['offer']][name] != offer[side][name] for name in ('how', 'good', 'qa')):
+                    sys.exit(f"Usługa {offer['offer']}: pomieszana kolejność punktów albo pytań ({command}, próba {number + 1})")
+    print('OK    kolejność punktów i pytań po 12 wgraniach i cofnięciach')
     run('check_site.py', base, '--bez-tresci')
     # Po cofnięciu treść da się wgrać jeszcze raz. Zostaje na stronie dla testu w przeglądarce (verify-site-browser.py).
     run('cms_content.py', 'apply', str(Path(folder) / 'ponownie.json'))

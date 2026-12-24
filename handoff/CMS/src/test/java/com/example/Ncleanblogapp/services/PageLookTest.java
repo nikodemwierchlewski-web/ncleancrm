@@ -66,6 +66,16 @@ class PageLookTest {
         return "<div class=\"nclean-page\"><section class=\"nclean-hero-inner\" style=\"background: #111 !important\"><h1>Pranie</h1><p style=\"color: #ffffff !important\">Wstęp.</p></section>"+rest+"</div>";
     }
 
+    @Test void shortSentenceStaysUnderTheButtonsAndTheLongOneGoesLower() throws Exception {
+        var cars=PageLook.of(Files.readString(Path.of("content/pranie-tapicerki-samochodowej-wroclaw.html")),"auta",false,true);
+        assertTrue(cars.hero().contains("Nie potrzebujemy prądu ani wody."));
+        assertFalse(cars.hero().contains("Czyścimy fotele"));
+        assertTrue(cars.intro().contains("Czyścimy fotele"));
+        var lamps=PageLook.of(Files.readString(Path.of("content/Polerowanie-reflektorow-wroclaw.html")),"reflektory",false,true);
+        assertTrue(lamps.hero().contains("12 miesięcy gwarancji."));
+        assertTrue(lamps.intro().contains("mobilną regenerację reflektorów"));
+    }
+
     @Test void galleryStandsAfterProofOrPrices() {
         String prices="<section><h2>Ceny</h2><div class=\"nclean-price-grid\"><div><h3>Kanapa</h3><p>Opis</p><div>Od 120 zł</div></div></div></section>", proof="<section><h2>Efekt przed i po</h2><p>Opis</p></section>", rest="<section><h2>Reszta</h2><p>Opis</p></section>";
         var both=PageLook.of(page(prices+proof+rest),"meble",false,true);
