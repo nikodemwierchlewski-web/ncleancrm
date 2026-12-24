@@ -85,7 +85,6 @@ public class CalendarController {
     @ResponseBody
     java.util.Map<String,String> invalidSelection(IllegalArgumentException ex) { return java.util.Map.of("message", FormError.message(ex)); }
 
-    // Keep existing V1 form submissions working during the interface transition.
     private void populate(Model model, YearMonth month, LocalDate selectedDate, Set<Long> selectedIds, List<String> errors) {
         var orders = records.monthBookings(month);
         var byDate = new java.util.LinkedHashMap<String, java.util.List<java.util.Map<String,Object>>>();

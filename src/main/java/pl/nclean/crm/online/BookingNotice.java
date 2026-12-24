@@ -14,6 +14,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,8 +31,9 @@ public class BookingNotice {
         thread.setDaemon(true);
         return thread;
     });
-    /** Seconds before each next attempt. */
+    /** Seconds before each next attempt. The last pause repeats, so a mailbox which comes back within two days gets its e-mail. */
     long[] pauses={60,600,3600};
+    int attempts=50;
     private final JdbcTemplate db;
     private final JavaMailSender mail;
     private final String owner,sender,link;
@@ -47,20 +49,22 @@ public class BookingNotice {
     public boolean failing(){ return failing; }
 
     public void received(UUID token){
-        if(!owner.isBlank()) worker.execute(()->send(token,0));
+        if(!owner.isBlank()) worker.execute(()->send(token,1));
     }
 
     private void send(UUID token,int attempt){
         try{
             var message=message(token);
-            if(message==null) return;
-            mail.send(message);
+            if(message!=null) mail.send(message);
+            // Answered in the meantime, so only the warning for the owner is left to check.
+            else if(attempt>1 && mail instanceof JavaMailSenderImpl server) server.testConnection();
+            else return;
             failing=false;
-        }catch(RuntimeException error){
+        }catch(Exception error){
             failing=true;
             LoggerFactory.getLogger(getClass()).warn("Nie wysłano e-maila o rezerwacji, próba {}. Zgłoszenie jest w CRM. Typ: {}",
-                attempt+1,error.getClass().getSimpleName());
-            if(attempt<pauses.length) worker.schedule(()->send(token,attempt+1),pauses[attempt],TimeUnit.SECONDS);
+                attempt,error.getClass().getSimpleName());
+            if(attempt<attempts) worker.schedule(()->send(token,attempt+1),pauses[Math.min(attempt,pauses.length)-1],TimeUnit.SECONDS);
         }
     }
 
@@ -86,6 +90,7 @@ public class BookingNotice {
 
     @PreDestroy void close() throws InterruptedException {
         worker.shutdown();
-        worker.awaitTermination(10,TimeUnit.SECONDS);
+        // While the mail is down only the next attempt waits here, perhaps for an hour.
+        if(!failing) worker.awaitTermination(10,TimeUnit.SECONDS);
     }
 }

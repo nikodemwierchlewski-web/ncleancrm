@@ -29,8 +29,8 @@ Przy domyślnym `CRM_ONLINE_PUBLIC=false` formularz i dostępność wymagają se
 Na serwerze ustawienie wpisuje się do `/etc/nclean-crm/secrets.properties`, po zmianie uruchom CRM ponownie.
 W tym samym pliku można włączyć krótki e-mail do właściciela o każdej nowej rezerwacji: `crm.booking.email`
 i skrzynka pocztowa, wzór jest w `deploy/secrets.properties.example`. W treści są dzień, godzina, usługa, dzielnica
-i odnośnik do zgłoszenia, bez danych klienta. Gdy poczta nie działa, CRM próbuje jeszcze trzy razy w ciągu około
-godziny, a zgłoszenie i tak czeka w skrzynce. Do udanej wysyłki mówi o tym ekran „Dziś”.
+i odnośnik do zgłoszenia, bez danych klienta. Gdy poczta nie działa, CRM próbuje znowu po minucie i po 10 minutach,
+a potem co godzinę przez dwa dni. Zgłoszenie i tak czeka w skrzynce, a o awarii mówi ekran „Dziś”, aż poczta wróci.
 Testy prowadź na oddzielnej bazie, po ustawieniu godzin i sprawdzeniu cennika oraz dzielnic.
 
 W szablonie głównym CMS `src/main/resources/templates/nclean.html` tuż przed zamknięciem

@@ -25,6 +25,7 @@ Gdy strona działa w Dockerze, `docker build handoff/CMS` robi te same kroki sam
    Właściciel przeczytał też politykę prywatności i sprawdził trzy punkty z `docs/ETAP-27.md`.
 2. Zapisz obecny obraz lub JAR strony, jej zmienne, konfigurację proxy i numer wersji CRM. Bez tego nie ma do czego wrócić.
 3. Strona trzyma zdjęcia w `./uploads` względem katalogu startowego. W Dockerze jest to `/app/uploads`. Sprawdź, że to trwały katalog lub wolumen. Inaczej nowy kontener wystartuje bez zdjęć.
+   Gdy strona działa jako usługa systemd, dodaj jej `Environment=LANG=C.UTF-8`. Bez tego zdjęcia z polskimi literami w nazwie dają błąd 404.
    Pamięć: CRM i strona biorą zwykle po ok. 0,5 GB, a przy tłoku i dużych zdjęciach do 1 GB. Obu ustaw `-Xmx512m`, tak jak w `deploy/nclean-crm.service.example`. Przy 2 GB RAM dodaj plik wymiany (swap).
 4. Proxy musi wysyłać do strony `X-Forwarded-Proto` i prawdziwy adres gościa w `X-Forwarded-For`. Strona ufa im tylko z sieci prywatnej. Bez tego limity i blokada logowania działają wspólnie dla wszystkich gości.
    Musi też przepuścić zdjęcia z telefonu. Domyślny limit nginx, 1 MB, odrzuca je, zanim dotrą do strony. Dla panelu dodaj przed `location /`:
