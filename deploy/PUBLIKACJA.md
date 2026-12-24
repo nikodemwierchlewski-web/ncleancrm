@@ -38,6 +38,7 @@ Gdy strona działa w Dockerze, `docker build handoff/CMS` robi te same kroki sam
    ```
 
    Limit dla CRM jest w `deploy/nginx-crm-path-proxy.conf.example`, podmienisz go w kroku 2.2.
+   Gdy przed stroną stoi Nginx Proxy Manager, panel jest już przygotowany na duże zdjęcia. Zamiast tego punktu zrób to, co opisuje „Nginx Proxy Manager” pod listą kroków.
 5. Ustaw na stronie zmienną `CMS_ALERT_EMAIL` z prywatnym adresem właściciela. Tam trafią ostrzeżenia o zablokowanym logowaniu. Adresu nie wpisuj do repozytorium. `CMS_CONTACT_EMAIL` jest potrzebne tylko wtedy, gdy zapytania mają iść na inny adres niż dotąd.
 6. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam. Zainstaluj też zaległe poprawki systemu, w tym PostgreSQL 17.12 lub nowszy z serii 17.
 7. Przygotuj konta do kopii strony. W `deploy/ops/strona-uprawnienia.sql` wpisz konto, którym strona łączy się z bazą, i uruchom plik. Połączenia opisuje `deploy/ops/pg_service.conf.example`, hasła są w `pgpass`.
@@ -78,7 +79,7 @@ crm_ops.py --config /etc/nclean-crm/ops.json update --jar CRM.jar --release WYDA
 ```
 
    Właściciel prowadzi zlecenia w CRM na swoim komputerze? Przenieś je teraz, opis jest pod listą kroków.
-   Podmień też trzy fragmenty nginx na nowe `deploy/nginx-crm-path*.conf.example`, sprawdź `nginx -t` i przeładuj nginx. Ze starym limitem klient nie wyśle zdjęcia w rezerwacji.
+   Podmień też trzy fragmenty nginx na nowe `deploy/nginx-crm-path*.conf.example`, sprawdź `nginx -t` i przeładuj nginx. Ze starym limitem klient nie wyśle zdjęcia w rezerwacji. Dla Nginx Proxy Managera są osobne kroki niżej.
 3. Baza strony. Pierwszy raz uruchom oba pliki, w tej kolejności. Gdy kolejka zapytań już istnieje, z pierwszego weź tylko oba wiersze `ALTER TABLE`.
 
 ```bash
@@ -128,6 +129,28 @@ systemctl enable --now nclean-backup.timer nclean-cms-backup.timer
    Raz na dobę przenoś najnowsze kopie zaszyfrowane poza ten serwer. Awaria jego dysku zabrałaby bazę razem z kopiami.
 
 9. W Google Tag Managerze dodaj konwersje dla zdarzeń `nclean_telefon` i `nclean_zapytanie`. Opis w `docs/ETAP-26.md`.
+
+### Nginx Proxy Manager
+
+Tylko gdy stoi przed stroną, zamiast ręcznej zmiany plików nginx. Sprawdzono na próbnym serwerze: wersja 2.17.1 w osobnym kontenerze, certyfikat, CRM jako zwykły program na serwerze.
+
+1. W ustawieniach hosta nclean.pl wyłącz **Cache Assets**. Ta opcja zabiera wszystkie pliki `.js`, `.css` i zdjęcia z `/crm` i szuka ich na stronie głównej. W próbie kalendarz rezerwacji przez to się nie wczytał (404). Strona sama ustawia przeglądarkom czas przechowywania plików i sama je kompresuje, więc nic nie zwolni.
+2. Nie dodawaj `/crm` w zakładce **Custom locations**. Taki wpis pomija limity prób logowania i rezerwacji.
+3. Domyślnie CRM słucha na `127.0.0.1`, a tam kontener NPM go nie widzi. Podaj mu prywatny adres sieci Dockera, zwykle `172.17.0.1` (pokazuje go `ip -4 addr show docker0`), nigdy publiczny. W `/etc/nclean-crm/secrets.properties` dopisz `server.address=172.17.0.1`, w `/etc/nclean-crm/ops.json` zmień adres w `health_url` i uruchom CRM ponownie. Zapora serwera musi przepuścić kontenery na port 8081, ale nie internet.
+4. Przygotuj trzy pliki. `ADRES_CRM` to w tym przykładzie `172.17.0.1:8081`. `DANE_NPM` to katalog serwera podłączony w NPM jako `/data`.
+
+```bash
+mkdir -p DANE_NPM/nginx/custom
+cp deploy/nginx-crm-path.http.conf.example DANE_NPM/nginx/custom/http_top.conf
+sed 's#http://127.0.0.1:8081#http://ADRES_CRM#' deploy/nginx-crm-path-proxy.conf.example > DANE_NPM/nginx/custom/nclean-crm-proxy.conf
+sed 's#/etc/nginx/snippets/nclean-crm-path-proxy.conf#/data/nginx/custom/nclean-crm-proxy.conf#; s#/var/log/nginx/#/data/logs/#' deploy/nginx-crm-path.locations.conf.example
+```
+
+   Gdy `http_top.conf` już istnieje, dopisz do niego, nie zastępuj.
+5. Wynik ostatniego polecenia wklej w zakładkę **Advanced** hosta nclean.pl i zapisz. Uruchom `docker exec KONTENER_NPM nginx -t`, potem `docker exec KONTENER_NPM nginx -s reload`.
+6. Sprawdź: `/crm/js/nclean-calendar.js` i `/crm/login` dają 200, `/crm/internal/cms-session` daje 404, a siódme szybkie wejście na `/crm/login` daje 429.
+
+Cofnięcie: skasuj wklejony tekst i włącz z powrotem Cache Assets.
 
 ### Przeniesienie danych z CRM na komputerze
 
@@ -233,6 +256,6 @@ DELETE FROM email_clients WHERE lower(email)=lower('ADRES') OR right(regexp_repl
 
 ## 5. Po publikacji
 
-Sprawdź następnego dnia kopie obu baz, kolejkę zapytań i błędy 404 oraz 500 w proxy. W Search Console prześlij mapę strony i poproś o zindeksowanie strony głównej, pięciu usług i `/cennik`.
+Sprawdź następnego dnia kopie obu baz, kolejkę zapytań i błędy 404 oraz 500 w proxy. W Search Console prześlij mapę strony i poproś o zindeksowanie strony głównej, nowej strony `/wroclaw/pranie-kanapy-i-naroznika-wroclaw`, pięciu pozostałych usług i `/cennik`.
 
 Po 7, 14 i 28 dniach uruchom `seo_guard.py porownaj` jeszcze raz i zajrzyj do „Skuteczności” w Search Console, osobno dla telefonu i komputera. Wahania w pierwszych tygodniach są normalne. Porównanie okresów ma sens po 28 dniach. Eksport z Search Console można sprawdzić poleceniem `seo_guard.py zapytania /root/google-przed.json EKSPORT.xlsx`. Pokaże zapytania, których słowa zeszły z widocznych miejsc. Pliku z eksportem nie wkładaj do repozytorium.

@@ -1,6 +1,7 @@
 package com.example.Ncleanblogapp.config;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -37,6 +38,9 @@ public class SeoFilter extends OncePerRequestFilter {
 
     private static final Set<String> OLD_CARPETS = Set.of("/uslugi/pranie-dywanow", "/uslugi/praniedywanow");
 
+    /** Części strony mebli, które dostały własne strony. */
+    private static final List<ServicePages.ServicePage> FROM_FURNITURE = List.of(ServicePages.SOFAS, ServicePages.MATTRESSES);
+
     private static final Pattern TRAILING_SLASH = Pattern.compile("^(/(?:blog|wroclaw|uslugi|cennik)(?:/.*[^/])?)/+$");
     private static final Pattern NOT_FOR_SEARCH = Pattern.compile("^/(?:login|account|profile|manage|panel-blog)(?:/.*)?$");
 
@@ -63,6 +67,9 @@ public class SeoFilter extends OncePerRequestFilter {
             // Do czasu utworzenia strony dywanów w panelu przekierowanie jest tymczasowe (302).
             temporary = !pages.exists(ServicePages.CARPETS.slug());
             path = temporary ? "/" : ServicePages.CARPETS.path();
+        } else if (withdrawn(path)) {
+            temporary = true;
+            path = FURNITURE;
         } else {
             path = MOVED.getOrDefault(path, path);
         }
@@ -77,5 +84,10 @@ public class SeoFilter extends OncePerRequestFilter {
 
         if (NOT_FOR_SEARCH.matcher(path).matches()) response.setHeader("X-Robots-Tag", "noindex");
         chain.doFilter(request, response);
+    }
+
+    /** Po cofnięciu treści jedna z tych stron znika. Kto ma jej adres z Google, trafia na stronę mebli, a nie na 404. */
+    private boolean withdrawn(String path) {
+        return FROM_FURNITURE.stream().anyMatch(service -> service.path().equals(path) && !pages.exists(service.slug()));
     }
 }

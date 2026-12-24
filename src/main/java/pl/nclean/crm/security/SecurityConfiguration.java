@@ -88,8 +88,13 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    OwnerDevices ownerDevices(UserDetailsService users, ObjectProvider<JdbcTemplate> db) {
-        return new OwnerDevices(users, db.getIfAvailable());
+    OwnerDevices ownerDevices(UserDetailsService users, ObjectProvider<JdbcTemplate> db,
+                              @Value("${server.servlet.session.cookie.secure:false}") boolean secure) {
+        var devices = new OwnerDevices(users, db.getIfAvailable());
+        // A proxy in its own container is not trusted, so the CRM may take an https visit for http. Like the session
+        // cookie, this one must not depend on that. Elsewhere it follows the request: the owner's computer has no https.
+        if (secure) devices.setUseSecureCookie(true);
+        return devices;
     }
 
     @Bean

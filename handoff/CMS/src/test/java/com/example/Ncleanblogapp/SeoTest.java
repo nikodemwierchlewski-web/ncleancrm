@@ -302,6 +302,11 @@ class SeoTest {
             .andExpect(header().string("Location","/wroclaw/pranie-dywanow-i-wykladzin-wroclaw"));
     }
 
+    @Test void addressOfAWithdrawnPageLeadsBackToFurniture() throws Exception {
+        for (String slug : List.of("pranie-kanapy-i-naroznika-wroclaw","pranie-materacy-wroclaw"))
+            mvc.perform(get("/wroclaw/"+slug)).andExpect(status().isFound()).andExpect(header().string("Location",FURNITURE));
+    }
+
     static String card(String name,String note,String badge) {
         return "<div><h3>"+name+"</h3><p>"+note+"</p><div>"+badge+"</div></div>";
     }

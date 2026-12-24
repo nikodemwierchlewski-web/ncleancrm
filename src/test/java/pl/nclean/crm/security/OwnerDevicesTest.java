@@ -1,6 +1,7 @@
 package pl.nclean.crm.security;
 
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -37,6 +38,16 @@ class OwnerDevicesTest {
             .andExpect(cookie().maxAge(DEVICE,30*24*3600)).andExpect(cookie().secure(DEVICE,false));
         mvc.perform(post("/login").secure(true).with(csrf()).param("username","test-owner").param("password","haslo-na-probe").param("remember-me","on"))
             .andExpect(cookie().secure(DEVICE,true));
+    }
+
+    /** Behind a proxy in its own container: the CRM sees http although the browser uses https. */
+    @Nested @TestPropertySource(properties="server.servlet.session.cookie.secure=true")
+    class OnTheServer {
+        @Autowired MockMvc server;
+        @Test void theCookieNeverTravelsWithoutHttps() throws Exception {
+            server.perform(post("/login").with(csrf()).param("username","test-owner").param("password","haslo-na-probe").param("remember-me","on"))
+                .andExpect(redirectedUrl("/today")).andExpect(cookie().secure(DEVICE,true));
+        }
     }
 
     @Test void aRememberedDeviceWorksAfterTheSessionEnds() throws Exception {
