@@ -1,13 +1,20 @@
 # TEST → FINAL: wersja kodu, ta sama trwała baza
 
-## Najnowszy TEST — czytelniejszy CRM i strona, błędy widoczne przy polach
+## Najnowszy TEST — nowa strona pod szybką sprzedaż
+
+Commit `14e64ecea954df9586edad20783597943e77f772`, gałąź `claude/etap-11`: TEST.12 z przebudowaną
+stroną. Bez nowych migracji względem TEST.12, CRM na komputerze działa tak samo.
+[Zmiany i weryfikacja](verification/2026-12-24-test-13.md),
+[aktualizacja i powrót na Windows krok po kroku](AKTUALIZACJA-KOMPUTERA.md).
+Dotychczasowych tagów nie przesuwano, niczego nie wdrożono. Tag
+`nclean-v0.1-test.13` nadaje właściciel, polecenia są w notatce o wydaniu.
+
+## Poprzedni TEST — czytelniejszy CRM i strona, błędy widoczne przy polach
 
 Commit `f4f727ae7b63fe193e0faf65b321e93d8940d8a1`, gałąź `claude/etap-11`: TEST.11 po przeglądzie
 wyglądu i wygody. Bez nowych migracji względem TEST.11.
-[Zmiany i weryfikacja](verification/2026-12-24-test-12.md),
-[aktualizacja i powrót na Windows krok po kroku](AKTUALIZACJA-KOMPUTERA.md).
-Dotychczasowych tagów nie przesuwano, niczego nie wdrożono. Tag
-`nclean-v0.1-test.12` nadaje właściciel, polecenia są w notatce o wydaniu.
+[Zmiany i weryfikacja](verification/2026-12-24-test-12.md). Zastąpiony przez TEST.13,
+więc osobny tag nie jest potrzebny.
 
 ## Poprzedni TEST — żadne zgłoszenie nie ginie, wyjście po utracie hasła, Spring Boot 4
 
@@ -98,7 +105,8 @@ Nie uruchamiaj inicjalizacji ani środowiska QA na bazie właściciela.
 
 | Etap | Nieprzesuwany tag Git | Commit |
 | --- | --- | --- |
-| TEST | `nclean-v0.1-test.12` (do nadania) | `f4f727ae7b63fe193e0faf65b321e93d8940d8a1` |
+| TEST | `nclean-v0.1-test.13` (do nadania) | `14e64ecea954df9586edad20783597943e77f772` |
+| TEST (poprzedni, bez tagu) | — | `f4f727ae7b63fe193e0faf65b321e93d8940d8a1` |
 | TEST (poprzedni, bez tagu) | — | `2495d178bbb45426d42a7fdf06fbb1a85351e4a5` |
 | TEST (poprzedni, bez tagu) | — | `a2315a51abef53d0e6775633a7e33e7c3d5bb1a9` |
 | TEST (poprzedni, bez tagu) | — | `9a3fcf8b4fe1d7fd8b8ecd825dea2aae67c01f03` |
@@ -125,7 +133,7 @@ Nie usuwaj wolumenu, `.local`, bazy ani kontenera bazy jako sposobu aktualizacji
 
 ## Aktualizacja istniejącej instalacji PC przez PowerShell
 
-Właściciel korzysta z [krótkiej instrukcji](AKTUALIZACJA-KOMPUTERA.md). Poniżej zasady dla osoby technicznej. Najnowsze wydanie to TEST.12; `main` jest starszy do czasu scalenia.
+Właściciel korzysta z [krótkiej instrukcji](AKTUALIZACJA-KOMPUTERA.md). Poniżej zasady dla osoby technicznej. Najnowsze wydanie to TEST.13; `main` jest starszy do czasu scalenia.
 
 Wykonuj w **dotychczasowym katalogu instalacji** z oryginalnym `.local`. Sprawdź `git status --short` i zachowaj własne zmiany. Ustal, czy istniejący PostgreSQL rzeczywiście używa `ncleancrm-pc-data` i bazy `nclean_crm`. Nowy skrypt `Update` odrzuca inną konfigurację zamiast podłączać pusty wolumen.
 
@@ -141,7 +149,7 @@ Wybór dokładnego commita wydania:
 
 ```powershell
 git fetch origin claude/etap-11
-$targetSha = 'f4f727ae7b63fe193e0faf65b321e93d8940d8a1'
+$targetSha = '14e64ecea954df9586edad20783597943e77f772'
 Write-Host "Docelowy commit: $targetSha"
 git switch --detach $targetSha
 $env:CRM_PC_VERSION = (git rev-parse --short=12 HEAD).Trim()

@@ -1,6 +1,6 @@
 # Aktualizacja CRM na komputerze z Windows
 
-Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Zapomniane hasło, skasowany folder albo nowy komputer: [osobna instrukcja](GDY-STRACISZ-DOSTEP.md). Nowa wersja: TEST.12. Opis zmian: [TEST.12](verification/2026-12-24-test-12.md) oraz zawarte w nim [TEST.11](verification/2026-12-24-test-11.md), [TEST.10](verification/2026-12-23-test-10.md), [TEST.9](verification/2026-12-23-test-9.md), [TEST.8](verification/2026-12-23-test-8.md) i [TEST.7](verification/2026-12-23-test-7.md).
+Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Zapomniane hasło, skasowany folder albo nowy komputer: [osobna instrukcja](GDY-STRACISZ-DOSTEP.md). Nowa wersja: TEST.13. Kto ma już TEST.12, nie musi aktualizować, bo na komputerze działa tak samo. Opis zmian: [TEST.13](verification/2026-12-24-test-13.md) oraz zawarte w nim [TEST.12](verification/2026-12-24-test-12.md), [TEST.11](verification/2026-12-24-test-11.md), [TEST.10](verification/2026-12-23-test-10.md), [TEST.9](verification/2026-12-23-test-9.md), [TEST.8](verification/2026-12-23-test-8.md) i [TEST.7](verification/2026-12-23-test-7.md).
 
 ## Zanim zaczniesz
 
@@ -37,11 +37,11 @@ Pojawi się `Backup verified:` i nazwa pliku. Skopiuj plik `.dump` i leżący ob
 
 ```powershell
 git fetch origin claude/etap-11
-git switch --detach f4f727ae7b63fe193e0faf65b321e93d8940d8a1
+git switch --detach 14e64ecea954df9586edad20783597943e77f772
 .\scripts\CRM-PC.ps1 -Action Update
 ```
 
-Długi ciąg znaków to dokładny numer sprawdzonej wersji TEST.12. Budowanie pobiera biblioteki z internetu, a CRM w tym czasie działa. Potem na chwilę się zatrzymuje, robi drugą kopię i uruchamia nową wersję. Na końcu ma być `Update completed`.
+Długi ciąg znaków to dokładny numer sprawdzonej wersji TEST.13. Budowanie pobiera biblioteki z internetu, a CRM w tym czasie działa. Potem na chwilę się zatrzymuje, robi drugą kopię i uruchamia nową wersję. Na końcu ma być `Update completed`.
 
 **Zapisz nazwę pliku z drugiego `Backup verified:`.** To stan tuż przed aktualizacją, potrzebny do ewentualnego powrotu.
 
