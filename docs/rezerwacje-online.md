@@ -30,7 +30,7 @@ Na serwerze ustawienie wpisuje się do `/etc/nclean-crm/secrets.properties`, po 
 W tym samym pliku można włączyć krótki e-mail do właściciela o każdej nowej rezerwacji: `crm.booking.email`
 i skrzynka pocztowa, wzór jest w `deploy/secrets.properties.example`. W treści są dzień, godzina, usługa, dzielnica
 i odnośnik do zgłoszenia, bez danych klienta. Gdy poczta nie działa, CRM próbuje jeszcze trzy razy w ciągu około
-godziny, a zgłoszenie i tak czeka w skrzynce.
+godziny, a zgłoszenie i tak czeka w skrzynce. Do udanej wysyłki mówi o tym ekran „Dziś”.
 Testy prowadź na oddzielnej bazie, po ustawieniu godzin i sprawdzeniu cennika oraz dzielnic.
 
 W szablonie głównym CMS `src/main/resources/templates/nclean.html` tuż przed zamknięciem

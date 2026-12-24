@@ -1,12 +1,13 @@
 package pl.nclean.crm.work;
 
 import java.time.LocalDate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import pl.nclean.crm.dashboard.DashboardService;
 import pl.nclean.crm.notes.NoteService;
-import pl.nclean.crm.online.OnlineService;
+import pl.nclean.crm.online.*;
 import pl.nclean.crm.shared.BusinessDates;
 
 /** Composes existing read models; financial calculations stay in DashboardService. */
@@ -21,6 +22,9 @@ public class TodayController {
     private final pl.nclean.crm.costs.EquipmentService equipment;
     private final pl.nclean.crm.costs.DepreciationService depreciation;
     private final pl.nclean.crm.backup.BackupStatus backup;
+    /** Both exist only on a server connected with the website and a mailbox. */
+    @Autowired(required=false) private ContactImport contactImport;
+    @Autowired(required=false) private BookingNotice bookingNotice;
     public TodayController(pl.nclean.crm.context.ContextService contacts,OnlineService online,WorkService work,DayReviewService reviews,DashboardService dashboard,NoteService notes,pl.nclean.crm.costs.EquipmentService equipment,pl.nclean.crm.costs.DepreciationService depreciation,pl.nclean.crm.backup.BackupStatus backup){this.backup=backup;this.contacts=contacts;this.online=online;this.depreciation=depreciation;this.equipment=equipment;this.work=work;this.reviews=reviews;this.dashboard=dashboard;this.notes=notes;}
     @GetMapping("/today") String today(@RequestParam(required=false) LocalDate date,@RequestParam(required=false) String range,@RequestParam(required=false) String finance,@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate to,@RequestParam(required=false) LocalDate periodDate,@RequestParam(name="depreciation",defaultValue="false") boolean includeDep,Model model){
         var day=date==null?BusinessDates.today():date;BusinessDates.period(day,"day");
@@ -37,6 +41,8 @@ public class TodayController {
             model.addAttribute("dueCount",callbacks.isEmpty()?0L:callbacks.get(0).get("total"));
             model.addAttribute("callbacks",callbacks);
             model.addAttribute("backup",backup.current());
+            model.addAttribute("inquiriesStopped",contactImport!=null&&contactImport.unavailable());
+            model.addAttribute("mailStopped",bookingNotice!=null&&bookingNotice.failing());
         }
         if(!day.isBefore(BusinessDates.today())) model.addAttribute("routeHints",online.routeHints(day));
         var active=work.active();model.addAttribute("active",active);

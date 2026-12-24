@@ -60,6 +60,10 @@ class Operations:
     def lock(self):
         self.backups.mkdir(parents=True, exist_ok=True, mode=0o700)
         with (self.backups / '.operations.lock').open('a') as stream:
+            if os.geteuid() == 0:
+                # Whoever owns the folder makes the nightly copies and needs the same lock.
+                owner = self.backups.stat()
+                os.fchown(stream.fileno(), owner.st_uid, owner.st_gid)
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
             yield
 

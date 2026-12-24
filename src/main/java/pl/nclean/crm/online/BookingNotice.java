@@ -35,12 +35,16 @@ public class BookingNotice {
     private final JdbcTemplate db;
     private final JavaMailSender mail;
     private final String owner,sender,link;
+    private volatile boolean failing;
 
     public BookingNotice(JdbcTemplate db,JavaMailSender mail,@Value("${crm.booking.email}") String owner,
                          @Value("${spring.mail.username:}") String sender,@Value("${crm.booking.link}") String link){
         this.db=db; this.mail=mail; this.owner=owner; this.sender=sender.isBlank() ? owner : sender; this.link=link;
         if(owner.isBlank()) LoggerFactory.getLogger(getClass()).warn("Brak crm.booking.email. Właściciel nie dostanie e-maili o rezerwacjach.");
     }
+
+    /** The last e-mail did not go out, so the owner should not wait for one. */
+    public boolean failing(){ return failing; }
 
     public void received(UUID token){
         if(!owner.isBlank()) worker.execute(()->send(token,0));
@@ -49,8 +53,11 @@ public class BookingNotice {
     private void send(UUID token,int attempt){
         try{
             var message=message(token);
-            if(message!=null) mail.send(message);
+            if(message==null) return;
+            mail.send(message);
+            failing=false;
         }catch(RuntimeException error){
+            failing=true;
             LoggerFactory.getLogger(getClass()).warn("Nie wysłano e-maila o rezerwacji, próba {}. Zgłoszenie jest w CRM. Typ: {}",
                 attempt+1,error.getClass().getSimpleName());
             if(attempt<pauses.length) worker.schedule(()->send(token,attempt+1),pauses[attempt],TimeUnit.SECONDS);

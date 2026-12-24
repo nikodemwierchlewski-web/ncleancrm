@@ -34,6 +34,7 @@ Przed poprawkami publikacja zatrzymałaby się albo po cichu zepsuła coś, co w
 - **Kopii z komputera właściciela nie dało się wgrać na serwer**, a instrukcja o tym nie wspominała. Teraz przyjmuje ją to samo polecenie.
 - **Po powrocie z kopii klienci na Ć, Ł, Ś i Ż trafiali na koniec listy.** Odtworzona baza znów układa nazwiska po polsku.
 - **Strona zbudowana według instrukcji nie miała stylów.** Brakowało kroku, który je tworzy.
+- **Pierwsza kopia zrobiona przez administratora zamykała drogę kopiom nocnym**, bo zostawiała plik blokady tylko dla siebie. Teraz konto kopii też może go użyć.
 - Konta baz i uprawnienia były opisane słowami. Teraz są gotowe pliki: `deploy/ops/crm-konta.sql`, `crm-uprawnienia.sql` i `strona-uprawnienia.sql`.
 - Powrót z kopii nie był opisany krok po kroku. Teraz odtworzona baza dostaje nazwę starej, więc nie zmienia się żadnego ustawienia.
 

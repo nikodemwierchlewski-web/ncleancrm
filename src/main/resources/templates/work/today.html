@@ -47,6 +47,8 @@
 <a th:href="@{/work/{id}(id=${active.id})}" th:text="${'Trwa pomiar czasu: '+active.customer_name+'. Zatrzyma się przy zakończeniu wizyty.'}"></a></p>
 <p class="notice" th:if="${backup != null and backup.late}">
 <a th:href="@{/settings/data}+'#backup'" th:text="${(backup.newest == null ? 'Nie ma kopii danych' : 'Ostatnia kopia danych: '+#pl.date(backup.newest))+'. Sprawdź →'}"></a></p>
+<p class="notice" th:if="${inquiriesStopped}">CRM nie pobiera teraz zapytań ze strony. Nowe sprawdzaj w poczcie.</p>
+<p class="notice" th:if="${mailStopped}">E-mail o nowej rezerwacji nie wyszedł. Rezerwacje sprawdzaj tutaj.</p>
 <div class="today-content">
 <div class="today-work-column">
 <section id="today-orders" class="today-plan">

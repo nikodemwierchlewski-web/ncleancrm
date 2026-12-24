@@ -26,7 +26,19 @@ class BookingNoticeTest {
         notice.received(UUID.randomUUID());
         verify(mail,timeout(5000).times(3)).send(message);
         notice.close();
+        assertThat(notice.failing()).isFalse();
         verifyNoMoreInteractions(mail);
+    }
+
+    @Test void ownerHearsThatTheMailStopped() throws Exception {
+        when(db.query(anyString(),any(RowMapper.class),any(Object[].class))).thenReturn(List.of(new SimpleMailMessage()));
+        doThrow(new MailSendException("off")).when(mail).send(any(SimpleMailMessage.class));
+        var notice=notice("wlasciciel@example.invalid");
+        notice.pauses=new long[0];
+        assertThat(notice.failing()).isFalse();
+        notice.received(UUID.randomUUID());
+        notice.close();
+        assertThat(notice.failing()).isTrue();
     }
 
     @Test void nothingGoesOutAfterTheAnswerOrWithoutAnAddress() throws Exception {

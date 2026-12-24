@@ -48,6 +48,8 @@ class DataErasurePostgresIT {
     @Autowired OnlineService online;
     @Autowired MockMvc mvc;
     @MockitoBean BackupStatus backup;
+    @MockitoBean pl.nclean.crm.online.ContactImport contactImport;
+    @MockitoBean pl.nclean.crm.online.BookingNotice bookingNotice;
 
     private UUID inquiry(String name,String phone,String state,int daysAgo){
         var id=UUID.randomUUID();
@@ -75,6 +77,15 @@ class DataErasurePostgresIT {
         for(String table:db.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",String.class))
             if(db.queryForObject("SELECT EXISTS(SELECT 1 FROM "+table+" t WHERE position(? in t::text)>0)",Boolean.class,text)) found.add(table);
         return found;
+    }
+
+    @Test void brokenConnectionsAreAnnouncedOnToday() throws Exception {
+        var owner=user("test-owner").roles("OWNER");
+        mvc.perform(get("/today").with(owner)).andExpect(content().string(allOf(not(containsString("nie pobiera teraz")),not(containsString("nie wyszedł")))));
+        when(contactImport.unavailable()).thenReturn(true);
+        when(bookingNotice.failing()).thenReturn(true);
+        mvc.perform(get("/today").with(owner)).andExpect(content().string(allOf(
+            containsString("CRM nie pobiera teraz zapytań ze strony"),containsString("E-mail o nowej rezerwacji nie wyszedł"))));
     }
 
     @Test void lateBackupIsAnnouncedOnTodayAndExplainedWithTheData() throws Exception {
