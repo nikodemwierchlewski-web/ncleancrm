@@ -171,6 +171,19 @@ class CrmBridgeTest {
         verifyNoInteractions(mail);
     }
 
+    @Test void hugeTextInsteadOfAPhoneNumberIsRefusedAtOnce() {
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(10),()->
+            mvc.perform(inquiry("(".repeat(200_000)).with(csrf()).with(r->{r.setRemoteAddr("192.0.2.47");return r;}))
+                .andExpect(flash().attribute("contactSaved",org.hamcrest.Matchers.nullValue())));
+        verifyNoInteractions(mail);
+    }
+
+    @Test void mailingListWithoutAConsentIsRefusedInsteadOfFailing() throws Exception {
+        mvc.perform(post("/mail/api/polo-send-email").contentType("application/json")
+            .content("{\"name\":\"Jan\",\"email\":\"a@example.invalid\",\"telephone\":\"600700800\"}")
+            .with(r->{r.setRemoteAddr("192.0.2.46");return r;})).andExpect(status().isBadRequest());
+    }
+
     @Test void everyMailingAddressHasALimit() throws Exception {
         for(int i=0;i<5;i++)
             mvc.perform(post("/mail/api/polo-user-data-delete-confirmation").contentType("application/json").content("{\"authCode\":\"12345"+i+"\"}")

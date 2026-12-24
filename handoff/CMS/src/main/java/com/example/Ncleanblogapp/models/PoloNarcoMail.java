@@ -2,9 +2,8 @@ package com.example.Ncleanblogapp.models;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -29,6 +28,7 @@ public class PoloNarcoMail {
     @Pattern(regexp = "^[0-9]+$", message = "Pole telefon musi się składać tylko z liczb od 0 do 9!")
     private String telephone;
 
+    @NotNull(message = "Zgoda musi zostać udzielona!")
     @AssertTrue(message = "Zgoda musi zostać udzielona!")
     private Boolean isApproved;
 }

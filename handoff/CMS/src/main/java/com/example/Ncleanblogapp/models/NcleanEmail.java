@@ -8,8 +8,9 @@ import lombok.Setter;
 @Setter
 public class NcleanEmail {
     private static final String PHONE="Podaj numer telefonu, np. 600 700 800.";
-    /** Polski numer ma 9 cyfr, z +48 lub bez. Zagraniczny zaczyna się od + albo 00. Odstępy, kropki i kreski są dowolne. */
-    private static final String GAP="[ ()./-]*", POLISH="(?:(?:(?:[+]|0"+GAP+"0)?"+GAP+"4"+GAP+"8|0)"+GAP+")?[1-9](?:"+GAP+"[0-9]){8}",
+    /** Polski numer ma 9 cyfr, z +48 lub bez. Zagraniczny zaczyna się od + albo 00. Odstępy, kropki i kreski są dowolne.
+     *  Znak „+” na końcu GAP zostaje: bez niego bardzo długi tekst zajmuje procesor na wiele godzin. */
+    private static final String GAP="[ ()./-]*+", POLISH="(?:(?:(?:[+]|0"+GAP+"0)?"+GAP+"4"+GAP+"8|0)"+GAP+")?[1-9](?:"+GAP+"[0-9]){8}",
         FOREIGN="(?:[+]|0"+GAP+"0)"+GAP+"(?!4"+GAP+"8)[1-9](?:"+GAP+"[0-9]){6,14}";
 
     @NotBlank(message="Podaj imię lub nazwę firmy.") @Size(max=120, message="Skróć nazwę do 120 znaków.")

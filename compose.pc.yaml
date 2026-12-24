@@ -118,6 +118,7 @@ services:
     <<: *ops
     command: [auto]
     init: true
+    stop_signal: SIGTERM # The image asks for SIGINT, which a waiting shell ignores; every update took 10 seconds longer
     restart: unless-stopped
     logging:
       driver: json-file

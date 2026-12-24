@@ -91,7 +91,17 @@ def verify_online(browser, owner, base, output, **context):
     # Ktoś inny miał otwarty ten sam termin. Dostaje jasną odpowiedź i nie wpisuje danych od nowa.
     details(late, 'Klient Spóźniony', '500005199')
     late.fill('[name=address]', 'Druga 7, Wrocław')
-    late.set_input_files('[name=photo]', file)
+    # Klient zmienia zdjęcie, zanim pierwsze się przygotuje: idzie drugie, a przycisk odzyskuje swoją nazwę.
+    late.evaluate('''() => {
+        const real = window.createImageBitmap;
+        window.createImageBitmap = async (...all) => { await new Promise(done => setTimeout(done, 1500)); return real(...all); };
+    }''')
+    for name in ('pierwsze.jpg', 'drugie.jpg'):
+        late.set_input_files('[name=photo]', dict(file, name=name))
+        expect(late.get_by_role('button', name='Przygotowuję zdjęcie…')).to_be_disabled()
+    expect(late.get_by_role('button', name='Wyślij do akceptacji')).to_be_enabled()
+    small = late.locator('[name=photo]').evaluate('field => [field.files[0].name, field.files[0].size]')
+    assert small[0] == 'drugie.jpg' and small[1] < len(picture) / 2, small
     late.get_by_role('button', name='Wyślij do akceptacji').click()
     expect(late.locator('[role=alert]')).to_contain_text('ermin jest już niedostępny')
     assert late.locator('[name=name]').input_value() == 'Klient Spóźniony'

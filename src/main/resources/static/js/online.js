@@ -31,14 +31,15 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
     refresh();
   }
   // New phones save photos of 24 or 48 megapixels. A smaller copy leaves the phone quickly and always fits.
+  const send = form.querySelector('button'), label = send.textContent;
   photo.addEventListener('change', async () => {
     const file = photo.files[0];
     if (!file) return;
-    const send = form.querySelector('button'), label = send.textContent;
     send.disabled = true;
     send.textContent = 'Przygotowuję zdjęcie…';
     const small = await Nclean.lighterPhoto(file);
-    if (small !== file && photo.files[0] === file) {
+    if (photo.files.length && photo.files[0] !== file) return; // Another photo was chosen meanwhile and will finish this.
+    if (small !== file && photo.files.length) {
       try {
         const box = new DataTransfer();
         box.items.add(new File([small], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }));
