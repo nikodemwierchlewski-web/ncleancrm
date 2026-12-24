@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest
-@ContextConfiguration(classes={WebSecurityConfig.class,SeoFilter.class,SitemapController.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class,MyErrorController.class,FooterLinksAdvice.class})
+@ContextConfiguration(classes={com.example.Ncleanblogapp.config.WebConfig.class,WebSecurityConfig.class,SeoFilter.class,SitemapController.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class,MyErrorController.class,FooterLinksAdvice.class})
 class SeoTest {
     static final String FURNITURE="/wroclaw/pranie-tapicerki-meblowej-wroclaw";
     @Autowired MockMvc mvc;
@@ -127,6 +127,18 @@ class SeoTest {
         when(pages.getPagesForFooter()).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("QA"));
         mvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code",404)).andExpect(content().string(
             allOf(containsString("Nie ma takiej strony"),containsString("tel:+48"),not(containsString("Przydatne linki")),containsString("</html>"))));
+    }
+
+    @Test void onlyFilesWithContentInTheNameStayInTheBrowser() throws Exception {
+        String missing=mvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code",404)
+            .with(r->{r.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);return r;})).andReturn().getResponse().getContentAsString();
+        var link=java.util.regex.Pattern.compile("/css/nclean-icons-[0-9a-f]{32}\\.css").matcher(missing);
+        assertTrue(link.find());
+        mvc.perform(get(link.group())).andExpect(status().isOk()).andExpect(header().string("Cache-Control","max-age=2592000, public"));
+        String tag=mvc.perform(get("/css/nclean-icons.css")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-cache, public"))
+            .andReturn().getResponse().getHeader("ETag");
+        mvc.perform(get("/css/nclean-icons.css").header("If-None-Match",tag)).andExpect(status().isNotModified());
+        mvc.perform(get("/css/nclean-icons.css").header("If-None-Match","W/\"inny\"").header("If-Modified-Since","Fri, 01 Jan 2100 00:00:00 GMT")).andExpect(status().isOk());
     }
 
     @Test void footerLinksAreShort() throws Exception {

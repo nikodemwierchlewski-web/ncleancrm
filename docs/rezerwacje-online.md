@@ -38,7 +38,7 @@ W szablonie głównym CMS `src/main/resources/templates/nclean.html` tuż przed 
 Nie zastępuj szablonu Thymeleaf pobranym HTML-em strony produkcyjnej.
 
 ```html
-<script defer src="/crm/js/nclean-calendar.js"></script>
+<script defer src="/crm/js/nclean-calendar.js?v=2"></script>
 ```
 
 ```sh

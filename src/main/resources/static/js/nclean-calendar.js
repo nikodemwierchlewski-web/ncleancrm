@@ -42,7 +42,7 @@
   const booking='/crm/rezerwacja';
   const css=document.createElement('link');
   css.rel='stylesheet';
-  css.href='/crm/css/nclean-calendar.css';
+  css.href='/crm/css/nclean-calendar.css?v=2'; // Starsze wydania kazały przeglądarce trzymać ten plik przez rok.
   document.head.append(css);
   const section=document.createElement('section');
   section.id='nc-termin';

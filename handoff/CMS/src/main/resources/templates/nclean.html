@@ -380,7 +380,8 @@
       });
     </script>
     <script th:if="${calendarEnabled}" defer th:src="@{/js/numbers.js}"></script>
-    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js"
+    <!-- ?v=2: starsze wydania kazały przeglądarce trzymać ten plik przez rok. -->
+    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js?v=2"
       onerror="document.querySelectorAll('[data-calendar-button],[data-calendar-slot]').forEach(slot=>slot.remove())"></script>
   </body>
 </html>

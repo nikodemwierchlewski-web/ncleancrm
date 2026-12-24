@@ -271,6 +271,18 @@ class LeanWorkflowPostgresIT {
         var link=java.util.regex.Pattern.compile("/crm/css/crm-[0-9a-f]{32}\\.css").matcher(page);assertTrue(link.find());
         mvc.perform(get(link.group()).contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("immutable")));
         mvc.perform(get("/crm/pixel/van.svg").contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("max-age=86400")));
+        // Strona główna nclean.pl prosi o kalendarz bez skrótu w nazwie: stary plik nie może zostać w przeglądarce klienta.
+        String calendar="/crm/js/nclean-calendar.js";
+        String tag=mvc.perform(get(calendar).contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-cache, public"))
+                .andReturn().getResponse().getHeader("ETag");
+        assertTrue(tag!=null&&tag.matches("W/\"[0-9a-f]{32}\""),tag);
+        mvc.perform(get(calendar).contextPath("/crm").header("If-None-Match",tag)).andExpect(status().isNotModified());
+        mvc.perform(get(calendar).contextPath("/crm").header("If-None-Match","W/\"inny\"").header("If-Modified-Since","Fri, 01 Jan 2100 00:00:00 GMT")).andExpect(status().isOk());
+        String missing=mvc.perform(get("/crm/error").contextPath("/crm").accept(org.springframework.http.MediaType.TEXT_HTML).with(user("owner").roles("OWNER"))
+                .requestAttr("jakarta.servlet.error.status_code",404).with(request->{request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);return request;}))
+                .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        assertTrue(java.util.regex.Pattern.compile("/crm/css/crm-[0-9a-f]{32}\\.css").matcher(missing).find());
+        assertFalse(java.util.regex.Pattern.compile("/crm/(css|js)/[a-z-]+\\.(css|js)").matcher(missing).find());
         mvc.perform(get("/crm/sw.js").contextPath("/crm")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("no-store")));
     }
     @Test void timerStartedFromTodayReturnsThereAndEmptyDayHasNoClosingPrompt() throws Exception {

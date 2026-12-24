@@ -23,7 +23,7 @@ async function run(){
   const contact=one('form[action="/send-email"]').outerHTML;
   const seo=()=>[doc.title,...Array.from(doc.querySelectorAll('h1,link[rel=canonical]'),n=>n.outerHTML)];
   const original=seo();
-  assert.ok(one('script[src="/crm/js/nclean-calendar.js"]'));
+  assert.ok(one('script[src^="/crm/js/nclean-calendar.js"]'));
   window.eval(script);
   window.eval(script);
   assert.equal(doc.querySelectorAll('#nc-termin').length,1);

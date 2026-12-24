@@ -5,4 +5,4 @@
 # Do not combine with the script installed in the Thymeleaf source.
 proxy_set_header Accept-Encoding "";
 sub_filter_once on;
-sub_filter '</body>' '<script defer src="/crm/js/nclean-calendar.js"></script></body>';
+sub_filter '</body>' '<script defer src="/crm/js/nclean-calendar.js?v=2"></script></body>';
