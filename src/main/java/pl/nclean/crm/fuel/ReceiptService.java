@@ -25,15 +25,21 @@ public class ReceiptService {
         byte[] image=normalize(file);db.queryForObject("SELECT id FROM fuel_write_guard WHERE id=1 FOR UPDATE",Integer.class);UUID id=UUID.randomUUID();db.update("INSERT INTO fuel_receipt(id,image) VALUES (?,?)",id,image);
         db.update("DELETE FROM fuel_receipt r WHERE created_at<CURRENT_TIMESTAMP-INTERVAL '24 hours' AND NOT EXISTS(SELECT 1 FROM fuel_purchase p WHERE p.receipt_id=r.id) AND NOT EXISTS(SELECT 1 FROM cost_entry e WHERE e.receipt_id=r.id) AND NOT EXISTS(SELECT 1 FROM fuel_audit a WHERE a.before_data->>'receipt_id'=r.id::text OR a.after_data->>'receipt_id'=r.id::text) AND NOT EXISTS(SELECT 1 FROM cost_audit a WHERE a.before_data->>'receipt_id'=r.id::text OR a.after_data->>'receipt_id'=r.id::text)");return id;
     }
-    private final java.util.concurrent.Semaphore decoders = new java.util.concurrent.Semaphore(2);
+    // Unpacking a large photo takes up to 250 MB, so they go one by one. The others wait instead of being refused.
+    private final java.util.concurrent.Semaphore decoder = new java.util.concurrent.Semaphore(1, true);
 
     // Normalizing a public upload must not hold a database connection while decoding.
     @Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public byte[] normalize(MultipartFile file){
-        if(!decoders.tryAcquire())
+        if(!myTurn())
             throw new IllegalArgumentException("Trwa przetwarzanie zdjęć. Spróbuj ponownie za chwilę.");
         try { return decode(file); }
-        finally { decoders.release(); }
+        finally { decoder.release(); }
+    }
+
+    private boolean myTurn(){
+        try { return decoder.tryAcquire(20,java.util.concurrent.TimeUnit.SECONDS); }
+        catch(InterruptedException ex) { Thread.currentThread().interrupt(); return false; }
     }
 
     private byte[] decode(MultipartFile file){

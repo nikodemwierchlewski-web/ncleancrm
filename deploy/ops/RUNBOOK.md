@@ -8,6 +8,7 @@ do dopasowania przez administratora, nie potwierdzenie dostępu do jego serwera.
 ## 1. Przed pierwszą instalacją
 
 1. Potwierdź system, wolny RAM/dysk, porty, certyfikat, proxy i repozytorium CMS.
+   CRM i strona biorą zwykle po ok. 0,5 GB RAM, a przy tłoku i dużych zdjęciach do 1 GB.
    Zachowaj kopię obecnej konfiguracji. Apache wymaga równoważnej konfiguracji;
    fragmentów nginx nie wolno wklejać do Apache.
 2. Wybierz konkretny commit pełnego CRM, przeczytaj raport `docs/final-audit/REPORT.md`.
