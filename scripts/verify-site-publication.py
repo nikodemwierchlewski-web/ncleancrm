@@ -114,6 +114,13 @@ with tempfile.TemporaryDirectory() as folder:
     texts = sql(offer_texts)
     if any(old in texts or new not in texts for old, new in changed) or any(text in texts for text in removed) or 'Usuwa zapachy' not in texts:
         sys.exit('Teksty usług nie zostały poprawione')
+    # Jedną stronę można cofnąć osobno. Pozostałe zostają, a cofnięcie całości działa także potem.
+    first, second = (phrases['each'][url]['title'] for url in phrases['pages'][:2])
+    run('cms_content.py', 'undo', saved, 'nie-ma-takiej-strony', code=1)
+    run('cms_content.py', 'undo', saved, phrases['pages'][0])
+    titles = sql("SELECT string_agg(document_title,'|') FROM nclean_additional_pages")
+    if first[0] not in titles or first[1] in titles or second[1] not in titles:
+        sys.exit('Cofnięcie jednej strony ruszyło inne albo nie zadziałało')
     run('cms_content.py', 'undo', saved)
     texts = sql(offer_texts)
     if any(old not in texts or new in texts for old, new in changed) or any(text not in texts for text in removed):

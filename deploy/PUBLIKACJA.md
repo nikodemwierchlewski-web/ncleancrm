@@ -60,6 +60,12 @@ PGSERVICE=nclean_cms_restore cms_backup.py check /var/backups/nclean-cms/cms-DAT
 
 `missing_images` ma być puste. Lista pokazuje zdjęcia użyte w treści, których nie ma w kopii. Narzędzia nigdy nie odtwarzają nad działającą bazą.
 
+9. Zapisz, jak strona wygląda dla Google teraz. Narzędzie tylko ją czyta. Bez tego pliku nie będzie z czym porównać nowej wersji. Zrób to przed krokiem 2.4 i trzymaj plik do końca kontroli po 28 dniach.
+
+```bash
+python3 deploy/ops/seo_guard.py zapisz /root/google-przed.json
+```
+
 ## 2. Publikacja
 
 Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
@@ -101,6 +107,14 @@ python3 deploy/ops/check_site.py
 
 Przed krokiem 6 dodaj `https://nclean.pl --bez-tresci`. Po publikacji ma być samo „OK”.
 
+   Potem porównaj stronę z zapisem sprzed publikacji:
+
+```bash
+python3 deploy/ops/seo_guard.py porownaj /root/google-przed.json
+```
+
+   Na końcu ma być „Błędów: 0”. BŁĄD oznacza zgubiony adres, nagłówek, frazę albo dużą część treści. Napraw go od razu albo cofnij publikację. UWAGA to zamierzona zmiana, na przykład nowy tytuł, i wystarczy ją przejrzeć.
+
 8. Włącz nocne kopie. Konta i pliki, których potrzebują, opisuje część 9 w [RUNBOOK](ops/RUNBOOK.md). Miejsce na dysku pilnuje się samo: zostaje 7 najnowszych kopii i po jednej z 4 ostatnich tygodni.
 
 ```bash
@@ -141,7 +155,8 @@ Zawsze najmniejszy potrzebny krok. Kopii i starych baz nie kasuj.
 
 | Problem | Co zrobić |
 | --- | --- |
-| Zła treść podstrony | `cms_content.py undo /root/podstrony-przed.json`. Odmówi, gdy ktoś zmienił stronę po wgraniu. |
+| Zła treść podstrony | `cms_content.py undo /root/podstrony-przed.json` cofa całość. Z adresem na końcu, na przykład `pranie-tapicerki-krzyki`, cofa tylko tę jedną. Odmówi, gdy ktoś zmienił stronę po wgraniu. |
+| Strona działa, ale po 14 lub 28 dniach wyraźnie traci w Google | Ustal, które adresy. Dla jednej podstrony lub wpisu cofnij treść, jak wyżej. Dla całej strony wróć do poprzedniego obrazu lub JAR, wtedy wraca też stary wygląd. |
 | Strona nie działa | Wróć do poprzedniego obrazu lub JAR. Baza strony zostaje. Kolejka jest dodatkową tabelą, której stara wersja nie używa. |
 | Zapytania nie dochodzą do CRM | `NCLEAN_CRM_CONTACTS=false`. Formularz znów działa tylko przez e-mail. Kolejki nie kasuj, CRM pobierze ją później. |
 | CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V40. |
@@ -218,4 +233,6 @@ DELETE FROM email_clients WHERE lower(email)=lower('ADRES') OR right(regexp_repl
 
 ## 5. Po publikacji
 
-Sprawdź następnego dnia kopie obu baz, kolejkę zapytań i błędy 404 oraz 500 w proxy. W Search Console prześlij mapę strony. Porównanie wyników ma sens po 28 dniach.
+Sprawdź następnego dnia kopie obu baz, kolejkę zapytań i błędy 404 oraz 500 w proxy. W Search Console prześlij mapę strony i poproś o zindeksowanie strony głównej, pięciu usług i `/cennik`.
+
+Po 7, 14 i 28 dniach uruchom `seo_guard.py porownaj` jeszcze raz i zajrzyj do „Skuteczności” w Search Console, osobno dla telefonu i komputera. Wahania w pierwszych tygodniach są normalne. Porównanie okresów ma sens po 28 dniach. Eksport z Search Console można sprawdzić poleceniem `seo_guard.py zapytania /root/google-przed.json EKSPORT.xlsx`. Pokaże zapytania, których słowa zeszły z widocznych miejsc. Pliku z eksportem nie wkładaj do repozytorium.

@@ -23,6 +23,6 @@ Znikają dwa teksty o koronawirusie: punkt w „Warto wiedzieć” i pytanie w �
 Bez zmian, według `deploy/PUBLIKACJA.md`: `cms_content.py plan`, `apply`, w razie potrzeby `undo`. Wszystko zapisuje się razem albo wcale. Strona ze zmienionym w panelu tytułem lub opisem zatrzymuje wgranie.
 
 - `handoff/CMS/content/zamiany.json`, część `each`: tytuł, opis, wycięcia (`cut`) i zamiany dla każdej dzielnicy.
-- `handoff/CMS/content/uslugi.json`: pozycje usuwane z list usługi.
+- `handoff/CMS/content/uslugi.json`: poprawki opisów usług (`replace`) i pozycje usuwane z ich list (`remove`).
 
 `check_site.py` sprawdza po publikacji nowe tytuły, brak wyciętych części i brak tekstów o koronawirusie.

@@ -3,7 +3,7 @@
 
 PGSERVICE=<CMS service> cms_content.py plan                     shows what would change, changes nothing
 PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the present pages, then writes all pages or one
-PGSERVICE=<CMS service> cms_content.py undo SAVED.json          puts the saved pages back
+PGSERVICE=<CMS service> cms_content.py undo SAVED.json [url]    puts the saved pages back, all or one
 
 Pages from pages.json are replaced whole. In the pages listed in zamiany.json the titles, the descriptions and the
 given phrases change, the sections or questions listed in "cut" disappear, and so does all text that fits "drop".
@@ -261,23 +261,34 @@ def apply(saved, only=None):
     print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + ', usług: ' + str(len(offer_changes)) + '. Cofnięcie: undo ' + str(saved))
 
 
-def undo(saved):
-    everything = json.loads(Path(saved).read_text('utf-8'))
+def undone(row, saved, fields):
+    """Already as before, for example put back alone earlier."""
+    before = saved['before']
+    return row is None if before is None else row is not None and all(row[f] == before[f] for f in fields)
+
+
+def undo(saved, only=None):
+    everything = [item for item in json.loads(Path(saved).read_text('utf-8')) if only in (None, item.get('url'), item.get('post'), item.get('offer'))]
+    if only and not everything:
+        raise ValueError('W tym pliku nie ma strony ' + only + '. Nic nie cofnięto.')
     pages = [p for p in everything if 'url' in p]
     posts = [p for p in everything if 'post' in p]
     offers = [o for o in everything if 'offer' in o]
     current = state([p['url'] for p in pages])
+    pages = [p for p in pages if not undone(current.get(p['url']), p, FIELDS)]
     for page in pages:
         row = current.get(page['url'])
         if row is None or any(row[f] != page['written'][f] for f in FIELDS):
             raise ValueError('Strona ' + page['url'] + ' zmieniła się po wgraniu. Nic nie cofnięto.')
     current = post_state([p['post'] for p in posts])
+    posts = [p for p in posts if not undone(current.get(p['post']), p, POST_FIELDS)]
     for post in posts:
         row = current.get(post['post'])
         if row is None or any(row[f] != post['written'][f] for f in POST_FIELDS):
             raise ValueError('Wpis ' + post['post'] + ' zmienił się po wgraniu. Nic nie cofnięto.')
     # Kopia sprzed rozszerzenia ma tylko część tekstów usługi. Reszta zostaje taka, jaka jest.
     services = offer_state([o['offer'] for o in offers])
+    offers = [o for o in offers if not undone(services.get(o['offer']), o, o['before'])]
     for offer in offers:
         now = services.get(offer['offer'])
         if now is None or any(now[field] != text for field, text in offer['written'].items()):
@@ -301,7 +312,7 @@ if __name__ == '__main__':
             plan(*args)
         elif command == 'apply' and len(args) in (1, 2):
             apply(*args)
-        elif command == 'undo' and len(args) == 1:
+        elif command == 'undo' and len(args) in (1, 2):
             undo(*args)
         else:
             sys.exit(__doc__)

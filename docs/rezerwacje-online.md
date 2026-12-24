@@ -33,30 +33,30 @@ i odnośnik do zgłoszenia, bez danych klienta. Gdy poczta nie działa, CRM pró
 a potem co godzinę przez dwa dni. Zgłoszenie i tak czeka w skrzynce, a o awarii mówi ekran „Dziś”, aż poczta wróci.
 Testy prowadź na oddzielnej bazie, po ustawieniu godzin i sprawdzeniu cennika oraz dzielnic.
 
-W szablonie głównym CMS `src/main/resources/templates/nclean.html` tuż przed zamknięciem
-`body` umieść jeden skrypt. Instalator przygotowuje osobną kopię do sprawdzenia.
-Nie zastępuj szablonu Thymeleaf pobranym HTML-em strony produkcyjnej.
+Nowa strona z `handoff/CMS` ma kalendarz w szablonie. Włącza go zmienna `NCLEAN_CRM_CALENDAR=true`.
+Bez niej nie ma ani kalendarza, ani przycisków „Sprawdź termin” i „Termin”. Kalendarz jest w części
+„Jak to działa?” i zaczyna od rzeczy wybranych wcześniej w oknie wyceny. Wygląda tak jak reszta strony,
+tak samo formularz rezerwacji w CRM. Nie dodawaj drugiego skryptu żadnym z opisanych niżej sposobów.
 
-```html
-<script defer src="/crm/js/nclean-calendar.js?v=2"></script>
-```
+Formularz `/send-email` pozostaje w CMS. Zapytania z niego trafiają do CRM po włączeniu
+[odczytu kontaktów](skrzynka-zapytan.md). Gdy kalendarz nie działa, strona kieruje do formularza `#Kontakt`,
+a bez JavaScriptu zostaje zwykły link do `/crm/rezerwacja`.
+
+### Tylko dawna wersja strony
+
+Dawna strona nie zna tej zmiennej. Jeden skrypt umieszcza się w niej przed zamknięciem `body`.
+Instalator przygotowuje osobną kopię szablonu do sprawdzenia i odmawia, gdy skrypt już jest:
 
 ```sh
 python3 scripts/install-home-calendar.py /ścieżka/do/nclean.html /tmp/nclean-z-kalendarzem.html
 ```
 
-Jeśli strona główna jest obsługiwana przez Nginx z modułem http_sub, można dołączyć
-skrypt przez `deploy/nginx-home-calendar.conf.example`. Wybierz tylko jedną metodę.
-Fragment dotyczy wyłącznie istniejącego `location = /` połączonego z CMS. Zachowaj
-konfigurację nagłówków proxy, w tym Host. Przed aktywacją sprawdź, czy CMS zwraca
-nieskompresowany HTML, czy polityka CSP pozwala na skrypty i style z tej samej domeny
-oraz czy po odświeżeniu cache strona zawiera dokładnie jeden skrypt kalendarza.
-Test składni przykładowego serwera nie sprawdza konfiguracji docelowej domeny.
+Zamiast tego Nginx z modułem http_sub może dołączyć skrypt przez `deploy/nginx-home-calendar.conf.example`.
+Wybierz tylko jedną metodę. Fragment dotyczy istniejącego `location = /` połączonego z CMS. Zachowaj nagłówki proxy,
+w tym Host. Przed włączeniem sprawdź, czy CMS zwraca nieskompresowany HTML i czy strona ma dokładnie jeden skrypt kalendarza.
+Moduł dokłada wtedy przycisk obok telefonu i kalendarz za sekcją wstępną `#Home`.
 
-Moduł działa wyłącznie na stronie głównej z `main #Home`. Dokłada przycisk obok telefonu
-oraz kalendarz za sekcją wstępną. Oryginalny formularz `/send-email` pozostaje w CMS.
-Zapytania z niego trafiają do CRM po włączeniu [odczytu kontaktów](skrzynka-zapytan.md). Brak skryptu pozostawia stronę bez zmian.
-Przy niedostępności kalendarza użytkownik może przejść do `#Kontakt`.
+## Jak działa
 
 Dostępność jest pobierana dopiero po kliknięciu przez `GET /crm/rezerwacja/kalendarz`.
 Parametry `service`, `qty` i `area` zwracają godziny w czasie lokalnym Wrocławia.
@@ -65,7 +65,7 @@ zawierają ilości. CRM oblicza łączny czas przed wyświetleniem terminów i p
 sprawdza dostępność po przejściu do formularza oraz przy zapisie. Dane osoby i zdjęcie są przesyłane dopiero przez
 `POST /crm/rezerwacja` z tokenem CSRF. Właściciel akceptuje zgłoszenie w `/crm/online`.
 Potwierdzenie pojawia się po udanym zapisie i przekierowaniu w tej samej sesji.
-Panel i załączniki pozostają prywatne. Nie wprowadzono wspólnego logowania właściciela z CMS.
+Panel i załączniki pozostają prywatne. Wejście do panelu strony z CRM opisuje [integracja-blog.md](integracja-blog.md).
 
 ## Sprawdzenie i wycofanie
 
@@ -84,6 +84,5 @@ informacje o przetwarzaniu danych, retencję i usuwanie zdjęć także przy odrz
 ochronę przed spamem i docelową ofertę. Klienci mogą mieć razem 50 otwartych zgłoszeń.
 Od 40 skrzynka ostrzega. Wyceny przygotowane przez właściciela z zapytań nie zajmują tego limitu.
 
-Dopiero po decyzji właściciela ustaw `CRM_ONLINE_PUBLIC=true` i dołącz skrypt w CMS lub przez Nginx.
-Aby wycofać integrację, usuń skrypt i przywróć `CRM_ONLINE_PUBLIC=false`
-z restartem CRM. Historia i kolejka pozostają w bazie.
+Dopiero po decyzji właściciela ustaw `CRM_ONLINE_PUBLIC=true` w CRM i `NCLEAN_CRM_CALENDAR=true` na stronie.
+Aby wycofać integrację, wyłącz oba ustawienia i uruchom ponownie CRM i stronę. Historia i kolejka pozostają w bazie.
