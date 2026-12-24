@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Próba publikacji treści strony na PUSTEJ bazie testowej: wgranie, kontrola, cofnięcie.
+"""Próba publikacji treści strony na PUSTEJ bazie testowej: wgranie, kontrola, cofnięcie, kopia i jej odtworzenie.
 
-Wymaga uruchomionej strony, zmiennych PGHOST, PGPORT, PGUSER, PGPASSWORD i katalogu zdjęć strony.
+Wymaga uruchomionej strony, zmiennych PGHOST, PGPORT, PGUSER, PGPASSWORD, katalogu zdjęć strony
+i pg_dump nie starszego niż baza.
 verify-site-publication.py ADRES KATALOG_ZDJĘĆ
 """
 import json
@@ -95,4 +96,29 @@ with tempfile.TemporaryDirectory() as folder:
     if any(post['url'] in sql(listing) for post in new_posts) or not all(post['before']['image_alt'] in sql(listing) for post in posts if post not in new_posts):
         sys.exit('Po cofnięciu został nowy wpis albo nowy opis zdjęcia')
     run('check_site.py', base, '--bez-tresci')
-print('Próba publikacji i cofnięcia udana')
+    # Kopia i odtworzenie na kontach z deploy/PUBLIKACJA.md, a nie na koncie administratora.
+    sql((ROOT / 'deploy/cms-contact-outbox.sql').read_text(encoding='utf-8'))
+    grants = (ROOT / 'deploy/ops/strona-uprawnienia.sql').read_text(encoding='utf-8')
+    sql(grants.replace('\\set strona cms_app', '\\set strona postgres'))
+    sql(grants.replace('\\set strona cms_app', '\\set strona postgres'))  # po odtworzeniu bazy plik uruchamia się drugi raz
+    sql(''.join(f"ALTER ROLE {role} PASSWORD 'proba';" for role in ('nclean_cms_backup', 'nclean_cms_restore', 'crm_contact_reader')))
+
+    def account(role, *command, code=0):
+        answer = subprocess.run(command, env={**environment, 'PGUSER': role, 'PGPASSWORD': 'proba', 'CMS_BACKUP_DATABASE': 'postgres',
+                                              'CMS_UPLOADS': str(uploads), 'CMS_BACKUP_DIR': str(Path(folder) / 'kopie')}, text=True, capture_output=True)
+        print(answer.stdout + answer.stderr)
+        if (answer.returncode == 0) != (code == 0):
+            sys.exit(f'{role} {command[:2]}: kod {answer.returncode}')
+        return answer.stdout.strip()
+
+    tool = str(ROOT / 'deploy/ops/cms_backup.py')
+    copy = account('nclean_cms_backup', sys.executable, tool)
+    account('nclean_cms_backup', 'psql', '-Xqc', 'DELETE FROM post', code=1)
+    account('crm_contact_reader', 'psql', '-Xqc', 'SELECT count(*) FROM nclean_contact_outbox')
+    account('crm_contact_reader', 'psql', '-Xqc', 'SELECT count(*) FROM account', code=1)
+    back = Path(folder) / 'odtworzone'
+    account('nclean_cms_restore', sys.executable, tool, 'check', copy, 'nclean_restore_proba', str(back))
+    rights = {oct(item.stat().st_mode & 0o777) for item in (back / 'uploads').rglob('*') if item.is_file()}
+    if rights != {'0o644'} or (back / 'uploads').stat().st_mode & 0o777 != 0o755:
+        sys.exit(f'Odtworzonych zdjęć nie odczyta następna kopia: {rights}')
+print('Próba publikacji, cofnięcia, kopii i odtworzenia udana')

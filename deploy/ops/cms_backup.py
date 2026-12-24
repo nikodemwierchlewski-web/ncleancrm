@@ -69,6 +69,9 @@ def check(copy, database, directory):
     target.mkdir(parents=True,mode=0o700)
     with tarfile.open(copy/'uploads.tar') as saved:
         saved.extractall(target,filter='data')
+    # The new directory stays private, the photos in it do not. After a move to their place the nightly backup must read them.
+    for item in (target/'uploads', *(target/'uploads').rglob('*')):
+        item.chmod(0o755 if item.is_dir() else 0o644)
     present = {str(p.relative_to(target/'uploads')) for p in (target/'uploads').rglob('*') if p.is_file()}
     if len(present) != info['files']:
         raise ValueError('Restored file count differs')

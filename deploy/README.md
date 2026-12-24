@@ -29,6 +29,8 @@ uzasadnieniem wykonanych poprawek, nie aktualnym wynikiem próby.
 | `nginx-crm-path.http.conf.example` | Fragment kontekstu http: logi i limit logowania |
 | `nginx-crm-path.locations.conf.example` | Fragment ISTNIEJĄCEGO vhosta HTTPS, zachowujący CMS |
 | `nginx-crm-path-proxy.conf.example` | Zachowanie prefixu i kontrolowane nagłówki proxy |
+| `ops/crm-konta.sql`, `ops/crm-uprawnienia.sql` | Konta, baza i uprawnienia CRM; drugi plik także po odtworzeniu kopii |
+| `ops/strona-uprawnienia.sql` | Konta kopii i importera oraz uprawnienia w bazie strony |
 | `ops/crm_ops.py` | Backup, restore do nowej bazy, aktualizacja JAR-a z obowiązkowym backupem |
 | `ops/cms_backup.py` | Kopia bazy i zdjęć strony oraz jej próbne odtworzenie |
 | `ops/cms_content.py` | Wgranie przygotowanych podstron i ich cofnięcie |

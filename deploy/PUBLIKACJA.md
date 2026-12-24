@@ -1,6 +1,23 @@
 # Publikacja CRM i nowej strony oraz jej cofnięcie
 
-Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokument uzupełnia [RUNBOOK](ops/RUNBOOK.md), gdzie są role baz, sekrety, usługa i proxy.
+Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokument uzupełnia [RUNBOOK](ops/RUNBOOK.md), gdzie są konta baz, sekrety, usługa i proxy.
+
+Wszystkie kroki, razem z cofnięciem i powrotem z kopii, przećwiczono na osobnym serwerze próbnym z fikcyjnymi danymi: [próba z 24.12.2026](../docs/verification/2026-12-24-proba-publikacji.md).
+
+## 0. Zbuduj oba programy
+
+Potrzebne są JDK 17 i Node 20 lub nowszy. Można to zrobić na innym komputerze i przesłać na serwer same pliki JAR.
+
+```bash
+git clone https://github.com/nikodemwierchlewski-web/ncleancrm && cd ncleancrm
+git checkout WYDANIE                 # numer z wiadomości od właściciela
+./mvnw -B -DskipTests package        # CRM: target/nclean-crm-0.0.1-SNAPSHOT.jar
+cd handoff/CMS
+npm ci && npm run build              # style strony; bez tego kroku strona nie ma wyglądu
+./mvnw -B -DskipTests package        # strona: target/Nclean-blog-app-0.0.1-SNAPSHOT.jar
+```
+
+Gdy strona działa w Dockerze, `docker build handoff/CMS` robi te same kroki sam.
 
 ## 1. Przed terminem
 
@@ -9,12 +26,30 @@ Wykonuje osoba z dostępem do serwera, dopiero po decyzji właściciela. Dokumen
 2. Zapisz obecny obraz lub JAR strony, jej zmienne, konfigurację proxy i numer wersji CRM. Bez tego nie ma do czego wrócić.
 3. Strona trzyma zdjęcia w `./uploads` względem katalogu startowego. W Dockerze jest to `/app/uploads`. Sprawdź, że to trwały katalog lub wolumen. Inaczej nowy kontener wystartuje bez zdjęć.
 4. Proxy musi wysyłać do strony `X-Forwarded-Proto` i prawdziwy adres gościa w `X-Forwarded-For`. Strona ufa im tylko z sieci prywatnej. Bez tego limity i blokada logowania działają wspólnie dla wszystkich gości.
-   Musi też przepuścić zdjęcia z telefonu. W nginx dodaj `client_max_body_size 80m;` dla `/posts` i `/manage`. Domyślny 1 MB odrzuca je, zanim dotrą do strony. Dla CRM pod `/crm` wystarczy `client_max_body_size 16m;`, jak w `deploy/nginx-crm-path-proxy.conf.example`. Bez tego klient nie wyśle zdjęcia w rezerwacji.
+   Musi też przepuścić zdjęcia z telefonu. Domyślny limit nginx, 1 MB, odrzuca je, zanim dotrą do strony. Dla panelu dodaj przed `location /`:
+
+   ```nginx
+   location ~ ^/(posts|manage)(/|$) {
+       client_max_body_size 80m;
+       # tu te same wiersze proxy_pass i proxy_set_header co w location /
+   }
+   ```
+
+   Limit dla CRM jest w `deploy/nginx-crm-path-proxy.conf.example`, podmienisz go w kroku 2.2.
 5. Ustaw na stronie zmienną `CMS_ALERT_EMAIL` z prywatnym adresem właściciela. Tam trafią ostrzeżenia o zablokowanym logowaniu. Adresu nie wpisuj do repozytorium. `CMS_CONTACT_EMAIL` jest potrzebne tylko wtedy, gdy zapytania mają iść na inny adres niż dotąd.
 6. HSTS ustawia tylko proxy. Certyfikat musi się odnawiać sam.
-7. Zrób i odtwórz obie kopie na próbę:
+7. Przygotuj konta do kopii strony. W `deploy/ops/strona-uprawnienia.sql` wpisz konto, którym strona łączy się z bazą, i uruchom plik. Połączenia opisuje `deploy/ops/pg_service.conf.example`, hasła są w `pgpass`.
 
 ```bash
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/ops/strona-uprawnienia.sql
+```
+
+8. Zrób i odtwórz obie kopie na próbę. Najpierw skopiuj na serwer nowe narzędzia. Starsze `crm_ops.py` kończyło aktualizację zatrzymanym CRM.
+   Dalej `crm_ops.py` i `cms_backup.py` oznaczają `python3 /opt/nclean-crm/tools/…`, a `cms_content.py` i `check_site.py` `python3 deploy/ops/…` z katalogu repozytorium.
+
+```bash
+install -m 644 deploy/ops/*.py /opt/nclean-crm/tools/
+export PGSERVICEFILE=/etc/nclean-crm/pg_service.conf PGPASSFILE=/etc/nclean-crm/pgpass
 crm_ops.py --config /etc/nclean-crm/ops.json backup
 crm_ops.py --config /etc/nclean-crm/ops.json restore-check --backup KOPIA.dump --database nclean_restore_proba1
 PGSERVICE=nclean_cms_backup CMS_BACKUP_DATABASE=nclean_cms CMS_UPLOADS=/srv/nclean-cms/uploads CMS_BACKUP_DIR=/var/backups/nclean-cms cms_backup.py
@@ -28,10 +63,24 @@ PGSERVICE=nclean_cms_restore cms_backup.py check /var/backups/nclean-cms/cms-DAT
 Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 
 1. Świeża kopia CMS. Sprawdź jej sumy poleceniem `check`.
-2. CRM: `crm_ops.py update`. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V40.
-3. Baza strony: pierwszy raz `deploy/cms-contact-outbox.sql` i uprawnienia z `docs/skrzynka-zapytan.md`. Gdy kolejka już istnieje, tylko oba wiersze `ALTER TABLE` z tego pliku.
+2. CRM. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V40.
+
+```bash
+crm_ops.py --config /etc/nclean-crm/ops.json update --jar CRM.jar --release WYDANIE --sha256 "$(sha256sum CRM.jar | cut -d' ' -f1)"
+```
+
+   Podmień też trzy fragmenty nginx na nowe `deploy/nginx-crm-path*.conf.example`, sprawdź `nginx -t` i przeładuj nginx. Ze starym limitem klient nie wyśle zdjęcia w rezerwacji.
+3. Baza strony. Pierwszy raz uruchom oba pliki, w tej kolejności. Gdy kolejka zapytań już istnieje, z pierwszego weź tylko oba wiersze `ALTER TABLE`.
+
+```bash
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/cms-contact-outbox.sql
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/ops/strona-uprawnienia.sql
+```
+
+   Od razu zrób jeszcze jedną kopię strony, jak w kroku 1. Drugi plik daje kontu kopii dostęp do nowej tabeli. Bez niego nocne kopie strony przestałyby powstawać.
 4. Nowa wersja strony, na razie bez `NCLEAN_CRM_CONTACTS`. Sprawdź stronę główną, blog, cztery podstrony usług, zdjęcia, `/sitemap.xml` i logowanie.
-5. Włącz pobieranie zapytań w CRM, potem `NCLEAN_CRM_CONTACTS=true` na stronie. Wyślij jedno zapytanie próbne i sprawdź je w CRM oraz w poczcie.
+5. Połączenia strony z CRM. W `/etc/nclean-crm/secrets.properties` odkomentuj potrzebne części z końca `deploy/secrets.properties.example` i uruchom CRM ponownie. Potem dopisz do ustawień strony `NCLEAN_CRM_CONTACTS=true`. Wyślij jedno zapytanie próbne. Po pół minuty ma być w CRM i w poczcie.
+   Rezerwacje na stronie włącza `NCLEAN_CRM_CALENDAR=true`, po ustawieniu godzin w CRM. Panel strony bez drugiego logowania opisuje `docs/integracja-blog.md`.
 6. Treść podstron i wpisów:
 
 ```bash
@@ -39,7 +88,7 @@ PGSERVICE=nclean_cms cms_content.py plan
 PGSERVICE=nclean_cms cms_content.py apply /root/podstrony-przed.json
 ```
 
-Uruchamiaj z pełnego repozytorium. Można podać na końcu adres jednej strony, na przykład `pranie-tapicerki-meblowej-wroclaw`. Strona zmieniona w panelu po przygotowaniu treści nie zostanie nadpisana.
+Można podać na końcu adres jednej strony, na przykład `pranie-tapicerki-meblowej-wroclaw`. Strona zmieniona w panelu po przygotowaniu treści nie zostanie nadpisana.
 
 7. Sprawdź całość jednym poleceniem. Tylko czyta stronę i na końcu wypisuje, co się nie zgadza:
 
@@ -60,12 +109,44 @@ Zawsze najmniejszy potrzebny krok. Kopii i starych baz nie kasuj.
 | Zła treść podstrony | `cms_content.py undo /root/podstrony-przed.json`. Odmówi, gdy ktoś zmienił stronę po wgraniu. |
 | Strona nie działa | Wróć do poprzedniego obrazu lub JAR. Baza strony zostaje. Kolejka jest dodatkową tabelą, której stara wersja nie używa. |
 | Zapytania nie dochodzą do CRM | `NCLEAN_CRM_CONTACTS=false`. Formularz znów działa tylko przez e-mail. Kolejki nie kasuj, CRM pobierze ją później. |
-| CRM nie działa | `ln -sfn` na poprzednie wydanie i restart usługi. Baza zostaje w V40. |
-| Uszkodzone dane CRM | Odtwórz kopię do nowej bazy, sprawdź ją, nadaj uprawnienia i dopiero przełącz połączenie. Nowsze wpisy przenieś ręcznie. |
+| CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V40. |
+| Uszkodzone dane CRM albo strony | Powrót z kopii, niżej. |
 
-Powrót programu CRM na bazę V37 sprawdzono dla wersji z V25. V38 dodaje tylko osobną tabelę z sumami kliknięć, V39 pięć usług w cenniku, a V40 osobną tabelę zapamiętanych urządzeń. Stara wersja działa i zapisuje, ale nie zna nowych źródeł klienta ani usuwania danych. To rozwiązanie na czas naprawy.
+Sprawdzono powrót programu z V24 na bazę V40. Stara wersja działa i zapisuje, ale nie zna nowych źródeł klienta ani usuwania danych. To rozwiązanie na czas naprawy.
 
-Po odtworzeniu starszej kopii wracają dane usunięte na prośbę klientów. Przed przełączeniem odczytaj listę z dotychczasowej bazy i usuń je ponownie w CRM:
+### Powrót z kopii: CRM
+
+Dotychczasowa baza zostaje pod inną nazwą, a odtworzona dostaje jej nazwę. Dzięki temu nie zmieniasz żadnego pliku ustawień i nocne kopie działają dalej.
+
+```bash
+systemctl stop nclean-crm
+crm_ops.py --config /etc/nclean-crm/ops.json restore-check --backup KOPIA.dump --database nclean_restore_powrot
+sudo -u postgres psql -c 'ALTER DATABASE nclean_crm RENAME TO nclean_crm_stara' -c 'ALTER DATABASE nclean_restore_powrot RENAME TO nclean_crm'
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm -f deploy/ops/crm-uprawnienia.sql
+systemctl start nclean-crm
+```
+
+Bez pliku z uprawnieniami CRM nie wstanie i zapisze w dzienniku `permission denied`. Wpisy z czasu po kopii są w bazie `nclean_crm_stara`, przenieś je ręcznie. Zapytania ze strony są tam w tabeli `contact_inquiry`, a także w poczcie.
+
+### Powrót z kopii: strona
+
+```bash
+systemctl stop nclean-cms
+PGSERVICE=nclean_cms_restore cms_backup.py check /var/backups/nclean-cms/cms-DATA nclean_restore_strona /srv/nclean-cms/odtworzone
+sudo -u postgres psql -c 'ALTER DATABASE nclean_cms RENAME TO nclean_cms_stara' -c 'ALTER DATABASE nclean_restore_strona RENAME TO nclean_cms'
+sudo -u postgres psql -d nclean_cms -c 'REASSIGN OWNED BY nclean_cms_restore TO KONTO_STRONY'
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/ops/strona-uprawnienia.sql
+mv /srv/nclean-cms/uploads /srv/nclean-cms/uploads-stare
+mv /srv/nclean-cms/odtworzone/uploads /srv/nclean-cms/uploads
+chown -R KONTO_SYSTEMOWE: /srv/nclean-cms/uploads
+systemctl start nclean-cms
+```
+
+Gdy strona działa w Dockerze, podmień zawartość jej wolumenu ze zdjęciami. Na końcu uruchom `check_site.py` i zrób jedną kopię strony.
+
+### Dane usunięte na prośbę klienta
+
+Po odtworzeniu starszej kopii wracają też dane usunięte na prośbę klientów. Odczytaj listę z dotychczasowej bazy i usuń je ponownie w CRM:
 
 ```sql
 SELECT kind,customer_id,received_before,created_at FROM data_erasure ORDER BY id;

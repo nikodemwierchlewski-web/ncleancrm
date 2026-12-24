@@ -162,7 +162,7 @@ body:has(.quick-menu[open]) {overflow:hidden}
 
 /* Four customer actions keep equal width instead of one three-line button. */
 @media(max-width:600px){
-  .records > .contact-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .records > .contact-actions {display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:8px}
   .records > .contact-actions .button {max-width:none;width:100%;white-space:normal}
   .records > .contact-actions .button:only-child {grid-column:1/-1}
 }
@@ -186,3 +186,5 @@ body:has(dialog[open]) .ncleanek-dock.is-yielding {opacity:0}
   html:not(:has(body.keyboard-open)):has(.main :is(.quick-fuel-footer,#new-order .booking-submit)) {scroll-padding-bottom:200px}
   html:has(body.keyboard-open) {scroll-padding-bottom:16px}
 }
+/* Krzyżyk i strzałki muszą być widoczne z odległości wyciągniętej ręki. */
+.icon-button,.equipment-dialog-head>.button {font-size:20px;line-height:1}

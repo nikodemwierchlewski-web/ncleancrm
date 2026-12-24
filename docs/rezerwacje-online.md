@@ -22,8 +22,9 @@ wykonania usługi ani zdjęciem do publikacji.
 
 ## Podłączenie do strony
 
-CRM i CMS mają działać w tej samej domenie. W CRM ustaw `SERVER_SERVLET_CONTEXT_PATH=/crm`.
+CRM i CMS mają działać w tej samej domenie. Adres `/crm` ustawia `deploy/nclean-crm.service.example`.
 Przy domyślnym `CRM_ONLINE_PUBLIC=false` formularz i dostępność wymagają sesji właściciela.
+Na serwerze ustawienie wpisuje się do `/etc/nclean-crm/secrets.properties`, po zmianie uruchom CRM ponownie.
 Testy prowadź na oddzielnej bazie, po ustawieniu godzin i sprawdzeniu cennika oraz dzielnic.
 
 W szablonie głównym CMS `src/main/resources/templates/nclean.html` tuż przed zamknięciem

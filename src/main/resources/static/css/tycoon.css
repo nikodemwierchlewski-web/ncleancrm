@@ -148,15 +148,15 @@ input[type=checkbox], input[type=radio] { accent-color: #087eb8; box-shadow: non
 #week-strip > button { background: #fffdf4; border: 1px solid #b8cbbf; border-radius: 3px; box-shadow: 0 3px 0 #c8d5c6; }
 #week-strip > button.selected, #week-strip > button[aria-pressed=true] { background: #d3eaf0; border-color: #277e9c; color: #134f6e; box-shadow: 0 3px 0 #6b9ba6; }
 /* Forms remain familiar; decoration doesn't intercept their actions. */
-.daily-dialog, .cost-dialog, .note-dialog {
+.daily-dialog, .cost-dialog, .notes-dialog {
   border: 2px solid #345e6c;
   border-radius: 5px;
   box-shadow: 6px 8px 0 #21465355, 0 16px 54px #173b5140;
   background: #fffef7;
 }
-.daily-dialog::backdrop, .cost-dialog::backdrop, .note-dialog::backdrop { background: #193d4d91; }
-.dialog-heading, .cost-dialog > header, .note-dialog > header { background: #e7efdf; border-bottom: 2px solid #b5cabb; }
-.dialog-heading h2, .cost-dialog > header h2, .note-dialog > header h2 { font-family: Pixelify, monospace; font-size: 25px !important; font-weight: 600; }
+.daily-dialog::backdrop, .cost-dialog::backdrop, .notes-dialog::backdrop { background: #193d4d91; }
+.dialog-heading, .cost-dialog > header, .notes-dialog > header { background: #e7efdf; border-bottom: 2px solid #b5cabb; }
+.dialog-heading h2, .cost-dialog > header h2, .notes-dialog > header h2, .equipment-dialog-head h2 { font-family: Pixelify, monospace; font-size: 25px !important; font-weight: 600; }
 .category-tabs button { background: #f9f9ee; }
 .service-picker { background: #f3f5e9; border-color: #c1d3c6; border-radius: 3px; }
 .service-line { background: #fffef8; }

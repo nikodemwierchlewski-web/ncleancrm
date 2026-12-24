@@ -48,3 +48,14 @@ crm:
   admin:
     username: ${CRM_ADMIN_USERNAME}
     password-hash: ${CRM_ADMIN_PASSWORD_HASH}
+  # Written out so that these names also work in the private settings file.
+  # Spring translates CRM_ONLINE_PUBLIC to crm.online.public only for real environment variables.
+  contact:
+    enabled: ${CRM_CONTACT_ENABLED:false}
+    url: ${CRM_CONTACT_URL}
+    username: ${CRM_CONTACT_USERNAME}
+    password: ${CRM_CONTACT_PASSWORD}
+  online:
+    public: ${CRM_ONLINE_PUBLIC:false}
+  cms:
+    enabled: ${CRM_CMS_ENABLED:false}

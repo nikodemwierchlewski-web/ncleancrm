@@ -5,6 +5,8 @@ document.addEventListener('click', event => {
   const origin = document.querySelector('[name=_z]')?.value || 'UNKNOWN~';
   navigator.sendBeacon?.('/crm/rezerwacja/telefon', new URLSearchParams({ _z: origin }));
 });
+// Zła ilość w zwiniętej liście usług zatrzymałaby „Sprawdź terminy” bez słowa.
+document.addEventListener('invalid', event => event.target.closest('details')?.setAttribute('open', ''), true);
 (() => {
   const form = document.querySelector('#terminy');
   if (!form) return;

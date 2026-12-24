@@ -19,7 +19,7 @@
 <main class="main records">
 <a class="text-link" th:href="@{/customers}">← Klienci</a>
 <h1 th:text="${person.name}"></h1>
-<p class="notice" role="status" th:if="${person.get('erased_at') != null}" th:text="${'Dane klienta usunięto '+#dates.format(person.get('erased_at'),'dd.MM.yyyy')+'. Zostały daty, usługi i kwoty.'}"></p>
+<p class="notice" role="status" th:if="${person.get('erased_at') != null}" th:text="${'Dane klienta usunięto '+#pl.date(person.get('erased_at'))+'. Zostały daty, usługi i kwoty.'}"></p>
 <p class="form-errors" role="alert" th:if="${eraseError != null}" th:text="${eraseError}"></p>
 <div class="contact-actions" th:if="${person.get('erased_at') == null}">
 <a th:if="${person.active}" class="button primary" th:href="@{/orders(forCustomer=${person.id})}+'#new-order'">+ Zlecenie</a>

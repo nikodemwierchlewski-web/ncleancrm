@@ -24,6 +24,7 @@ parser.add_argument('--customer-insights-only',action='store_true')
 parser.add_argument('--daily-only',action='store_true',help='Cel, Dzisiaj, przypomnienia, notatki, koszty, szkice i logowanie.')
 parser.add_argument('--settlement-only',action='store_true',help='Rozliczenie wizyty, zamknięcie dnia i tankowanie do pełna.')
 parser.add_argument('--screens-only',action='store_true',help='Wszystkie ekrany na danych jak po trzech miesiącach pracy.')
+parser.add_argument('--online-only',action='store_true',help='Rezerwacja klienta na telefonie i odpowiedź właściciela.')
 parser.add_argument('--context-path',default='/crm',choices=['','/crm'])
 args=parser.parse_args()
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -48,6 +49,7 @@ from browser_closeout_checks import verify_historical_closeout
 from browser_full_tank_checks import verify_full_tank
 from browser_screen_checks import verify_screens
 from browser_login_checks import verify_login
+from browser_online_checks import verify_online
 root=Path(__file__).resolve().parents[1];out=args.work_dir.resolve()
 if not shutil.which(args.java):parser.error('Wskaż Java 17 przez --java.')
 if not (root/'target/nclean-crm-0.0.1-SNAPSHOT.jar').is_file():parser.error('Najpierw zbuduj JAR przez ./mvnw verify.')
@@ -68,15 +70,20 @@ subprocess.run(['docker','run','-d','--name',name,'--env-file',str(envfile),'--n
 for _ in range(60):
  if subprocess.run(['docker','exec',name,'pg_isready','-h','127.0.0.1','-U','qa','-d','qa'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
  time.sleep(.5)
+# Te same konta, które ma serwer: program nie może zmieniać tabel, robi to osobne konto migracji.
+for database,script in (('qa','crm-konta.sql'),('nclean_crm','crm-uprawnienia.sql')):
+ subprocess.run(['docker','exec','-i',name,'psql','-q','-X','-v','ON_ERROR_STOP=1','-U','qa','-d',database],input=(root/'deploy/ops'/script).read_text(encoding='utf-8'),text=True,check=True,stdout=subprocess.DEVNULL)
+def sql(text):subprocess.run(['docker','exec','-i',name,'psql','-q','-U','qa','-d','nclean_crm'],input=text,text=True,check=True,stdout=subprocess.DEVNULL)
+sql(''.join(f"ALTER ROLE nclean_crm_{role} PASSWORD '{pgpass}';" for role in ('migrator','runtime')))
 appport=free_port()
 env={k:v for k,v in os.environ.items() if not k.startswith(('CRM_','SPRING_','SERVER_'))}
-env.update(CRM_DB_URL='jdbc:postgresql://127.0.0.1:'+port+'/qa',CRM_DB_USERNAME='qa',CRM_DB_PASSWORD=pgpass,CRM_ADMIN_USERNAME=owner,CRM_ADMIN_PASSWORD_HASH=bcrypt.hashpw(password.encode(),bcrypt.gensalt()).decode())
+database='jdbc:postgresql://127.0.0.1:'+port+'/nclean_crm'
+env.update(CRM_DB_URL=database,CRM_DB_USERNAME='nclean_crm_runtime',CRM_DB_PASSWORD=pgpass,SPRING_FLYWAY_URL=database,SPRING_FLYWAY_USER='nclean_crm_migrator',SPRING_FLYWAY_PASSWORD=pgpass,CRM_ADMIN_USERNAME=owner,CRM_ADMIN_PASSWORD_HASH=bcrypt.hashpw(password.encode(),bcrypt.gensalt()).decode())
 copies=out/'backups';copies.mkdir(exist_ok=True)
 for end in ('','.sha256'):(copies/('nclean-20260102-120000-aB3dE6.dump'+end)).write_text('synthetic-qa-only')
 log=(out/'app.log').open('w')
-process=subprocess.Popen([args.java,'-jar',str(root/'target/nclean-crm-0.0.1-SNAPSHOT.jar'),'--spring.config.location=classpath:/application.yml','--spring.profiles.active=integration,tycoon','--server.port='+str(appport),'--server.servlet.context-path='+args.context_path,'--crm.backup.directory='+str(copies)],env=env,cwd=root,stdout=log,stderr=subprocess.STDOUT)
+process=subprocess.Popen([args.java,'-jar',str(root/'target/nclean-crm-0.0.1-SNAPSHOT.jar'),'--spring.config.location=classpath:/application.yml','--spring.profiles.active=integration,tycoon','--server.port='+str(appport),'--server.servlet.context-path='+args.context_path,'--crm.backup.directory='+str(copies),'--crm.online.public='+str(args.online_only).lower()],env=env,cwd=root,stdout=log,stderr=subprocess.STDOUT)
 base=f'http://127.0.0.1:{appport}'+args.context_path
-def sql(text):subprocess.run(['docker','exec','-i',name,'psql','-q','-U','qa','-d','qa'],input=text,text=True,check=True,stdout=subprocess.DEVNULL)
 try:
  for _ in range(120):
   try:
@@ -113,8 +120,11 @@ try:
   elif args.settlement_only:
    for check in (verify_automatic_settlement,verify_historical_closeout,verify_full_tank):check(page,base,out)
   elif args.screens_only:verify_screens(page,base,out,sql)
+  elif args.online_only:verify_online(browser,page,base,out)
   else:verify_equipment(page,base,out)
   assert not errors,(errors,missed)
+  # Nocna kopia robi się na koncie, które może tylko czytać. Bez prawa do choć jednej tabeli nie powstałaby wcale.
+  subprocess.run(['docker','exec',name,'pg_dump','-U','nclean_crm_backup','-d','nclean_crm','-Fc'],check=True,stdout=subprocess.DEVNULL)
   print('PASS no JS errors; context path '+(args.context_path or '/')+'; Java 17; synthetic isolated PostgreSQL',flush=True);browser.close()
 finally:
  process.terminate();process.wait(timeout=30);log.close();subprocess.run(['docker','stop',name],stdout=subprocess.DEVNULL,check=False)

@@ -135,13 +135,15 @@ class Operations:
             if not (destination / 'nclean-crm.jar').is_file() or digest(destination / 'nclean-crm.jar') != checksum:
                 raise ValueError('Existing release differs; it will never be overwritten.')
         else:
-            destination.mkdir(mode=0o750)
+            destination.mkdir()
             shutil.copyfile(jar, destination / 'nclean-crm.jar')
-            os.chmod(destination / 'nclean-crm.jar', 0o640)
-            if os.geteuid() == 0:
-                group = releases.stat().st_gid
-                os.chown(destination, -1, group)
-                os.chown(destination / 'nclean-crm.jar', -1, group)
+        # Set explicitly: with the umask of this tool the service account could not open its own program.
+        os.chmod(destination, 0o750)
+        os.chmod(destination / 'nclean-crm.jar', 0o640)
+        if os.geteuid() == 0:
+            group = releases.stat().st_gid
+            os.chown(destination, -1, group)
+            os.chown(destination / 'nclean-crm.jar', -1, group)
         if digest(destination / 'nclean-crm.jar') != checksum:
             raise ValueError('Copied JAR checksum mismatch.')
         self.guard()

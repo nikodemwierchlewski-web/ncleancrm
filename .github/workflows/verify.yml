@@ -20,8 +20,10 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: URL and service-worker isolation checks
-        run: for check in scripts/test-*.cjs; do node "$check" || exit 1; done
+      - name: URL, service-worker and server update checks
+        run: |
+          for check in scripts/test-*.cjs; do node "$check" || exit 1; done
+          python3 scripts/test-server-tools.py
       - name: Unit, MVC and isolated PostgreSQL integration tests
         run: scripts/ci-maven.sh verify
       - name: Known vulnerability checks with documented applicability
@@ -35,7 +37,7 @@ jobs:
           python3 -m playwright install chromium
           crm_chromium="$(python3 -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
           # Trzy zestawy naraz, każdy na własnej bazie; jeden błąd zatrzymuje całość na czerwono.
-          printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources daily settlement screens | xargs -P 3 -I{} \
+          printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources daily settlement screens online | xargs -P 3 -I{} \
             python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-{}" --chromium "$crm_chromium" --{}-only
           python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-insights" --chromium "$crm_chromium" --customer-insights-only --context-path ''
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -69,7 +71,7 @@ jobs:
             mcr.microsoft.com/playwright/python:v1.58.0-noble-amd64@sha256:cd8493e380df200a471821e2690b710eab8d793dde3c0946fd0a39a961022914 \
             /driver/node /driver/package/cli.js run-server --host 127.0.0.1 --port 4477
           timeout 60 bash -c 'until (: < /dev/tcp/127.0.0.1/4477) 2>/dev/null; do sleep 0.2; done'
-          printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources customer-insights daily settlement screens | xargs -P 3 -I{} \
+          printf '%s\n' lean-workflow audit-fixes job-defaults equipment depreciation customer-sources customer-insights daily settlement screens online | xargs -P 3 -I{} \
             python3 scripts/verify-equipment-live.py --work-dir "$RUNNER_TEMP/crm-{}" --webkit ws://127.0.0.1:4477/ --{}-only
   pc: # Obraz Docker, instalacja na komputerze i aktualizacja ze starego wydania
     runs-on: ubuntu-24.04
@@ -130,16 +132,20 @@ jobs:
           python3 ../../scripts/check-dependencies.py target/runtime-dependencies.txt handoff/CMS
       - name: Build the site image
         run: docker build --tag nclean-site-ci:${{ github.sha }} .
-      - name: Publish, check and undo the content on the disposable database
+      - name: Publish, check, undo, back up and restore on the disposable database
         env:
           PGHOST: 127.0.0.1
           PGPORT: '55433'
           PGUSER: postgres
           PGPASSWORD: site-test
         run: |
-          mkdir "$RUNNER_TEMP/uploads"
+          mkdir "$RUNNER_TEMP/uploads" "$RUNNER_TEMP/pg17"
+          # Komputer GitHuba ma klienta PostgreSQL 16, a on odmawia kopii bazy w wersji 17.
+          printf '%s\n' '#!/bin/sh' 'exec docker run --rm -i --network host -v /tmp:/tmp -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGSERVICE -e PGSERVICEFILE postgres:17-alpine "$(basename "$0")" "$@"' > "$RUNNER_TEMP/pg17/client"
+          chmod +x "$RUNNER_TEMP/pg17/client"
+          for tool in psql pg_dump pg_restore createdb; do ln -s client "$RUNNER_TEMP/pg17/$tool"; done
           docker run -d --name site --network host -v "$RUNNER_TEMP/uploads:/app/uploads" -e SPRING_DATASOURCE_URL \
             -e SPRING_DATASOURCE_USERNAME -e SPRING_DATASOURCE_PASSWORD -e SPRING_JPA_HIBERNATE_DDL_AUTO \
             -e SPRING_MAIL_HOST -e CMS_MAIL_USERNAME -e CMS_MAIL_PASSWORD nclean-site-ci:${{ github.sha }}
           for _ in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:9000/robots.txt && break; sleep 1; done
-          python3 ../../scripts/verify-site-publication.py http://127.0.0.1:9000 "$RUNNER_TEMP/uploads" || { docker logs --tail 80 site; exit 1; }
+          PATH="$RUNNER_TEMP/pg17:$PATH" python3 ../../scripts/verify-site-publication.py http://127.0.0.1:9000 "$RUNNER_TEMP/uploads" || { docker logs --tail 80 site; exit 1; }

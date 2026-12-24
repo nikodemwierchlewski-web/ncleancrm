@@ -1,12 +1,32 @@
-# Install outside Git. Passwords belong in a separate PGPASSFILE (mode 0600).
+# Install outside Git as /etc/nclean-crm/pg_service.conf (mode 0600). Passwords belong in a separate PGPASSFILE (mode 0600).
+# Accounts: crm-konta.sql for the CRM, strona-uprawnienia.sql for the website.
 [nclean_crm_backup]
 host=127.0.0.1
 port=5432
 dbname=nclean_crm
-user=REPLACE_BACKUP_ROLE
+user=nclean_crm_backup
 
 [nclean_crm_restore]
 host=127.0.0.1
 port=5432
 dbname=nclean_crm
-user=REPLACE_RESTORE_ROLE_WITH_CREATEDB
+user=nclean_crm_restore
+
+[nclean_cms_backup]
+host=127.0.0.1
+port=5432
+dbname=nclean_cms
+user=nclean_cms_backup
+
+[nclean_cms_restore]
+host=127.0.0.1
+port=5432
+dbname=nclean_cms
+user=nclean_cms_restore
+
+# Only for cms_content.py, which changes the text of the pages. Use the account of the website itself.
+[nclean_cms]
+host=127.0.0.1
+port=5432
+dbname=nclean_cms
+user=REPLACE_WEBSITE_ROLE

@@ -509,7 +509,7 @@ public class OnlineService {
     }
     public List<Map<String,Object>> declined(){
         return db.queryForList("""
-            SELECT q.id,q.customer_name,q.phone,q.created_at::date AS received,q.requested,d.name AS district,s.name AS service
+            SELECT q.id,q.customer_name,q.phone,(q.created_at AT TIME ZONE 'Europe/Warsaw')::date AS received,q.requested,d.name AS district,s.name AS service
             FROM online_request q JOIN district d ON d.id=q.district_id JOIN service_definition s ON s.id=q.service_id
             WHERE q.state='DECLINED' AND q.erased_at IS NULL ORDER BY q.created_at DESC,q.id DESC LIMIT 20
             """);

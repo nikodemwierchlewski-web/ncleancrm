@@ -83,7 +83,7 @@
 .inbox .request h3 {margin:6px 0 2px}
 .inbox .request-scope {display:flex;justify-content:space-between;gap:12px;margin:0}
 .inbox .request-scope strong {white-space:nowrap;font-variant-numeric:tabular-nums}
-.inbox .request-details {margin-top:14px;border-top:2px dotted currentColor}
+.inbox .request-details {margin-top:14px;padding-top:12px;border-top:2px dotted currentColor}
 .inbox .request-details :is(input:not([type=hidden]),select) {width:100%;min-width:0;box-sizing:border-box}
 .inbox .inbox-notice p {margin:0 0 10px}
 .inbox .request-details > form {margin-top:12px}

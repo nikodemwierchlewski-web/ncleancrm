@@ -22,7 +22,7 @@
 <option value="">Wybierz środek</option>
 <option th:each="c:${chemicals}" th:value="${c.id}" th:text="${c.name}" th:selected="${expense['chemical_id'] == c.id}"></option></select></label>
 <label>Opis / nazwa
-<input name="title" maxlength="160" required th:value="${expense['title']}" placeholder="Np. wymiana oleju, ekstraktor, płukanka"></label>
+<input name="title" maxlength="160" required th:value="${expense['title']}" placeholder="Np. wymiana oleju, płukanka"></label>
 <label>Data zakupu / rachunku
 <input name="spent_on" type="date" min="2000-01-01" max="2100-12-31" required th:value="${expense.spent_on}"></label>
 <p id="cost-effect" class="cost-effect"></p>

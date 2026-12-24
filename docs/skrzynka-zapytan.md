@@ -5,14 +5,15 @@ Właściciel widzi wyceny na ekranie `/online` obok rezerwacji i pytań o termin
 ## Włączenie
 
 1. Wykonaj kopie obu baz i sprawdź odtworzenie na środowisku testowym. W CMS po zmianach 8B zastosuj kolejno `git apply --check <ścieżka-do-pliku>` oraz `git apply <ścieżka-do-pliku>` dla pliku `deploy/nclean-cms-8b3.patch`. Pomiń ten krok w CMS z już naniesioną zmianą.
-2. W bazie CMS wykonaj raz `deploy/cms-contact-outbox.sql`. Dla schematu public przykładowe uprawnienia istniejących ról z dostępem do bazy to
-   ```sql
-   GRANT USAGE ON SCHEMA public TO cms_app, crm_contact_reader;
-   GRANT INSERT ON public.nclean_contact_outbox TO cms_app;
-   GRANT SELECT, DELETE ON public.nclean_contact_outbox TO crm_contact_reader;
+2. W bazie CMS wykonaj raz `deploy/cms-contact-outbox.sql`, a potem `deploy/ops/strona-uprawnienia.sql`. Drugi plik zakłada osobne konto importera bez dostępu do bloga i użytkowników oraz pozwala kontu kopii czytać nową tabelę. Bez tego nocne kopie strony przestają powstawać. Na jego początku wpisz konto, którym strona łączy się z bazą.
+3. W `/etc/nclean-crm/secrets.properties` ustaw cztery wiersze i uruchom CRM ponownie. Dane dostępu trzymaj poza repozytorium.
+   ```properties
+   crm.contact.enabled=true
+   crm.contact.url=jdbc:postgresql://127.0.0.1:5432/nclean_cms
+   crm.contact.username=crm_contact_reader
+   crm.contact.password=…
    ```
-   Użyj osobnego konta importera bez dostępu do bloga i użytkowników. Sprawdź domyślny schemat obu połączeń.
-3. Uruchom CRM z migracją Flyway V32. Ustaw w CRM `CRM_CONTACT_ENABLED=true`, `CRM_CONTACT_URL=jdbc:postgresql://HOST:5432/BAZA_CMS?sslmode=verify-full`, `CRM_CONTACT_USERNAME` i `CRM_CONTACT_PASSWORD`. Skonfiguruj zaufany certyfikat serwera i prywatną sieć. Dane dostępu trzymaj poza repozytorium.
+   Gdy baza strony jest na innym serwerze, dopisz do adresu `?sslmode=verify-full` i skonfiguruj zaufany certyfikat.
 4. Sprawdź brak ostrzeżenia synchronizacji w CRM. Uruchom CMS z `NCLEAN_CRM_CONTACTS=true` i dotychczasową konfiguracją poczty. Oba przełączniki domyślnie są wyłączone. Na środowisku testowym z atrapą poczty sprawdź oba formularze i zgodność liczby kart.
 5. Przed produkcją ustal okres przechowywania danych i uwzględnij CRM w informacji o przetwarzaniu danych. Archiwizacja nie usuwa danych. Właściciel usuwa je w Ustawieniach, „Dane klientów”.
 

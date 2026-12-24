@@ -9,14 +9,14 @@ Domyślnie integracja jest wyłączona. Wariant dla aplikacji na tym samym zaufa
 
 Przed włączeniem usuń historyczne sekrety z konfiguracji CMS, wymień je u dostawców i sprawdź inicjalizację kont oraz bazę. CMS otrzyma cookie sesji CRM dla całej domeny bieżącego hosta. Wszystkie aplikacje na tym hoście muszą być zaufane. Nie loguj nagłówków Cookie. Nie współdziel cache panelu ani odpowiedzi z sesją. Użyj oddzielnych nazw sesji i nie ustawiaj Domain na domenę nadrzędną.
 
-1. W CRM ustaw profil prod, `SERVER_SERVLET_CONTEXT_PATH=/crm`, `SERVER_SERVLET_SESSION_COOKIE_PATH=/` i `CRM_CMS_ENABLED=true`. Przed zmianą usuń dotychczasowe cookie z Path=/crm i zaloguj się ponownie.
-2. W CMS ustaw właściwość `nclean.crm.owner-id` na zweryfikowane liczbowe ID istniejącego, aktywnego konta ROLE_ADMIN, które jest autorem wpisów. Domyślne 0 wyłącza połączenie. Opcjonalne `nclean.crm.port` domyślnie wynosi 8081. Nie zakładaj ID na podstawie kolejności rekordów.
+1. W CRM uruchomionym według `deploy/nclean-crm.service.example` dopisz do `/etc/nclean-crm/secrets.properties` wiersze `crm.cms.enabled=true` i `server.servlet.session.cookie.path=/`. Uruchom CRM ponownie. Przed zmianą usuń dotychczasowe cookie z Path=/crm i zaloguj się ponownie.
+2. W CMS ustaw zmienną `NCLEAN_CRM_OWNER_ID` (właściwość `nclean.crm.owner-id`) na zweryfikowane liczbowe ID istniejącego, aktywnego konta ROLE_ADMIN, które jest autorem wpisów. Domyślne 0 wyłącza połączenie. Opcjonalne `nclean.crm.port` domyślnie wynosi 8081. Nie zakładaj ID na podstawie kolejności rekordów.
 3. Wejdź w CRM → Więcej → Strona i blog. Przy każdym obsługiwanym żądaniu panelu CMS przesyła tylko cookie NCLEAN_CRM_SESSION do lokalnego CRM. Wymaga odpowiedzi 204 z potwierdzeniem OWNER. Przy odmowie pozostaje zwykłe logowanie CMS. Wcześniejsza niezależna sesja CMS ma pierwszeństwo, więc wyloguj ją przed testem.
 4. Sprawdź listę, utworzenie i edycję własnego szkicu na kopii bazy. Wyloguj się w CRM i ponownie otwórz /panel-blog. Dostęp przez CRM powinien zniknąć. Wylogowanie CRM nie kończy niezależnego logowania CMS. Wycofanie wymaga wyzerowania ID, wyłączenia flagi CRM, przywrócenia ścieżki cookie i usunięcia poprzednich ciasteczek.
 
 ## Kalendarz
 
-Osobne przełączniki. Pozostaw oba wyłączone do decyzji o udostępnieniu. Po ustawieniu godzin, usług i rejonów sprawdź prywatnie /crm/rezerwacja jako właściciel. Włączenie dla klientów wymaga CRM_ONLINE_PUBLIC=true w CRM i NCLEAN_CRM_CALENDAR=true w CMS. Nie dodawaj drugiego skryptu przez Nginx lub instalator. Formularz /send-email pozostaje osobną ścieżką. Zobacz rezerwacje-online.md.
+Osobne przełączniki. Pozostaw oba wyłączone do decyzji o udostępnieniu. Po ustawieniu godzin, usług i rejonów sprawdź prywatnie /crm/rezerwacja jako właściciel. Włączenie dla klientów wymaga `crm.online.public=true` w `secrets.properties` CRM i zmiennej `NCLEAN_CRM_CALENDAR=true` w CMS. Nie dodawaj drugiego skryptu przez Nginx lub instalator. Formularz /send-email pozostaje osobną ścieżką. Zobacz rezerwacje-online.md.
 
 ## Testy bez uruchamiania CMS
 
@@ -41,7 +41,7 @@ git apply ../crm/deploy/nclean-cms-8b.patch
 
 Nie nakładaj poprawki ponownie na zmienione źródła. Poprawka obejmuje kontrolery, szablony i skrypty JS. Wdrażaj je razem i odśwież cache. Zachowaj kopię poprzedniego wydania. Nie przywracaj formularzy GET.
 
-Po wcześniejszym skonfigurowaniu konta i sesji ustaw w CMS właściwość `nclean.crm.site-enabled=true`, jeśli właściciel ma edytować oferty, podstrony oraz sekcje strony głównej. Domyślna wartość false zachowuje dostęp tylko do bloga. Zmiana flagi wymaga restartu CMS. Weryfikuj sesję na tym samym hoście z właściwą ścieżką cookie. W CRM wejdź w Więcej → Strona i blog. Wylogowanie właściciela powinno zamknąć dostęp przy kolejnym żądaniu.
+Po wcześniejszym skonfigurowaniu konta i sesji ustaw w CMS zmienną `NCLEAN_CRM_SITE_ENABLED=true`, jeśli właściciel ma edytować oferty, podstrony oraz sekcje strony głównej. Domyślna wartość false zachowuje dostęp tylko do bloga. Zmiana flagi wymaga restartu CMS. Weryfikuj sesję na tym samym hoście z właściwą ścieżką cookie. W CRM wejdź w Więcej → Strona i blog. Wylogowanie właściciela powinno zamknąć dostęp przy kolejnym żądaniu.
 
 Administrator CMS zachowuje obsługę newslettera, eksportów i treści. Zwykły użytkownik CMS ma dostęp do własnych wpisów i profilu. Role CRM_BLOG i CRM_SITE są tymczasowe. Nie przypisuj ich kontom w bazie. Operacje usunięcia oferty i podstrony wymagają POST z CSRF oraz ADMIN lub CRM_SITE. Usunięcie kontaktu newslettera wymaga ADMIN. Nie rozszerzaj uprawnień użytkowników masowo.
 

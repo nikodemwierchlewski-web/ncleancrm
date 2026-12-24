@@ -20,8 +20,9 @@ do dopasowania przez administratora, nie potwierdzenie dostępu do jego serwera.
 5. Utwórz oddzielne konto systemowe `nclean-crm`, bez zwykłego logowania.
    Katalog `/opt/nclean-crm/releases` ma mieć właściciela root i grupę nclean-crm,
    tryb0750. Backupy: `/var/backups/nclean-crm`, tryb0700, tylko dla operatora.
-6. Wybierz osobną bazę `nclean_crm`, nigdy bazę CMS. Utwórz oddzielne role runtime,
-   migracji, backupu i odtworzenia. Hasła ustaw interaktywnie, nie w historii powłoki.
+6. Wybierz osobną bazę `nclean_crm`, nigdy bazę CMS. Bazę i cztery oddzielne konta
+   tworzą `crm-konta.sql` i `crm-uprawnienia.sql`. Hasła ustaw interaktywnie
+   poleceniem `\password`, nie w pliku ani w historii powłoki.
 
 ## 2. Baza, role i trwałość
 
@@ -32,13 +33,13 @@ do dopasowania przez administratora, nie potwierdzenie dostępu do jego serwera.
 - `compose.yaml` w repo jest WYŁĄCZNIE lokalnym developmentem. Nie instaluj go jako
   produkcji i nie podmieniaj istniejących usług CMS.
 - Runtime wymaga CONNECT, USAGE schematu i DML tabel oraz uprawnień sekwencji.
-  Migrator jest właścicielem schematu/tabel i tworzy migracje. DBA powinien ustawić
-  granty i ALTER DEFAULT PRIVILEGES dla obiektów tworzonych przez migratora,
-  żeby nowe tabele i sekwencje były dostępne runtime i kontu backupu.
+  Migrator jest właścicielem schematu/tabel i tworzy migracje. Granty i ALTER DEFAULT
+  PRIVILEGES dla obiektów tworzonych przez migratora są w `crm-uprawnienia.sql`,
+  dzięki temu nowe tabele i sekwencje są dostępne runtime i kontu backupu.
 - Backup wymaga odczytu wszystkich tabel i sekwencji. Konto restore ma CREATEDB
   oraz możliwość SET ROLE do `restore_owner`; nie jest kontem aplikacji.
-- Po restore `--no-acl` DBA musi odtworzyć wymagane granty i własność przed użyciem
-  przywróconej bazy przez aplikację/migrator. Nie zakładaj, że sam restore daje
+- Po restore `--no-acl` uruchom `crm-uprawnienia.sql` w przywróconej bazie, zanim
+  użyje jej aplikacja. Nie zakładaj, że sam restore daje
   poprawne uprawnienia runtime. Próba kontrolna nie przełącza aplikacji.
 - W bazie są zlecenia, ceny, zużycie, notatki, zdjęcia usług i obrazy rachunków.
   Pełny dump obejmuje je wszystkie. CSV to eksport wybranych danych, nie backup.
@@ -56,6 +57,8 @@ Skopiuj szablony poza repo:
   i hash BCrypt. Bez haseł w argumentach procesu. Nie zmieniaj sekretów przy update.
 - `ops.json.example` → `/etc/nclean-crm/ops.json`,0600. Dostosuj ścieżki i role.
   `expected_database` musi wskazywać oddzielną bazę CRM.
+  Zwykłe zmienne środowiska nie są potrzebne. Nazwy z dokumentacji, np. `CRM_ONLINE_PUBLIC=true`
+  albo `crm.online.public=true`, działają w tym pliku tak samo.
 - `pg_service.conf.example` → `/etc/nclean-crm/pg_service.conf`,0600.
   Połączenie backup/restore może mieć inne konto, ale ma dotyczyć tej samej bazy.
 - Hasła libpq → osobny plik `/etc/nclean-crm/pgpass`,0600, zgodny z formatem
@@ -142,6 +145,7 @@ ruszyły i czy istnieją nowe zapisy po backupie. Jeśli poprzedni kod jest zgod
 ze schematem, DBA może zatwierdzić przełączenie na poprzednie wydanie.
 W przeciwnym razie odtwórz kopię do NOWEJ bazy, sprawdź dane/zdjęcia/granty,
 uzgodnij odzyskanie ewentualnych nowszych wpisów i dopiero przełącz połączenie.
+Gotowe polecenia są w `PUBLIKACJA.md`, punkt 3, „Powrót z kopii”.
 Nigdy nie kasuj starej bazy ani nie wykonuj restore --clean w ciemno.
 
 ## 8. Odbiór i zakres potwierdzenia
@@ -152,11 +156,14 @@ w próbie operacyjnej zastępuje adapter uruchamiający prawdziwą Javę; nie in
 systemd ani reguł na serwerze użytkownika. Konfiguracja jego CMS/proxy/VPN i backupu
 poza serwerem nadal wymaga odbioru administratora. Nie ma wdrożenia produkcyjnego.
 
-## 8. Opcjonalne kopie nocne na Linuxie
+24.12.2026 całą drogę przeszedł osobny serwer próbny z prawdziwym systemd, nginx i PostgreSQL 17:
+[opis próby](../../docs/verification/2026-12-24-proba-publikacji.md).
+
+## 9. Kopie nocne na Linuxie
 
 Wzory systemd wymagają zainstalowania i pierwszego próbnego odtworzenia. Nie aktywują się po dodaniu do repozytorium.
 
-- Wymagania obejmują Python 3.11 lub nowszy, narzędzia klienckie PostgreSQL zgodne z serwerem i wydzielone konto nclean-backup bez logowania. Zainstaluj skrypty w /opt/nclean-crm/tools jako pliki tylko do odczytu dla operatora. Załóż katalogi /var/backups/nclean-crm i /var/backups/nclean-cms z prawami 0700 dla operatora. Nie umieszczaj ich w katalogu strony.
+- Wymagania obejmują Python 3.11 lub nowszy, narzędzia klienckie PostgreSQL zgodne z serwerem i wydzielone konto nclean-backup bez logowania. Zainstaluj skrypty w /opt/nclean-crm/tools jako pliki tylko do odczytu dla operatora. Załóż katalogi /var/backups/nclean-crm i /var/backups/nclean-cms z prawami 0700 dla operatora. Gdy są w nich już kopie zrobione przez administratora, przepisz je na to konto przez `chown -R nclean-backup:`, razem z ukrytym plikiem blokady. Nie umieszczaj ich w katalogu strony.
 - W /etc/nclean-backup przygotuj ops.json na podstawie przykładu, pg_service.conf i pgpass (0600, właściciel nclean-backup). W tej kopii konfiguracji używaj tylko kont do odczytu. Uprawnienia do odtworzenia przydziel osobno na czas próby. Grant odczytu do katalogu uploads nie wymaga prawa zapisu.
 - Dla CMS dopisz usługę libpq wskazującą bazę bloga. W /etc/nclean-backup/cms.conf wpisz osobne wiersze z poprawionymi wartościami poniżej.
 
