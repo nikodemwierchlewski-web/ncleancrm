@@ -51,6 +51,10 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
     refresh();
   });
   form.addEventListener('change',refresh);
+  if (day) {
+    day.closest('label').hidden = false;
+    form.classList.add('by-day');
+  }
   day?.addEventListener('change', () => {
     form.querySelector('[value=ask]').checked = false;
     showDay();

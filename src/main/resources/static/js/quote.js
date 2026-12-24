@@ -47,7 +47,7 @@ for(const select of document.querySelectorAll('article[id^="request-"] select[na
   const day=document.createElement('select');
   const label=document.createElement('label');
   label.append('Dzień wizyty',day);
-  for(const date of byDate.keys())day.add(new Option(date.split('-').reverse().join('.'),date));
+  for(const date of byDate.keys())day.add(new Option(new Date(date+'T12:00').toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'}),date));
   select.closest('label').before(label);
   const show=time=>{
     if(time)day.value=time.slice(0,10);

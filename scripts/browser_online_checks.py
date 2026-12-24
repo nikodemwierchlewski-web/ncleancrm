@@ -1,5 +1,6 @@
 """Customer booking on a phone and the owner's answer. Only for a fresh isolated synthetic installation with a public form."""
 import base64
+import re
 from playwright.sync_api import expect
 
 
@@ -50,6 +51,15 @@ def verify_online(browser, owner, base, output, **context):
     times()
     slot = guest.locator('[name=slot]:checked').input_value()
     assert slot != 'ask'
+    # Gdy skrypt się nie wczyta, godziny kolejnych dni nie mogą się zlać w jedną listę bez daty.
+    expect(guest.locator('#day option').first).to_have_text(re.compile(r'^\w+, \d+ \w+$'))
+    expect(guest.locator('.slots b:visible')).to_have_count(0)
+    plain = phone.new_page()
+    plain.route('**/*.js*', lambda route: route.abort())
+    times(plain)
+    assert plain.locator('.slots b:visible').count() == plain.locator('.slots').count() > 1
+    expect(plain.locator('#day')).to_be_hidden()
+    plain.close()
     late = phone.new_page()
     times(late)
     assert late.locator('[name=slot]:checked').input_value() == slot

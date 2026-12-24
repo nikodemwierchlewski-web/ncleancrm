@@ -3,9 +3,7 @@ package pl.nclean.crm.ui;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Collection;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -14,7 +12,6 @@ import pl.nclean.crm.shared.BusinessDates;
 /** Ready text confirming a planned visit. The owner sends it from their own phone or messenger; the CRM sends nothing. */
 public record VisitMessage(String text,String sms) {
     private static final PolishText PL=new PolishText();
-    private static final DateTimeFormatter DAY=DateTimeFormatter.ofPattern("EEEE, d MMMM",Locale.forLanguageTag("pl"));
 
     /** Null for visits that are done, cancelled or already in the past. */
     public static VisitMessage of(Map<String,?> order,Collection<? extends Map<String,?>> items){
@@ -27,7 +24,7 @@ public record VisitMessage(String text,String sms) {
         String when=day.equals(today) ? "dzisiejszą " : day.equals(today.plusDays(1)) ? "jutrzejszą " : "";
         String starts=value(order,"starts"),address=value(order,"address"),phone=value(order,"phone");
         var text=new StringBuilder("Dzień dobry! Potwierdzam ").append(when).append("wizytę NClean.");
-        text.append("\nTermin: ").append(DAY.format(day));
+        text.append("\nTermin: ").append(PL.day(day));
         if(starts.length()>=5) text.append(", godz. ").append(starts,0,5);
         if(!address.isEmpty()) text.append("\nAdres: ").append(address);
         // Lists of visits carry only the joined service names.

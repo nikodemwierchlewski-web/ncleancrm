@@ -64,6 +64,7 @@ class OnlineQueuePostgresIT {
             var inquiry=UUID.randomUUID();
             for(int i=0;i<2;i++) online.submit(inquiry,"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null);
             assertEquals(1,online.inbox(null).requests().size());
+            assertEquals(false,online.inbox(null).requests().get(0).get("repeated"));
             var notice=new BookingNotice(db,null,"wlasciciel@example.invalid","strona@example.invalid","https://example.invalid/crm/online");
             assertTrue(notice.message(inquiry).getSubject().startsWith("Nowe pytanie o termin · "));
             online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,inquiry),true,null,null,null);
@@ -179,6 +180,17 @@ class OnlineQueuePostgresIT {
         assertEquals(2,db.queryForObject("SELECT count(*) FROM booking_item WHERE booking_id=?",Integer.class,booking));
         submit.run();
         assertThrows(IllegalArgumentException.class,()->online.decide(id,false,time,null,null,1));
+        db.update("""
+            INSERT INTO online_request(token,customer_name,phone,district_id,service_id,quantity)
+            SELECT gen_random_uuid(),'Test','+48700000000',?,?,1 FROM generate_series(1,2)
+            """,area,a);
+        var again=online.inbox(null).requests().stream().filter(r->r.get("phone").equals("+48700000000")).toList();
+        assertEquals(2,again.size());
+        for(var one:again){
+            assertEquals(true,one.get("repeated"));
+            assertEquals(time,one.get("visit"));
+            online.decide((Long)one.get("id"),true,null,null,null);
+        }
 
         assertEquals(area,db.queryForObject("SELECT route_district_id FROM booking WHERE id=?",Long.class,booking));
         var day=time.toLocalDate().plusDays(4).datesUntil(time.toLocalDate().plusDays(12)).filter(date->PolishHolidays.name(date)==null).findFirst().orElseThrow();

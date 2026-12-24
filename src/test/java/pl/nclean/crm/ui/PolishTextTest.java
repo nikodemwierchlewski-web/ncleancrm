@@ -39,6 +39,9 @@ class PolishTextTest {
         assertEquals("09.01.2026",text.date(LocalDate.of(2026,1,9)));
         assertEquals("22.12.2026 00:30",text.stamp(java.sql.Timestamp.from(Instant.parse("2026-12-21T23:30:00Z"))));
         assertEquals("—",text.date(null));
+        assertEquals("piątek, 9 stycznia",text.day(LocalDate.of(2026,1,9)));
+        assertEquals("piątek, 9 stycznia, 08:30",text.visit(java.time.LocalDateTime.of(2026,1,9,8,30)));
+        assertEquals("—",text.day(null)+text.visit(""));
     }
     @Test void unreadableTextNeverBreaksThePage(){
         assertEquals("260,99 zł",plain(text.zl("260,99")));

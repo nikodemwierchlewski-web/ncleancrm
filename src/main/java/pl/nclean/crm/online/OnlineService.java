@@ -193,7 +193,7 @@ public class OnlineService {
                 """,token);
             if(Boolean.TRUE.equals(previous.get(0)) && original.size()==extras.size() && original.stream().allMatch(l->
                 ((BigDecimal)l.get("quantity")).compareTo(extras.getOrDefault(l.get("service_id"),BigDecimal.ZERO))==0)) return false;
-            throw new IllegalArgumentException("Ten formularz został już wysłany. Odśwież stronę, aby wysłać nowe zgłoszenie.");
+            throw new IllegalArgumentException("To zgłoszenie już do nas dotarło. Aby wysłać kolejne, sprawdź dane i wyślij formularz jeszcze raz.");
         }
         if(contact==null && publicOpen()>=PUBLIC_LIMIT)
             throw new IllegalArgumentException("Lista zgłoszeń jest pełna. Spróbuj później.");
@@ -549,6 +549,15 @@ public class OnlineService {
                 SELECT phone FROM online_request WHERE state IN ('WAITING','AWAITING_REPLY'))
             ORDER BY c.name,c.id
             """).stream().collect(java.util.stream.Collectors.groupingBy(c->(String)c.get("phone")));
+        // Someone who changed their mind sends the form again. Without a hint both hours could land in the calendar.
+        var sent=rows.stream().collect(java.util.stream.Collectors.groupingBy(row->row.get("phone"),java.util.stream.Collectors.counting()));
+        var visits=new HashMap<String,LocalDateTime>();
+        db.query("""
+            SELECT phone,min(day+starts) AS nearest FROM booking
+            WHERE removed_at IS NULL AND status='PLANNED' AND day>=? AND phone IN (
+                SELECT phone FROM online_request WHERE state IN ('WAITING','AWAITING_REPLY'))
+            GROUP BY phone
+            """,rs->{visits.put(rs.getString("phone"),rs.getObject("nearest",LocalDateTime.class));},BusinessDates.today());
         var schedule=schedule(hours);
         var saved=offers(null);
         var areas=WroclawAreas.options(schedule.districts());
@@ -557,6 +566,8 @@ public class OnlineService {
             WroclawAreas.match((String)row.get("address"),areas)
                 .filter(a->a.id()!=district).ifPresent(a->row.put("checkArea",a.label()));
             row.put("origin",new Origin((String)row.get("channel"),(String)row.get("landing")));
+            row.put("repeated",sent.get(row.get("phone"))>1);
+            row.put("visit",visits.get(row.get("phone")));
             var offer=saved.get(row.get("id"));
             row.put("offer",offer);
             boolean unfolded=row.get("id").equals(open);

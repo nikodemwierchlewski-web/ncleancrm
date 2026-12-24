@@ -17,7 +17,7 @@
 <p class="demo" th:if="${demo}">Podgląd testowy · używaj tylko fikcyjnych danych i zdjęć.</p>
 <section th:if="${submitted == true}">
 <h1>Dziękujemy za zgłoszenie</h1>
-<p th:if="${requestedTime != null}" th:text="${'Proponowany termin · '+#temporals.format(requestedTime,'dd.MM.yyyy HH:mm')}"></p>
+<p th:if="${requestedTime != null}" th:text="${'Proponowany termin · '+#pl.visit(requestedTime)}"></p>
 <p th:if="${requestedTime != null}">Godzina czeka na potwierdzenie przez NClean.</p>
 <p th:unless="${requestedTime != null}">Otrzymaliśmy zapytanie bez wskazanej godziny.</p>
 <p>Skontaktujemy się w sprawie wyceny i terminu.</p>
@@ -53,11 +53,12 @@
 <p th:if="${retrySlot != null and retrySlot != 'ask'}">Przy wyborze terminu dodaj zdjęcie ponownie.</p>
 <p role="alert" th:if="${slotExpired}">Ten termin jest już niedostępny. Wybierz inny lub wyślij zapytanie bez terminu.</p>
 <p th:if="${noSlots}">Brak wolnych terminów. Zapytaj o inną datę poniżej.</p>
-<p th:if="${suggestion != null}" th:text="${'Proponowany termin · '+#temporals.format(suggestion,'dd.MM, HH:mm')}"></p>
-<label th:if="${!days.empty}">Dzień<select id="day">
-<option th:each="day:${days}" th:value="${day.key}" th:selected="${suggestion != null and day.key == suggestion.toLocalDate()}" th:text="${#temporals.format(day.key,'dd.MM.yyyy')}"></option>
+<p th:if="${suggestion != null}" th:text="${'Proponowany termin · '+#pl.visit(suggestion)}"></p>
+<!--/* Lista dni działa tylko ze skryptem. Bez niego każdy dzień ma własny nagłówek. */-->
+<label hidden th:if="${!days.empty}">Dzień<select id="day">
+<option th:each="day:${days}" th:value="${day.key}" th:selected="${suggestion != null and day.key == suggestion.toLocalDate()}" th:text="${#pl.day(day.key)}"></option>
 </select></label>
-<div class="slots" th:each="day:${days}" th:attr="data-date=${day.key}">
+<div class="slots" th:each="day:${days}" th:attr="data-date=${day.key}"><b th:text="${#pl.day(day.key)}"></b>
 <label th:each="s:${day.value}"><input type="radio" name="slot" required th:value="${s.time}" th:disabled="${!s.free}" th:checked="${s.time == suggestion}"><span th:text="${#temporals.format(s.time,'HH:mm')+(s.free?'':' zajęte')}"></span></label>
 </div>
 <label class="ask"><input type="radio" name="slot" value="ask" th:checked="${suggestion == null}" required> Chcę zapytać o inny termin</label>

@@ -71,9 +71,10 @@
 <article class="card request" th:each="q:${requests}" th:id="${'request-'+q.id}" th:classappend="${q['open'] ? 'is-open' : ''}">
 <th:block th:if="${noticeAt == 'request-'+q.id}" th:insert="~{:: notice}"></th:block>
 <div class="inquiry-meta"><strong th:text="${q.state == 'WAITING' ? 'Nowe' : 'Czekam na odpowiedź'}"></strong>
-<span th:text="${q.requested == null ? 'Bez terminu' : 'Klient wybrał '+#temporals.format(q.requested,'dd.MM.yyyy HH:mm')+(q['valid'] != null ? '' : ' · już niedostępny')}"></span></div>
+<span th:text="${q.requested == null ? 'Bez terminu' : 'Klient wybrał: '+#pl.visit(q.requested)+(q['valid'] != null ? '' : ' · już niedostępny')}"></span></div>
 <h3 th:text="${q.customer_name+' · '+q.district}"></h3>
 <p class="request-scope"><span th:text="${q.scope}"></span> <strong th:text="${#pl.zl(q.amount)}"></strong></p>
+<p role="alert" th:if="${q['visit'] != null or q['repeated'] == true}" th:text="${(q['visit'] != null ? 'Ten numer ma już wizytę: '+#pl.visit(q['visit']) : 'Ten numer ma więcej niż jedno zgłoszenie')+'. Zapytaj, czy to zmiana terminu.'}"></p>
 <p role="alert" th:if="${q['checkArea'] != null}" th:text="${'Sprawdź dzielnicę z klientem. Adres sugeruje obszar '+q.checkArea+', a terminy wyliczono dla '+q.district+'.'}"></p>
 <div class="card-actions">
 <a class="button primary" th:unless="${q['open']}" th:href="@{/online(open=${q.id},page=${page})}+'#request-'+${q.id}" th:text="${q.address == null ? 'Uzupełnij adres' : (q['valid'] != null ? 'Zatwierdź termin' : 'Ustal termin')}"></a>

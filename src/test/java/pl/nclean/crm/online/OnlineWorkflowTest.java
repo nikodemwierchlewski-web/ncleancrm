@@ -66,6 +66,8 @@ class OnlineWorkflowTest {
         row.put("times",List.of(time));
         row.put("suggestions",List.of(new OnlineService.Suggestion(time,"Wolny dzień")));
         row.put("checkArea","Fabryczna");
+        row.put("visit",time);
+        row.put("repeated",true);
         row.put("origin",new Origin("GOOGLE_ADS","/polerowanie"));
         row.put("open",true); row.put("scope","Kanapa"); row.put("amount",BigDecimal.TEN); row.put("district_id",1L);
         row.put("candidates",List.of(Map.of("name","Ania","address","Test","id",33)));
@@ -76,16 +78,18 @@ class OnlineWorkflowTest {
         mvc.perform(get("/online").param("open","7").with(user("a").roles("OWNER"))).andExpect(status().isOk())
             .andExpect(content().string(containsString("data-route-time=\"2028-04-01T13:30\"")))
             .andExpect(content().string(containsString("Adres sugeruje obszar Fabryczna")))
+            .andExpect(content().string(containsString("Ten numer ma już wizytę: sobota, 1 kwietnia, 13:30. Zapytaj, czy to zmiana terminu.")))
             .andExpect(content().string(containsString("35 min między wizytami")))
             .andExpect(content().string(containsString("Skąd przyszło · Reklama Google · wejście: /polerowanie")))
             .andExpect(content().string(containsString("value=\"GOOGLE_ADS\" selected=\"selected\"")))
             .andExpect(content().string(containsString("Kopiuj wycenę")))
             .andExpect(content().string(containsString("Przywróć do nowych")))
             .andExpect(content().string(containsString("Ania · Test · #33")));
-        row.put("open",false); row.put("address",null); row.put("times",List.of());
+        row.put("open",false); row.put("address",null); row.put("times",List.of()); row.remove("visit");
         when(online.inbox(null)).thenReturn(new OnlineService.Inbox(List.of(row),List.of()));
         mvc.perform(get("/online").with(user("a").roles("OWNER"))).andExpect(status().isOk())
             .andExpect(content().string(containsString("Uzupełnij adres")))
+            .andExpect(content().string(containsString("Ten numer ma więcej niż jedno zgłoszenie.")))
             .andExpect(content().string(containsString("/online?open=7&amp;page=0#request-7")))
             .andExpect(content().string(not(containsString("Uzgodniony termin"))))
             .andExpect(content().string(not(containsString("żadnej wolnej godziny"))));

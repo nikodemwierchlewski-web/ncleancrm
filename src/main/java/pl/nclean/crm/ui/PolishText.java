@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.Objects;
 
 import pl.nclean.crm.shared.BusinessDates;
 import pl.nclean.crm.shared.DecimalInput;
@@ -18,6 +20,9 @@ public final class PolishText {
     private static final char HARD_SPACE='\u00a0';
     private static final DateTimeFormatter DAY=DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter STAMP=DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    private static final Locale POLISH=Locale.forLanguageTag("pl");
+    private static final DateTimeFormatter WEEKDAY=DateTimeFormatter.ofPattern("EEEE, d MMMM",POLISH);
+    private static final DateTimeFormatter VISIT=DateTimeFormatter.ofPattern("EEEE, d MMMM, HH:mm",POLISH);
 
     /** Two decimals, or up to four when a unit price needs them. */
     public String zl(Object value){
@@ -55,6 +60,15 @@ public final class PolishText {
         if(value==null)return "—";
         var time=local(value);
         return time==null ? value.toString() : STAMP.format(time);
+    }
+    /** "poniedziałek, 28 grudnia": how people name a day when they talk about a visit in the coming weeks. */
+    public String day(Object value){
+        var time=value==null ? null : local(value);
+        return time==null ? Objects.toString(value,"—") : WEEKDAY.format(time);
+    }
+    public String visit(Object value){
+        var time=value==null ? null : local(value);
+        return time==null ? Objects.toString(value,"—") : VISIT.format(time);
     }
     private static LocalDateTime local(Object value){
         if(value instanceof java.sql.Timestamp stamp)return stamp.toInstant().atZone(BusinessDates.WARSAW).toLocalDateTime();
