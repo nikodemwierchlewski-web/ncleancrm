@@ -37,30 +37,31 @@ Treść podstron i wpisów w bazie pozostaje w dawnym układzie. Nowy wygląd na
 | `/wroclaw/pranie-tapicerki-samochodowej-wroclaw` | tapicerka i wnętrze auta | jw. | małe | „czyszczenie wnętrza auta” w tytule | jw. | jw. |
 | `/wroclaw/Polerowanie-reflektorow-wroclaw` | polerowanie i regeneracja lamp | kliknięcia mimo dalekiej pozycji | małe | „lampy” i „regeneracja” w tytule | jw. | jw. |
 | `/wroclaw/pranie-dywanow-i-wykladzin-wroclaw`, `/wroclaw/pranie-materacy-wroclaw`, `/cennik` | dywany, wykładziny, materace, ceny | zapytania bez własnej strony | brak, to nowe adresy | osobne strony z ceną | czy Google je zaindeksował | `undo`, `/cennik` znika z programem |
-| 21 stron dzielnic | usługa z nazwą dzielnicy | pojedyncze kliknięcia | małe | początek tytułu i H1 z nazwą dzielnicy, słowa z dawnych tytułów | jw. | `undo` |
+| 20 stron dzielnic i ich lista | usługa z nazwą dzielnicy | pojedyncze kliknięcia | małe | początek tytułu i H1 z nazwą dzielnicy, słowa z dawnych tytułów | jw. | `undo` |
 | wpisy na blogu | ciężarówki, lampy, narożnik po dzieciach | jeden wpis ma stałe kliknięcia | średnie przy zmianie tytułu | frazy z dawnych tytułów zostały | jw. | `undo` |
 
 Liczby z Search Console są prywatne i nie trafiają do repozytorium.
 
 ## Szybkość
 
-Laboratorium, telefon na wolnym łączu z czterokrotnie spowolnionym procesorem, mediana z trzech przebiegów. To nie są dane prawdziwych użytkowników.
+Laboratorium, telefon na wolnym łączu z czterokrotnie spowolnionym procesorem, mediana z trzech przebiegów na zmianę. „Przed” to nowa strona sprzed tego etapu, w tym samym środowisku, a nie działające nclean.pl. To nie są dane prawdziwych użytkowników.
 
 | Strona | LCP przed | LCP po | CLS po | Pobrane przed | Pobrane po |
 | --- | --- | --- | --- | --- | --- |
-| Główna | 1,41 s | 1,49 s | 0 | 325 kB | 364 kB |
-| Meble | 1,02 s | 0,98 s | 0 | 184 kB | 208 kB |
-| Auta | 1,02 s | 0,94 s | 0 | 173 kB | 107 kB |
-| Reflektory | 1,04 s | 0,92 s | 0 | 167 kB | 103 kB |
-| Krzyki | 0,98 s | 1,04 s | 0 | 132 kB | 86 kB |
-| Cennik | 0,90 s | 0,96 s | 0 | 133 kB | 98 kB |
+| Główna | 1,39 s | 1,28 s | 0 | 325 kB | 364 kB |
+| Meble | 1,02 s | 1,04 s | 0 | 184 kB | 208 kB |
+| Auta | 1,03 s | 0,97 s | 0 | 173 kB | 107 kB |
+| Reflektory | 1,03 s | 0,90 s | 0 | 167 kB | 103 kB |
+| Krzyki | 1,02 s | 1,04 s | 0 | 132 kB | 86 kB |
+| Cennik | 0,91 s | 0,98 s | 0 | 133 kB | 98 kB |
+| Blog, lista | 1,91 s | 0,98 s | 0 | 202 kB | 78 kB |
 
-Strona główna pobiera teraz zdjęcia realizacji na pierwszym ekranie, stąd kilka setnych sekundy więcej.
+Wcześniejszy pomiar tej samej strony głównej dał 1,49 s, więc różnice do około 0,2 s to rozrzut. Wniosek jest jeden: strona nie zwolniła, a lista bloga przyspieszyła. Główna i meble pobierają trochę więcej przez zdjęcia realizacji na pierwszym ekranie.
 
 ## Sprawdzone lokalnie
 
 - `scripts/verify-site-browser.py`: droga od pierwszego ekranu do wysłanego zapytania w Chromium i w silniku Safari, telefon i komputer, awaria, brak JavaScriptu, zgoda na cookies. Ponad 450 sprawdzeń, bez błędów. Test działa też w CI, na stronie po próbnej publikacji.
-- Test sam został sprawdzony ośmioma celowymi usterkami. Wykrył wszystkie.
+- Test sam został sprawdzony siedmioma celowymi usterkami, na przykład: „Wstecz” wychodzi ze strony, zła suma, pola znikają po awarii, dolny pasek zasłania „Wyślij” albo stopkę. Wykrył wszystkie.
 - 153 testy strony, wspólny scenariusz strona i CRM, próbna publikacja z cofnięciem.
 - Dostępność (axe) na 40 adresach i w otwartych oknach, klawiatura na 7 stronach, szerokości 320, 360, 768 i 1024 px.
 - Porównanie z publiczną stroną: 31 stron, bez błędów.

@@ -285,7 +285,7 @@ def compare(before, after):
         if size < 0.7 or kept < 0.75:
             note(2, path, f"za dużo treści zniknęło: słów {old['count']} → {new['count']}, zostało {kept:.0%} różnych słów")
         elif size < 0.9 or kept < 0.88:
-            note(1, path, f"mniej treści: słów {old['count']} → {new['count']}, zostało {kept:.0%} różnych słów")
+            note(1, path, f"{'mniej treści' if size < 1 else 'inna treść'}: słów {old['count']} → {new['count']}, zostało {kept:.0%} różnych słów")
         gone = [kind for kind in old['data'] if kind not in new['data']]
         if gone or 'BŁĘDNE DANE' in new['data']:
             note(1, path, 'dane strukturalne: brakuje ' + ', '.join(gone or ['poprawnego zapisu']))
