@@ -6,9 +6,13 @@
 .nclean-additional-body-container {
   color: white !important;
 }
-/* Długi wiersz trudno się czyta. Teksty wyśrodkowane zostają bez zmian. */
+/* Długi wiersz trudno się czyta. */
 .nclean-additional-main :is(p, li):not([style*="center"], [style*="center"] *) {
   max-width: 70ch;
+}
+/* Tekst wyśrodkowany: odstęp po bokach, bo treść sama ustawia marginesy. */
+.nclean-additional-main :is(p[style*="center"], [style*="center"] p) {
+  padding-inline: max(0px, (100% - 70ch) / 2);
 }
 .nclean-additional-main p a[href^="tel:"] {
   text-decoration: underline 2px;
@@ -208,6 +212,10 @@
   }
   .contactMain {
     padding-inline: 0;
+  }
+
+  p {
+    max-width: 70ch;
   }
 }
 .priceBox {
