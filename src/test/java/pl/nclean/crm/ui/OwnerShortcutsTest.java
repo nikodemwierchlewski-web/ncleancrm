@@ -1,13 +1,18 @@
 package pl.nclean.crm.ui;
 
-import java.time.LocalDate;
+import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.support.StaticApplicationContext;
+import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.mock.web.*;
 import org.thymeleaf.context.WebContext;
 import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.spring6.expression.ThymeleafEvaluationContext;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import org.thymeleaf.web.servlet.JakartaServletWebApplication;
+import pl.nclean.crm.online.OnlineService;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OwnerShortcutsTest {
@@ -46,6 +51,18 @@ class OwnerShortcutsTest {
         assertTrue(html.contains("/crm/today?date=2026-02-28"),html);
         assertTrue(html.contains("/crm/today?date=2026-03-02"),html);
         assertTrue(html.contains("/crm/costs?spent=2026-03-01#new-cost"),html);
+    }
+    @Test void hoursLookTheSameOnAPhoneSetToEnglish(){
+        LocaleContextHolder.setLocale(Locale.US);
+        try{
+            model.setVariable(ThymeleafEvaluationContext.THYMELEAF_EVALUATION_CONTEXT_CONTEXT_VARIABLE_NAME,
+                new ThymeleafEvaluationContext(new StaticApplicationContext(),new DefaultFormattingConversionService()));
+            model.setVariables(Map.of("date",LocalDate.of(2026,3,2),"availability",Map.of("note","Krzyki","openings",
+                List.of(new OnlineService.Opening(LocalTime.of(14,0),LocalTime.of(16,40))))));
+            String html=engine.process("work/today-actions",Set.of("section.day-openings"),model);
+            assertTrue(html.contains(">14:00–16:40 · 160 min<"),html);
+            assertTrue(html.contains("start=14:00"),html);
+        }finally{LocaleContextHolder.resetLocaleContext();}
     }
     @Test void customerWithoutVisitsCanStartAnOrder(){
         model.setVariables(Map.of("orders",List.of(),"contacts",List.of(),

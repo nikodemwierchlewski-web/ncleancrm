@@ -33,7 +33,7 @@
       <div class="opening-list">
         <a class="button secondary" th:each="slot:${availability.openings}"
            th:href="@{/calendar(day=${date},add=true,origin='today',start=${slot.start})}"
-           th:text="${slot.start+'–'+slot.end+' · '+slot.minutes()+' min'}"></a>
+           th:text="${#temporals.format(slot.start,'HH:mm')+'–'+#temporals.format(slot.end,'HH:mm')+' · '+slot.minutes()+' min'}"></a>
       </div>
     </th:block>
   </section>
