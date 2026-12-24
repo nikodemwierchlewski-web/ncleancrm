@@ -217,6 +217,13 @@
     button.addEventListener('click', () => { starts.value = button.dataset.hour + ':00'; starts.dispatchEvent(new Event('input', {bubbles: true})); });
     hourChoices.append(button);
   }
+  // On the phone a customer says the weekday. The year shows only when it is not the current one, so a typing mistake stands out.
+  function dayName(day) {
+    const today = new Date().toLocaleDateString('sv-SE'), options = {weekday: 'long', day: 'numeric', month: 'long'};
+    if (day.slice(0, 4) !== today.slice(0, 4)) options.year = 'numeric';
+    const name = new Date(day + 'T12:00').toLocaleDateString('pl-PL', options);
+    return name[0].toUpperCase() + name.slice(1) + (day < today ? ', ten dzień już minął. ' : '. ');
+  }
   function showHours() {
     for (const button of hourChoices.children) {
       const busy = dayPlan.some(visit => visit.starts.startsWith(button.dataset.hour));
@@ -226,7 +233,7 @@
     }
     const clash = dayPlan.some(visit => visit.starts === starts.value) ? 'O tej godzinie masz już wizytę. ' : '';
     const free = holiday ? 'Nie masz tego dnia wizyt.' : 'Ten dzień jest wolny.';
-    hours.querySelector('p').textContent = clash + (holiday ? `${holiday}, dzień ustawowo wolny od pracy. ` : '') + (dayPlan.length ? 'Tego dnia: ' + dayPlan.map(visit => `${visit.starts} ${visit.name || 'bez nazwy'}`).join(' · ') : free);
+    hours.querySelector('p').textContent = dayName(dayField.value) + clash + (holiday ? `${holiday}, dzień ustawowo wolny od pracy. ` : '') + (dayPlan.length ? 'Tego dnia: ' + dayPlan.map(visit => `${visit.starts} ${visit.name || 'bez nazwy'}`).join(' · ') : free);
   }
   async function loadDay() {
     const current = ++planSequence, day = dayField.value;

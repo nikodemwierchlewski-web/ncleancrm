@@ -86,6 +86,14 @@ jobs:
         run: |
           python3 -m pip install playwright==1.58.0
           python3 -m playwright install chromium
+      - name: Base images of the previous and the current release
+        run: |
+          # Docker Hub czasem odmawia przez chwilę. Budowanie bierze wtedy obraz pobrany tutaj.
+          for version in HEAD "$(git tag --list 'nclean-v*' --sort=-creatordate | head -1)"; do
+            git grep -hE '^FROM |^ +image: postgres' "$version" -- 'Dockerfile*' compose.pc.yaml
+          done | awk '{print $2}' | sort -u | while read -r image; do
+            for pause in 10 30 60 120 0; do docker pull -q "$image" </dev/null && break; sleep "$pause"; done
+          done
       - name: Update from the previous release, return and update again
         run: python3 scripts/verify-pc-update.py
       - name: First installation, restart, backup and import

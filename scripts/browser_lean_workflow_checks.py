@@ -205,7 +205,10 @@ def verify_lean_workflow(page,base,output):
     page.goto(base+'/calendar?day=2027-05-27');day=page.locator('[data-calendar-day="2027-05-27"]');expect(page.locator('#agenda-areas')).to_have_text('Boże Ciało')
     page.locator('#edit-day-areas').click();expect(page.locator('#area-source')).to_contain_text('Boże Ciało. W święta klienci nie widzą terminów online.')
     page.locator('.area-option:visible').first.click();page.locator('#save-areas').click();expect(day).to_have_attribute('data-schedule-source','Ustawiono indywidualnie');expect(day.locator('.area-chip')).to_have_count(2)
-    page.goto(base+'/calendar?day=2027-05-27&add=true');expect(page.locator('#booking-hours p')).to_have_text('Boże Ciało, dzień ustawowo wolny od pracy. Nie masz tego dnia wizyt.')
+    page.goto(base+'/calendar?day=2027-05-27&add=true');hint=page.locator('#booking-hours p');expect(hint).to_have_text(re.compile(r'^Czwartek, 27 maja( 2027)?\. Boże Ciało, dzień ustawowo wolny od pracy\. Nie masz tego dnia wizyt\.$'))
+    # Pomyłka w roku ma się rzucać w oczy, bo taka wizyta zniknęłaby z oczu na lata.
+    for typed,shown in (('2062-06-15','Czwartek, 15 czerwca 2062. '),('2024-02-29','Czwartek, 29 lutego 2024, ten dzień już minął. ')):
+        page.locator('[name=day]:visible').fill(typed);expect(hint).to_contain_text(shown)
     # Potwierdzenie wizyty: jeden przycisk na karcie i w oknie kalendarza, na telefonie SMS z tą samą treścią, który wysyła właściciel.
     page.goto(base+'/work/'+tomorrow);confirm=page.locator('.visit-message');expect(confirm.locator('a')).to_be_hidden();confirm.get_by_role('button',name='Kopiuj potwierdzenie').click()
     expect(confirm.locator('[role=status]')).to_contain_text('wizytę NClean.\nTermin: ');expect(confirm.locator('[role=status]')).to_contain_text(', godz. 18:30\n')

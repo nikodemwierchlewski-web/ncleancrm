@@ -99,7 +99,13 @@ try:
   # Błąd skryptu bywa skutkiem niewczytanego pliku. Bez tej listy nie widać, czego zabrakło i dlaczego.
   missed=[];page.on('requestfailed',lambda r:missed.append(f'{r.failure} {r.url}') if r.resource_type in ('script','stylesheet') else None);page.on('response',lambda r:missed.append(f'{r.status} {r.url}') if r.status>=400 and r.request.resource_type in ('script','stylesheet') else None)
   if args.webkit:
+   # Proces sieciowy tego silnika na Linuksie czasem pada. Nowy nie zna ciasteczek, więc wygląda to jak wylogowanie.
+   # Oddajemy je tylko wtedy, gdy zgubiła je sama przeglądarka. Po wylogowaniu przez CRM jest tam nowe ciasteczko strony logowania.
+   kept=[]
    def goto(address,enter=page.goto,**options):
+    known=context.cookies()
+    if known:kept[:]=known
+    elif kept:print('Przeglądarka testowa zgubiła ciasteczka, przywracam je');context.add_cookies(kept)
     try:return enter(address,**options)
     except Error as problem:  # na Linuksie ten silnik czasem sam nie otworzy adresu; drugie wejście działa
      if 'WebKit encountered an internal error' not in problem.message:raise
