@@ -119,7 +119,7 @@ Jednorazowo lub cyklicznie, także po remoncie. Cenę podajemy po rozmowie o pow
 
 Jeden wpis co dwa tygodnie wystarczy. Dodaj własne zdjęcie i przycisk. Numeru telefonu nie wpisuj w tekst, bo Google może odrzucić wpis. Od tego jest przycisk „Zadzwoń”.
 
-**Po świętach**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/pranie-tapicerki-meblowej-wroclaw?utm_source=google&utm_medium=mapy`
+**Po świętach**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/pranie-tapicerki-meblowej-wroclaw?utm_source=google&utm_medium=mapy`. Po publikacji nowej strony wpisz tu `https://nclean.pl/wroclaw/pranie-kanapy-i-naroznika-wroclaw?utm_source=google&utm_medium=mapy`.
 
 ```text
 Barszcz albo wino na kanapie? Nie trzyj plamy. Odsącz ją papierowym ręcznikiem i wyślij nam zdjęcie. Sprawdzimy materiał, podamy orientacyjną cenę i najbliższy termin. Pierzemy na miejscu we Wrocławiu i okolicach, dojazd gratis.
