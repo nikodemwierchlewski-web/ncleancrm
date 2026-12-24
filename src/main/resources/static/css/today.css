@@ -19,7 +19,7 @@
 .next-actions .button { min-height: 44px; }
 .next-visit .next-actions { display: flex; flex-wrap: wrap; }
 .next-actions > .visit-start { flex: 1 0 100%; }
-.next-visit .next-actions > a.button { flex: 1 1 0; padding-inline: 5px; font-size: .83rem; }
+.next-visit .next-actions > a.button { flex: 1 1 0; padding-inline: 5px; }
 .today-order:not(.next-visit) .next-actions {grid-column:1/-1;width:100%}
 .next-visit .next-actions>a.button {min-width:115px}
 

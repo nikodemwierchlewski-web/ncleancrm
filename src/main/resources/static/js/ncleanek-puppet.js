@@ -47,7 +47,9 @@
   // A hidden note has no height, so its last one is used and checked again as soon as the note shows.
   if(chip?.offsetHeight&&chip.offsetHeight!==chipHeight){chipHeight=chip.offsetHeight;dock.classList.toggle('is-reminder-blocked',covers());}
   const r=dock.getBoundingClientRect();
-  const protectedNodes=[...controls,...document.querySelectorAll('.ncleanek-panel:not([hidden])')];
+  // An error is the one text he must never cover.
+  const errors=[...document.querySelectorAll('[role=alert],.booking-submit [role=status]')].filter(n=>n.textContent.trim());
+  const protectedNodes=[...controls,...errors,...document.querySelectorAll('.ncleanek-panel:not([hidden])')];
   if(editing)protectedNodes.push(focused,focused.closest('label')||focused);
   const yielding=protectedNodes.some(n=>n.getClientRects().length&&overlaps(r,n.getBoundingClientRect()));
   dock.classList.toggle('is-yielding',yielding);

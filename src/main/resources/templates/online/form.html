@@ -26,13 +26,13 @@
 <th:block th:unless="${submitted == true}">
 <h1>Umów czyszczenie</h1>
 <p>Wybierz usługę i dzielnicę. Pokażemy terminy, w których zdążymy wykonać całą usługę.</p>
-<p role="alert" th:if="${error}" th:text="${error}"></p>
+<p role="alert" th:if="${error != null and (draft == null or plan == null)}" th:text="${error}"></p>
 <form method="get" th:action="@{/rezerwacja}+'#terminy'">
 <input type="hidden" name="_z" th:if="${origin.known()}" th:value="${origin.code()}">
 <label>Usługa<select name="service" required><option value="">Wybierz usługę</option>
 <option th:each="s:${services}" th:value="${s.id}" th:selected="${service == s.id}" th:text="${s.name+' · '+s.unit}"></option></select></label>
 <div class="pair">
-<label>Ilość w jednostkach usługi<input name="qty" type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" th:value="${qty}" required></label>
+<label>Ilość (szt., kpl. lub m²)<input name="qty" type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" th:value="${qty}" required></label>
 <label>Dzielnica<select name="area" required><option value="">Wybierz obszar</option>
 <option th:each="d:${areas}" th:value="${d.id}" th:selected="${area == d.id}" th:text="${d.label}" th:attr="data-names=${#strings.listJoin(d.names,'|')}"></option></select></label>
 </div>
@@ -50,6 +50,7 @@
 <input type="hidden" name="_z" th:if="${origin.known()}" th:value="${origin.code()}">
 <input type="hidden" name="service" th:value="${service}"><input type="hidden" name="area" th:value="${area}"><input type="hidden" name="qty" th:value="${qty}">
 <h2 th:text="${'Najbliższe 21 dni · '+plan.minutes+' min'}"></h2>
+<p role="alert" tabindex="-1" autofocus th:if="${error != null and draft != null}" th:text="${error}"></p>
 <p th:if="${retrySlot != null and retrySlot != 'ask'}">Przy wyborze terminu dodaj zdjęcie ponownie.</p>
 <p role="alert" th:if="${slotExpired}">Ten termin jest już niedostępny. Wybierz inny lub wyślij zapytanie bez terminu.</p>
 <p th:if="${noSlots}">Brak wolnych terminów. Zapytaj o inną datę poniżej.</p>

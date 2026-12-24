@@ -11,4 +11,10 @@
 <symbol id="settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="white"/><circle cx="15" cy="17" r="3" fill="white"/></g></symbol>
 <symbol id="info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></g></symbol>
 <symbol id="arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<!-- Dolny pasek: pixel-art 12×12, wyświetlany w 24 px, więc każdy piksel ma równe 2 px. -->
+<symbol id="nav-today" viewBox="0 0 12 12"><path fill="currentColor" shape-rendering="crispEdges" d="M5 0h2v2H5zM1 1h1v1H1zM10 1h1v1H10zM2 2h1v1H2zM9 2h1v1H9zM4 3h4v1H4zM3 4h6v4H3zM0 5h2v2H0zM10 5h2v2H10zM4 8h4v1H4zM2 9h1v1H2zM9 9h1v1H9zM1 10h1v1H1zM5 10h2v2H5zM10 10h1v1H10z"/></symbol>
+<symbol id="nav-calendar" viewBox="0 0 12 12"><path fill="currentColor" shape-rendering="crispEdges" d="M2 0h2v1H2zM8 0h2v1H8zM0 1h12v2H0zM0 3h1v7H0zM11 3h1v7H11zM2 4h2v2H2zM5 4h2v2H5zM8 4h2v2H8zM2 7h2v2H2zM5 7h2v2H5zM0 10h12v1H0z"/></symbol>
+<symbol id="nav-customers" viewBox="0 0 12 12"><path fill="currentColor" shape-rendering="crispEdges" d="M4 0h4v1H4zM3 1h6v3H3zM4 4h4v1H4zM3 6h6v1H3zM1 7h10v1H1zM0 8h12v3H0z"/></symbol>
+<symbol id="nav-finance" viewBox="0 0 12 12"><path fill="currentColor" shape-rendering="crispEdges" d="M3 0h6v1H3zM1 1h10v2H1zM0 3h4v1H0zM8 3h4v2H8zM0 4h6v1H0zM0 5h5v1H0zM7 5h5v1H7zM0 6h4v2H0zM6 6h6v1H6zM8 7h4v1H8zM1 8h10v2H1zM3 10h6v1H3z"/></symbol>
+<symbol id="nav-more" viewBox="0 0 12 12"><path fill="currentColor" shape-rendering="crispEdges" d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z"/></symbol>
 </defs></svg>

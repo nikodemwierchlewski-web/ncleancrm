@@ -19,6 +19,11 @@ def verify_login(browser, base, owner, password, output):
         expect(box).not_to_be_checked()
         if keep:
             box.check()
+        peek = page.get_by_role('checkbox', name='Pokaż hasło')
+        for shown, kind in ((True, 'text'), (False, 'password')):
+            peek.set_checked(shown)
+            expect(page.locator('[name=password]')).to_have_attribute('type', kind)
+        peek.check()  # Wysłanie samo chowa hasło, żeby przeglądarka mogła je zapamiętać.
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.screenshot(path=str(output / 'login-360.png'))
         page.get_by_role('button', name='Zaloguj się', exact=True).click()

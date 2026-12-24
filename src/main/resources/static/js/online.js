@@ -51,6 +51,23 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
     refresh();
   });
   form.addEventListener('change',refresh);
+  // Ta sama zasada co na serwerze. Błąd po wysłaniu zabrałby wybrane zdjęcie.
+  const phone = form.elements.phone;
+  const checkPhone = () => {
+    const number = phone.value.replace(/[\p{Z}\p{C}\p{Pd}()./]/gu, '').replace(/^00/, '+').replace(/^(?:0|48)?([1-9]\d{8})$/, '+48$1');
+    phone.setCustomValidity(!number || /^(\+48[1-9]\d{8}|\+(?!48)[1-9]\d{6,14})$/.test(number) ? '' :
+      'Sprawdź telefon. Polski numer ma 9 cyfr, a zagraniczny zaczyna się od + i numeru kraju.');
+  };
+  phone.addEventListener('input', checkPhone);
+  checkPhone();
+  // Zdjęcie wysyła się chwilę: napis na przycisku mówi, że zgłoszenie idzie.
+  form.addEventListener('submit', () => {
+    send.disabled = true;
+    send.textContent = 'Wysyłam…';
+  });
+  addEventListener('pageshow', event => {
+    if (event.persisted) { send.disabled = false; send.textContent = label; }
+  });
   if (day) {
     day.closest('label').hidden = false;
     form.classList.add('by-day');

@@ -37,8 +37,8 @@
       <a class="button secondary" th:href="${'tel:'+lead.dial()}" th:text="${'Zadzwoń '+#pl.phone(lead.phone)}"></a>
     </div>
     <p th:if="${converted.containsKey(lead.id)}" th:text="${'Przekazano do zgłoszenia nr '+converted[lead.id]}"></p>
-    <details th:open="${archive}"><summary>E-mail i zmiana statusu</summary>
-    <a class="text-link" th:href="${'mailto:'+lead.email}" th:text="${lead.email}"></a>
+    <details th:open="${archive}"><summary th:text="${lead.email.empty ? 'Zmiana statusu' : 'E-mail i zmiana statusu'}"></summary>
+    <a class="text-link" th:unless="${lead.email.empty}" th:href="${'mailto:'+lead.email}" th:text="${lead.email}"></a>
     <form th:unless="${converted.containsKey(lead.id)}" method="post" data-contact-action th:action="@{/online/contact/{id}(id=${lead.id})}">
       <input type="hidden" name="revision" th:value="${lead.revision}">
       <input type="hidden" name="page" th:value="${archive ? 0 : page}">
@@ -141,7 +141,7 @@
 </details>
 <details th:if="${q['email'] != null}"><summary>Oryginalne zapytanie</summary>
 <p class="inquiry-body" th:text="${q.original_message}"></p>
-<a class="text-link" th:href="${'mailto:'+q.email}" th:text="${q.email}"></a></details>
+<a class="text-link" th:unless="${#strings.isEmpty(q.email)}" th:href="${'mailto:'+q.email}" th:text="${q.email}"></a></details>
 <form method="post" data-native-post th:action="@{/online/{id}/reply(id=${q.id})}">
 <button class="button secondary" name="awaiting" th:value="${q.state == 'WAITING'}"
  th:text="${q.state == 'WAITING' ? 'Czekam na odpowiedź' : 'Przywróć do nowych'}"></button>

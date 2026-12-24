@@ -185,6 +185,13 @@ def verify_screens(page, base, out, sql):
             problems.extend(f'{current[0]}: {text}' for text in page.evaluate(LAYOUT))
             page.wait_for_timeout(120)
             problems.extend(f'{current[0]}: {text}' for text in wrong_texts(page.evaluate(TEXT)))
+    # Plik z ikonami nie wczytany albo zła nazwa ikony zostawia puste miejsce nad napisem i nie zgłasza błędu.
+    drawn = page.evaluate('''() => [...document.querySelectorAll('.record-nav a')].map(link => {
+        const box = link.querySelector('svg use')?.getBoundingClientRect();
+        return [link.textContent.trim(), Boolean(box && box.width > 8 && box.height > 8)];
+    })''')
+    if len(drawn) != 5 or not all(icon for _, icon in drawn):
+        problems.append(f'dolny pasek bez ikon: {drawn}')
     bubbles = 0
     for address in ['/today', '/notes', '/fuel', '/settings/data', *(screens[name] for name in ('/customers/#', '/work/#'))]:
         current[0] = address

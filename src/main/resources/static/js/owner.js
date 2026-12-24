@@ -81,3 +81,16 @@
     });
   },true);
 })();
+
+// Długie hasło na klawiaturze telefonu: podejrzenie jest szybsze niż druga próba.
+(() => {
+ const password=document.querySelector('.access-page input[type=password]');
+ if(!password)return;
+ const label=document.createElement('label'),box=document.createElement('input');
+ label.className='check';box.type='checkbox';label.append(box,' Pokaż hasło');
+ password.closest('label').after(label);
+ const show=on=>{box.checked=on;password.type=on?'text':'password';};
+ box.addEventListener('change',()=>show(box.checked));
+ // Przeglądarka zapamiętuje hasło tylko z pola hasła.
+ password.form.addEventListener('submit',()=>show(false),true);
+})();

@@ -86,6 +86,13 @@ def verify_online(browser, owner, base, output, **context):
     expect(torn.get_by_role('button', name='Wyślij do akceptacji')).to_be_enabled()
     torn.close()
     guest.set_input_files('[name=photo]', file)
+    # Zły numer zatrzymuje się w przeglądarce, więc wybrane zdjęcie zostaje.
+    guest.fill('[name=phone]', '123')
+    guest.get_by_role('button', name='Wyślij do akceptacji').click()
+    expect(guest.locator('[name=phone]')).to_be_focused()
+    assert 'Polski numer ma 9 cyfr' in guest.locator('[name=phone]').evaluate('field => field.validationMessage')
+    assert guest.locator('[name=photo]').evaluate('field => field.files.length') == 1
+    guest.fill('[name=phone]', '500 005 198')
     guest.get_by_role('button', name='Wyślij do akceptacji').click()
     expect(guest.locator('h1')).to_have_text('Dziękujemy za zgłoszenie')
     guest.reload()  # odświeżenie nie wysyła zgłoszenia drugi raz
@@ -120,7 +127,8 @@ def verify_online(browser, owner, base, output, **context):
     small = late.locator('[name=photo]').evaluate('field => [field.files[0].name, field.files[0].size]')
     assert small[0] == 'drugie.jpg' and small[1] < len(picture) / 2, small
     late.get_by_role('button', name='Wyślij do akceptacji').click()
-    expect(late.locator('[role=alert]')).to_contain_text('ermin jest już niedostępny')
+    expect(late.locator('#terminy [role=alert]')).to_contain_text('ermin jest już niedostępny')
+    expect(late.locator('#terminy [role=alert]')).to_be_in_viewport()
     assert late.locator('[name=name]').input_value() == 'Klient Spóźniony'
     assert late.locator('[name=address]').input_value() == 'Druga 7, Wrocław'
     expect(late.locator(f'[name=slot][value="{slot}"]')).to_be_disabled()

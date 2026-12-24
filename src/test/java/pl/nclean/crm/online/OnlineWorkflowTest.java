@@ -55,6 +55,22 @@ class OnlineWorkflowTest {
             .param("amount_1","1").param("base_1","10")).andExpect(redirectedUrl("/online?open=32#request-32"));
     }
 
+    @Test void inquiryWithoutAnEmailShowsNoEmptyLink() throws Exception {
+        var policy=new VisitRouting(20,5,10,0,Set.of());
+        when(online.routing()).thenReturn(policy);
+        when(online.inbox(null)).thenReturn(new OnlineService.Inbox(List.of(),List.of()));
+        for(var email:List.of("","ada@example.invalid")){
+            var lead=new OnlineService.Inquiry(UUID.randomUUID(),Instant.now(),"Ada","600000001",email,"Meble","Narożnik","WAITING",0,Origin.UNKNOWN);
+            when(online.contacts(false,0)).thenReturn(List.of(lead));
+            when(online.contactDraft(lead.id())).thenReturn(new OnlineService.ContactDraft(lead,List.of(),1L,true,Set.of(),Map.of(),List.of()));
+            var link=email.isEmpty() ? not(containsString("mailto:")) : containsString("mailto:"+email);
+            for(var page:List.of("/online","/online/contact/"+lead.id()+"/quote"))
+                mvc.perform(get(page).with(user("a").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(link));
+            mvc.perform(get("/online").with(user("a").roles("OWNER"))).andExpect(content().string(
+                containsString(email.isEmpty() ? "<summary>Zmiana statusu</summary>" : "<summary>E-mail i zmiana statusu</summary>")));
+        }
+    }
+
     @Test void ownerCanIdentifySharedPhoneAndChangeState() throws Exception {
         var row=new HashMap<String,Object>();
         row.putAll(Map.of("state","AWAITING_REPLY","id",7,"customer_name","Anna","phone","+48600000000",
