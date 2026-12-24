@@ -1,3 +1,9 @@
+# Uruchomienie NClean w Claude Code
+
+Najpierw przeczytaj [zasady projektu](CLAUDE.md) i [listę komend](NCLEAN-SKILLS.md). Zacznij od `/nclean-audyt` na aktualnej kopii gałęzi `claude/etap-11` lub jej następcy. Sprawdź najnowszy stan Git i raporty w docs/verification. Poniżej zachowano historyczne polecenia i późniejsze notatki. Dawna gałąź startowa i polecenie zatrzymania pracy na etapie 11 są nieaktualne.
+
+---
+
 # NClean po etapie 10 — prompt dla Claude Code
 
 Zacznij od audytu aktualnego GitHuba. Pracuj w repozytorium nikodemwierchlewski-web/ncleancrm, gałąź integration/etap-9. Sprawdź HEAD, status, różnice z origin/main oraz nowsze prace innych osób. Zachowaj ich zmiany. Użyj gałęzi roboczej. Bez wdrażania, scalania do main, wiadomości do klientów, dostępu do produkcyjnej bazy i tworzenia podglądu dla właściciela. Oszczędzaj tokeny, raportuj zwięźle po polsku.
