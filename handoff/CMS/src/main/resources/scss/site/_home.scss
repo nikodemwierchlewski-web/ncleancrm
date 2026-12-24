@@ -63,14 +63,14 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 0.8rem;
   padding: 0;
   list-style: none;
 
   @container (min-width: 33rem) {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.65rem;
   }
 }
@@ -88,10 +88,25 @@
   line-height: 1.2;
   text-decoration: none;
 
+  @media (max-width: 24rem) {
+    gap: 0.4rem;
+    padding-inline: 0.5rem;
+  }
+
   .i {
     width: 1.9rem;
     height: 1.9rem;
     color: var(--deep);
+
+    @media (max-width: 24rem) {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+
+    // Na najwęższych telefonach nazwa i cena są ważniejsze od ikony.
+    @media (max-width: 21rem) {
+      display: none;
+    }
   }
 
   b {
@@ -240,15 +255,17 @@
   padding: 0;
   list-style: none;
 
+  // Gdy nazwa i cena nie mieszczą się obok siebie, cena schodzi do następnej linii.
   li {
     display: flex;
-    justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0 1rem;
     padding: 0.35rem 0;
     border-bottom: 1px solid var(--line);
   }
 
   strong {
+    margin-left: auto;
     white-space: nowrap;
   }
 }
@@ -284,6 +301,8 @@
 
 // Karty przewijane palcem w bok. Na komputerze dochodzą strzałki.
 .rail {
+  // Ukryte dopiski w kartach nie mogą poszerzać całej strony.
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: min(82%, 21rem);
@@ -442,11 +461,12 @@
 
     > div {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0 3rem;
       padding-bottom: 1.75rem;
 
       @media (min-width: 62rem) {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   }
@@ -659,6 +679,10 @@
     width: 100%;
     height: 22rem;
     border: 0;
+  }
+
+  a {
+    padding: 0.6rem 0;
   }
 
   small {

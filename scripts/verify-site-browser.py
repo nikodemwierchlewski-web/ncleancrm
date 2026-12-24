@@ -53,7 +53,7 @@ class Screen:
     """Jedno okno przeglądarki: telefon albo komputer."""
 
     def __init__(self, browser, width, height, consent=False, script=True):
-        self.phone, self.width = width < 700, width
+        self.phone, self.width, self.height = width < 700, width, height
         self.name = f'{options.silnik} {width}'
         self.context = browser.new_context(viewport={'width': width, 'height': height}, locale='pl-PL', is_mobile=self.phone,
                                            has_touch=self.phone, java_script_enabled=script, service_workers='block')
@@ -91,14 +91,24 @@ def every_page(screen, paths):
         answer = screen.open(path)
         page = screen.page
         screen.check(answer.status == (404 if path == MISSING else 200), f'{path}: kod {answer.status}')
-        # Telefon pomniejsza za szeroką stronę, więc liczy się szerokość ekranu, a nie innerWidth.
-        state = page.evaluate("""() => ({ wide: document.documentElement.scrollWidth,
+        state = page.evaluate("""() => ({
             h1: [...document.querySelectorAll('h1')].filter(h => h.checkVisibility()).length,
             phone: Boolean(document.querySelector('a[href="tel:+48696857244"]')),
             quote: [...document.querySelectorAll('a[href*="#Kontakt"]')].some(a => a.textContent.includes('Poproś o wycenę')) })""")
-        screen.check(state['wide'] <= screen.width, f'{path}: strona przewija się w bok o {state["wide"] - screen.width} px')
         screen.check(state['h1'] == 1, f'{path}: widocznych nagłówków H1: {state["h1"]}')
         screen.check(state['phone'] and state['quote'], f'{path}: brak telefonu albo prośby o wycenę')
+        # Szerokość z rozwiniętymi pytaniami, także na najwęższych telefonach. Telefon pomniejsza za szeroką stronę,
+        # więc liczy się szerokość ekranu, a nie innerWidth.
+        page.evaluate("document.querySelectorAll('details').forEach(part => { part.open = true; })")
+        for width in (320, screen.width) if screen.phone else (screen.width,):
+            page.set_viewport_size({'width': width, 'height': screen.height})
+            wide = page.evaluate('document.documentElement.scrollWidth')
+            screen.check(wide <= width, f'{path}: przy {width} px strona przewija się w bok o {wide - width} px')
+        # Ostatnia linijka stopki nie może zostać na stałe pod dolnym paskiem.
+        page.evaluate("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })")
+        covered = page.evaluate("""() => { const bar = document.querySelector('.bar'), last = [...document.querySelectorAll('footer a')].at(-1);
+            return Boolean(bar?.checkVisibility() && last.getBoundingClientRect().bottom > innerHeight - bar.offsetHeight); }""")
+        screen.check(not covered, f'{path}: dolny pasek zasłania koniec stopki')
 
 
 def quote_window(screen):

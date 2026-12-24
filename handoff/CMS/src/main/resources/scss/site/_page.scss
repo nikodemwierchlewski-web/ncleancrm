@@ -117,7 +117,7 @@
 }
 
 .onDark :is(.small, .caption) {
-  color: #dcebf8;
+  color: inherit;
 }
 
 .hero .small {
@@ -212,7 +212,7 @@
   }
 
   .onDark & :is(span, p) {
-    color: #dcebf8;
+    color: inherit;
   }
 }
 
@@ -600,7 +600,7 @@
     text-decoration: none;
 
     &:hover {
-      background: rgb(255 255 255 / 0.12);
+      background: rgb(6 40 61 / 0.3);
     }
   }
 }

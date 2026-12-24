@@ -50,6 +50,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 5.5rem;
+  scroll-padding-bottom: calc(var(--bar) + 0.75rem);
 }
 
 // Płynne przewijanie dopiero po wczytaniu, żeby wejście z kotwicą nie jechało przez całą stronę.
@@ -253,7 +254,7 @@ summary {
   color: #fff;
 
   &:hover {
-    background: rgb(255 255 255 / 0.12);
+    background: rgb(6 40 61 / 0.3);
   }
 }
 

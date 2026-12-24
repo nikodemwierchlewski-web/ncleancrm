@@ -254,10 +254,6 @@
     --bar: 4.1rem;
   }
 
-  .foot {
-    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
-  }
-
   // Pytanie o cookies wraca, gdy klient skończy wpisywać numer.
   .typing .cookieBox {
     visibility: hidden;
@@ -336,7 +332,8 @@
 }
 
 .foot {
-  padding: clamp(2.5rem, 5vw, 4rem) max(1rem, calc((100% - 70rem) / 2)) 2rem;
+  // Ostatnia linijka ma wyjść nad dolny pasek.
+  padding: clamp(2.5rem, 5vw, 4rem) max(1rem, calc((100% - 70rem) / 2)) calc(2rem + var(--bar) + env(safe-area-inset-bottom));
   background: var(--ink);
   color: #d5e4ef;
   font-size: 0.95rem;
