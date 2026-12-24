@@ -27,7 +27,7 @@ Przy wycofaniu wyłącz najpierw zapis w CMS, sprawdź obsługę poczty, pozwól
 
 ## 8B.5 • Od zapytania do zlecenia
 
-Po migracji Flyway V33 w otwartym zapytaniu wybierz „Przygotuj wycenę”. CRM przenosi imię, telefon i treść zapytania oraz pokazuje e-mail. Sprawdź telefon, potwierdź dzielnicę i opcjonalnie podaj adres albo pobierz go z kartoteki. Do zapisu wyceny z formularza kontaktowego potrzebny jest adres wizyty. Usługi i ilości wybiera właściciel. Korekta zmienia cenę jednej jednostki.
+Po migracji Flyway V33 w otwartym zapytaniu wybierz „Przygotuj wycenę”. CRM przenosi imię, telefon i treść zapytania oraz pokazuje e-mail, jeśli klient go podał (na stronie jest nieobowiązkowy). Sprawdź telefon, potwierdź dzielnicę i opcjonalnie podaj adres albo pobierz go z kartoteki. Do zapisu wyceny z formularza kontaktowego potrzebny jest adres wizyty. Usługi i ilości wybiera właściciel. Korekta zmienia cenę jednej jednostki.
 
 Zapis w jednej transakcji przenosi źródło do archiwum i tworzy zgłoszenie z wyceną. W archiwum widać numer powiązanego zgłoszenia. Ten sam wpis można przekazać tylko raz. Osobne wysłania formularza są osobnymi zapytaniami.
 
