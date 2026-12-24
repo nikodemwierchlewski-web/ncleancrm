@@ -173,12 +173,15 @@ def quote_buttons(screen):
         page.keyboard.press('Escape')
         # Zamknięte okno cofa swój wpis w historii. Dopiero potem można iść dalej.
         page.wait_for_function("!document.querySelector('dialog.sheet[open]') && !history.state?.ncleanOkno")
-    add = page.locator('.priceAdd').nth(2)
-    wanted = add.get_attribute('data-pozycja')
-    add.click()
-    page.locator('dialog .priceRow.picked').first.wait_for()
-    names = page.locator('dialog .priceRow.picked').evaluate_all('rows => rows.map(row => row.dataset.nazwa)')
-    screen.check(wanted in names, f'cennik usługi: „{wanted}” nie trafiło do okna, są {names}')
+    # „Dodaj” zaznacza tylko tę jedną pozycję, więc suma jest prawdziwa.
+    for path in [path for path in paths if path.endswith(('/pranie-tapicerki-meblowej-wroclaw', '/pranie-kanapy-i-naroznika-wroclaw'))]:
+        screen.open(path)
+        add = page.locator('.priceAdd').nth(2)
+        wanted = add.get_attribute('data-pozycja')
+        add.click()
+        page.locator('dialog .priceRow.picked').first.wait_for()
+        names = page.locator('dialog .priceRow.picked').evaluate_all('rows => rows.map(row => row.dataset.nazwa)')
+        screen.check(names == [wanted], f'{path}: po „Dodaj” przy „{wanted}” w oknie są {names}')
 
 
 def price_list(screen):
@@ -250,6 +253,11 @@ def cookies(browser):
     first.open('/')
     box = first.page.locator('#zgoda')
     first.check(box.is_visible() and not first.outside, f'przed odpowiedzią o cookies strona pyta i nic nie wysyła na zewnątrz: {first.outside[:3]}')
+    # Okienko idzie w dół razem z dolnym paskiem, ale strona przez to nie skacze. Mierzy to tylko Chromium.
+    jumps = first.page.evaluate("""() => new Promise(done => { let sum = 0;
+        new PerformanceObserver(list => list.getEntries().forEach(entry => sum += entry.value)).observe({ type: 'layout-shift', buffered: true });
+        scrollTo(0, 1500); setTimeout(() => done(sum), 900); })""")
+    first.check(jumps < 0.01, f'strona główna skacze przy wczytywaniu i przewijaniu: CLS {jumps:.3f}')
     box.locator('[data-zgoda=nie]').click()
     first.open('/cennik')
     first.check(box.is_hidden() and not first.outside, f'odmowa cookies nie została zapamiętana: {first.outside[:3]}')

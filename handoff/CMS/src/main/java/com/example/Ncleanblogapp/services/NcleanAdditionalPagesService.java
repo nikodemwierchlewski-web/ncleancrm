@@ -95,6 +95,19 @@ public class NcleanAdditionalPagesService {
         return sections;
     }
 
+    /** Treść podstrony z cenami z cennika mebli tam, gdzie są powtórzone. */
+    public String body(NcleanAdditionalPages page) {
+        String body = page.getPageBody();
+        if (body == null || !body.contains("data-cena")) return body;
+        var furniture = getAdditionalPageByDocumentUrl(ServicePages.FURNITURE.slug());
+        return furniture == null ? body : ServicePages.withPrices(body, ServicePages.priceList(furniture.getPageBody()));
+    }
+
+    /** Strona kanap powstaje dopiero po wgraniu treści. Do tego czasu jej tematy prowadzą na stronę mebli. */
+    public ServicePages.ServicePage published(ServicePages.ServicePage service) {
+        return service == ServicePages.SOFAS && !exists(service.slug()) ? ServicePages.FURNITURE : service;
+    }
+
     // Usuwanie podstrony
     @Transactional(rollbackOn = Exception.class)
     public void deleteNcleanAdditionalPage(Long id){

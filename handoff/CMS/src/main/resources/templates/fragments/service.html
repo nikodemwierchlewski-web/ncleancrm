@@ -1,8 +1,8 @@
 <!--/* Usługa na stronie głównej: kafelek z cenami oraz przebieg i pytania. Podgląd w panelu pokazuje to samo. */-->
 <article th:fragment="tile(service, big)" class="service" th:id="${service.offer().offcanvasOption}" th:classappend="${big} ? 'service--big'" th:with="art=${service.art()}, page=${service.page()}">
   <div class="servicePhoto" th:if="${art.photo() != null}">
-    <img th:src="@{'/uploads/mini/800/' + ${art.photo()}}" th:srcset="@{'/uploads/mini/320/' + ${art.photo()}} + ' 320w, ' + @{'/uploads/mini/800/' + ${art.photo()}} + ' 800w'"
-      th:sizes="${big} ? '(min-width: 48rem) 34rem, 100vw' : '(min-width: 48rem) 22rem, 7rem'" th:alt="${art.alt()}" width="800" height="600" loading="lazy" decoding="async" />
+    <img th:src="@{'/uploads/mini/800/' + ${art.photo()}}" th:srcset="${art.photoSizes()}"
+      th:sizes="${big} ? '(min-width: 48rem) 34rem, 100vw' : '(min-width: 64rem) 16rem, (min-width: 48rem) 22rem, 7rem'" th:alt="${art.alt()}" width="800" height="600" loading="lazy" decoding="async" />
   </div>
   <div class="servicePhoto servicePhoto--icon" th:if="${art.photo() == null}"><i class="i" th:classappend="'i-' + ${art.icon()}"></i></div>
   <div class="serviceText">
@@ -43,6 +43,7 @@
         </ul>
       </th:block>
       <p th:if="${page != null}"><a th:href="@{${page.path()}}" th:text="|${service.name()} Wrocław: ceny i zdjęcia|">Strona usługi</a></p>
+      <p th:if="${sofasPage and page?.key() == 'meble'}"><a th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Pranie kanapy i narożnika Wrocław: ceny i schnięcie</a></p>
     </div>
     <!--/* W panelu pytania mają numery, na stronie są zbędne. */-->
     <dl th:unless="${#lists.isEmpty(offer.offerqa)}" th:with="numer='^[0-9]+[.] *'">

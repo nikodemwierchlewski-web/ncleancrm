@@ -22,4 +22,17 @@ class SitePhotosTest {
         assertNull(SitePhotos.share(List.of(), html, name -> false));
         assertNull(SitePhotos.share(List.of(), null, name -> true));
     }
+
+    @Test void phoneGetsTheSmallestPhotoThatIsEnough() {
+        assertEquals("/uploads/mini/320/a%20b.jpg 320w, /uploads/mini/560/a%20b.jpg 560w, /uploads/mini/800/a%20b.jpg 800w", SitePhotos.sizes("a b.jpg"));
+        assertNull(SitePhotos.sizes(null));
+    }
+
+    @Test void sofaPageShowsOnlySofasFromTheFurniturePhotos() {
+        var photos = List.of("/uploads/kanapa.jpg", "/uploads/kanapa.jpg", "/uploads/usunieta.jpg", "/uploads/pranie-tapicerki-meblowej-wroclaw-psie-pole_1.jpg",
+            "/uploads/pranie-tapicerki-meblowej-wroclaw-krzyki_4_x.jpg", "/uploads/pranie-tapicerki-meblowej-wroclaw-krzyki_7_x.jpg");
+        assertEquals(List.of("/uploads/kanapa.jpg", "/uploads/pranie-tapicerki-meblowej-wroclaw-krzyki_7_x.jpg"),
+            SitePhotos.gallery(ServicePages.SOFAS, photos, name -> !name.startsWith("usunieta")));
+        assertEquals(4, SitePhotos.gallery(ServicePages.FURNITURE, photos, name -> !name.startsWith("usunieta")).size());
+    }
 }

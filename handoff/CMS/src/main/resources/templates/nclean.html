@@ -135,7 +135,7 @@
       <section class="band band--mist" id="Aktualnosci" th:unless="${#lists.isEmpty(posts)}">
         <h2>Nasze realizacje i porady</h2>
         <ul class="rail" tabindex="0" aria-label="Wpisy, przewiń w bok" data-szyna>
-          <li th:each="post : ${posts}"><article th:replace="~{fragments/post-card.html :: card(${post.htmlUrl}, ${post.imageFilePath}, ${post.imageAlt}, ${post.title}, ${post.summary}, ${post.formattedCreatedAt})}"></article></li>
+          <li th:each="post : ${posts}"><article th:replace="~{fragments/post-card.html :: card(${post.htmlUrl}, ${post.imageFilePath}, ${post.imageSizes}, '(min-width: 30rem) 21rem, 74vw', ${post.imageAlt}, ${post.title}, ${post.summary}, ${post.formattedCreatedAt})}"></article></li>
         </ul>
         <p class="allPrices"><a class="btn btn--line" th:href="@{/blog}">Wszystkie wpisy</a></p>
       </section>
@@ -145,8 +145,8 @@
           <h2 id="gdzie">Mobilne pranie tapicerki we Wrocławiu i okolicach</h2>
           <p>
             Skutecznie usuwamy plamy, zapachy i alergeny, przywracając świeżość meblom i wnętrzu auta. Pracujemy u klienta. Pierzemy
-            <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy}">kanapy</a>,
-            <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-naroznika}">narożniki</a>,
+            <a th:href="${sofasPage} ? '/wroclaw/pranie-kanapy-i-naroznika-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy'">kanapy, sofy, wersalki i narożniki</a>,
+            <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">fotele i krzesła</a>,
             <a th:href="${mattressesPage} ? '/wroclaw/pranie-materacy-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca'">materace</a>,
             <th:block th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">dywany i wykładziny</a></th:block><th:block th:unless="${carpetsPage}">dywany i wykładziny</th:block>
             oraz <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">tapicerkę samochodową</a>.

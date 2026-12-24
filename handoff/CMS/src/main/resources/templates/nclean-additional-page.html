@@ -4,8 +4,8 @@
     <th:block th:replace="~{fragments/site.html :: headTags(${ncleanAdditionalPages.documentTitle}, ${ncleanAdditionalPages.documentDescription}, ${'/wroclaw/' + ncleanAdditionalPages.documentUrl}, ${shareImage})}"></th:block>
     <meta name="keywords" th:unless="${#strings.isEmpty(ncleanAdditionalPages.documentKeywords)}" th:content="${ncleanAdditionalPages.documentKeywords}" />
     <th:block th:unless="${#lists.isEmpty(pairs)}" th:with="pair=${pairs[0]}">
-      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.after()}}" />
-      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.before()}}" />
+      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.after()}}" th:attr="imagesrcset=${pair.afterSizes()}" imagesizes="24rem" />
+      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.before()}}" th:attr="imagesrcset=${pair.beforeSizes()}" imagesizes="24rem" />
     </th:block>
   </head>
   <body>
@@ -26,7 +26,7 @@
       <!--/* Ceny na stronach dzielnic pochodzą ze stron usług, tutaj się ich nie wpisuje. */-->
       <section class="band quoteBox" th:classappend="${look.mistPrices()} ? 'band--mist'" th:if="${districtPrices != null}">
         <h2>Ile kosztuje pranie tapicerki?</h2>
-        <p>Pranie kanapy, narożnika, foteli i krzeseł, a także pranie materaca wyceniamy za sztukę. W aucie liczymy fotel, tylną kanapę albo komplet tapicerki. Dojazd gratis, a dokładną cenę podamy po zdjęciach.</p>
+        <p><th:block th:unless="${sofasPage}">Pranie kanapy i narożnika</th:block><a th:if="${sofasPage}" th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Pranie kanapy i narożnika</a>, foteli i krzeseł, a także pranie materaca wyceniamy za sztukę. W aucie liczymy fotel, tylną kanapę albo komplet tapicerki. Dojazd gratis, a dokładną cenę podamy po zdjęciach.</p>
         <div class="quoteServices">
           <div th:each="s : ${districtPrices}">
             <h3 th:text="${s.key.name()}">Usługa</h3>

@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest
-@ContextConfiguration(classes={com.example.Ncleanblogapp.config.WebConfig.class,WebSecurityConfig.class,SeoFilter.class,SitemapController.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class,MyErrorController.class,FooterLinksAdvice.class})
+@ContextConfiguration(classes={com.example.Ncleanblogapp.config.WebConfig.class,WebSecurityConfig.class,SeoFilter.class,SitemapController.class,ThumbnailService.class,HomeController.class,PostController.class,AccountController.class,NcleanAdditionalPagesController.class,LoginController.class,MyErrorController.class,FooterLinksAdvice.class})
 class SeoTest {
     static final String FURNITURE="/wroclaw/pranie-tapicerki-meblowej-wroclaw";
     @Autowired MockMvc mvc;
@@ -38,6 +38,11 @@ class SeoTest {
     @MockitoBean EmailNarcoClientsService clients;
     @MockitoBean OfferService offers;
     @MockitoBean PostRepository repository;
+
+    @BeforeEach void pagesKeepTheirRules() {
+        when(pages.body(org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
+        when(pages.published(org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
+    }
 
     @ParameterizedTest @CsvSource({
         "/uslugi/pranie-tapicerki-meblowej,301,"+FURNITURE,
@@ -257,8 +262,9 @@ class SeoTest {
         assertEquals("Pranie Gaj </script><b>",district.get(0).get("itemListElement").get(2).get("name").asText());
     }
 
-    @ParameterizedTest @CsvSource({"polerowanie-lamp-krzyki,Renault,reflektory","pranie-tapicerki-nie-zawsze,Pranie foteli samochodowych,auta","pranie-narożnika,Po dzieciach,meble"})
-    void postsLeadToTheirService(String url,String title,String key) throws Exception {
+    @ParameterizedTest @CsvSource({"polerowanie-lamp-krzyki,Renault,reflektory,true","pranie-tapicerki-nie-zawsze,Pranie foteli samochodowych,auta,true","pranie-narożnika,Po dzieciach,meble,false","pranie-narożnika,Po dzieciach,kanapy,true","pranie-tapicerki,Pranie w domu,meble,true"})
+    void postsLeadToTheirService(String url,String title,String key,boolean sofaPage) throws Exception {
+        when(pages.exists("pranie-kanapy-i-naroznika-wroclaw")).thenReturn(sofaPage);
         var post=new Post();
         var author=new Account();
         author.setFirstName("Test");
@@ -353,6 +359,37 @@ class SeoTest {
         String html=mvc.perform(get("/wroclaw/pranie-materacy-wroclaw")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertEquals("Pranie materacy Wrocław",graph(html).get(0).get("name").asText());
         assertFalse(html.contains("quoteBox"));
+    }
+
+    @Test void sofaPageTakesPricesAndPhotosFromFurnitureAndLinksWaitForIt() throws Exception {
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        String slug="pranie-kanapy-i-naroznika-wroclaw", own="href=\"/wroclaw/"+slug+"\"";
+        String before=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(before.contains("href=\"/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy\"") && before.contains(">Meble i narożniki</a>") && !before.contains(own),before);
+        when(pages.exists(slug)).thenReturn(true);
+        String after=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertEquals(3,after.split(own,-1).length-1,"menu, akapit o dojeździe i stopka");
+        assertTrue(after.contains(">Tapicerka meblowa</a>"));
+
+        var sofas=page(slug,"Pranie kanapy i narożnika Wrocław | NCLEAN");
+        sofas.setPageBody("<h1>Kanapy</h1><p>Mały <span data-cena=\"Narożnik mały\">od 1 zł</span>, <b data-cena=\"Narożnik mały\">Od 1 zł</b>, <i data-cena=\"Bez pozycji\">od 7 zł</i></p>");
+        var furniture=page("pranie-tapicerki-meblowej-wroclaw","Meble | NCLEAN");
+        furniture.setPageBody("<div class=\"nclean-price-grid\">"+card("Narożnik mały","","Od 130 zł")+"</div>");
+        when(pages.getAdditionalPageByDocumentUrl(slug)).thenReturn(sofas);
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
+        var offer=offer("pranie-tapicerki-meblowej","MEBLE");
+        offer.setImgRel(List.of("/uploads/naroznik.jpg","/uploads/pranie-tapicerki-meblowej-wroclaw-psie-pole_1.jpg"));
+        when(offers.getAllOffers()).thenReturn(List.of(offer));
+        when(files.has(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        String html=mvc.perform(get("/wroclaw/"+slug)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals("Pranie kanapy i narożnika Wrocław",graph(html).get(0).get("name").asText());
+        assertTrue(html.contains("Mały <span>od 130 zł</span>, <b>Od 130 zł</b>, <i>od 7 zł</i>"),html);
+        assertTrue(html.contains("/uploads/mini/320/naroznik.jpg") && !html.contains("psie-pole_1"),html);
+        assertTrue(html.contains("href=\"/?usluga=kanapy#Kontakt\""),html);
+        // Zanim powstanie strona mebli, zostają ceny wpisane w treść.
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(null);
+        assertTrue(mvc.perform(get("/wroclaw/"+slug)).andReturn().getResponse().getContentAsString().contains("od 1 zł"));
     }
 
     @Test void blogSearchAndPagesStayOnBlog() throws Exception {
@@ -478,7 +515,7 @@ class SeoTest {
         assertFalse(html.contains("z3.jpg"));
         assertTrue(html.contains("Pokaż wszystkie zdjęcia (9)") && html.contains("https://www.youtube.com/watch?v=abc123"));
         assertTrue(html.contains("alt=\"Pranie tapicerki meblowej, realizacja 1\""));
-        assertEquals(9,html.split("/uploads/mini/320/",-1).length-1);
+        assertEquals(9,html.split("src=\"/uploads/mini/320/",-1).length-1);
         // Bez sekcji ze zdjęciami galeria trafia na koniec, a strona wczytuje się cała.
         furniture.setPageBody("<h1>x</h1><p id=\"dalej\">Dalej</p>");
         html=mvc.perform(get(FURNITURE)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

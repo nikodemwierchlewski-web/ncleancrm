@@ -60,16 +60,23 @@
 
 .houseLine {
   position: absolute;
-  inset: 0 auto 0 var(--x);
-  width: 4px;
-  margin-left: -2px;
-  background: #fff;
+  inset: 0;
+  // Procent liczy się od szerokości zdjęcia, a przesunięcie nie zmienia układu strony.
+  transform: translateX(var(--x));
   pointer-events: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -2px;
+    width: 4px;
+    background: #fff;
+  }
 
   span {
     position: absolute;
     top: 60%;
-    left: 50%;
+    left: 0;
     display: grid;
     place-items: center;
     width: 3.5rem;

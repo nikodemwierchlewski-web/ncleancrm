@@ -281,11 +281,12 @@
   font-size: 0.875rem;
   line-height: 1.45;
   box-shadow: 0 10px 34px rgb(6 40 61 / 0.35);
-  transition: bottom 0.2s;
+  transition: transform 0.2s;
 
-  // Póki dolny pasek jest schowany, okienko nie wisi w połowie małego ekranu.
+  // Póki dolny pasek jest schowany, okienko nie wisi w połowie małego ekranu. Przesuwa je transform,
+  // bo zmianę „bottom” Google liczy jako skakanie strony (CLS).
   body:has(.bar--off:not(:focus-within)) & {
-    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    transform: translateY(var(--bar));
   }
 
   a {

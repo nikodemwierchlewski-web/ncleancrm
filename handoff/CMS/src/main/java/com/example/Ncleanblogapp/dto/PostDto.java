@@ -5,6 +5,7 @@ import java.util.List;
 import org.jsoup.Jsoup;
 
 import com.example.Ncleanblogapp.models.Post;
+import com.example.Ncleanblogapp.services.SitePhotos;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -46,6 +47,11 @@ public class PostDto {
         this.imageAlt = post.getImageAlt();
         String description = post.getHtmlDescription();
         this.summary = description == null || description.isBlank() ? this.body : description;
+    }
+
+    /** Rozmiary zdjęcia do atrybutu srcset. */
+    public String getImageSizes() {
+        return SitePhotos.sizes(imageFilePath);
     }
 }
 

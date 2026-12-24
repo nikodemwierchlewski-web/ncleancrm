@@ -93,6 +93,7 @@ public final class PageLook {
         if (html == null || html.isBlank()) return "";
         String quote = quote(key);
         Element body = parse(html);
+        body.select("img[sizes]").attr("sizes", "(min-width: 48rem) 44rem, 92vw");
         for (Element heading : body.select("h1")) heading.tagName("h2");
         parts(body, quote);
         for (Element section : body.select("section")) {
@@ -179,11 +180,11 @@ public final class PageLook {
     static void photos(Element body) {
         for (Element image : body.select("img[src]")) {
             String source = image.attr("src").replaceFirst("^(?:\\.\\./)+", "/");
-            Matcher own = Pattern.compile("^(?:https?://(?:www\\.)?nclean\\.pl)?/uploads/([^/?#]+\\.(?i:jpe?g|png|webp))$").matcher(source);
+            Matcher own = Pattern.compile("^(?:https?://(?:www\\.)?nclean\\.pl)?/(?:uploads|images)/([^/?#]+\\.(?i:jpe?g|png|webp))$").matcher(source);
             if (!own.matches()) continue;
             image.attr("src", "/uploads/mini/800/" + own.group(1))
-                .attr("srcset", "/uploads/mini/320/" + own.group(1) + " 320w, /uploads/mini/800/" + own.group(1) + " 800w")
-                .attr("sizes", "(min-width: 48rem) 34rem, 100vw").attr("loading", "lazy").attr("decoding", "async").removeAttr("title");
+                .attr("srcset", SitePhotos.srcset(own.group(1).replace(" ", "%20")))
+                .attr("sizes", "(min-width: 62rem) 34rem, 92vw").attr("loading", "lazy").attr("decoding", "async").removeAttr("title");
             if (image.closest("a") == null) image.wrap("<a href=\"/uploads/" + own.group(1) + "\"></a>");
         }
     }
@@ -229,7 +230,11 @@ public final class PageLook {
             boolean facts = grid.hasClass("nclean-facts"), cards = grid.children().stream().anyMatch(cell -> cell.is("div") && !style(cell, "border-left").isEmpty());
             String kind = null;
             for (Element cell : grid.children()) {
-                if (cell.is("figure")) kind = "shots";
+                if (cell.is("figure")) {
+                    kind = "shots";
+                    // Dwa zdjęcia obok siebie, także na telefonie.
+                    cell.select("img[sizes]").attr("sizes", "(min-width: 48rem) 34rem, 46vw");
+                }
                 else if (cell.is("a") && !style(cell, "border-left").isEmpty()) kind = "linkCards";
                 else if (cards) kind = "cards";
                 else if (!background(cell).isEmpty()) kind = facts ? "facts" : "points";

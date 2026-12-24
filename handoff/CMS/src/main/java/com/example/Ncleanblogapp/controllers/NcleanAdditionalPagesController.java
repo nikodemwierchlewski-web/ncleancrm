@@ -42,6 +42,8 @@ public class NcleanAdditionalPagesController {
     @Autowired
     private FileService fileService;
     @Autowired
+    private com.example.Ncleanblogapp.services.ThumbnailService thumbnails;
+    @Autowired
     private com.example.Ncleanblogapp.services.OfferService offerService;
 
 
@@ -136,11 +138,10 @@ public class NcleanAdditionalPagesController {
         // Zdjęcia i film z panelu usług.
         var offer = service == null ? null : offerService.getAllOffers().stream()
             .filter(other -> service.offer().equals(other.getOffcanvasOption())).findFirst().orElse(null);
-        List<String> gallery = offer == null ? List.of() : offer.getImgRel().stream().distinct()
-            .filter(path -> fileService.has(path.replace("/uploads/", ""))).toList();
+        List<String> gallery = offer == null ? List.of() : SitePhotos.gallery(service, offer.getImgRel(), fileService::has);
         var pairs = service == null ? List.<SitePhotos.Pair>of() : SitePhotos.of(service, fileService::has);
         model.addAttribute("service", service).addAttribute("area", ServicePages.area(searchedPage))
-            .addAttribute("look", PageLook.of(searchedPage.getPageBody(), service == null ? null : service.key(), district, !gallery.isEmpty()))
+            .addAttribute("look", PageLook.of(thumbnails.sized(ncleanAdditionalPagesService.body(searchedPage)), service == null ? null : service.key(), district, !gallery.isEmpty()))
             .addAttribute("pairs", pairs).addAttribute("shareImage", SitePhotos.share(pairs, String.join(" ", gallery) + " " + searchedPage.getPageBody(), fileService::has))
             .addAttribute("gallery", gallery).addAttribute("video", offer == null ? null : offer.getOffcanvasYoutubeUrl());
         if (district) {

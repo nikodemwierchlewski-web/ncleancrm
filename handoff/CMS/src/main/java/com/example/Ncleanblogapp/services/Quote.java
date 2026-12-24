@@ -35,6 +35,8 @@ public final class Quote {
         add(TILES, "dywany", "Dywan", ServicePages.CARPETS, "dywan", "");
         add(TILES, "reflektory", "Reflektory", ServicePages.HEADLIGHTS, "", "");
         add(OTHERS, "fotele", null, ServicePages.FURNITURE, "", "^fotel|krzes");
+        // Strona kanap i narożników: klient sam wybiera, co ma, więc nic nie jest zaznaczone z góry.
+        add(OTHERS, "kanapy", null, ServicePages.FURNITURE, "", "kanap|sof|narożnik");
         add(OTHERS, "meble", null, ServicePages.FURNITURE, "", "kanap|sof|narożnik|^fotel|materac");
     }
     private static final Pattern POPULAR = pattern("kanap|sof|narożnik (?:mały|duży)|^fotel$|materac|komplet tapicerki|^polerowanie");

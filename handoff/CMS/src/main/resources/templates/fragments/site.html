@@ -37,7 +37,8 @@
     <nav class="menu" id="menu" aria-label="Menu główne">
       <a class="nav-link" th:href="@{'/#Uslugi'}">Usługi</a>
       <ul class="menuServices">
-        <li><a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">Meble i narożniki</a></li>
+        <li th:if="${sofasPage}"><a th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Kanapy i narożniki</a></li>
+        <li><a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}" th:text="${sofasPage} ? 'Tapicerka meblowa' : 'Meble i narożniki'">Meble i narożniki</a></li>
         <li><a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">Tapicerka w aucie</a></li>
         <li th:if="${mattressesPage}"><a th:href="@{/wroclaw/pranie-materacy-wroclaw}">Materace</a></li>
         <li th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">Dywany i wykładziny</a></li>
@@ -74,6 +75,7 @@
   <h2 id="uslugiCeny">Usługi i ceny</h2>
   <ul class="linkCards">
     <li><a class="linkCard" th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}"><strong>Pranie tapicerki meblowej</strong> Kanapy, narożniki, fotele i krzesła.</a></li>
+    <li th:if="${sofasPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}"><strong>Pranie kanapy i narożnika</strong> Ceny, zdjęcia i czas schnięcia.</a></li>
     <li><a class="linkCard" th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}"><strong>Pranie tapicerki samochodowej</strong> Fotele, tylna kanapa, podłoga i czyszczenie samochodu w środku.</a></li>
     <li th:if="${mattressesPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-materacy-wroclaw}"><strong>Pranie materacy</strong> Z jednej lub z obu stron.</a></li>
     <li th:if="${carpetsPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}"><strong>Pranie dywanów i wykładzin</strong> W domu, biurze i lokalu.</a></li>
@@ -108,6 +110,7 @@
       <h2 id="footUslugi">Usługi</h2>
       <ul>
         <li><a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">Pranie tapicerki meblowej</a></li>
+        <li th:if="${sofasPage}"><a th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Pranie kanapy i narożnika</a></li>
         <li><a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">Czyszczenie samochodu</a></li>
         <li><a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerowanie reflektorów</a></li>
         <li><a th:href="${carpetsPage} ? '/wroclaw/pranie-dywanow-i-wykladzin-wroclaw' : '/#pranie-dywanów-i-wykładzin'">Pranie dywanów i wykładzin</a></li>

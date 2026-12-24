@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.springframework.web.util.UriUtils;
 
@@ -18,13 +19,22 @@ import com.example.Ncleanblogapp.services.ServicePages.ServicePage;
  */
 public final class SitePhotos {
     /** Dwa zdjęcia tej samej rzeczy z tego samego miejsca. label to podpis przycisku, name wchodzi do opisu zdjęcia. */
-    public record Pair(ServicePage service, String label, String name, String before, String after) { }
+    public record Pair(ServicePage service, String label, String name, String before, String after) {
+        public String beforeSizes() { return sizes(before); }
+        public String afterSizes() { return sizes(after); }
+    }
     /** Obrazek usługi: zdjęcie z opisem albo sama ikona. */
-    public record Art(String photo, String alt, String icon) { }
+    public record Art(String photo, String alt, String icon) {
+        public String photoSizes() { return sizes(photo); }
+    }
 
     private static final List<Pair> PAIRS = List.of(
         new Pair(ServicePages.FURNITURE, "Narożnik", "Narożnik",
             "pranie-tapicerki-meblowej-wroclaw-srodmiescie_7_c2f7a6da.jpg", "pranie-tapicerki-meblowej-wroclaw-srodmiescie_8_6e892121.jpg"),
+        new Pair(ServicePages.SOFAS, "Cały narożnik", "Narożnik",
+            "pranie-tapicerki-meblowej-wroclaw-srodmiescie_7_c2f7a6da.jpg", "pranie-tapicerki-meblowej-wroclaw-srodmiescie_8_6e892121.jpg"),
+        new Pair(ServicePages.SOFAS, "Plamy na siedzisku", "Siedzisko narożnika z plamami",
+            "pranie-tapicerki-meblowej-wroclaw-srodmiescie_4_d495b42c.jpg", "pranie-tapicerki-meblowej-wroclaw-srodmiescie_11_7e4e6fd2.jpg"),
         new Pair(ServicePages.CARS, "Tapicerka auta", "Tylna kanapa w aucie",
             "efbbaa89-4967-4e05-8c8c-d55c464c843d_14.webp", "6dc012b1-5cf5-438d-9a99-5bb07139ee31_15.webp"),
         new Pair(ServicePages.HEADLIGHTS, "Reflektory", "Reflektor",
@@ -43,6 +53,9 @@ public final class SitePhotos {
 
     private static final Pattern PHOTO = Pattern.compile("/(?:uploads|images)/(?:mini/\\d+/)?([^\"'\\s/?#]+)");
 
+    /** Zdjęcia mebli z panelu, na których są krzesła i fotelik. Strona kanap ich nie pokazuje. */
+    private static final Pattern NOT_SOFA = Pattern.compile("meblowej-wroclaw-(?:psie-pole|krzyki_[45]_|fabryczna_(?:9c28e75b|2_))");
+
     private SitePhotos() { }
 
     /** Zdjęcie do podglądu linku na Facebooku i w komunikatorach: efekt pracy albo pierwsze zdjęcie z treści. null to logo. */
@@ -50,6 +63,16 @@ public final class SitePhotos {
         if (!pairs.isEmpty()) return mini(pairs.get(0).after());
         return PHOTO.matcher(html == null ? "" : html).results().map(found -> UriUtils.decode(found.group(1), UTF_8))
             .filter(exists).findFirst().map(SitePhotos::mini).orElse(null);
+    }
+
+    /** Wszystkie rozmiary zdjęcia do atrybutu srcset. Przeglądarka bierze najmniejszy, który wystarczy na jej ekran. */
+    public static String sizes(String photo) {
+        return photo == null ? null : srcset(UriUtils.encodePathSegment(photo, UTF_8));
+    }
+
+    /** name: nazwa pliku zapisana już tak jak w adresie. */
+    static String srcset(String name) {
+        return ThumbnailService.WIDTHS.stream().map(width -> "/uploads/mini/" + width + "/" + name + " " + width + "w").collect(Collectors.joining(", "));
     }
 
     private static String mini(String photo) {
@@ -64,6 +87,12 @@ public final class SitePhotos {
 
     public static List<Pair> of(ServicePage service, Predicate<String> exists) {
         return PAIRS.stream().filter(pair -> pair.service() == service && exists.test(pair.before()) && exists.test(pair.after())).toList();
+    }
+
+    /** Galeria realizacji na stronie usługi, bez powtórzeń i bez zdjęć usuniętych z dysku. */
+    public static List<String> gallery(ServicePage service, List<String> photos, Predicate<String> exists) {
+        return photos.stream().distinct().filter(path -> exists.test(path.replace("/uploads/", "")))
+            .filter(path -> service != ServicePages.SOFAS || !NOT_SOFA.matcher(path).find()).toList();
     }
 
     public static Art art(Offer offer, Predicate<String> exists) {

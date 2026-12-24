@@ -1,5 +1,6 @@
-<!--/* Karta wpisu na stronie głównej i na blogu. Link z tytułu obejmuje całą kartę (.postCard). */-->
-<article class="postCard" th:fragment="card(url, photo, alt, title, text, date)">
+<!--/* Karta wpisu na stronie głównej i na blogu. Link z tytułu obejmuje całą kartę (.postCard).
+       width: szerokość zdjęcia na ekranie, inna w przewijanym rzędzie i na liście. */-->
+<article class="postCard" th:fragment="card(url, photo, photoSizes, width, alt, title, text, date)">
   <img
     class="postPhoto"
     th:if="${photo != null}"
@@ -8,6 +9,8 @@
     width="800"
     height="600"
     th:src="@{'/uploads/mini/800/' + ${photo}}"
+    th:srcset="${photoSizes}"
+    th:sizes="${width}"
     th:alt="${alt ?: title}"
   />
   <div>

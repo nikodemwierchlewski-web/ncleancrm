@@ -32,7 +32,7 @@
           </form>
         </details>
         <div class="postList" th:unless="${#lists.isEmpty(posts)}">
-          <th:block th:each="post : ${posts}"><article th:replace="~{fragments/post-card.html :: card(${post.htmlUrl}, ${post.imageFilePath}, ${post.imageAlt}, ${post.title}, ${post.summary}, ${post.formattedCreatedAt})}"></article></th:block>
+          <th:block th:each="post : ${posts}"><article th:replace="~{fragments/post-card.html :: card(${post.htmlUrl}, ${post.imageFilePath}, ${post.imageSizes}, '(min-width: 48rem) 22rem, 11rem', ${post.imageAlt}, ${post.title}, ${post.summary}, ${post.formattedCreatedAt})}"></article></th:block>
         </div>
         <p th:if="${#lists.isEmpty(posts)}">Nie ma takich wpisów. <a th:href="@{/blog}">Pokaż wszystkie</a></p>
         <nav aria-label="Strony bloga" th:if="${totalPages != null and totalPages > 1}">

@@ -20,7 +20,7 @@ public final class ServicePages {
         /** Nagłówek w „Jak pracujemy” na stronie głównej. Inne słowa niż na kafelku, bo klienci szukają też tych. */
         public String cleaning() { return CLEANING.get(key); }
     }
-    private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace");
+    private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace", "kanapy", "Kanapy i narożniki");
     private static final Map<String, String> CLEANING = Map.of("meble", "Pranie kanap, narożników i foteli", "auta", "Czyszczenie samochodu w środku",
         "reflektory", "Regeneracja lamp samochodowych", "dywany", "Czyszczenie dywanów i wykładzin", "materac", "Czyszczenie materacy");
     public record Price(String name, String amount) { }
@@ -30,7 +30,10 @@ public final class ServicePages {
     public static final ServicePage HEADLIGHTS = new ServicePage("reflektory", "Polerowanie-reflektorow-wroclaw", "Polerowanie reflektorów", "polerowanie-reflektorów");
     public static final ServicePage CARPETS = new ServicePage("dywany", "pranie-dywanow-i-wykladzin-wroclaw", "Pranie dywanów i wykładzin", "pranie-dywanów-i-wykładzin");
     public static final ServicePage MATTRESSES = new ServicePage("materac", "pranie-materacy-wroclaw", "Pranie materacy", "pranie-materacy");
-    private static final List<ServicePage> ALL = List.of(FURNITURE, CARS, HEADLIGHTS, CARPETS, MATTRESSES);
+    /** Część mebli z własną stroną, bo o kanapę i narożnik klienci pytają najczęściej. Zdjęcia i ceny ma wspólne z meblami. */
+    public static final ServicePage SOFAS = new ServicePage("kanapy", "pranie-kanapy-i-naroznika-wroclaw", "Pranie kanapy i narożnika", FURNITURE.offer());
+    /** Meble przed kanapami: kafelek usługi prowadzi do pierwszej pasującej strony. */
+    private static final List<ServicePage> ALL = List.of(FURNITURE, SOFAS, CARS, HEADLIGHTS, CARPETS, MATTRESSES);
 
     private static final String SITE = "https://nclean.pl";
     private static final String BUSINESS = SITE + "/#firma";
@@ -61,7 +64,8 @@ public final class ServicePages {
         String text = (post.getHtmlUrl() + " " + post.getTitle()).toLowerCase(Locale.ROOT);
         if (text.contains("reflektor") || text.contains("lamp")) return HEADLIGHTS;
         if (text.contains("samochod")) return CARS;
-        if (text.contains("kanap") || text.contains("narożnik") || text.contains("tapicerk")) return FURNITURE;
+        if (text.contains("kanap") || text.contains("narożnik")) return SOFAS;
+        if (text.contains("tapicerk")) return FURNITURE;
         if (text.contains("materac")) return MATTRESSES;
         return null;
     }
@@ -108,6 +112,25 @@ public final class ServicePages {
         if (body == null) return List.of();
         return org.jsoup.Jsoup.parseBodyFragment(body).select(".nclean-price-grid > *").stream()
             .map(ServicePages::priceItem).filter(java.util.Objects::nonNull).toList();
+    }
+
+    /**
+     * Ceny powtórzone na innych stronach bierzemy z cennika mebli, żeby zmiana w panelu wystarczyła w jednym miejscu.
+     * Miejsce na cenę ma w treści data-cena z nazwą pozycji. Gdy pozycji nie ma, zostaje cena wpisana w treść.
+     */
+    public static String withPrices(String body, List<PriceItem> items) {
+        if (body == null || !body.contains("data-cena") || items.isEmpty()) return body;
+        var document = org.jsoup.Jsoup.parseBodyFragment(body);
+        document.outputSettings().prettyPrint(false);
+        for (var place : document.select("[data-cena]")) {
+            for (var item : items) {
+                if (!item.name().equalsIgnoreCase(place.attr("data-cena"))) continue;
+                boolean small = place.text().startsWith("od ");
+                place.text(small && item.amount().startsWith("Od ") ? "od " + item.amount().substring(3) : item.amount());
+            }
+            place.removeAttr("data-cena");
+        }
+        return document.body().html();
     }
 
     /** Jedna karta cennika albo null, gdy nie ma w niej nazwy i kwoty. */

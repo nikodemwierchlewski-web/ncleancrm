@@ -105,6 +105,18 @@ class PageLookTest {
         assertFalse(body.html().contains("notatka") || body.html().contains("style="),body.html());
     }
 
+    @Test void photosFromThePanelFitTheScreen() {
+        String photo="<img src=\"../images/a%20b.jpg\" alt=\"Kanapa\">", frame="<div style=\"overflow: hidden !important\">"+photo+"</div>";
+        var alone=all(PageLook.of(page("<section><h2>Zdjęcie</h2>"+frame+"</section>"),null,false,false)).selectFirst("img");
+        assertEquals("/uploads/mini/800/a%20b.jpg",alone.attr("src"));
+        assertTrue(alone.attr("srcset").contains("/uploads/mini/560/a%20b.jpg 560w"));
+        assertTrue(alone.attr("sizes").endsWith(" 92vw"));
+        // Dwa zdjęcia stoją obok siebie także na telefonie, więc wystarczą mniejsze.
+        var pair=all(PageLook.of(page("<section><h2>Efekt</h2><div class=\"nclean-grid-2\">"+frame+frame+"</div></section>"),null,false,false));
+        assertEquals(2,pair.select(".shots img[sizes$=46vw]").size(),pair.html());
+        assertTrue(PageLook.article(photo,null).contains("44rem"));
+    }
+
     @Test void pageWithoutTheKnownLayoutIsShownAsItIs() {
         var look=PageLook.of("<h1>Nowa</h1><p>Treść</p>",null,false,false);
         assertNull(look.hero());

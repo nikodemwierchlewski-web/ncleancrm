@@ -51,6 +51,32 @@ class ThumbnailTest {
         assertNull(service.get("bad.jpg",320));
     }
 
+    @Test void panelPhotosGetTheirSizeSoThePageDoesNotJump() throws Exception {
+        photo("a b.jpg",300,200,"jpg");
+        when(files.load("brak.jpg")).thenThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+        assertEquals("<p><img width=\"300\" height=\"200\" src=\"https://nclean.pl/images/a%20b.jpg\" alt=\"x\"></p>",service.sized("<p><img src=\"https://nclean.pl/images/a%20b.jpg\" alt=\"x\"></p>"));
+        for(String same:java.util.List.of("<img src=\"/uploads/brak.jpg\">","<img src=\"https://example.com/uploads/a.jpg\">","<img src=\"/uploads/%zz.jpg\">","<img width=\"9\" src=\"/uploads/a%20b.jpg\">","<p>$1</p>"))
+            assertEquals(same,service.sized(same));
+        assertNull(service.sized(null));
+        assertNull(service.size(" "));
+    }
+
+    /** Telefon trzymany pionowo zapisuje zdjęcie na boku i dopisuje obrót. */
+    @Test void turnedPhonePhotoHasTheSizeSeenOnScreen() throws Exception {
+        photo("a.jpg",300,200,"jpg");
+        byte[] plain=Files.readAllBytes(dir.resolve("a.jpg"));
+        byte[] turn=java.util.HexFormat.of().parseHex("ffe10022457869660000"+"4d4d002a00000008"+"0001"+"011200030000000100060000"+"00000000");
+        int start=4+((plain[4]&255)<<8|plain[5]&255);
+        var turned=new java.io.ByteArrayOutputStream();
+        turned.write(plain,0,start);
+        turned.write(turn);
+        turned.write(plain,start,plain.length-start);
+        Files.write(dir.resolve("bok.jpg"),turned.toByteArray());
+        when(files.load("bok.jpg")).thenReturn(new FileSystemResource(dir.resolve("bok.jpg")));
+        assertEquals(new ThumbnailService.Size(200,300),service.size("bok.jpg"));
+        assertEquals(new ThumbnailService.Size(300,200),service.size("a.jpg"));
+    }
+
     @Test void heavierCopyGivesWayToOriginal() throws Exception {
         var noise=new BufferedImage(900,600,BufferedImage.TYPE_INT_RGB);
         var random=new java.util.Random(1);

@@ -25,7 +25,7 @@
               </form>
             </details>
           </div>
-          <img class="postCover" th:if="${post.imageFilePath != null}" th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}" th:alt="${post.imageAlt ?: post.title}" decoding="async" fetchpriority="high" />
+          <img class="postCover" th:if="${post.imageFilePath != null}" th:src="@{'/uploads/mini/800/' + ${post.imageFilePath}}" th:srcset="${coverSizes}" sizes="(min-width: 66rem) 44rem, 92vw" th:attr="width=${coverSize?.width()},height=${coverSize?.height()}" th:alt="${post.imageAlt ?: post.title}" decoding="async" fetchpriority="high" />
           <div class="text" th:utext="${postBody}">Treść</div>
           <th:block th:unless="${#lists.isEmpty(gallery)}">
             <h2>Galeria</h2>

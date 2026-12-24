@@ -31,6 +31,7 @@ import com.example.Ncleanblogapp.services.FormRejected;
 import com.example.Ncleanblogapp.services.PostService;
 import com.example.Ncleanblogapp.services.PageLook;
 import com.example.Ncleanblogapp.services.ServicePages;
+import com.example.Ncleanblogapp.services.SitePhotos;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -49,6 +50,9 @@ public class PostController {
     private FileService fileService;
 
     @Autowired
+    private com.example.Ncleanblogapp.services.ThumbnailService thumbnails;
+
+    @Autowired
     private com.example.Ncleanblogapp.services.NcleanAdditionalPagesService pages;
  // Show the template post for individual one post!
     @GetMapping("/blog/{htmlUrl}")
@@ -59,17 +63,20 @@ public class PostController {
             Post post = optionalPost.get();
             model.addAttribute("post", post);
             model.addAttribute("structuredData", ServicePages.post(post));
-            var service = ServicePages.related(post);
+            var topic = ServicePages.related(post);
+            var service = pages.published(topic);
             // Cennik aut nie dotyczy kabin ciężarówek.
             var servicePage = service == null || htmlUrl.contains("ciężarow") ? null : pages.getAdditionalPageByDocumentUrl(service.slug());
             model.addAttribute("service", service);
-            model.addAttribute("prices", servicePage == null ? List.of() : ServicePages.prices(servicePage.getPageBody()));
+            model.addAttribute("prices", servicePage == null ? List.of() : ServicePages.prices(pages.body(servicePage)));
             // Najpierw wpisy o tej samej usłudze, potem najnowsze.
             model.addAttribute("morePosts", postService.getAll().stream().filter(other -> !other.getId().equals(post.getId()))
-                .sorted(java.util.Comparator.comparing((Post other) -> ServicePages.related(other) != service)
+                .sorted(java.util.Comparator.comparing((Post other) -> ServicePages.related(other) != topic)
                     .thenComparing(Post::getId, java.util.Comparator.reverseOrder())).limit(3).toList());
             model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", PageLook.article(post.getBody(), service == null ? null : service.key())).addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
+            model.addAttribute("postBody", PageLook.article(thumbnails.sized(post.getBody()), service == null ? null : service.key()))
+                .addAttribute("coverSize", thumbnails.size(post.getImageFilePath())).addAttribute("coverSizes", SitePhotos.sizes(post.getImageFilePath()))
+                .addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
             model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
             return "blog-post";
         } else {
@@ -87,7 +94,9 @@ public class PostController {
             Post post = optionalPost.get();
             model.addAttribute("post", post);
             model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", PageLook.article(post.getBody(), null)).addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
+            model.addAttribute("postBody", PageLook.article(thumbnails.sized(post.getBody()), null))
+                .addAttribute("coverSize", thumbnails.size(post.getImageFilePath())).addAttribute("coverSizes", SitePhotos.sizes(post.getImageFilePath()))
+                .addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
             model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
             return "blog-post";
         } else {

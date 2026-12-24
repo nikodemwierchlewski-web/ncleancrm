@@ -22,15 +22,16 @@ public class FooterLinksAdvice {
     @Value("${nclean.crm.calendar:false}")
     private boolean calendarEnabled;
 
-    /** Linki w stopce oraz do stron dywanów i materacy, które istnieją dopiero po dodaniu ich w panelu. */
+    /** Linki w stopce oraz do stron kanap, dywanów i materacy, które istnieją dopiero po wgraniu ich treści. */
     @ModelAttribute
     public void links(HttpServletRequest request, Model model) {
-        boolean carpets = false, mattresses = false;
+        boolean sofas = false, carpets = false, mattresses = false;
         List<NcleanAdditionalPagesDto> footer = List.of();
         Object error = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         // Strona z błędem 500 nie pyta bazy, bo właśnie baza mogła zawieść.
         if (!(error instanceof Integer status && status >= 500)) {
             try {
+                sofas = ncleanAdditionalPagesService.exists(ServicePages.SOFAS.slug());
                 carpets = ncleanAdditionalPagesService.exists(ServicePages.CARPETS.slug());
                 mattresses = ncleanAdditionalPagesService.exists(ServicePages.MATTRESSES.slug());
                 footer = ncleanAdditionalPagesService.getPagesForFooter();
@@ -39,6 +40,6 @@ public class FooterLinksAdvice {
                 if (error == null) throw databaseDown;
             }
         }
-        model.addAttribute("calendarEnabled", calendarEnabled).addAttribute("carpetsPage", carpets).addAttribute("mattressesPage", mattresses).addAttribute("footerLinks", footer);
+        model.addAttribute("calendarEnabled", calendarEnabled).addAttribute("sofasPage", sofas).addAttribute("carpetsPage", carpets).addAttribute("mattressesPage", mattresses).addAttribute("footerLinks", footer);
     }
 }

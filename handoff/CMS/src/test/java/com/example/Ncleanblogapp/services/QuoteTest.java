@@ -25,7 +25,7 @@ class QuoteTest {
         assertEquals("",Quote.examples(List.of()));
     }
 
-    @ParameterizedTest @CsvSource({"kanapa,1,true","naroznik,2,false","auta,2,false","reflektory,1,true","materac,1,true","fotele,1,true"})
+    @ParameterizedTest @CsvSource({"kanapa,1,true","naroznik,2,false","auta,2,false","reflektory,1,true","materac,1,true","fotele,1,true","kanapy,3,false"})
     void windowStartsWithTheChosenThing(String key,int first,boolean picked) {
         var window=Quote.window(key,PRICES,true);
         assertEquals(first,window.first().size());
