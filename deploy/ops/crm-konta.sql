@@ -1,6 +1,6 @@
 -- Konta i pusta baza CRM. Uruchamia raz administrator PostgreSQL 17, przed pierwszym startem CRM:
---   sudo -u postgres psql -X -v ON_ERROR_STOP=1 -f crm-konta.sql
---   sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm -f crm-uprawnienia.sql
+--   sudo -u postgres psql -X -v ON_ERROR_STOP=1 < crm-konta.sql
+--   sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm < crm-uprawnienia.sql
 -- Potem nadaj hasła w psql: \password nclean_crm_migrator i tak samo pozostałym trzem kontom.
 -- Haseł nie wpisuj do tego pliku ani do poleceń.
 

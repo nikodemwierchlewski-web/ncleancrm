@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aktualizacja CRM na serwerze (deploy/ops/crm_ops.py update) na atrapach PostgreSQL i systemd. Niczego nie instaluje."""
+"""Aktualizacja CRM na serwerze i odtworzenie kopii (deploy/ops/crm_ops.py) na atrapach PostgreSQL i systemd. Niczego nie instaluje."""
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -19,13 +19,28 @@ name, case, home = Path(sys.argv[0]).name, os.environ['QA_CASE'], Path(os.enviro
 if name == 'systemctl':
     with (home / 'calls').open('a') as out:
         out.write(sys.argv[1] + ' ' + (home / 'app/current').resolve().name + '\\n')
+elif name == 'createdb':
+    (home / 'createdb').write_text(' '.join(sys.argv[1:]))
 elif name == 'psql':
-    print('postgres' if case == 'wrong-database' else 'nclean_crm')
+    print('UTF8|C.UTF-8|C.UTF-8|t' if 'pl-x-icu' in sys.argv[-1] else '{}' if 'json_build_object' in sys.argv[-1]
+          else 'postgres' if case == 'wrong-database' else 'nclean_crm')
 elif name == 'pg_dump':
     if case == 'backup-fail':
         sys.exit(1)
     print('synthetic')
 '''
+
+
+def tool(home, case, port, *arguments):
+    (home / 'bin').mkdir()
+    for name in ('psql', 'pg_dump', 'pg_restore', 'systemctl', 'createdb'):
+        (home / 'bin' / name).write_text(TOOL)
+        (home / 'bin' / name).chmod(0o755)
+    (home / 'ops.json').write_text(json.dumps({
+        **json.loads((ROOT / 'deploy/ops/ops.json.example').read_text()), 'base_dir': str(home / 'app'), 'backup_dir': str(home / 'kopie'), 'health_timeout': 2,
+        'health_url': f"http://127.0.0.1:{port}/crm/{'inny' if case == 'not-ready' else 'login'}"}))
+    return subprocess.run([sys.executable, str(ROOT / 'deploy/ops/crm_ops.py'), '--config', str(home / 'ops.json'), *arguments], text=True, capture_output=True,
+                          env={**os.environ, 'PATH': f"{home / 'bin'}{os.pathsep}{os.environ['PATH']}", 'QA_CASE': case, 'QA_HOME': str(home)})
 
 
 class Login(BaseHTTPRequestHandler):
@@ -53,10 +68,6 @@ CASES = {
 for case, (code, calls, current, backups) in CASES.items():
     with tempfile.TemporaryDirectory() as folder:
         home = Path(folder)
-        (home / 'bin').mkdir()
-        for name in ('psql', 'pg_dump', 'pg_restore', 'systemctl'):
-            (home / 'bin' / name).write_text(TOOL)
-            (home / 'bin' / name).chmod(0o755)
         old = home / 'app/releases/1111111'
         old.mkdir(parents=True)
         (old / 'nclean-crm.jar').write_bytes(b'stara')
@@ -64,13 +75,8 @@ for case, (code, calls, current, backups) in CASES.items():
         jar = home / 'nowy.jar'
         with zipfile.ZipFile(jar, 'w') as archive:
             archive.writestr('BOOT-INF/classes/pl/nclean/crm/CrmApplication.class', b'')
-        (home / 'ops.json').write_text(json.dumps({
-            **json.loads((ROOT / 'deploy/ops/ops.json.example').read_text()), 'base_dir': str(home / 'app'), 'backup_dir': str(home / 'kopie'), 'health_timeout': 2,
-            'health_url': f"http://127.0.0.1:{server.server_port}/crm/{'inny' if case == 'not-ready' else 'login'}"}))
         checksum = '0' * 64 if case == 'wrong-checksum' else hashlib.sha256(jar.read_bytes()).hexdigest()
-        answer = subprocess.run([sys.executable, str(ROOT / 'deploy/ops/crm_ops.py'), '--config', str(home / 'ops.json'), 'update', '--jar', str(jar),
-                                 '--release', '2222222', '--sha256', checksum], text=True, capture_output=True,
-                                env={**os.environ, 'PATH': f"{home / 'bin'}{os.pathsep}{os.environ['PATH']}", 'QA_CASE': case, 'QA_HOME': str(home)})
+        answer = tool(home, case, server.server_port, 'update', '--jar', str(jar), '--release', '2222222', '--sha256', checksum)
         made = (home / 'calls').read_text().splitlines() if (home / 'calls').exists() else []
         assert (answer.returncode, made, (home / 'app/current').resolve().name) == (code, calls, current), (case, answer, made)
         assert len(list((home / 'kopie').glob('*.dump'))) == backups and not list((home / 'kopie').glob('*.partial')), case
@@ -78,4 +84,22 @@ for case, (code, calls, current, backups) in CASES.items():
         fresh = home / 'app/releases/2222222'
         if fresh.exists():  # konto usługi musi wejść do katalogu i odczytać program
             assert [oct(p.stat().st_mode & 0o777) for p in (fresh, fresh / 'nclean-crm.jar')] == ['0o750', '0o640'], case
+# Kopia z serwera ma obok plik .json, a kopia z komputera właściciela .sha256. Nazwiska mają dalej być po polsku od A do Ż.
+for case in ('server', 'computer', 'damaged'):
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        copy = home / 'kopia.dump'
+        copy.write_bytes(b'kopia')
+        checksum = hashlib.sha256(b'inna' if case == 'damaged' else b'kopia').hexdigest()
+        if case == 'server':
+            copy.with_suffix('.json').write_text(json.dumps({'database': 'nclean_crm', 'sha256': checksum}))
+        else:
+            (home / 'kopia.dump.sha256').write_text(f'{checksum}  kopia.dump\n')
+        answer = tool(home, case, server.server_port, 'restore-check', '--backup', str(copy), '--database', 'nclean_restore_proba')
+        if case == 'damaged':
+            assert answer.returncode == 1 and not (home / 'createdb').exists(), answer
+        else:
+            made = (home / 'createdb').read_text()
+            assert answer.returncode == 0 and '--icu-locale=pl' in made and made.endswith(' nclean_restore_proba'), (answer, made)
 print('PASS server update: order, wrong checksum, wrong database, failed backup, version that does not start, file rights')
+print('PASS server restore: own copy, copy from the computer, damaged copy, Polish letter order')

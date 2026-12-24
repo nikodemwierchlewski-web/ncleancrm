@@ -12,7 +12,7 @@ Instrukcja krok po kroku: deploy/PUBLIKACJA.md. Szczegóły serwera: deploy/ops/
 Zanim zaczniesz, napisz mi proszę:
 1. Jak działa teraz strona: Docker czy zwykły program Java? Gdzie leżą zdjęcia z bloga (katalog uploads)?
 2. Jaka jest wersja PostgreSQL i czy robią się kopie bazy oraz zdjęć?
-3. Czy CRM już tam działa i pod jakim adresem?
+3. Czy CRM już tam działa i pod jakim adresem? Zlecenia, które prowadzę w CRM na komputerze, trzeba przenieść, opis jest w instrukcji.
 4. Czy przed stroną jest nginx i czy certyfikat odnawia się sam?
 
 Ważne: najpierw kopia bazy i zdjęć, potem próba jej odtworzenia, dopiero na końcu wgranie. Niczego nie kasuj. Powrót do starej wersji jest w punkcie 3 instrukcji. Haseł nie wysyłaj na czacie i nie wrzucaj do GitHuba.

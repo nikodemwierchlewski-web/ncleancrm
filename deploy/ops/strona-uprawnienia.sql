@@ -1,6 +1,6 @@
 -- Konta pomocnicze i uprawnienia w bazie strony (CMS). Uruchamia administrator PostgreSQL w bazie strony:
 -- przed pierwszą kopią, po deploy/cms-contact-outbox.sql i po każdym odtworzeniu kopii.
---   sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f strona-uprawnienia.sql
+--   sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < strona-uprawnienia.sql
 -- Najpierw wpisz konto, którym łączy się strona (SPRING_DATASOURCE_USERNAME):
 \set strona cms_app
 

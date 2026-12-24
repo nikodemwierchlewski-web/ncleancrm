@@ -1,6 +1,6 @@
 -- Uprawnienia kont w bazie CRM. Uruchamia administrator PostgreSQL w bazie CRM:
 -- raz po crm-konta.sql i ponownie po każdym odtworzeniu kopii, bo kopia nie zawiera uprawnień.
---   sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm -f crm-uprawnienia.sql
+--   sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm < crm-uprawnienia.sql
 
 SELECT format('REVOKE ALL ON DATABASE %I FROM PUBLIC', current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO nclean_crm_runtime, nclean_crm_backup, nclean_crm_restore', current_database()) \gexec

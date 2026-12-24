@@ -18,6 +18,7 @@ Całą drogę z [deploy/PUBLIKACJA.md](../../deploy/PUBLIKACJA.md) przećwiczono
 | Nocne kopie CRM i strony uruchomione przez systemd | obie udane |
 | Ponowne uruchomienie całego serwera | wszystko wstaje samo w 28 s |
 | Uszkodzona baza CRM i uszkodzona baza strony: powrót z kopii według instrukcji | działa, następne kopie też |
+| Przeniesienie danych z CRM na komputerze na serwer | 109 zleceń, 23 klientów i 64 zdjęcia na miejscu, następna nocna kopia też działa |
 
 ## Co ta próba wykryła
 
@@ -27,13 +28,15 @@ Przed poprawkami publikacja zatrzymałaby się albo po cichu zepsuła coś, co w
 - **Kopie strony przestałyby powstawać tej samej nocy.** Konto kopii nie miało prawa do nowej tabeli z zapytaniami. Tak samo po powrocie z kopii: katalog zdjęć wracał zamknięty dla konta kopii.
 - **Połączenie strony z CRM nie dałoby się włączyć.** Nazwy ustawień z instrukcji nie działały w pliku, z którego czyta je usługa. Teraz działają oba zapisy.
 - **Klient nie wysłałby zdjęcia z rezerwacji**, gdyby na serwerze został stary fragment nginx z limitem 9 MB. Jego podmiana jest teraz osobnym krokiem.
+- **Kopii z komputera właściciela nie dało się wgrać na serwer**, a instrukcja o tym nie wspominała. Teraz przyjmuje ją to samo polecenie.
+- **Po powrocie z kopii klienci na Ć, Ł, Ś i Ż trafiali na koniec listy.** Odtworzona baza znów układa nazwiska po polsku.
 - **Strona zbudowana według instrukcji nie miała stylów.** Brakowało kroku, który je tworzy.
 - Konta baz i uprawnienia były opisane słowami. Teraz są gotowe pliki: `deploy/ops/crm-konta.sql`, `crm-uprawnienia.sql` i `strona-uprawnienia.sql`.
 - Powrót z kopii nie był opisany krok po kroku. Teraz odtworzona baza dostaje nazwę starej, więc nie zmienia się żadnego ustawienia.
 
 ## Co pilnuje tego dalej
 
-- `scripts/test-server-tools.py`: kolejność aktualizacji CRM, prawa plików, zła suma, obca baza, nieudana kopia i wersja, która nie wstaje.
+- `scripts/test-server-tools.py`: kolejność aktualizacji CRM, prawa plików, zła suma, obca baza, nieudana kopia i wersja, która nie wstaje, a także odtworzenie kopii z serwera i z komputera.
 - `scripts/verify-site-publication.py`: wgranie i cofnięcie treści, a potem kopia i odtworzenie strony na ograniczonych kontach.
 - Zestawy przeglądarkowe CRM działają na tych samych kontach co serwer. Po każdym zestawie powstaje kopia na koncie tylko do odczytu.
 

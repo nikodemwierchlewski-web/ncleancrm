@@ -41,7 +41,7 @@ Gdy strona działa w Dockerze, `docker build handoff/CMS` robi te same kroki sam
 7. Przygotuj konta do kopii strony. W `deploy/ops/strona-uprawnienia.sql` wpisz konto, którym strona łączy się z bazą, i uruchom plik. Połączenia opisuje `deploy/ops/pg_service.conf.example`, hasła są w `pgpass`.
 
 ```bash
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/ops/strona-uprawnienia.sql
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/ops/strona-uprawnienia.sql
 ```
 
 8. Zrób i odtwórz obie kopie na próbę. Najpierw skopiuj na serwer nowe narzędzia. Starsze `crm_ops.py` kończyło aktualizację zatrzymanym CRM.
@@ -69,12 +69,13 @@ Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 crm_ops.py --config /etc/nclean-crm/ops.json update --jar CRM.jar --release WYDANIE --sha256 "$(sha256sum CRM.jar | cut -d' ' -f1)"
 ```
 
+   Właściciel prowadzi zlecenia w CRM na swoim komputerze? Przenieś je teraz, opis jest pod listą kroków.
    Podmień też trzy fragmenty nginx na nowe `deploy/nginx-crm-path*.conf.example`, sprawdź `nginx -t` i przeładuj nginx. Ze starym limitem klient nie wyśle zdjęcia w rezerwacji.
 3. Baza strony. Pierwszy raz uruchom oba pliki, w tej kolejności. Gdy kolejka zapytań już istnieje, z pierwszego weź tylko oba wiersze `ALTER TABLE`.
 
 ```bash
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/cms-contact-outbox.sql
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/ops/strona-uprawnienia.sql
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/cms-contact-outbox.sql
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/ops/strona-uprawnienia.sql
 ```
 
    Od razu zrób jeszcze jedną kopię strony, jak w kroku 1. Drugi plik daje kontu kopii dostęp do nowej tabeli. Bez niego nocne kopie strony przestałyby powstawać.
@@ -100,6 +101,26 @@ Przed krokiem 6 dodaj `https://nclean.pl --bez-tresci`. Po publikacji ma być sa
 
 8. W Google Tag Managerze dodaj konwersje dla zdarzeń `nclean_telefon` i `nclean_zapytanie`. Opis w `docs/ETAP-26.md`.
 
+### Przeniesienie danych z CRM na komputerze
+
+Zrób to po kroku 2, a przed krokiem 5. Dane z komputera zastępują dane CRM na serwerze, nie łączą się z nimi.
+
+1. Właściciel kończy wpisywanie i na komputerze uruchamia `.\scripts\CRM-PC.ps1 -Action Backup`, a potem `-Action Stop`. Od tej chwili nie wpisuje tam nic nowego. Wydanie na komputerze nie może być nowsze niż na serwerze.
+2. Przekazuje plik `.dump` i leżący obok `.sha256` z folderu `.local\pc-backups`. Są w nim dane klientów, więc tylko pendrive albo SFTP, bez poczty i komunikatorów.
+3. Na serwerze:
+
+```bash
+systemctl stop nclean-crm
+crm_ops.py --config /etc/nclean-crm/ops.json restore-check --backup KOPIA.dump --database nclean_restore_komputer
+sudo -u postgres psql -c 'ALTER DATABASE nclean_crm RENAME TO nclean_crm_sprzed_przeniesienia' -c 'ALTER DATABASE nclean_restore_komputer RENAME TO nclean_crm'
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm < deploy/ops/crm-uprawnienia.sql
+systemctl start nclean-crm
+```
+
+4. Właściciel loguje się hasłem z serwera i porównuje ostatnie zlecenie, zdjęcie i liczbę klientów. Liczbę zleceń i zdjęć wypisuje też `restore-check`.
+
+Dotychczasowe dane z serwera zostają w bazie `nclean_crm_sprzed_przeniesienia`.
+
 ## 3. Cofnięcie
 
 Zawsze najmniejszy potrzebny krok. Kopii i starych baz nie kasuj.
@@ -122,7 +143,7 @@ Dotychczasowa baza zostaje pod inną nazwą, a odtworzona dostaje jej nazwę. Dz
 systemctl stop nclean-crm
 crm_ops.py --config /etc/nclean-crm/ops.json restore-check --backup KOPIA.dump --database nclean_restore_powrot
 sudo -u postgres psql -c 'ALTER DATABASE nclean_crm RENAME TO nclean_crm_stara' -c 'ALTER DATABASE nclean_restore_powrot RENAME TO nclean_crm'
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm -f deploy/ops/crm-uprawnienia.sql
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_crm < deploy/ops/crm-uprawnienia.sql
 systemctl start nclean-crm
 ```
 
@@ -135,7 +156,7 @@ systemctl stop nclean-cms
 PGSERVICE=nclean_cms_restore cms_backup.py check /var/backups/nclean-cms/cms-DATA nclean_restore_strona /srv/nclean-cms/odtworzone
 sudo -u postgres psql -c 'ALTER DATABASE nclean_cms RENAME TO nclean_cms_stara' -c 'ALTER DATABASE nclean_restore_strona RENAME TO nclean_cms'
 sudo -u postgres psql -d nclean_cms -c 'REASSIGN OWNED BY nclean_cms_restore TO KONTO_STRONY'
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms -f deploy/ops/strona-uprawnienia.sql
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/ops/strona-uprawnienia.sql
 mv /srv/nclean-cms/uploads /srv/nclean-cms/uploads-stare
 mv /srv/nclean-cms/odtworzone/uploads /srv/nclean-cms/uploads
 chown -R KONTO_SYSTEMOWE: /srv/nclean-cms/uploads

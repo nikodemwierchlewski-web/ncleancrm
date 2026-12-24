@@ -90,14 +90,27 @@ class Operations:
         finally:
             partial.unlink(missing_ok=True)
 
+    def locale(self):
+        """A copy does not say how to sort. Without these options customers would no longer be listed in Polish order."""
+        encoding, collate, ctype, polish = run(['psql', '-X', '-A', '-t', '-F', '|', '--dbname=' + self.database, '-v', 'ON_ERROR_STOP=1', '-c', """
+            SELECT pg_encoding_to_char(encoding),datcollate,datctype,EXISTS(SELECT 1 FROM pg_collation WHERE collname='pl-x-icu')
+            FROM pg_database WHERE datname=current_database()"""], self.restore_env).strip().split('|')
+        icu = ['--locale-provider=icu', '--icu-locale=pl'] if polish == 't' else []
+        return ['--template=template0', '--encoding=' + encoding, '--lc-collate=' + collate, '--lc-ctype=' + ctype, *icu]
+
     def restore_check(self, backup, target):
         if not re.fullmatch(r'nclean_restore_[a-z0-9_]{1,40}', target):
             raise ValueError('Restore target must be a NEW nclean_restore_* database.')
-        metadata = json.loads(backup.with_suffix('.json').read_text())
+        from_computer = Path(str(backup) + '.sha256')
+        if from_computer.is_file():
+            # A copy from the owner's computer has this file instead of .json.
+            metadata = {'database': self.database, 'sha256': from_computer.read_text().split(' ')[0].lower()}
+        else:
+            metadata = json.loads(backup.with_suffix('.json').read_text())
         if metadata['database'] != self.database or metadata['sha256'] != digest(backup):
             raise ValueError('Backup identity/checksum mismatch. No database created.')
         # createdb fails on an existing target. No --clean and no DROP anywhere.
-        run(['createdb', '--maintenance-db=' + self.database, '--owner=' + self.config['restore_owner'], target], self.restore_env)
+        run(['createdb', '--maintenance-db=' + self.database, *self.locale(), '--owner=' + self.config['restore_owner'], target], self.restore_env)
         run(['pg_restore', '--exit-on-error', '--single-transaction', '--no-owner', '--no-acl',
              '--role=' + self.config['restore_owner'], '--dbname=' + target, str(backup)], self.restore_env)
         query = ['psql', '-X', '-A', '-t', '--dbname=' + target, '-v', 'ON_ERROR_STOP=1', '-c']
