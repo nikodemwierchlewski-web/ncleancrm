@@ -64,8 +64,15 @@ class OnlineQueuePostgresIT {
             var inquiry=UUID.randomUUID();
             for(int i=0;i<2;i++) online.submit(inquiry,"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null);
             assertEquals(1,online.inbox(null).requests().size());
+            var notice=new BookingNotice(db,null,"wlasciciel@example.invalid","strona@example.invalid","https://example.invalid/crm/online");
+            assertTrue(notice.message(inquiry).getSubject().startsWith("Nowe pytanie o termin · "));
             online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,inquiry),true,null,null,null);
+            assertNull(notice.message(inquiry));
             send.run();
+            var message=notice.message(token);
+            assertTrue(message.getSubject().matches("Nowa rezerwacja: \\p{L}+, \\d+ \\p{L}+, \\d\\d:\\d\\d · .+"),message.getSubject());
+            assertTrue(message.getText().contains("https://example.invalid/crm/online?open="+db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,token)+"#request-"));
+            assertFalse(message.toString().contains("Jan") || message.toString().contains("600000000") || message.toString().contains("Test"),message.toString());
             clearInvocations(cal);
             var single=online.inbox(online.inbox(null).requests().get(0).get("id") instanceof Long open ? open : null).requests().get(0);
             verify(cal,times(2)).districts();
@@ -146,6 +153,8 @@ class OnlineQueuePostgresIT {
         var late=plan.free().get(plan.free().size()-1);
         Runnable submit=()->online.submit(token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1},extras);
         submit.run();
+        assertFalse(online.submit(token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1},extras,Origin.UNKNOWN));
+        assertTrue(new BookingNotice(db,null,"a@example.invalid","","").message(token).getText().contains(" i inne usługi, "));
         long id=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,token);
         assertThrows(IllegalArgumentException.class,()->online.submit(token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1}));
         var amounts=Map.of(a,new BigDecimal("2.50"),b,BigDecimal.ONE);

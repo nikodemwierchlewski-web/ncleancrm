@@ -179,6 +179,27 @@ class DistrictQuotePostgresIT {
         });
     }
 
+    /** Too many pieces typed by mistake used to hide every free hour for weeks, without a word to the owner. */
+    @Test void mistypedQuantityClosesOneDayAndTheOwnerHearsWhenNothingIsLeft(){
+        scenario(()->{
+            assertTrue(online.firstFree().isPresent());
+            // Whole days that customers can pick from, so the test also works right before a holiday.
+            var days=online.plan(service,BigDecimal.ONE,area).free().stream().map(LocalDateTime::toLocalDate).distinct().sorted().toList();
+            var day=days.get(1);
+            long booking=db.queryForObject("""
+                WITH c AS (INSERT INTO crm_customer(name,phone) VALUES ('QA','500000000') RETURNING id)
+                INSERT INTO booking(request_token,customer_id,day,starts,customer_name,phone,address,total)
+                SELECT ?,id,?,'08:00','QA','500000000','QA',999 FROM c RETURNING id
+                """,Long.class,UUID.randomUUID(),day);
+            db.update("INSERT INTO booking_item(booking_id,position,service_id,name,unit,quantity,price,amount,suggested_price,standard_work_minutes) VALUES (?,0,?,'QA','szt.',999,1,999,1,59940)",booking,service);
+            var free=online.plan(service,BigDecimal.ONE,area).free();
+            assertTrue(free.stream().noneMatch(t->t.toLocalDate().equals(day)));
+            assertTrue(free.stream().anyMatch(t->t.toLocalDate().equals(days.get(2))));
+            db.update("UPDATE online_hours SET closes='08:01'");
+            assertTrue(online.firstFree().isEmpty());
+        });
+    }
+
     @Test void publicLimitStopsClientsButNotTheOwner(){
         scenario(()->{
             for(int i=1;i<=39;i++) ask("Testowa "+i);

@@ -29,6 +29,8 @@ public class OnlineController {
     }
     @org.springframework.beans.factory.annotation.Value("${crm.online.public:false}")
     private boolean publicForm;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private BookingNotice bookingNotice;
 
     public record Option(long id,String label){}
     public record Window(String time,boolean free){}
@@ -97,7 +99,8 @@ public class OnlineController {
             var time=slot.equals("ask")?null:LocalDateTime.parse(slot);
             var extras=values(params,"extra_");
             byte[] image=photo==null||photo.isEmpty()?null:photos.normalize(photo);
-            online.submit(token,name,phone,address,area,service,qty,time,image,extras,Origin.parse(params.get("_z")));
+            boolean added=online.submit(token,name,phone,address,area,service,qty,time,image,extras,Origin.parse(params.get("_z")));
+            if(added && bookingNotice!=null) bookingNotice.received(token);
             flash.addFlashAttribute("submitted",true);
             flash.addFlashAttribute("requestedTime",time);
             return "redirect:/rezerwacja?sent=1";
@@ -262,6 +265,7 @@ public class OnlineController {
         m.addAttribute("pairs",online.pairs(routing));
         m.addAttribute("requests",inbox.requests());
         m.addAttribute("hours",inbox.hours());
+        m.addAttribute("nothingFree",inbox.hours().stream().anyMatch(OnlineService.Hours::enabled) && online.firstFree().isEmpty());
         return "online/inbox";
     }
 

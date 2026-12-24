@@ -19,19 +19,22 @@ class PrivateSettingsTest {
 
     @ParameterizedTest
     @ValueSource(strings={
-        "CRM_ONLINE_PUBLIC=true\nCRM_CMS_ENABLED=true\nCRM_CONTACT_ENABLED=true\nCRM_CONTACT_URL=jdbc:postgresql://127.0.0.1/strona\nCRM_CONTACT_USERNAME=czyta\nCRM_CONTACT_PASSWORD=x",
-        "crm.online.public=true\ncrm.cms.enabled=true\ncrm.contact.enabled=true\ncrm.contact.url=jdbc:postgresql://127.0.0.1/strona\ncrm.contact.username=czyta\ncrm.contact.password=x"})
+        "CRM_ONLINE_PUBLIC=true\nCRM_CMS_ENABLED=true\nCRM_CONTACT_ENABLED=true\nCRM_CONTACT_URL=jdbc:postgresql://127.0.0.1/strona\nCRM_CONTACT_USERNAME=czyta\nCRM_CONTACT_PASSWORD=x\nCRM_BOOKING_EMAIL=a@example.invalid",
+        "crm.online.public=true\ncrm.cms.enabled=true\ncrm.contact.enabled=true\ncrm.contact.url=jdbc:postgresql://127.0.0.1/strona\ncrm.contact.username=czyta\ncrm.contact.password=x\ncrm.booking.email=a@example.invalid"})
     void bothNamesWorkInTheFile(String content) throws Exception {
         var env=settings(content);
         for(var name:new String[]{"crm.online.public","crm.cms.enabled","crm.contact.enabled"}) assertEquals("true",env.getProperty(name),name);
         assertEquals("jdbc:postgresql://127.0.0.1/strona",env.getProperty("crm.contact.url"));
         assertEquals("czyta",env.getProperty("crm.contact.username"));
         assertEquals("x",env.getProperty("crm.contact.password"));
+        assertEquals("a@example.invalid",env.getProperty("crm.booking.email"));
     }
 
     @Test void connectionsWithTheWebsiteStayOffWithoutSettings() throws Exception {
         var env=settings("");
         for(var name:new String[]{"crm.online.public","crm.cms.enabled","crm.contact.enabled"}) assertEquals("false",env.getProperty(name),name);
+        assertEquals("",env.getProperty("crm.booking.email"));
+        assertNull(env.getProperty("spring.mail.host"));
         var missing=assertThrows(IllegalArgumentException.class,()->env.resolveRequiredPlaceholders("${crm.contact.url}"));
         assertTrue(missing.getMessage().contains("CRM_CONTACT_URL"),missing.getMessage());
     }

@@ -21,9 +21,10 @@ public record VisitRouting(int travel,int setup,int pack,long version,Set<String
             values.add(new Pair(a.id(),b.id(),a.name()+" ↔ "+b.name(),nearby.contains(a.id()+"_"+b.id())));
         return values;
     }
+    /** A mistyped quantity can make a visit last for weeks. It takes one day at most, so it does not close the calendar for customers. */
     static List<Visit> visits(JdbcTemplate db,LocalDateTime from,LocalDateTime until){
         return db.query("""
-            SELECT begins,ends,area FROM visit_window
+            SELECT begins,ends,area FROM (SELECT id,begins,least(ends,begins+interval '1 day') AS ends,area,planned FROM visit_window) v
             WHERE planned AND ends>? AND begins<? ORDER BY begins,id
             """,(r,i)->new Visit(r.getObject(1,LocalDateTime.class),r.getObject(2,LocalDateTime.class),
                 r.getObject(3,Long.class)),from,until);

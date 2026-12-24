@@ -10,6 +10,8 @@ potwierdzić zgłoszenie i dojechać; właściciel widzi w skrzynce wszystkie. D
 są zamknięte, dopóki nie wybierzesz na nie obszarów. Czas wynika z ilości i normy usługi. Uwzględnia plan tygodniowy
 i wyjątki kalendarza. Brak przypisania tygodniowego pozwala na każdą aktywną
 dzielnicę, pusty wyjątek wyłącza dzień. Adres służy do kontaktu i realizacji.
+Jedna wizyta zajmuje najwyżej dobę, także gdy z pomyłki w ilości wychodzi kilka tygodni pracy. Gdy klienci
+nie widzą żadnej wolnej godziny w ciągu 3 tygodni, skrzynka zgłoszeń mówi o tym właścicielowi.
 Plan uwzględnia ustawiony bufor dojazdu, przygotowania i pakowania. Bliskie dzielnice wpływają na kolejność propozycji.
 
 Klient wybiera godzinę i jedno zdjęcie lub prosi o kontakt bez wskazywania godziny.
@@ -25,6 +27,10 @@ wykonania usługi ani zdjęciem do publikacji.
 CRM i CMS mają działać w tej samej domenie. Adres `/crm` ustawia `deploy/nclean-crm.service.example`.
 Przy domyślnym `CRM_ONLINE_PUBLIC=false` formularz i dostępność wymagają sesji właściciela.
 Na serwerze ustawienie wpisuje się do `/etc/nclean-crm/secrets.properties`, po zmianie uruchom CRM ponownie.
+W tym samym pliku można włączyć krótki e-mail do właściciela o każdej nowej rezerwacji: `crm.booking.email`
+i skrzynka pocztowa, wzór jest w `deploy/secrets.properties.example`. W treści są dzień, godzina, usługa, dzielnica
+i odnośnik do zgłoszenia, bez danych klienta. Gdy poczta nie działa, CRM próbuje jeszcze trzy razy w ciągu około
+godziny, a zgłoszenie i tak czeka w skrzynce.
 Testy prowadź na oddzielnej bazie, po ustawieniu godzin i sprawdzeniu cennika oraz dzielnic.
 
 W szablonie głównym CMS `src/main/resources/templates/nclean.html` tuż przed zamknięciem
@@ -49,7 +55,7 @@ Test składni przykładowego serwera nie sprawdza konfiguracji docelowej domeny.
 
 Moduł działa wyłącznie na stronie głównej z `main #Home`. Dokłada przycisk obok telefonu
 oraz kalendarz za sekcją wstępną. Oryginalny formularz `/send-email` pozostaje w CMS.
-Zapytania z niego nie trafiają do kolejki CRM. Brak skryptu pozostawia stronę bez zmian.
+Zapytania z niego trafiają do CRM po włączeniu [odczytu kontaktów](skrzynka-zapytan.md). Brak skryptu pozostawia stronę bez zmian.
 Przy niedostępności kalendarza użytkownik może przejść do `#Kontakt`.
 
 Dostępność jest pobierana dopiero po kliknięciu przez `GET /crm/rezerwacja/kalendarz`.

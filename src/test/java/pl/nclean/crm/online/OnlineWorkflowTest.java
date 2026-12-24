@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OnlineWorkflowTest {
     @MockitoBean OnlineService online;
     @MockitoBean PhoneClicks phones;
+    @MockitoBean BookingNotice notice;
     @MockitoBean pl.nclean.crm.calendar.CalendarService calendar;
     @MockitoBean pl.nclean.crm.fuel.ReceiptService photos;
     @Autowired MockMvc mvc;
@@ -86,7 +87,14 @@ class OnlineWorkflowTest {
         mvc.perform(get("/online").with(user("a").roles("OWNER"))).andExpect(status().isOk())
             .andExpect(content().string(containsString("Uzupełnij adres")))
             .andExpect(content().string(containsString("/online?open=7&amp;page=0#request-7")))
-            .andExpect(content().string(not(containsString("Uzgodniony termin"))));
+            .andExpect(content().string(not(containsString("Uzgodniony termin"))))
+            .andExpect(content().string(not(containsString("żadnej wolnej godziny"))));
+        when(online.inbox(null)).thenReturn(new OnlineService.Inbox(List.of(),List.of(new OnlineService.Hours(1,LocalTime.of(8,0),LocalTime.of(16,0),true))));
+        for(var nearest:List.of(Optional.<LocalDateTime>empty(),Optional.of(time))){
+            when(online.firstFree()).thenReturn(nearest);
+            var warning=containsString("Klienci nie widzą teraz żadnej wolnej godziny");
+            mvc.perform(get("/online").with(user("a").roles("OWNER"))).andExpect(content().string(nearest.isEmpty() ? warning : not(warning)));
+        }
         for(var path:List.of("/online/7/place","/online/7/restore")){
             mvc.perform(post(path).with(user("a").roles("OWNER"))).andExpect(status().isForbidden());
             mvc.perform(post(path).with(user("a").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
@@ -126,6 +134,11 @@ class OnlineWorkflowTest {
         mvc.perform(bookingSent("Sec-Fetch-Site","same-origin")).andExpect(status().is3xxRedirection());
         mvc.perform(bookingSent("Origin","http://localhost")).andExpect(status().is3xxRedirection());
         verify(online,times(2)).submit(any(),eq("Anna"),eq("600700800"),eq("Test"),eq(2L),eq(1L),any(),isNull(),any(),anyMap(),any());
+        // A form that was already saved does not write to the owner again.
+        verifyNoInteractions(notice);
+        when(online.submit(any(),any(),any(),any(),anyLong(),anyLong(),any(),any(),any(),anyMap(),any())).thenReturn(true);
+        mvc.perform(bookingSent("Sec-Fetch-Site","same-origin")).andExpect(status().is3xxRedirection());
+        verify(notice).received(any());
         // The exception covers one form only; everything behind the login still needs the key.
         mvc.perform(post("/online/7/reply").with(user("a").roles("OWNER")).header("Sec-Fetch-Site","same-origin").param("awaiting","true")).andExpect(status().isForbidden());
     }

@@ -106,6 +106,15 @@ public class OnlineService {
     public Plan plan(long service,BigDecimal qty,long area){
         return plan(service,qty,area,Map.of());
     }
+    /** The first hour a customer can pick for the shortest service in any district. */
+    public Optional<LocalDateTime> firstFree(){
+        var schedule=schedule(hours());
+        var shortest=schedule.services().stream().min(Comparator.comparingInt(s->((Number)s.get("minutes")).intValue()));
+        if(shortest.isEmpty()) return Optional.empty();
+        var offer=Offer.calculate(schedule.services(),Map.of((Long)shortest.get().get("id"),BigDecimal.ONE),Map.of());
+        return schedule.districts().stream()
+            .flatMap(d->plan(schedule,offer,d.id()).forClient(schedule.now(),null).free().stream()).min(Comparator.naturalOrder());
+    }
     private Map<Long,BigDecimal> scope(long service,BigDecimal qty,Map<Long,BigDecimal> extras){
         var all=new LinkedHashMap<>(extras);
         if(all.put(service,qty)!=null) throw new IllegalArgumentException("Ta sama usługa jest wybrana dwa razy. Podaj łączną ilość.");
@@ -150,16 +159,17 @@ public class OnlineService {
                                        LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras){
         submit(token,name,phone,address,area,service,qty,time,photo,extras,Origin.UNKNOWN);
     }
-    @Transactional public void submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
-                                       LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,Origin origin){
-        request(token,name,phone,address,area,service,qty,time,photo,extras,null,origin);
+    /** False when this form has already been saved, for example after a repeated click. */
+    @Transactional public boolean submit(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
+                                          LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,Origin origin){
+        return request(token,name,phone,address,area,service,qty,time,photo,extras,null,origin);
     }
     private static String address(String value){
         if(value==null || value.isBlank()) return null;
         if(value.strip().length()>240) throw new IllegalArgumentException("Adres może mieć najwyżej 240 znaków.");
         return value.strip();
     }
-    private void request(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
+    private boolean request(UUID token,String name,String phone,String address,long area,long service,BigDecimal qty,
                          LocalDateTime time,byte[] photo,Map<Long,BigDecimal> extras,UUID contact,Origin origin){
         // An absurd quantity stops here, before it reaches the database.
         Offer.quantity(qty);
@@ -182,7 +192,7 @@ public class OnlineService {
                 WHERE q.token=? AND l.revision=0 AND l.service_id<>q.service_id
                 """,token);
             if(Boolean.TRUE.equals(previous.get(0)) && original.size()==extras.size() && original.stream().allMatch(l->
-                ((BigDecimal)l.get("quantity")).compareTo(extras.getOrDefault(l.get("service_id"),BigDecimal.ZERO))==0)) return;
+                ((BigDecimal)l.get("quantity")).compareTo(extras.getOrDefault(l.get("service_id"),BigDecimal.ZERO))==0)) return false;
             throw new IllegalArgumentException("Ten formularz został już wysłany. Odśwież stronę, aby wysłać nowe zgłoszenie.");
         }
         if(contact==null && publicOpen()>=PUBLIC_LIMIT)
@@ -196,6 +206,7 @@ public class OnlineService {
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id
             """,Long.class,token,name.strip(),normalizedPhone,place,area,service,qty,time,photo,contact,origin.channel(),origin.landing());
         if(!extras.isEmpty()) store(id,0,offer);
+        return true;
     }
     public int publicOpen(){
         return db.queryForObject("""

@@ -66,6 +66,7 @@
 <h2>Terminy i rezerwacje</h2>
 <th:block th:if="${noticeAt == 'reservations'}" th:insert="~{:: notice}"></th:block>
 <p role="alert" th:if="${hours.?[enabled].empty}">Rezerwacje online są wyłączone. <a href="#online-hours">Włącz dni i godziny ↓</a></p>
+<p role="alert" th:if="${nothingFree}">Klienci nie widzą teraz żadnej wolnej godziny w ciągu 3 tygodni. <a th:href="@{/calendar}">Sprawdź wizyty i obszary w kalendarzu →</a></p>
 <p th:if="${requests.empty}">Brak zgłoszeń o termin.</p>
 <article class="card request" th:each="q:${requests}" th:id="${'request-'+q.id}" th:classappend="${q['open'] ? 'is-open' : ''}">
 <th:block th:if="${noticeAt == 'request-'+q.id}" th:insert="~{:: notice}"></th:block>

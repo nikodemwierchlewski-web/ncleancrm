@@ -27,6 +27,19 @@ spring:
     servlet:
       # The page goes out only when it is complete. Otherwise an error halfway cuts it off without any message.
       produce-partial-output-while-processing: false
+  mail:
+    # Used only when spring.mail.host is set in the private settings file.
+    port: 587
+    properties:
+      mail:
+        smtp:
+          auth: true
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+          starttls:
+            enable: true
+            required: true
   datasource:
     hikari:
       # Without the database a click should end with a clear message, not half a minute of waiting.
@@ -57,5 +70,9 @@ crm:
     password: ${CRM_CONTACT_PASSWORD}
   online:
     public: ${CRM_ONLINE_PUBLIC:false}
+  booking:
+    # The owner's address for a short e-mail about each booking request.
+    email: ${CRM_BOOKING_EMAIL:}
+    link: https://nclean.pl/crm/online
   cms:
     enabled: ${CRM_CMS_ENABLED:false}
