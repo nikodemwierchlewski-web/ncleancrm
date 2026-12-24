@@ -14,9 +14,10 @@
 <p role="alert" class="form-errors" th:if="${error != null}" th:text="${error}"></p>
 <section class="card" id="backup" th:if="${backup != null}"><h2>Kopia danych</h2>
 <p><strong th:text="${backup.newest == null ? 'Nie ma jeszcze kopii' : 'Ostatnia · '+#pl.stamp(backup.newest)}"></strong></p>
-<p role="alert" class="form-errors" th:if="${backup.late}">Od ponad 3 dni nie zrobiła się nowa kopia. Sprawdź wolne miejsce na dysku, potem w folderze CRM uruchom <code>.\scripts\CRM-PC.ps1 -Action Start</code>.</p>
-<p>Kopia robi się sama raz dziennie, gdy komputer działa. Zostają 3 najnowsze i po jednej z 4 ostatnich tygodni, a gdy na dysku jest ciasno, mniej. Kopii zrobionych ręcznie CRM nie usuwa.</p>
-<p class="field-help">Raz w tygodniu skopiuj na pendrive najnowszy plik .dump i leżący obok .sha256 z folderu .local\pc-backups. Awaria dysku zabierze też kopie z tego komputera.</p></section>
+<p role="alert" class="form-errors" th:if="${backup.late}">Od ponad 3 dni nie zrobiła się nowa kopia. <th:block th:if="${backup.server}">Daj znać osobie, która opiekuje się serwerem.</th:block><th:block th:unless="${backup.server}">Sprawdź wolne miejsce na dysku, potem w folderze CRM uruchom <code>.\scripts\CRM-PC.ps1 -Action Start</code>.</th:block></p>
+<p th:if="${backup.server}">Kopia robi się sama co noc na serwerze. Zostaje 7 najnowszych i po jednej z 4 ostatnich tygodni, a gdy na dysku jest ciasno, mniej.</p>
+<th:block th:unless="${backup.server}"><p>Kopia robi się sama raz dziennie, gdy komputer działa. Zostają 3 najnowsze i po jednej z 4 ostatnich tygodni, a gdy na dysku jest ciasno, mniej. Kopii zrobionych ręcznie CRM nie usuwa.</p>
+<p class="field-help">Raz w tygodniu skopiuj na pendrive najnowszy plik .dump i leżący obok .sha256 z folderu .local\pc-backups. Awaria dysku zabierze też kopie z tego komputera.</p></th:block></section>
 <section class="card"><h2>Stare zgłoszenia</h2>
 <p>Zamknięte zapytania i odrzucone rezerwacje, z których nie było zlecenia. Usuwamy imię, telefon, e-mail, adres, wiadomość i zdjęcie. W wynikach sprzedaży zostaje sama liczba.</p>
 <nav class="mini-actions" aria-label="Wiek zgłoszeń">

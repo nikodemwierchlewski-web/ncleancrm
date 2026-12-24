@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conservative Linux operations. Never delete a database/volume or restore over one."""
+"""Conservative Linux operations. Never delete a database/volume or restore over one. Only old nightly copies are removed."""
 import argparse
 import contextlib
 import datetime
@@ -15,6 +15,8 @@ import sys
 import time
 import urllib.request
 import zipfile
+
+import nightly
 
 IDENTIFIER = re.compile(r'^[a-z][a-z0-9_]{0,62}$')
 
@@ -61,10 +63,17 @@ class Operations:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
             yield
 
-    def backup(self):
+    def nightly(self):
+        self.guard()
+        nightly.make_room(self.backups, int(run(
+            ['psql', '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', 'SELECT pg_database_size(current_database())'], self.env)) * 3 // 2)
+        self.backup('auto-')
+        nightly.finish(self.backups, 'crm')
+
+    def backup(self, prefix='nclean-'):
         self.guard()
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
-        target = self.backups / ('nclean-' + stamp + '.dump')
+        target = self.backups / (prefix + stamp + '.dump')
         partial = target.with_suffix('.partial')
         try:
             # O_EXCL plus mode 0600: never overwrite a previous backup.
@@ -197,7 +206,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
     sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('backup')
+    sub.add_parser('backup').add_argument('--auto', action='store_true', help='nightly copy; also removes old nightly copies')
     restore = sub.add_parser('restore-check')
     restore.add_argument('--backup', type=Path, required=True)
     restore.add_argument('--database', required=True)
@@ -210,7 +219,7 @@ def main():
     operations = Operations(json.loads(args.config.read_text()))
     with operations.lock():
         if args.command == 'backup':
-            operations.backup()
+            operations.nightly() if args.auto else operations.backup()
         elif args.command == 'restore-check':
             operations.restore_check(args.backup, args.database)
         else:

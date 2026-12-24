@@ -8,11 +8,13 @@ Type=oneshot
 User=nclean-backup
 Group=nclean-backup
 UMask=0077
+# /var/lib/nclean-backup: when the last nightly copy was made, readable by the CRM.
+StateDirectory=nclean-backup
 Environment=PGSERVICEFILE=/etc/nclean-backup/pg_service.conf
 Environment=PGPASSFILE=/etc/nclean-backup/pgpass
 Environment=PGCONNECT_TIMEOUT=10
 EnvironmentFile=/etc/nclean-backup/cms.conf
-ExecStart=/usr/bin/python3 /opt/nclean-crm/tools/cms_backup.py
+ExecStart=/usr/bin/python3 /opt/nclean-crm/tools/cms_backup.py auto
 TimeoutStartSec=1h
 NoNewPrivileges=yes
 PrivateTmp=yes

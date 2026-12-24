@@ -111,9 +111,8 @@ Na końcu uruchom osobną instancję CRM na odtworzonej bazie i sprawdź dane or
 zdjęcia. Kontrolną bazę usuwa później administrator po przeglądzie; skrypt nie
 wykonuje DROP. Przy błędzie restore zostaje ona do diagnostyki.
 
-Zaplanuj codzienny backup w timerze/cronie z powyższymi zmiennymi i prywatnymi
-logami. Skrypt nie ustawia sam harmonogramu, retencji ani szyfrowania. Zorganizuj
-kopię poza serwerem, kontrolę dostępu, alert o błędzie i regularny restore-check.
+Codzienne kopie z porządkowaniem starszych opisuje część 9. Skrypt nie szyfruje.
+Zorganizuj kopię poza serwerem, kontrolę dostępu i regularny restore-check.
 Zabezpiecz osobno konfigurację i sekrety. Lokalny wolumen nie zastępuje backupu.
 
 ## 6. Aktualizacja z obowiązkowym backupem
@@ -180,4 +179,6 @@ CMS_BACKUP_DIR=/var/backups/nclean-cms
 
 - Przetestuj oba zadania ręcznie przed włączeniem timerów. Zainstaluj pliki .service oraz .timer w /etc/systemd/system i wykonaj daemon-reload. Użyj systemctl start dla obu usług. Potwierdź sukces w dzienniku i sprawdź odtworzenie w nowych bazach. Dla CRM użyj restore-check według sekcji powyżej, z aktualnym schematem zawierającym online_request. Dla CMS użyj `cms_backup.py check KOPIA nclean_restore_NAZWA NOWY_KATALOG` z kontem, które może tworzyć bazy. Polecenie porównuje sumy, odtwarza bazę i pliki osobno i wypisuje brakujące zdjęcia.
 - Po decyzji o wdrożeniu uruchom `systemctl enable --now nclean-backup.timer nclean-cms-backup.timer`. CRM zaczyna o 03:15 i CMS o 03:30 czasu polskiego z opóźnieniem do pięciu minut. Persistent nadrabia opuszczone uruchomienia. Zrzut CMS i pliki są czytane kolejno. Na czas ich wykonywania wstrzymaj edycję i usuwanie plików lub skorzystaj ze spójnej migawki.
-- Lokalne pliki są prywatne, bez szyfrowania przez skrypt. Ustal szyfrowane miejsce poza serwerem, retencję i alarm braku świeżej kopii oraz wolnego miejsca. Skrypty nie kasują starszych kopii. Harmonogram nie zastępuje testu odzyskiwania.
+- Lokalne pliki są prywatne, bez szyfrowania przez skrypt. Ustal szyfrowane miejsce poza serwerem. Harmonogram nie zastępuje testu odzyskiwania.
+- Kopie nocne nazywają się `auto-…` i porządkują się same. Zostaje 7 najnowszych i po jednej z 4 ostatnich tygodni. Przed każdą nową musi się zmieścić cała kopia i zostać 1 GB wolnego miejsca. Gdy go brakuje, znikają najstarsze kopie nocne, ale 2 zostają zawsze. Kopii `nclean-…` i `cms-…`, zrobionych ręcznie albo przed aktualizacją, skrypty nigdy nie kasują.
+- Po udanej kopii w `/var/lib/nclean-backup` zmienia się data pliku `crm` albo `cms`. Pokazuje ją CRM po włączeniu `crm.backup.marks` w swoich ustawieniach. Gdy przez 3 dni nie ma nowej kopii, właściciel widzi ostrzeżenie na ekranie „Dziś”. Wpisz tylko kopie robione na tym serwerze.

@@ -81,15 +81,18 @@ class DataErasurePostgresIT {
         var owner=user("test-owner").roles("OWNER");
         mvc.perform(get("/today").with(owner)).andExpect(content().string(not(containsString("opii danych"))));
         mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(not(containsString("id=\"backup\""))));
-        when(backup.current()).thenReturn(new BackupStatus.Status(LocalDateTime.of(2026,3,2,18,0),false));
+        when(backup.current()).thenReturn(new BackupStatus.Status(LocalDateTime.of(2026,3,2,18,0),false,false));
         mvc.perform(get("/today").with(owner)).andExpect(content().string(not(containsString("02.03.2026"))));
         mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(allOf(containsString("Ostatnia · 02.03.2026 18:00"),not(containsString("Od ponad 3 dni")))));
-        when(backup.current()).thenReturn(new BackupStatus.Status(LocalDateTime.of(2026,3,2,18,0),true));
+        when(backup.current()).thenReturn(new BackupStatus.Status(LocalDateTime.of(2026,3,2,18,0),true,false));
         mvc.perform(get("/today").with(owner)).andExpect(content().string(containsString("Ostatnia kopia danych: 02.03.2026. Sprawdź →")));
         mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(containsString("Od ponad 3 dni")));
-        when(backup.current()).thenReturn(new BackupStatus.Status(null,true));
+        when(backup.current()).thenReturn(new BackupStatus.Status(null,true,false));
         mvc.perform(get("/today").with(owner)).andExpect(content().string(containsString("Nie ma kopii danych. Sprawdź →")));
-        mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(containsString("Nie ma jeszcze kopii")));
+        mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(allOf(containsString("Nie ma jeszcze kopii"),containsString("CRM-PC.ps1"),not(containsString("serwer")))));
+        // On a server the owner cannot do anything with the disk or the script.
+        when(backup.current()).thenReturn(new BackupStatus.Status(null,true,true));
+        mvc.perform(get("/settings/data").with(owner)).andExpect(content().string(allOf(containsString("która opiekuje się serwerem"),not(containsString("CRM-PC.ps1")),not(containsString("pendrive")))));
     }
 
     @Test void oldRequestsLoseContactDataButStayInTheReport() throws Exception {

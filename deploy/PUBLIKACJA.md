@@ -100,7 +100,19 @@ python3 deploy/ops/check_site.py
 
 Przed krokiem 6 dodaj `https://nclean.pl --bez-tresci`. Po publikacji ma być samo „OK”.
 
-8. W Google Tag Managerze dodaj konwersje dla zdarzeń `nclean_telefon` i `nclean_zapytanie`. Opis w `docs/ETAP-26.md`.
+8. Włącz nocne kopie. Konta i pliki, których potrzebują, opisuje część 9 w [RUNBOOK](ops/RUNBOOK.md). Miejsce na dysku pilnuje się samo: zostaje 7 najnowszych kopii i po jednej z 4 ostatnich tygodni.
+
+```bash
+install -m 644 deploy/ops/nclean-*.service deploy/ops/nclean-*.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl start nclean-backup nclean-cms-backup      # pierwsze kopie od razu
+systemctl enable --now nclean-backup.timer nclean-cms-backup.timer
+```
+
+   Potem odkomentuj `crm.backup.marks` w `/etc/nclean-crm/secrets.properties` i uruchom CRM ponownie. Właściciel zobaczy datę ostatniej kopii w Ustawieniach, „Dane klientów”. Gdy przez 3 dni nie zrobi się nowa, ostrzeże go ekran „Dziś”.
+   Raz na dobę przenoś najnowsze kopie zaszyfrowane poza ten serwer. Awaria jego dysku zabrałaby bazę razem z kopiami.
+
+9. W Google Tag Managerze dodaj konwersje dla zdarzeń `nclean_telefon` i `nclean_zapytanie`. Opis w `docs/ETAP-26.md`.
 
 ### Przeniesienie danych z CRM na komputerze
 
@@ -187,7 +199,8 @@ Okres dla starych zapytań ustalił właściciel. Pozostałe to propozycje, do j
 | Zamknięte zapytania i odrzucone rezerwacje ze zdjęciami | 12 miesięcy, ustalone |
 | Kontakty z formularza w bazie strony (`email_clients`) | 12 miesięcy, jak wyżej |
 | Kartoteki i zdjęcia z wizyt | Do prośby klienta lub 3 lata po ostatniej wizycie |
-| Kopie baz | 30 dni codziennych i 12 miesięcznych |
+| Nocne kopie baz | 7 najnowszych i po jednej z 4 ostatnich tygodni, starsze kasują się same |
+| Kopie zrobione ręcznie i przed aktualizacją | Do ręcznego skasowania, gdy nowa wersja działa dobrze od miesiąca |
 | Logi proxy | 30 dni |
 
 Strona zapisuje też kontakt z każdego formularza w tabeli `email_clients`, a zapytanie jest w skrzynce pocztowej. Raz w miesiącu, po świeżej kopii, usuń w bazie strony stare kontakty. Wpisy sprzed publikacji mają datę publikacji:

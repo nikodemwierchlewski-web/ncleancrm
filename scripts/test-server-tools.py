@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Aktualizacja CRM na serwerze i odtworzenie kopii (deploy/ops/crm_ops.py) na atrapach PostgreSQL i systemd. Niczego nie instaluje."""
+"""Aktualizacja CRM na serwerze, kopie nocne i odtworzenie (deploy/ops) na atrapach PostgreSQL i systemd. Niczego nie instaluje."""
+import datetime
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,7 +24,7 @@ if name == 'systemctl':
 elif name == 'createdb':
     (home / 'createdb').write_text(' '.join(sys.argv[1:]))
 elif name == 'psql':
-    print('UTF8|C.UTF-8|C.UTF-8|t' if 'pl-x-icu' in sys.argv[-1] else '{}' if 'json_build_object' in sys.argv[-1]
+    print('UTF8|C.UTF-8|C.UTF-8|t' if 'pl-x-icu' in sys.argv[-1] else '{}' if 'json_build_object' in sys.argv[-1] else '1000' if 'pg_database_size' in sys.argv[-1]
           else 'postgres' if case == 'wrong-database' else 'nclean_crm')
 elif name == 'pg_dump':
     if case == 'backup-fail':
@@ -40,7 +42,7 @@ def tool(home, case, port, *arguments):
         **json.loads((ROOT / 'deploy/ops/ops.json.example').read_text()), 'base_dir': str(home / 'app'), 'backup_dir': str(home / 'kopie'), 'health_timeout': 2,
         'health_url': f"http://127.0.0.1:{port}/crm/{'inny' if case == 'not-ready' else 'login'}"}))
     return subprocess.run([sys.executable, str(ROOT / 'deploy/ops/crm_ops.py'), '--config', str(home / 'ops.json'), *arguments], text=True, capture_output=True,
-                          env={**os.environ, 'PATH': f"{home / 'bin'}{os.pathsep}{os.environ['PATH']}", 'QA_CASE': case, 'QA_HOME': str(home)})
+                          env={**os.environ, 'PATH': f"{home / 'bin'}{os.pathsep}{os.environ['PATH']}", 'QA_CASE': case, 'QA_HOME': str(home), 'STATE_DIRECTORY': str(home)})
 
 
 class Login(BaseHTTPRequestHandler):
@@ -101,5 +103,50 @@ for case in ('server', 'computer', 'damaged'):
         else:
             made = (home / 'createdb').read_text()
             assert answer.returncode == 0 and '--icu-locale=pl' in made and made.endswith(' nclean_restore_proba'), (answer, made)
+# Kopie nocne: po jednej od 1 stycznia do 9 lutego 2026 i dzisiejsza. Zostaje 7 najnowszych i niedziela 1 lutego, ostatnia ze swojego tygodnia.
+KEPT = {'20260209', '20260208', '20260207', '20260206', '20260205', '20260204', '20260201'}
+for case in ('success', 'backup-fail'):
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        copies = home / 'kopie'
+        copies.mkdir()
+        old = {(datetime.date(2026, 1, 1) + datetime.timedelta(days=n)).strftime('%Y%m%d') for n in range(40)}
+        for day in old:
+            for name in (f'auto-{day}T021500000001Z', f'nclean-{day}T120000000001Z'):
+                (copies / f'{name}.dump').write_bytes(b'kopia')
+                (copies / f'{name}.json').write_text('{}')
+        for name in ('auto-20260101T000000000001Z.partial', 'auto-20260102T000000000001Z.partial', 'auto-moja.dump', 'notatka.txt'):
+            (copies / name).write_bytes(b'x')
+        os.utime(copies / 'auto-20260101T000000000001Z.partial', (0, 0))
+        answer = tool(home, case, server.server_port, 'backup', '--auto')
+        left = {file.name for file in copies.iterdir()}
+        nightly_left = {name[5:13] for name in left if name.startswith('auto-2') and name.endswith('.dump')}
+        assert left >= {'auto-moja.dump', 'notatka.txt', 'auto-20260102T000000000001Z.partial'} and 'auto-20260101T000000000001Z.partial' not in left, left
+        assert {name[7:15] for name in left if name.startswith('nclean-')} == old, 'kopie zrobione ręcznie mają zostać'
+        assert {name[:-5] for name in left if name.endswith('.dump') and name != 'auto-moja.dump'} == {name[:-5] for name in left if name.endswith('.json')}, left
+        if case == 'success':
+            assert answer.returncode == 0 and nightly_left - {datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')} == KEPT and len(nightly_left) == 8, (answer, nightly_left)
+            assert (home / 'crm').stat().st_mode & 0o777 == 0o644
+        else:
+            assert answer.returncode == 1 and nightly_left == old and not (home / 'crm').exists(), (answer, nightly_left)
+# Pełny dysk: najstarsze kopie nocne ustępują miejsca, ale dwie zostają zawsze. Kopia strony jest katalogiem.
+sys.path.insert(0, str(ROOT / 'deploy/ops'))
+sys.dont_write_bytecode = True
+import nightly  # noqa: E402
+with tempfile.TemporaryDirectory() as folder:
+    copies = Path(folder)
+    for day in range(1, 7):
+        (copies / f'auto-2026010{day}T021500000001Z').mkdir()
+        (copies / f'auto-2026010{day}T021500000001Z/cms.dump').write_bytes(b'kopia')
+    (copies / 'cms-20260101T120000000001Z').mkdir()
+    nightly.shutil.disk_usage = lambda path: shutil._ntuple_diskusage(0, 0, nightly.RESERVE + 100 * (6 - len(nightly.automatic(path))))
+    nightly.make_room(copies, 200)
+    assert [copy.name[12:13] for copy in nightly.automatic(copies)] == ['6', '5', '4', '3']
+    try:
+        nightly.make_room(copies, 900)
+        raise SystemExit('Kopia na pełnym dysku')
+    except ValueError:
+        assert [copy.name[12:13] for copy in nightly.automatic(copies)] == ['6', '5'] and (copies / 'cms-20260101T120000000001Z').is_dir()
+print('PASS nightly copies: which stay, failed copy, interrupted copy, full disk, copies made by hand')
 print('PASS server update: order, wrong checksum, wrong database, failed backup, version that does not start, file rights')
 print('PASS server restore: own copy, copy from the computer, damaged copy, Polish letter order')

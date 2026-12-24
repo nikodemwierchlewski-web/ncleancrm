@@ -113,6 +113,8 @@ with tempfile.TemporaryDirectory() as folder:
 
     tool = str(ROOT / 'deploy/ops/cms_backup.py')
     copy = account('nclean_cms_backup', sys.executable, tool)
+    if '/auto-' not in account('nclean_cms_backup', sys.executable, tool, 'auto'):
+        sys.exit('Kopia nocna strony ma mieć własną nazwę')
     account('nclean_cms_backup', 'psql', '-Xqc', 'DELETE FROM post', code=1)
     account('crm_contact_reader', 'psql', '-Xqc', 'SELECT count(*) FROM nclean_contact_outbox')
     account('crm_contact_reader', 'psql', '-Xqc', 'SELECT count(*) FROM account', code=1)

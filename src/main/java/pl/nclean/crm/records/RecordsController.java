@@ -47,7 +47,7 @@ public class RecordsController {
   }
  }
  @GetMapping("/more") String more(@org.springframework.beans.factory.annotation.Value("${crm.cms.enabled:false}") boolean cms, org.springframework.ui.Model model){model.addAttribute("cmsEnabled",cms);return "settings/more";}
- @GetMapping("/settings") String settings(@org.springframework.beans.factory.annotation.Value("${crm.backup.directory:}") String copies,Model m){m.addAttribute("copies",!copies.isBlank());return "settings/index";}
+ @GetMapping("/settings") String settings(@org.springframework.beans.factory.annotation.Value("${crm.backup.directory:}${crm.backup.marks:}") String copies,Model m){m.addAttribute("copies",!copies.isBlank());return "settings/index";}
  @GetMapping("/settings/services") String services(Model m){common(m);m.addAttribute("removedCatalogue",data.removedCatalogue());return "records/services";}
  @PostMapping("/settings/services/chemicals") String chemical(@RequestParam Map<String,String> p){chemistry.saveMaterial(id(p,"id"),version(p),p.get("name"),p.get("packageUnit"),p.get("packageQuantity"),p.get("packagePrice"));return "redirect:/settings/services";}
  @PostMapping("/settings/services/{id}/chemistry") String recipe(@PathVariable long id,@RequestParam Map<String,String> p){

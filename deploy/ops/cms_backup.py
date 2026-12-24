@@ -1,6 +1,7 @@
 """Private PostgreSQL dump plus the CMS uploads tree. Run during a write-free window.
 
 cms_backup.py                                  makes a backup
+cms_backup.py auto                             makes the nightly one and removes old nightly ones
 cms_backup.py check COPY DATABASE DIRECTORY    restores a copy to a NEW database and a NEW directory and compares both
 """
 import hashlib
@@ -14,7 +15,9 @@ import tarfile
 import tempfile
 from datetime import datetime, timezone
 
-def backup():
+import nightly
+
+def backup(automatic=False):
     os.umask(0o077)
     expected = os.environ['CMS_BACKUP_DATABASE']
     uploads = Path(os.environ['CMS_UPLOADS']).resolve(strict=True)
@@ -23,12 +26,15 @@ def backup():
         raise ValueError('Specify a separate CMS database and libpq service')
     if not uploads.is_dir() or uploads.name != 'uploads' or root.is_relative_to(uploads):
         raise ValueError('Use a dedicated uploads directory and independent storage')
-    actual = subprocess.check_output(['psql','-XAt','-v','ON_ERROR_STOP=1','-c','SELECT current_database()'],text=True).strip()
+    actual, size = subprocess.check_output(['psql','-XAt','-F',' ','-v','ON_ERROR_STOP=1','-c',
+        'SELECT current_database(),pg_database_size(current_database())'],text=True).split()
     if actual != expected:
         raise ValueError('Unexpected CMS database')
     root.mkdir(exist_ok=True,parents=True,mode=0o700)
-    stamp = datetime.now(timezone.utc).strftime('cms-%Y%m%dT%H%M%S%fZ')
-    with tempfile.TemporaryDirectory(dir=root) as tmp:
+    if automatic:
+        nightly.make_room(root,int(size) + sum(p.stat().st_size for p in uploads.rglob('*') if p.is_file()))
+    stamp = datetime.now(timezone.utc).strftime(('auto' if automatic else 'cms')+'-%Y%m%dT%H%M%S%fZ')
+    with tempfile.TemporaryDirectory(dir=root,prefix='partial-') as tmp:
         folder = Path(tmp)
         dump = folder / 'cms.dump'
         with dump.open('xb') as stream:
@@ -50,6 +56,8 @@ def backup():
         (folder/'manifest.json').write_text(json.dumps(info,indent=2))
         folder.rename(root/stamp)
     print(root/stamp)
+    if automatic:
+        nightly.finish(root,'cms')
 
 def check(copy, database, directory):
     """Never touches the running site: the database and the directory must not exist yet."""
@@ -91,6 +99,8 @@ USED = r"""
 if __name__ == '__main__':
     if len(sys.argv) == 1:
         backup()
+    elif sys.argv[1:] == ['auto']:
+        backup(automatic=True)
     elif len(sys.argv) == 5 and sys.argv[1] == 'check':
         check(*sys.argv[2:])
     else:
