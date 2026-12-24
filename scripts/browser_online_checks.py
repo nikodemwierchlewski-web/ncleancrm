@@ -106,8 +106,29 @@ def verify_online(browser, owner, base, output, **context):
     owner.goto(base + '/online')
     expect(card).to_have_count(1)
     expect(card).to_contain_text('Bez terminu')
-    expect(card.get_by_role('link', name='Uzupełnij adres')).to_be_visible()
+    # Odrzucone zgłoszenie czeka w archiwum i wraca jednym kliknięciem.
+    card.get_by_role('link', name='Uzupełnij adres').click()
+    card.locator('summary', has_text='Odrzuć zgłoszenie').click()
+    card.get_by_role('button', name='Potwierdź odrzucenie').click()
+    expect(owner.locator('[role=status]').filter(has_text='Odrzucono zgłoszenie')).to_be_visible()
+    expect(card).to_have_count(0)
+    owner.goto(base + '/online?archive=true')
+    owner.locator('#declined').get_by_role('button', name='Przywróć').click()
+    expect(card).to_have_count(1)
+    expect(card).to_contain_text('Klient Spóźniony')
+
+    # Czas na dojazd i sprzęt zabiera klientom godziny tuż przy umówionej wizycie.
+    def free():
+        times()
+        return guest.locator('[name=slot]:not(:disabled)').count()
+
+    before = free()
+    owner.locator('summary', has_text='Dojazd i sprzęt').click()
+    owner.fill('[name=travel]', '60')
+    owner.get_by_role('button', name='Zapisz ustawienia trasy').click()
+    expect(owner.locator('summary', has_text='60 min między wizytami')).to_be_visible()
+    assert 1 < free() < before
     assert guest.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     phone.close()
-    print('PASS online booking: closed days, hidden wrong amount, photo over 8 MB, private photo, taken slot, question only', flush=True)
+    print('PASS online booking: closed days, hidden wrong amount, photo over 8 MB, private photo, taken slot, question only, decline and restore, travel time', flush=True)

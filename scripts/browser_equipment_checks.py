@@ -69,6 +69,24 @@ def verify_equipment(page, base, output):
     expect(page.locator('main')).to_contain_text('Serwis QA')
     page.get_by_role('button', name='Przywróć aktywność', exact=True).click()
     expect(page.get_by_role('button', name='Archiwizuj', exact=True)).to_be_visible()
+    # A correction of the card keeps its counters, plans and history.
+    page.get_by_role('link', name='Edytuj dane', exact=True).click()
+    f = page.locator('#equipment-editor form')
+    f.get_by_label('Producent / model', exact=True).fill('Model poprawiony')
+    f.get_by_text('Zakup, gwarancja i dane dodatkowe').click()
+    f.get_by_label('Numer seryjny', exact=True).fill('SN-77')
+    f.get_by_role('button', name='Zapisz', exact=True).click()
+    expect(page.locator('main')).to_contain_text('Model poprawiony')
+    expect(page.locator('main')).to_contain_text('Numer seryjny: SN-77')
+    expect(page.locator('.equipment-number')).to_contain_text('101')
+    # Snoozing only silences the reminder, ending the plan keeps its history.
+    page.get_by_role('link', name='Odrocz', exact=True).click()
+    page.locator('#equipment-editor').get_by_role('button', name='Zapisz', exact=True).click()
+    expect(page.locator('.equipment-plan')).to_contain_text('Odroczono do')
+    page.get_by_role('link', name='Zakończ plan', exact=True).click()
+    page.locator('#equipment-editor').get_by_role('button', name='Zapisz', exact=True).click()
+    expect(page.get_by_role('link', name='Zapisz wykonanie', exact=True)).to_have_count(0)
+    expect(page.locator('main')).to_contain_text('Serwis QA')
     # Actual Thymeleaf pages, not the acceptance HTML.
     for path in ['/equipment', '/equipment/' + asset_id, '/today']:
         page.goto(base + path)
@@ -84,4 +102,4 @@ def verify_equipment(page, base, output):
     expect(page.locator('#equipment-editor')).not_to_be_visible()
     # CSRF rejection and lack of accidental writes on a GET.
     assert page.request.post(base + '/equipment/archive', form={'assetId': asset_id, 'version': '0', 'active': 'false'}).status == 403
-    print('PASS real CRM: create, retained offline fields/token, counters, overdue plan, Today/help, lost-response retry, one cost/history entry, archive/restore, 12 responsive views, Escape, CSRF.', flush=True)
+    print('PASS real CRM: create, retained offline fields/token, counters, overdue plan, Today/help, lost-response retry, one cost/history entry, archive/restore, correction, snooze, ended plan, 12 responsive views, Escape, CSRF.', flush=True)

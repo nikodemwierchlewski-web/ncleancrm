@@ -11,7 +11,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -87,17 +86,6 @@ public class CalendarController {
     java.util.Map<String,String> invalidSelection(IllegalArgumentException ex) { return java.util.Map.of("message", FormError.message(ex)); }
 
     // Keep existing V1 form submissions working during the interface transition.
-    @PostMapping("/calendar/district")
-    String assign(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                  @RequestParam(required = false) Long districtId) {
-        if (date.getYear() < 2000 || date.getYear() > 2100) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Data poza zakresem");
-        }
-        try { service.assign(date, districtId == null ? List.of() : List.of(districtId)); }
-        catch (IllegalArgumentException ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nieznany obszar"); }
-        return "redirect:/calendar?month=" + YearMonth.from(date);
-    }
-
     private void populate(Model model, YearMonth month, LocalDate selectedDate, Set<Long> selectedIds, List<String> errors) {
         var orders = records.monthBookings(month);
         var byDate = new java.util.LinkedHashMap<String, java.util.List<java.util.Map<String,Object>>>();
