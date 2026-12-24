@@ -1,7 +1,7 @@
 # Przejście CRM i strony na Spring Boot 4
 
 Włączone do gałęzi roboczej `claude/etap-11` 23 grudnia 2026.
-Nic nie jest wdrożone. Wydanie TEST.10 jest jeszcze na Spring Boot 3.5.
+Nic nie jest wdrożone. Od wydania TEST.11 CRM i strona są na Spring Boot 4, TEST.10 jest jeszcze na 3.5.
 
 ## Po co
 

@@ -28,7 +28,7 @@ Zlecenia, klienci i zdjęcia leżą w Dockerze, nie w tym folderze. Wystarczy po
 cd $HOME\Documents
 git clone https://github.com/nikodemwierchlewski-web/ncleancrm.git
 cd ncleancrm
-git switch --detach a2315a51abef53d0e6775633a7e33e7c3d5bb1a9
+git switch --detach 2495d178bbb45426d42a7fdf06fbb1a85351e4a5
 .\scripts\CRM-PC.ps1 -Action Reconnect
 ```
 
@@ -45,7 +45,7 @@ Potrzebna jest kopia z pendrive'a: plik `.dump` i leżący obok `.sha256`. Może
 cd $HOME\Documents
 git clone https://github.com/nikodemwierchlewski-web/ncleancrm.git
 cd ncleancrm
-git switch --detach a2315a51abef53d0e6775633a7e33e7c3d5bb1a9
+git switch --detach 2495d178bbb45426d42a7fdf06fbb1a85351e4a5
 .\scripts\CRM-PC.ps1 -Action Init
 ```
 
