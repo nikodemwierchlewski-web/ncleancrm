@@ -9,6 +9,7 @@
 *.dump
 *.backup
 *.csv
+*.xlsx
 
 /deploy/secrets.properties
 /deploy/tls/

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki Wrocław – samochodowej i meblowej | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Wycena tego samego dnia.'}, '/', ${shareImage})}"></th:block>
+    <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki samochodowej i meblowej Wrocław – mobilne czyszczenie | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Wycena tego samego dnia.'}, '/', ${shareImage})}"></th:block>
   </head>
   <body>
     <th:block th:replace="~{fragments/site.html :: top('start', null)}"></th:block>
@@ -9,7 +9,7 @@
       <section class="hero onDark" id="Home">
         <div>
           <h1>Pranie tapicerki Wrocław</h1>
-          <p class="lead">Pierzemy kanapy, narożniki, materace, dywany i tapicerkę w autach. Usuwamy plamy i zapachy. <strong>Przyjeżdżamy do Ciebie, dojazd gratis.</strong></p>
+          <p class="lead">Pierzemy kanapy, sofy, narożniki, materace, dywany i tapicerkę w autach. Usuwamy plamy i&nbsp;zapachy. <strong>Przyjeżdżamy do Ciebie, dojazd gratis.</strong></p>
           <div th:replace="~{fragments/quote.html :: ask(${tiles})}"></div>
           <p class="heroAlso">
             <a href="tel:+48696857244"><i class="i i-phone"></i>696 857 244</a>
@@ -96,7 +96,7 @@
       </section>
 
       <section class="band band--mist" id="Pytania" th:unless="${#lists.isEmpty(homeServices)}">
-        <h2>Jak pracujemy i co warto wiedzieć</h2>
+        <h2>Jak pracujemy i&nbsp;co warto wiedzieć</h2>
         <p>Wybierz usługę, żeby zobaczyć przebieg czyszczenia, czas schnięcia i odpowiedzi na pytania.</p>
         <div class="know">
           <th:block th:each="service : ${homeServices}"><details th:replace="~{fragments/service.html :: know(${service}, false)}"></details></th:block>

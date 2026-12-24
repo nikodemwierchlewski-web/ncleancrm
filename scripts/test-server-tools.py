@@ -180,6 +180,21 @@ assert found(start=lambda text: re.sub(r'słowo[f-j]\w+', '', text)) == [(2, '/'
 assert found(start=lambda text: text.replace('<title>Start', '<title>Początek')) == [(1, '/')] * 2
 assert found(start=lambda text: text.replace('<title>Start', '<title>Od startu')) == [(1, '/')]
 print('PASS nightly copies: which stay, failed copy, interrupted copy, full disk, copies made by hand')
+# Zapytania z Search Console: słowo przeniesione z tytułu do treści to gorzej, a dopisane do tytułu to lepiej.
+export = Path(tempfile.mkdtemp()) / 'eksport.xlsx'
+sheet = '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>%s</sheetData></worksheet>'
+rows = ''.join('<row>' + ''.join(f'<c t="s"><v>{cell[1:]}</v></c>' if cell[0] == 's' else f'<c><v>{cell}</v></c>' for cell in row) + '</row>'
+               for row in (('s0', 's1', 's2'), ('s3', '1', '90'), ('s4', '0', '40')))
+with zipfile.ZipFile(export, 'w') as book:
+    book.writestr('xl/sharedStrings.xml', '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + ''.join(f'<si><t>{text}</t></si>' for text in ('Najczęstsze zapytania', 'Kliknięcia', 'Wyświetlenia', 'pranie narożników', 'usługa kanapy')) + '</sst>')
+    book.writestr('xl/worksheets/sheet1.xml', sheet % '<row><c><v>2026</v></c></row>')
+    book.writestr('xl/worksheets/sheet2.xml', sheet % rows)
+wanted = seo_guard.queries(export)
+assert wanted == {'pranie narożników': 90.0, 'usługa kanapy': 40.0}
+plain_title, corner_title = site_copy(), site_copy(usluga=lambda text: text.replace('<title>Usługa', '<title>Pranie narożnika'))
+assert seo_guard.asked(plain_title, corner_title, wanted) == ([(40, 'usługa kanapy', '/wroclaw/Usluga', '/wroclaw/Usluga')], 1)
+assert seo_guard.asked(plain_title, plain_title, wanted) == ([], 0)
 print('PASS SEO guard: missing page, phrase, heading, link and text, blocked page, new layout is fine')
 print('PASS server update: order, wrong checksum, wrong database, failed backup, version that does not start, file rights')
 print('PASS server restore: own copy, copy from the computer, damaged copy, Polish letter order')

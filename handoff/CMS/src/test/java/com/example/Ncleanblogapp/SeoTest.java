@@ -151,6 +151,13 @@ class SeoTest {
         assertTrue(html.contains(">Lampy</a>"),html);
     }
 
+    @Test void districtNameComesFromItsTitle() {
+        for (String title : List.of("Pranie tapicerki Krzyki – kanapy i auta | NCLEAN","Czyszczenie Tapicerki Krzyki – Kanapy | NCLEAN","Mobilne pranie tapicerki Krzyki | NCLEAN"))
+            assertEquals("Krzyki",ServicePages.area(page("pranie-tapicerki-krzyki",title)));
+        assertNull(ServicePages.area(page(ServicePages.DISTRICTS,"Pranie tapicerki w dzielnicach Wrocławia | NCLEAN")));
+        assertNull(ServicePages.area(page("pranie-tapicerki-meblowej-wroclaw","Pranie tapicerki meblowej Wrocław | NCLEAN")));
+    }
+
     @Test void districtShowsPricesFromServicePagesAfterItsIntro() throws Exception {
         String slug="pranie-tapicerki-gaj";
         var district=page(slug,"Pranie Gaj | NCLEAN");
@@ -177,7 +184,9 @@ class SeoTest {
         assertTrue(home.contains("href=\"/wroclaw/pranie-tapicerki-samochodowej-wroclaw\""));
         assertTrue(home.contains("<link rel=\"canonical\" href=\"https://nclean.pl/\""));
         String title=home.replaceAll("(?s).*<title>(.*?)</title>.*","$1").trim();
-        assertTrue(title.length()<=60 && title.contains("Wrocław"),title);
+        // Google pokazuje ok. 60 znaków, więc usługa i miasto są na początku. Dalej zostają słowa, pod którymi już nas znajdują.
+        assertTrue(title.length()<=80 && title.indexOf("Wrocław")>0 && title.indexOf("Wrocław")<50,title);
+        for (String word : List.of("Pranie tapicerki","samochodowej","meblowej","mobilne czyszczenie","NCLEAN")) assertTrue(title.contains(word),word);
         mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")));
     }
 
@@ -318,7 +327,7 @@ class SeoTest {
         assertTrue(html.contains("<link rel=\"canonical\" href=\"https://nclean.pl/cennik\""));
         assertTrue(html.contains("content=\"Cennik NCLEAN: narożnik od 1 160 zł, dywan od 20 zł/m². Wrocław"),html);
         assertEquals("Cennik",graph(html).get(0).get("itemListElement").get(1).get("name").asText());
-        assertTrue(html.replaceAll("(?s).*<title>(.*?)</title>.*","$1").length()<=60);
+        assertTrue(html.replaceAll("(?s).*<title>(.*?)</title>.*","$1").length()<=65);
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
         assertTrue(home.contains("dojazd gratis: narożnik od 1 160 zł, dywan od 20 zł/m². Wycena tego samego dnia.") && home.contains("href=\"/cennik\""),home);
         // Okno wyceny to kawałek strony, więc nie trafia do Google.

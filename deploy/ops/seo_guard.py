@@ -4,6 +4,9 @@
 seo_guard.py zapisz przed.json            PRZED publikacją: zapamiętuje działającą stronę
 seo_guard.py porownaj przed.json          PO publikacji: porównuje z tym, co działa teraz
 seo_guard.py porownaj przed.json po.json  porównuje dwa zapisy
+seo_guard.py zapytania przed.json EKSPORT.xlsx
+                                          sprawdza, czy słowa, których ludzie szukają, nie zeszły z widocznych miejsc.
+                                          EKSPORT to plik „Skuteczność” z Search Console. Nie wkładaj go do repozytorium.
 
 Opcja --adres http://127.0.0.1:9000 zamiast https://nclean.pl. Kod wyjścia 0 oznacza, że nie ma błędów.
 BŁĄD trzeba naprawić albo cofnąć publikację. UWAGA to zmiana, którą wystarczy obejrzeć.
@@ -12,10 +15,12 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import html
 from html.parser import HTMLParser
+from xml.etree import ElementTree
 import json
 from pathlib import Path
 import re
 import sys
+import zipfile
 from urllib.parse import unquote, urljoin, urlsplit
 
 from check_site import SITE, get
@@ -175,17 +180,61 @@ def stems(page):
     return found
 
 
+def plain(text, shortest=3):
+    """Słowa bez wielkich i polskich liter, bo tak samo czyta je wyszukiwarka."""
+    return [word for word in re.findall(r'\w+', text.lower().translate(str.maketrans('ąćęłńóśźż', 'acelnoszz'))) if len(word) >= shortest]
+
+
+def same(one, other):
+    """To samo słowo w innej odmianie."""
+    size = max(3, min(6, len(one) - 1, len(other) - 1))
+    return one[:size] == other[:size]
+
+
 def dropped(old, new):
     """Słowa z dawnego tytułu, których nie ma już ani w tytule, ani w H1. To pod nie Google najchętniej pokazuje stronę."""
-    def words(text):
-        return re.findall(r'\w{4,}', text.lower().translate(str.maketrans('ąćęłńóśźż', 'acelnoszz')))
+    now = plain(' '.join([new['title'], *(text for tag, text in new['headings'] if tag == 'h1')]))
+    return list(dict.fromkeys(word for word in plain(old['title'], 4) if not any(same(word, other) for other in now)))
 
-    def same(one, other):
-        size = max(3, min(6, len(one) - 1, len(other) - 1))
-        return one[:size] == other[:size]
 
-    now = words(' '.join([new['title'], *(text for tag, text in new['headings'] if tag == 'h1')]))
-    return list(dict.fromkeys(word for word in words(old['title']) if not any(same(word, other) for other in now)))
+def places(page):
+    """Słowa strony od najbardziej widocznego miejsca: tytuł, H1, pozostałe nagłówki, treść."""
+    first = ' '.join(text for tag, text in page['headings'] if tag == 'h1')
+    rest = ' '.join(text for tag, text in page['headings'] if tag in ('h2', 'h3', 'h4'))
+    return [(weight, set(plain(text))) for weight, text in ((3, page['title']), (2.5, first), (2, rest), (1, ' '.join(page['words'])))]
+
+
+def fit(query, page):
+    """Od 0 do 1: jak widoczne są na stronie słowa zapytania. page to wynik places()."""
+    words = plain(query)
+    return sum(next((weight for weight, found in page if any(same(word, other) for other in found)), 0) for word in words) / (3 * len(words) or 1)
+
+
+def queries(path):
+    """Zapytania z eksportu Search Console i liczba ich wyświetleń."""
+    mark = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+    with zipfile.ZipFile(path) as book:
+        texts = [''.join(text.text or '' for text in item.iter(mark + 't')) for item in ElementTree.fromstring(book.read('xl/sharedStrings.xml'))]
+        for name in book.namelist():
+            if not name.startswith('xl/worksheets/sheet'):
+                continue
+            rows = [[texts[int(cell.findtext(mark + 'v') or 0)] if cell.get('t') == 's' else cell.findtext(mark + 'v') for cell in row]
+                    for row in ElementTree.fromstring(book.read(name)).iter(mark + 'row')]
+            if rows and rows[0] and rows[0][0] in ('Najczęstsze zapytania', 'Top queries'):
+                return {row[0]: float(row[2] or 0) for row in rows[1:] if len(row) > 2 and row[0]}
+    raise SystemExit(f'W pliku {path} nie ma arkusza z zapytaniami.')
+
+
+def asked(before, after, wanted):
+    """Zapytania, dla których żadna strona nie ma już słów w tak widocznym miejscu jak dawniej: (wyświetlenia, zapytanie, adres dawniej, adres teraz)."""
+    old, new = ({path: places(page) for path, page in pages['pages'].items() if 'title' in page} for pages in (before, after))
+    worse, better = [], 0
+    for query, shown in wanted.items():
+        was, now = (max((fit(query, page), path) for path, page in pages.items()) for pages in (old, new))
+        better += now[0] > was[0] + 0.01
+        if now[0] < was[0] - 0.01:
+            worse.append((int(shown), query, was[1], now[1]))
+    return sorted(worse, reverse=True), better
 
 
 def compare(before, after):
@@ -286,9 +335,17 @@ def main(options):
         Path(first).write_text(json.dumps(saved, ensure_ascii=False), encoding='utf-8')
         print(f"Zapisano {len(saved['pages'])} stron z {base} do {first}.")
         return True
-    if command != 'porownaj':
+    if command not in ('porownaj', 'zapytania') or command == 'zapytania' and not second:
         raise SystemExit(__doc__)
     before = json.loads(Path(first).read_text(encoding='utf-8'))
+    if command == 'zapytania':
+        wanted = queries(second[0])
+        worse, better = asked(before, collect(base, before['pages']), wanted)
+        for shown, query, was, now in worse[:30]:
+            print(f'{shown:7}  {query}\n         dawniej {was}, teraz {now}')
+        print(f'\nZapytań: {len(wanted)}. Lepiej: {better}. Tak samo: {len(wanted) - better - len(worse)}. Gorzej: {len(worse)}'
+              f' ({sum(shown for shown, *_ in worse)} z {int(sum(wanted.values()))} wyświetleń).')
+        return True
     after = json.loads(Path(second[0]).read_text(encoding='utf-8')) if second else collect(base, before['pages'])
     return show(before, after)
 

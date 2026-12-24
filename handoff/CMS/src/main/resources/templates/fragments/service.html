@@ -19,7 +19,7 @@
 </article>
 
 <details th:fragment="know(service, open)" th:attr="open=${open ? 'open' : null}" th:with="offer=${service.offer()}, page=${service.page()}">
-  <summary><h3 th:text="${service.name()}">Usługa</h3></summary>
+  <summary><h3 th:text="${service.page()?.cleaning() ?: service.name()}">Usługa</h3></summary>
   <div>
     <div>
       <p th:unless="${#strings.isEmpty(offer.offerDescription)}" th:text="${offer.offerDescription}">Opis usługi</p>

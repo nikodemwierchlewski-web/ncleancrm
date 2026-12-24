@@ -17,8 +17,12 @@ public final class ServicePages {
         public String path() { return "/wroclaw/" + slug; }
         /** Nazwa na przycisk, np. „Meble” zamiast „Pranie tapicerki meblowej”. */
         public String shortName() { return SHORT.get(key); }
+        /** Nagłówek w „Jak pracujemy” na stronie głównej. Inne słowa niż na kafelku, bo klienci szukają też tych. */
+        public String cleaning() { return CLEANING.get(key); }
     }
     private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace");
+    private static final Map<String, String> CLEANING = Map.of("meble", "Pranie kanap, narożników i foteli", "auta", "Czyszczenie samochodu w środku",
+        "reflektory", "Regeneracja lamp samochodowych", "dywany", "Czyszczenie dywanów i wykładzin", "materac", "Czyszczenie materacy");
     public record Price(String name, String amount) { }
 
     public static final ServicePage FURNITURE = new ServicePage("meble", "pranie-tapicerki-meblowej-wroclaw", "Pranie tapicerki meblowej", "pranie-tapicerki-meblowej");
@@ -65,7 +69,7 @@ public final class ServicePages {
     /** Nazwa dzielnicy z tytułu jej strony, np. „Krzyki”. Lista dzielnic i strony usług dają null. */
     public static String area(NcleanAdditionalPages page) {
         if (!isDistrict(page.getDocumentUrl()) || DISTRICTS.equals(page.getDocumentUrl())) return null;
-        String name = shortName(page.getDocumentTitle()).replaceFirst("(?i)^(?:mobilne )?pranie tapicerki ", "").replaceFirst("(?i)^wrocław ", "").strip();
+        String name = shortName(page.getDocumentTitle()).replaceFirst("(?i)^(?:mobilne )?(?:pranie|czyszczenie) tapicerki ", "").replaceFirst("(?i)^wrocław ", "").strip();
         return name.isEmpty() ? null : name;
     }
 

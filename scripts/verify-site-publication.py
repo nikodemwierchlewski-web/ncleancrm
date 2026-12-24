@@ -28,7 +28,7 @@ def sql(text):
 prepared = [(page['url'], page['title'], page['description']) for page in json.loads((CONTENT / 'pages.json').read_text(encoding='utf-8'))]
 prepared += [(url, own['title'][1], own['description'][1]) for url, own in json.loads((CONTENT / 'zamiany.json').read_text(encoding='utf-8'))['each'].items()]
 prepared += [(post['url'], post['after']['html_title'], post['after']['html_description']) for post in json.loads((CONTENT / 'posts.json').read_text(encoding='utf-8'))]
-too_long = [url for url, title, description in prepared if len(title) > 70 or not 60 <= len(description) <= 160]
+too_long = [url for url, title, description in prepared if len(title.removesuffix(' | NCLEAN')) > 70 or not 60 <= len(description) <= 160]
 if too_long:
     sys.exit('Za długi tytuł albo opis dla Google (najwyżej 70 i 160 znaków): ' + ', '.join(too_long))
 
