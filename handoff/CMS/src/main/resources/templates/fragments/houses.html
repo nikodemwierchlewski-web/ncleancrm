@@ -2,7 +2,7 @@
 <div class="houses" data-przed-po th:fragment="houses(pairs, wolno)">
   <figure class="house" th:each="pair, i : ${pairs}" th:hidden="${!i.first}">
     <div class="houseIn">
-      <img th:src="@{'/uploads/mini/800/' + ${pair.after()}}" th:alt="|${pair.name()} po czyszczeniu|" width="800" height="800" decoding="async" th:loading="${wolno or !i.first ? 'lazy' : null}" />
+      <img th:src="@{'/uploads/mini/800/' + ${pair.after()}}" th:alt="|${pair.name()} po czyszczeniu|" width="800" height="800" decoding="async" th:loading="${wolno or !i.first ? 'lazy' : null}" th:attr="fetchpriority=${wolno or !i.first ? null : 'high'}" />
       <img class="houseBefore" th:src="@{'/uploads/mini/800/' + ${pair.before()}}" th:alt="|${pair.name()} przed czyszczeniem|" width="800" height="800" decoding="async" th:loading="${wolno or !i.first ? 'lazy' : null}" />
       <span class="houseTag" aria-hidden="true">Przed</span>
       <span class="houseTag" aria-hidden="true">Po</span>

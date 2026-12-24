@@ -65,7 +65,20 @@ for number, option in enumerate(('pranie-tapicerki-meblowej', 'czyszczenie-samoc
     rows.append('INSERT INTO offer(id,front_image_mobile,front_image_desktop,front_image_alt,offer_header,offcanvas_header,offcanvas_option,offer_description) '
                 f"VALUES ({number},'/uploads/wpis.jpg','/uploads/wpis.jpg','Usługa','USŁUGA','USŁUGA','{option}','Opis');")
     rows.append(f"INSERT INTO offer_img_rel(offer_id,img_rel) VALUES ({number},'/uploads/wpis.jpg');")
-rows.append("INSERT INTO offer_offcanvas_good_to_know VALUES (5,'Usuwa zapachy'),(5,'Ozonowanie zabija również wirusa Sars-CoV19');")
+rows.append("INSERT INTO offer_offcanvas_good_to_know VALUES (5,'Usuwa zapachy');")
+# Dawne teksty usług: długi opis w opisie, reszta w punktach „Jak czyścimy” i „Warto wiedzieć”. Jednej usługi z listy celowo brakuje.
+offers = {offer['offer']: offer for offer in json.loads((CONTENT / 'uslugi.json').read_text(encoding='utf-8'))}
+present = "(SELECT id FROM offer WHERE offcanvas_option='%s')"
+for name in set(offers) - {'sprzątanie-mieszkań-i-biur'}:
+    for number, (old, _) in enumerate(offers[name].get('replace', ())):
+        if len(old) > 255:
+            rows.append(f"UPDATE offer SET offer_description=$t${old}$t$ WHERE offcanvas_option='{name}';")
+        else:
+            table, column = ('offer_offcanvas_how_we_clean', 'offcanvas_how_we_clean') if number % 2 else ('offer_offcanvas_good_to_know', 'offcanvas_good_to_know')
+            rows.append(f"INSERT INTO {table}(offer_id,{column}) VALUES ({present % name},$t${old}$t$);")
+    for old in offers[name].get('remove', ()):
+        if '?' not in old:
+            rows.append(f"INSERT INTO offer_offcanvas_good_to_know VALUES ({present % name},$t${old}$t$);")
 rows.append("INSERT INTO offer_qa(offer_id,question,answer) VALUES (5,'1. Jak?','1. Tak.'),(5,'2. Czy ozonowanie zabija koronowirusa?','2. Tak.'),(5,'3. Auta?','3. Tak.');")
 sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
@@ -94,10 +107,23 @@ with tempfile.TemporaryDirectory() as folder:
             sys.exit(f"Wpis {post['url']}: brak albo stary opis zdjęcia")
     if sql("SELECT count(*) FROM post WHERE body ~ '🚗|⏱'") != '0':
         sys.exit('We wpisach zostały emotki')
+    offer_texts = """SELECT string_agg(t,'|') FROM (SELECT offer_description t FROM offer UNION ALL SELECT offcanvas_how_we_clean FROM offer_offcanvas_how_we_clean
+        UNION ALL SELECT offcanvas_good_to_know FROM offer_offcanvas_good_to_know UNION ALL SELECT question||answer FROM offer_qa) x"""
+    changed = [pair for name, offer in offers.items() if name != 'sprzątanie-mieszkań-i-biur' for pair in offer.get('replace', ())]
+    removed = [text for name, offer in offers.items() if name != 'sprzątanie-mieszkań-i-biur' for text in offer.get('remove', ())]
+    texts = sql(offer_texts)
+    if any(old in texts or new not in texts for old, new in changed) or any(text in texts for text in removed) or 'Usuwa zapachy' not in texts:
+        sys.exit('Teksty usług nie zostały poprawione')
     run('cms_content.py', 'undo', saved)
+    texts = sql(offer_texts)
+    if any(old not in texts or new in texts for old, new in changed) or any(text not in texts for text in removed):
+        sys.exit('Teksty usług nie wróciły po cofnięciu')
     if any(post['url'] in sql(listing) for post in new_posts) or not all(post['before']['image_alt'] in sql(listing) for post in posts if post not in new_posts):
         sys.exit('Po cofnięciu został nowy wpis albo nowy opis zdjęcia')
     run('check_site.py', base, '--bez-tresci')
+    # Po cofnięciu treść da się wgrać jeszcze raz. Zostaje na stronie dla testu w przeglądarce (verify-site-browser.py).
+    run('cms_content.py', 'apply', str(Path(folder) / 'ponownie.json'))
+    run('check_site.py', base)
     # Kopia i odtworzenie na kontach z deploy/PUBLIKACJA.md, a nie na koncie administratora.
     sql((ROOT / 'deploy/cms-contact-outbox.sql').read_text(encoding='utf-8'))
     grants = (ROOT / 'deploy/ops/strona-uprawnienia.sql').read_text(encoding='utf-8')

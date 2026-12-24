@@ -1,9 +1,29 @@
+@use "sass:math";
+
 @font-face {
   font-family: "Montserrat";
   src: url("../font/montserrat.woff2") format("woff2");
   font-weight: 400 800;
   font-display: swap;
 }
+
+// Zanim wczyta się Montserrat, tekst w kroju z telefonu lub komputera zajmuje tyle samo miejsca i strona nie skacze.
+@mixin stand-in($name, $weight, $size, $files) {
+  @font-face {
+    font-family: $name;
+    src: $files;
+    font-weight: $weight;
+    size-adjust: $size;
+    ascent-override: math.div(96.8%, $size) * 100%;
+    descent-override: math.div(25.1%, $size) * 100%;
+    line-gap-override: 0%;
+  }
+}
+
+@include stand-in("Zapas Arial", 400 500, 111.6%, (local("Arial"), local("Liberation Sans")));
+@include stand-in("Zapas Arial", 600 800, 111%, (local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold")));
+@include stand-in("Zapas Roboto", 400 500, 112.2%, (local("Roboto"), local("Roboto-Regular")));
+@include stand-in("Zapas Roboto", 600 800, 117%, (local("Roboto Bold"), local("Roboto-Bold")));
 
 :root {
   --ink: #06283d;
@@ -41,7 +61,7 @@ body {
   margin: 0;
   background: #fff;
   color: var(--ink);
-  font: 400 1rem/1.6 "Montserrat", "Montserrat zapas", Arial, sans-serif;
+  font: 400 1rem/1.6 "Montserrat", "Zapas Arial", "Zapas Roboto", Arial, sans-serif;
   overflow-wrap: break-word;
 }
 
@@ -166,8 +186,12 @@ summary {
 .band {
   padding: clamp(2.75rem, 6vw, 5rem) max(1rem, calc((100% - 70rem) / 2));
 
-  > h2 + p {
+  > :is(h1, h2) + p {
     max-width: 44rem;
+  }
+
+  > h1 + p {
+    margin-top: 0.75rem;
   }
 
   &--mist {

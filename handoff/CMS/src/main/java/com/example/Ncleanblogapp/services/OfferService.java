@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Usługi: kafelek na stronie głównej, zdjęcia, film i okno z opisem tych usług, które nie mają własnej podstrony. */
+/** Usługi: kafelek na stronie głównej, zdjęcia, film i opis z krokami i pytaniami, a bez własnej podstrony także cennik. */
 @Service
 @RequiredArgsConstructor
 public class OfferService {
@@ -39,6 +39,7 @@ public class OfferService {
         Offer offer = new Offer();
         copy(form, offer);
         copyWindow(form, offer);
+        copyPrices(form, offer);
         offer.setOffcanvasOption(freeOption(offer.getOfferHeader()));
         if (!chosen(tile)) throw new FormRejected("Dodaj zdjęcie na kafelek.");
         return savePhotos(offer, tile, gallery);
@@ -46,13 +47,14 @@ public class OfferService {
 
     /**
      * Zapisuje cały formularz naraz. Identyfikator zostaje, bo po nim strona usługi znajduje swój kafelek, zdjęcia i film.
-     * Okno z opisem zmienia się tylko wtedy, gdy było w formularzu.
+     * Opis i cennik zmieniają się tylko wtedy, gdy były w formularzu.
      */
     @Transactional
-    public Offer update(Long id, Offer form, boolean window, MultipartFile tile, MultipartFile[] gallery, List<String> removed) {
+    public Offer update(Long id, Offer form, boolean window, boolean prices, MultipartFile tile, MultipartFile[] gallery, List<String> removed) {
         Offer offer = getOfferById(id);
         copy(form, offer);
         if (window) copyWindow(form, offer);
+        if (prices) copyPrices(form, offer);
         if (text(offer.getOffcanvasOption()) == null) offer.setOffcanvasOption(freeOption(offer.getOfferHeader()));
         if (removed != null) for (String path : removed) if (offer.getImgRel().remove(path)) photos.release(path);
         return savePhotos(offer, tile, gallery);
@@ -63,9 +65,11 @@ public class OfferService {
         Offer offer = new Offer();
         copy(form, offer);
         copyWindow(form, offer);
+        copyPrices(form, offer);
         offer.setOffcanvasOption("podglad");
         if (id == null) return offer;
         Offer saved = getOfferById(id);
+        if (text(saved.getOffcanvasOption()) != null) offer.setOffcanvasOption(saved.getOffcanvasOption());
         offer.setFrontImageMobile(saved.getFrontImageMobile());
         offer.setFrontImageDesktop(saved.getFrontImageDesktop());
         offer.setImgRel(new ArrayList<>(saved.getImgRel()));
@@ -107,6 +111,9 @@ public class OfferService {
         offer.setOffcanvasHowWeClean(kept(form.getOffcanvasHowWeClean(), step -> text(step) != null));
         offer.setOffcanvasGoodToKnow(kept(form.getOffcanvasGoodToKnow(), fact -> text(fact) != null));
         offer.setOfferqa(kept(form.getOfferqa(), (OfferQa row) -> both(row.getQuestion(), row.getAnswer(), "Każde pytanie musi mieć odpowiedź.")));
+    }
+
+    private static void copyPrices(Offer form, Offer offer) {
         offer.setPrice(kept(form.getPrice(), (PriceItem row) -> both(row.getItemName(), row.getItemPrice(), "Każda pozycja cennika musi mieć nazwę i cenę.")));
     }
 

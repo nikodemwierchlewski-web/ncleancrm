@@ -10,7 +10,9 @@ given phrases change, the sections or questions listed in "cut" disappear, and s
 In the blog posts from posts.json the titles, the descriptions for Google and of the photos, and the given phrases change,
 and "drop" works there too.
 A post marked "new" is added with the text from its own file, signed by the author of the newest post. Undo removes it.
-In the services from uslugi.json the lists "Warto wiedzieć" and "Pytania i odpowiedzi" change.
+In the services from uslugi.json single texts change: the description and the items of "Jak czyścimy", "Warto wiedzieć"
+and "Pytania i odpowiedzi". "replace" gives the old and the new text, "remove" the items that disappear. A text the owner
+has already changed in the panel stays as the owner wrote it.
 
 A page edited in the panel since the prepared version was written is refused, never overwritten.
 """
@@ -54,16 +56,23 @@ POST_UPDATE = """
         """
 
 
-# The lists of a service are replaced whole, only when they still are what was read before.
+# The texts of a service are replaced whole, only when they still are what was read before.
 OFFER_LISTS = """
+        coalesce(o.offer_description,'') AS description,
+        (SELECT coalesce(jsonb_agg(h.offcanvas_how_we_clean ORDER BY h.ctid),'[]') FROM offer_offcanvas_how_we_clean h WHERE h.offer_id=o.id) AS how,
         (SELECT coalesce(jsonb_agg(g.offcanvas_good_to_know ORDER BY g.ctid),'[]') FROM offer_offcanvas_good_to_know g WHERE g.offer_id=o.id) AS good,
         (SELECT coalesce(jsonb_agg(jsonb_build_array(q.question,q.answer) ORDER BY q.ctid),'[]') FROM offer_qa q WHERE q.offer_id=o.id) AS qa
         """
 OFFER_UPDATE = """
         CREATE TEMP TABLE done_offers ON COMMIT DROP AS SELECT x.id, e->'new' AS lists FROM input, jsonb_array_elements(v->'offers') e
             JOIN (SELECT o.id,o.offcanvas_option,""" + OFFER_LISTS + """ FROM offer o) x
-            ON x.offcanvas_option=e->>'offer' AND x.good=e->'old'->'good' AND x.qa=e->'old'->'qa';
+            ON x.offcanvas_option=e->>'offer' AND x.good=e->'old'->'good' AND x.qa=e->'old'->'qa'
+            AND x.how=e->'old'->'how' AND x.description=e->'old'->>'description';
         SELECT 1/(CASE WHEN (SELECT count(*) FROM done_offers)=(SELECT jsonb_array_length(v->'offers') FROM input) THEN 1 ELSE 0 END);
+        UPDATE offer o SET offer_description=d.lists->>'description' FROM done_offers d WHERE o.id=d.id AND coalesce(o.offer_description,'')<>d.lists->>'description';
+        DELETE FROM offer_offcanvas_how_we_clean WHERE offer_id IN (SELECT id FROM done_offers);
+        INSERT INTO offer_offcanvas_how_we_clean(offer_id,offcanvas_how_we_clean)
+            SELECT id,t FROM done_offers, jsonb_array_elements_text(lists->'how') WITH ORDINALITY AS l(t,n) ORDER BY id,n;
         DELETE FROM offer_offcanvas_good_to_know WHERE offer_id IN (SELECT id FROM done_offers);
         DELETE FROM offer_qa WHERE offer_id IN (SELECT id FROM done_offers);
         INSERT INTO offer_offcanvas_good_to_know(offer_id,offcanvas_good_to_know)
@@ -126,7 +135,7 @@ def prepare_posts(only=None):
 def offer_state(names):
     text = sql("SELECT coalesce(json_agg(x),'[]') FROM (SELECT o.offcanvas_option," + OFFER_LISTS + " FROM offer o, input "
                "WHERE o.offcanvas_option IN (SELECT jsonb_array_elements_text(v->'names'))) x;", names=names)
-    return {row['offcanvas_option']: {'good': row['good'], 'qa': row['qa']} for row in json.loads(text)}
+    return {row.pop('offcanvas_option'): row for row in json.loads(text)}
 
 
 def prepare_offers(only=None):
@@ -137,15 +146,17 @@ def prepare_offers(only=None):
     for offer in wanted:
         row = current.get(offer['offer'])
         if row is None:
-            result.append((offer['offer'], None, None, 'BRAK USŁUGI'))
+            result.append((offer['offer'], None, None, 'nie ma, pominięta'))
             continue
-        # Pozycje usuwa się po treści, więc dopisane w panelu zostają.
-        gone = [''.join(text.split()) for text in offer['remove']]
-        left = [text for text in row['good'] if ''.join((text or '').split()) not in gone]
-        questions = [pair for pair in row['qa'] if ''.join((pair[0] or '').split()) not in gone]
+        # Teksty zmienia się i usuwa po treści, więc dopisane i poprawione w panelu zostają.
+        gone = [''.join(text.split()) for text in offer.get('remove', ())]
+        fresh = {''.join(old.split()): new for old, new in offer.get('replace', ())}
+        change = lambda text: fresh.get(''.join((text or '').split()), text)
+        left = [change(text) for text in row['good'] if ''.join((text or '').split()) not in gone]
+        questions = [[change(text) for text in pair] for pair in row['qa'] if ''.join((pair[0] or '').split()) not in gone]
         if len(questions) != len(row['qa']):
             questions = [[re.sub(r'^\s*\d+\.', f'{number}.', text or '') for text in pair] for number, pair in enumerate(questions, 1)]
-        after = {'good': left, 'qa': questions}
+        after = {'description': change(row['description']), 'how': [change(text) for text in row['how']], 'good': left, 'qa': questions}
         result.append((offer['offer'], row, after, 'gotowe' if after == row else 'do zmiany'))
     return result
 
@@ -223,7 +234,7 @@ def apply(saved, only=None):
         raise ValueError('Nic nie zmieniono. Sprawdź strony wypisane wielkimi literami.')
     changes = [(page, body, row) for page, body, row, status in pages if status != 'gotowe']
     post_changes = [{'post': url, 'before': before, 'written': after} for url, before, after, status in posts if status != 'gotowe']
-    offer_changes = [{'offer': name, 'before': before, 'written': after} for name, before, after, status in offers if status != 'gotowe']
+    offer_changes = [{'offer': name, 'before': before, 'written': after} for name, before, after, status in offers if status == 'do zmiany']
     if not changes and not post_changes and not offer_changes:
         return
     # O_EXCL: an earlier copy is never overwritten.
@@ -265,9 +276,11 @@ def undo(saved):
         row = current.get(post['post'])
         if row is None or any(row[f] != post['written'][f] for f in POST_FIELDS):
             raise ValueError('Wpis ' + post['post'] + ' zmienił się po wgraniu. Nic nie cofnięto.')
-    current = offer_state([o['offer'] for o in offers])
+    # Kopia sprzed rozszerzenia ma tylko część tekstów usługi. Reszta zostaje taka, jaka jest.
+    services = offer_state([o['offer'] for o in offers])
     for offer in offers:
-        if current.get(offer['offer']) != offer['written']:
+        now = services.get(offer['offer'])
+        if now is None or any(now[field] != text for field, text in offer['written'].items()):
             raise ValueError('Usługa ' + offer['offer'] + ' zmieniła się po wgraniu. Nic nie cofnięto.')
     sql("""
         UPDATE nclean_additional_pages p SET document_title=b->>'document_title',document_description=b->>'document_description',page_body=b->>'page_body'
@@ -275,7 +288,7 @@ def undo(saved):
         WHERE jsonb_typeof(b)='object' AND p.document_url=e->>'url';
         DELETE FROM nclean_additional_pages p USING input, jsonb_array_elements(v->'pages') e
         WHERE jsonb_typeof(e->'before')='null' AND p.document_url=e->>'url';
-        """ + POST_UPDATE + OFFER_UPDATE, pages=pages, offers=[{'offer': o['offer'], 'old': o['written'], 'new': o['before']} for o in offers], posts=[{'url': p['post'], 'old': p['written'], 'new': p['before']} for p in posts])
+        """ + POST_UPDATE + OFFER_UPDATE, pages=pages, offers=[{'offer': o['offer'], 'old': services[o['offer']], 'new': {**services[o['offer']], **o['before']}} for o in offers], posts=[{'url': p['post'], 'old': p['written'], 'new': p['before']} for p in posts])
     print('Przywrócono stron: ' + str(len(pages)) + ', wpisów: ' + str(len(posts)) + ', usług: ' + str(len(offers)))
 
 

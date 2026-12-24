@@ -245,8 +245,8 @@
     }
     day.replaceChildren();
     for(const [key,slots] of days){
-      const name=new Date(key+'T12:00').toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
-      day.add(new Option(name+', wolne godziny: '+slots.filter(s=>s.free).length,key));
+      const name=new Date(key+'T12:00').toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'long'});
+      day.add(new Option(name+', wolne: '+slots.filter(s=>s.free).length,key));
     }
     day.parentElement.hidden=!days.size;
     if(options.suggested)day.value=options.suggested.slice(0,10);

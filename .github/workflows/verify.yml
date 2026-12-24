@@ -159,3 +159,15 @@ jobs:
             -e SPRING_MAIL_HOST -e CMS_MAIL_USERNAME -e CMS_MAIL_PASSWORD nclean-site-ci:${{ github.sha }}
           for _ in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:9000/robots.txt && break; sleep 1; done
           PATH="$RUNNER_TEMP/pg17:$PATH" python3 ../../scripts/verify-site-publication.py http://127.0.0.1:9000 "$RUNNER_TEMP/uploads" || { docker logs --tail 80 site; exit 1; }
+      - name: From the first screen to the quote request, in Chromium and in the Safari engine
+        run: |
+          python3 -m pip install playwright==1.58.0
+          # Gotowy obraz z obiema przeglądarkami, ten sam co w zadaniu safari.
+          driver="$(python3 -c 'import pathlib, playwright; print(pathlib.Path(playwright.__file__).parent / "driver")')"
+          docker run -d --init --network host --ipc host -v "$driver:/driver:ro" \
+            mcr.microsoft.com/playwright/python:v1.58.0-noble-amd64@sha256:cd8493e380df200a471821e2690b710eab8d793dde3c0946fd0a39a961022914 \
+            /driver/node /driver/package/cli.js run-server --host 127.0.0.1 --port 4477
+          timeout 60 bash -c 'until (: < /dev/tcp/127.0.0.1/4477) 2>/dev/null; do sleep 0.2; done'
+          for engine in chromium webkit; do
+            python3 ../../scripts/verify-site-browser.py http://127.0.0.1:9000 --silnik "$engine" --serwer ws://127.0.0.1:4477/ || { docker logs --tail 80 site; exit 1; }
+          done

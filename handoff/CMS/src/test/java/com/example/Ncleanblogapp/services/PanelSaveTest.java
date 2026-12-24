@@ -243,12 +243,12 @@ class PanelSaveTest {
         assertThrows(FormRejected.class, () -> offers.create(service("Bez zdjęcia"), NOTHING, null));
         assertThrows(FormRejected.class, () -> offers.create(service(" "), jpg("b.jpg"), null));
         assertEquals(1, onDisk().size());
-        offers.update(id, service("Pranie dywanów (cała rolka)"), false, NOTHING, null, null);
+        offers.update(id, service("Pranie dywanów (cała rolka)"), false, false, NOTHING, null, null);
         var renamed = offerTable.findById(id).orElseThrow();
         assertEquals("Pranie dywanów (cała rolka)", renamed.getOfferHeader());
         assertEquals("Pranie dywanów (cała rolka)", renamed.getOffcanvasHeader());
         assertEquals("pranie-dywanów-i-wykładzin", renamed.getOffcanvasOption());
-        assertThrows(FormRejected.class, () -> offers.update(id, service("  "), false, NOTHING, null, null));
+        assertThrows(FormRejected.class, () -> offers.update(id, service("  "), false, false, NOTHING, null, null));
     }
 
     @Test void oneSaveChangesTextAndPhotosTogether() throws Exception {
@@ -257,11 +257,11 @@ class PanelSaveTest {
         assertEquals(3, before.size());
         String a = photosOf(id).get(0), b = photosOf(id).get(1), tile = offerTable.findById(id).orElseThrow().getFrontImageMobile();
         var broken = new MultipartFile[]{jpg("c.jpg"), file("zle.jpg", new byte[]{1})};
-        assertThrows(FormRejected.class, () -> offers.update(id, service("Inna nazwa"), true, jpg("nowy.jpg"), broken, List.of(a)));
+        assertThrows(FormRejected.class, () -> offers.update(id, service("Inna nazwa"), true, true, jpg("nowy.jpg"), broken, List.of(a)));
         assertEquals("Pranie kanap", offerTable.findById(id).orElseThrow().getOfferHeader());
         assertEquals(List.of(a, b), photosOf(id));
         assertEquals(before, onDisk());
-        offers.update(id, service("Inna nazwa"), true, jpg("nowy.jpg"), new MultipartFile[]{jpg("c.jpg")}, List.of(a, "/uploads/obcy.jpg"));
+        offers.update(id, service("Inna nazwa"), true, true, jpg("nowy.jpg"), new MultipartFile[]{jpg("c.jpg")}, List.of(a, "/uploads/obcy.jpg"));
         var saved = offerTable.findById(id).orElseThrow();
         assertTrue(saved.getFrontImageMobile().startsWith("/uploads/nowy_"));
         assertEquals(saved.getFrontImageMobile(), saved.getFrontImageDesktop());
@@ -275,7 +275,7 @@ class PanelSaveTest {
         return db.queryForList("SELECT img_rel FROM offer_img_rel WHERE offer_id=? ORDER BY ctid", String.class, id);
     }
 
-    @Test void windowTextIsSavedOnlyWhenItWasInTheForm() throws Exception {
+    @Test void textAndPricesAreSavedOnlyWhenTheyWereInTheForm() throws Exception {
         var form = service("Ozonowanie");
         form.setOfferDescription(" Pierwszy\r\nDrugi ");
         form.setOffcanvasHowWeClean(new ArrayList<>(List.of("Krok, z przecinkiem", " ")));
@@ -283,15 +283,18 @@ class PanelSaveTest {
         form.setPrice(new ArrayList<>(List.of(new PriceItem("Auto", "80 zł"))));
         form.setOffcanvasYoutubeUrl("https://youtu.be/ou6h3P7MLp4?si=abc");
         long id = offers.create(form, jpg("a.jpg"), null).getId();
-        for (boolean window : new boolean[]{false, true}) {
-            assertEquals("Pierwszy\nDrugi|1|1|1|ou6h3P7MLp4", db.queryForObject("""
-                SELECT offer_description || '|' || (SELECT count(*) FROM offer_offcanvas_how_we_clean) || '|' || (SELECT count(*) FROM offer_qa)
-                    || '|' || (SELECT count(*) FROM offer_prices) || '|' || offcanvas_youtube_url FROM offer""", String.class));
-            offers.update(id, window ? service("Ozonowanie") : filmOnly(), window, null, null, null);
-        }
-        assertEquals(0, db.queryForObject("SELECT count(offer_description) + (SELECT count(*) FROM offer_qa) FROM offer", Integer.class));
+        String state = """
+            SELECT coalesce(offer_description, '') || '|' || (SELECT count(*) FROM offer_offcanvas_how_we_clean) || '|' || (SELECT count(*) FROM offer_qa)
+                || '|' || (SELECT count(*) FROM offer_prices) || '|' || offcanvas_youtube_url FROM offer""";
+        assertEquals("Pierwszy\nDrugi|1|1|1|ou6h3P7MLp4", db.queryForObject(state, String.class));
+        offers.update(id, filmOnly(), false, false, null, null, null);
+        assertEquals("Pierwszy\nDrugi|1|1|1|ou6h3P7MLp4", db.queryForObject(state, String.class));
+        offers.update(id, filmOnly(), true, false, null, null, null); // usługa z własną podstroną: tekst tak, cennik nie
+        assertEquals("|0|0|1|ou6h3P7MLp4", db.queryForObject(state, String.class));
+        offers.update(id, filmOnly(), true, true, null, null, null);
+        assertEquals("|0|0|0|ou6h3P7MLp4", db.queryForObject(state, String.class));
         form.setPrice(new ArrayList<>(List.of(new PriceItem("Auto", " "))));
-        assertThrows(FormRejected.class, () -> offers.update(id, form, true, null, null, null));
+        assertThrows(FormRejected.class, () -> offers.update(id, form, true, true, null, null, null));
     }
 
     static Offer filmOnly() {

@@ -1,4 +1,5 @@
 package com.example.Ncleanblogapp.controllers;
+import com.example.Ncleanblogapp.services.HomeService;
 import com.example.Ncleanblogapp.services.Quote;
 import com.example.Ncleanblogapp.services.ServicePages;
 import com.example.Ncleanblogapp.services.SitePhotos;
@@ -28,7 +29,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.Ncleanblogapp.dto.PostDto;
 import com.example.Ncleanblogapp.models.NcleanEmail;
-import com.example.Ncleanblogapp.models.Offer;
 import com.example.Ncleanblogapp.models.Opinion;
 import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.repositories.PostRepository;
@@ -39,7 +39,6 @@ import com.example.Ncleanblogapp.services.PostService;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 
 
 
@@ -125,20 +124,6 @@ public class HomeController {
         return "fragments/quote :: window";
     }
 
-    /** Usługa na stronie głównej. page to jej własna strona albo null, wtedy całą treść pokazuje strona główna. */
-    public record HomeService(Offer offer, String name, String key, ServicePages.ServicePage page, List<ServicePages.Price> prices, SitePhotos.Art art) { }
-
-    private HomeService homeService(Offer offer) {
-        var service = ServicePages.byOffer(offer.getOffcanvasOption());
-        var page = service == null ? null : ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(service.slug());
-        String header = offer.getOfferHeader() == null ? "" : offer.getOfferHeader().strip(), option = String.valueOf(offer.getOffcanvasOption());
-        String name = page != null || header.isEmpty() ? service == null ? option : service.name()
-            : header.substring(0, 1).toUpperCase() + header.substring(1).toLowerCase();
-        String key = service != null ? service.key() : option.startsWith("sprz") ? "sprzatanie" : option.startsWith("ozon") ? "ozonowanie" : "inne";
-        return new HomeService(offer, name, key, page == null ? null : service,
-            page == null ? List.of() : ServicePages.prices(page.getPageBody()), SitePhotos.art(offer, fileService::has));
-    }
-
     // Nclean Homepage
     @GetMapping("/")
     public String getHomePage(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) throws IOException {
@@ -149,7 +134,8 @@ public class HomeController {
             new TypeReference<List<Opinion>>() {}));
         model.addAttribute("posts", newest.getContent().stream().map(PostDto::new).toList());
         contactForm(model, usluga);
-        var services = offerService.getAllOffers().stream().map(this::homeService).toList();
+        var services = offerService.getAllOffers().stream()
+            .map(offer -> HomeService.of(offer, ncleanAdditionalPagesService::getAdditionalPageByDocumentUrl, fileService::has)).toList();
         model.addAttribute("homeServices", services);
         model.addAttribute("pricesShown", services.stream().anyMatch(service -> !service.prices().isEmpty()));
         model.addAttribute("pairs", SitePhotos.home(fileService::has));

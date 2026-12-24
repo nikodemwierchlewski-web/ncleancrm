@@ -459,7 +459,7 @@
     padding-left: 1.3rem;
   }
 
-  p + p {
+  :is(p, ul, ol) + p {
     margin-top: 1rem;
   }
 

@@ -2,12 +2,13 @@ package com.example.Ncleanblogapp.controllers;
 
 import com.example.Ncleanblogapp.models.NcleanAdditionalPages;
 import com.example.Ncleanblogapp.models.Offer;
+import com.example.Ncleanblogapp.services.FileService;
 import com.example.Ncleanblogapp.services.FormRejected;
+import com.example.Ncleanblogapp.services.HomeService;
 import com.example.Ncleanblogapp.services.NcleanAdditionalPagesService;
 import com.example.Ncleanblogapp.services.OfferService;
 import com.example.Ncleanblogapp.services.ServicePages;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,17 +19,18 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Panel usług. Opis, pytania i ceny usług z własną podstroną zmienia się na tej podstronie. */
+/** Panel usług. Opis, kroki i pytania pokazuje strona główna. Ceny usługi z własną podstroną zmienia się na tej podstronie. */
 @Controller
 @RequestMapping("/manage/nclean")
 @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
 @RequiredArgsConstructor
 public class OfferController {
-    /** Wiersz listy usług. Podstrony nie ma, gdy usługa otwiera okno na stronie głównej. */
+    /** Wiersz listy usług. Podstrony nie ma, gdy całą usługę opisuje strona główna. */
     public record Row(Offer offer, NcleanAdditionalPages page) { }
 
     private final OfferService offers;
     private final NcleanAdditionalPagesService pages;
+    private final FileService files;
 
     // Numer, zdjęcia i identyfikator usługi nigdy nie pochodzą z pól formularza.
     @InitBinder("offer")
@@ -74,10 +76,11 @@ public class OfferController {
 
     @PostMapping("/edit/{id}")
     public String update(@PathVariable Long id, @ModelAttribute("offer") Offer offer, @RequestParam(defaultValue = "false") boolean window,
+            @RequestParam(defaultValue = "false") boolean prices,
             @RequestParam(required = false) MultipartFile file, @RequestParam(required = false) MultipartFile[] imageFiles,
             @RequestParam(required = false) List<String> removePhotos, Model model, RedirectAttributes redirect) {
         try {
-            offers.update(id, offer, window, file, imageFiles, removePhotos);
+            offers.update(id, offer, window, prices, file, imageFiles, removePhotos);
         } catch (FormRejected rejected) {
             return form(model, offer, offers.getOfferById(id), rejected.getMessage());
         }
@@ -85,12 +88,11 @@ public class OfferController {
         return "redirect:/manage/nclean/edit/" + id;
     }
 
-    /** Okno usługi z tym, co jest teraz w formularzu. Niczego nie zapisuje. */
+    /** Usługa ze strony głównej z tym, co jest teraz w formularzu. Niczego nie zapisuje. */
     @PostMapping({"/preview", "/preview/{id}"})
     public String preview(@PathVariable(required = false) Long id, @ModelAttribute("offer") Offer offer, Model model) {
         try {
-            model.addAttribute("offers", List.of(offers.preview(id, offer)));
-            model.addAttribute("serviceCards", Map.of());
+            model.addAttribute("service", HomeService.of(offers.preview(id, offer), pages::getAdditionalPageByDocumentUrl, files::has));
         } catch (FormRejected rejected) {
             model.addAttribute("error", rejected.getMessage());
         }

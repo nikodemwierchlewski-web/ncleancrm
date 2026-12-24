@@ -348,9 +348,9 @@ class CrmBridgeTest {
         service("pranie-krzeseł");
         var typed=org.mockito.ArgumentCaptor.forClass(Offer.class);
         when(offers.create(typed.capture(),any(),any())).thenThrow(new FormRejected("Zdjęcie jest złe."));
-        when(offers.update(eq(8L),typed.capture(),eq(true),any(),any(),any())).thenThrow(new FormRejected("Zdjęcie jest złe."));
+        when(offers.update(eq(8L),typed.capture(),eq(true),eq(true),any(),any(),any())).thenThrow(new FormRejected("Zdjęcie jest złe."));
         for (String path : new String[]{"new","edit/8"})
-            mvc.perform(multipart("/manage/nclean/"+path).cookie(cookie).with(csrf()).param("window","true").param("offerHeader","Pranie krzeseł")
+            mvc.perform(multipart("/manage/nclean/"+path).cookie(cookie).with(csrf()).param("window","true").param("prices","true").param("offerHeader","Pranie krzeseł")
                 .param("offcanvasHowWeClean","Odkurzanie, odplamianie, pranie").param("id","5").param("imgRel","/uploads/obce.jpg").param("offcanvasOption","obcy")
                 .param("offerqa[0].question","Ile schnie?").param("offerqa[0].answer","Zwykle 4 godziny").param("price[0].itemName","Krzesło").param("price[0].itemPrice","20 zł"))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Zdjęcie jest złe."))).andExpect(content().string(containsString("action=\"/manage/nclean/"+path+"\"")))
@@ -364,7 +364,7 @@ class CrmBridgeTest {
         Assertions.assertEquals(java.util.List.of("Raz, dwa","Trzy"),typed.getValue().getOffcanvasHowWeClean());
     }
 
-    @Test void serviceWithItsOwnPageLeadsToThatPageInsteadOfUnusedFields() throws Exception {
+    @Test void serviceWithItsOwnPageKeepsItsTextHereAndItsPricesThere() throws Exception {
         owner();
         service("pranie-krzeseł");
         mvc.perform(get("/manage/nclean/edit/8").cookie(cookie)).andExpect(content().string(containsString("name=\"window\"")))
@@ -377,10 +377,13 @@ class CrmBridgeTest {
         when(offers.getAllOffers()).thenReturn(java.util.List.of(offer));
         for (String path : new String[]{"/manage/nclean","/manage/nclean/edit/8"})
             mvc.perform(get(path).cookie(cookie)).andExpect(content().string(containsString("href=\"/manage/nclean/sites/edit/9\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"window\""))));
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"price")))); // ani cen, ani zgody na ich zmianę
+        mvc.perform(get("/manage/nclean/edit/8").cookie(cookie)).andExpect(content().string(containsString("name=\"window\"")))
+            .andExpect(content().string(containsString("name=\"offerDescription\""))).andExpect(content().string(containsString("name=\"offerqa[#].answer\"")))
+            .andExpect(content().string(containsString("formaction=\"/manage/nclean/preview/8\"")));
         mvc.perform(multipart("/manage/nclean/edit/8").cookie(cookie).with(csrf()).param("offerHeader","Pranie mebli").param("removePhotos","/uploads/a,b.jpg"))
             .andExpect(redirectedUrl("/manage/nclean/edit/8"));
-        verify(offers).update(eq(8L),any(),eq(false),any(),any(),eq(java.util.List.of("/uploads/a,b.jpg")));
+        verify(offers).update(eq(8L),any(),eq(false),eq(false),any(),any(),eq(java.util.List.of("/uploads/a,b.jpg")));
     }
 
     @Test void previewShowsTypedTextAndSavesNothing() throws Exception {
@@ -390,7 +393,8 @@ class CrmBridgeTest {
         when(offers.preview(eq(8L),any())).thenReturn(shown);
         when(offers.preview(isNull(),any())).thenThrow(new FormRejected("Wpisz nazwę usługi."));
         mvc.perform(multipart("/manage/nclean/preview/8").cookie(cookie).with(csrf()).param("offerHeader","Pranie krzeseł")).andExpect(status().isOk())
-            .andExpect(content().string(containsString("Opis &lt;b&gt;bez kodu"))).andExpect(content().string(containsString("id=\"podglad\"")));
+            .andExpect(content().string(containsString("Opis &lt;b&gt;bez kodu"))).andExpect(content().string(containsString("id=\"podglad\"")))
+            .andExpect(content().string(containsString("Pranie krzeseł"))).andExpect(content().string(org.hamcrest.Matchers.not(containsString("<script"))));
         mvc.perform(multipart("/manage/nclean/preview").cookie(cookie).with(csrf())).andExpect(status().isOk())
             .andExpect(content().string(containsString("Wpisz nazwę usługi.")));
         verify(offers,times(2)).preview(any(),any());

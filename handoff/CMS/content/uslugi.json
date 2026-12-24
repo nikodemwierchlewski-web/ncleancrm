@@ -1,6 +1,77 @@
 [
  {
+  "offer": "pranie-tapicerki-meblowej",
+  "replace": [
+   ["Podcza prania zabijamy bakterie i roztocza",
+    "Podczas prania usuwamy z tapicerki brud, kurz i roztocza"],
+   ["Ile wynosi czas schnięcie mebli i dywanów po praniu?",
+    "Ile schną meble i dywany po praniu?"],
+   ["Czy pranie zabija wirusy i bakterie?",
+    "Co usuwa pranie ekstrakcyjne?"],
+   ["Tak, pranie ekstrakcyjne trafia głeboko w tapicerkę, czyszcząc ją, zabijając roztocza bakterie oraz wirusy. Wyciąga również brud i kurz.",
+    "Pranie ekstrakcyjne działa głęboko w tapicerce. Wypłukuje i wyciąga z niej brud, kurz, roztocza i resztki chemii."],
+   ["Niestety nie możemy gwarantować usunięcia wszystkich plam. Szczególnie uciążliwe są stare plamy, plamy z krwi, plamy powstałe w wyniku zapierania tapicerki. Jednakże w 95% przypadków udaje się usunąć wszystkie.",
+    "Niestety nie możemy gwarantować usunięcia wszystkich plam. Szczególnie uciążliwe są stare plamy, plamy z krwi i plamy po zapieraniu tapicerki. Pokaż nam plamę na zdjęciu, a powiemy, czego się spodziewać."]
+  ]
+ },
+ {
+  "offer": "czyszczenie-samochodów",
+  "replace": [
+   ["1. Czyszczenie samochodu zajmuje od 2 godzin do 7 godzin, w zależności od zakresu usług jaki wybierzesz.",
+    "1. Czyszczenie samochodu zajmuje od 2 do 7 godzin, zależnie od zakresu, który wybierzesz."],
+   ["4. W optymalnych warunkach pogodowych schnie do kilku godzin. Proces można przyspieszyć, dzięki klimatyzacji i ciepłym nawiewom.",
+    "4. Zwykle od kilku do kilkunastu godzin. Schnięcie przyspieszą klimatyzacja i ciepły nawiew."]
+  ],
+  "remove": [
+   "W samochodzie znajduje się więcej bakterii, niż w publicznej toalecie!"
+  ]
+ },
+ {
+  "offer": "pranie-dywanów-i-wykładzin",
+  "replace": [
+   ["Praniem zabijamy nieprzyjemne zapachy, wirusy i bakterie",
+    "Pranie usuwa brud i nieprzyjemne zapachy"],
+   ["2. Do każdej usługi podchodzimy indywidualnie i dotrzymamy wszelkich starań by usunąć każde zabrudzenie. Niektóre niestety są tak rozległe, że są trudne w usunięciu. Zdeptane runo dywanów podnosimy specjalnymi szczotkami w naszych sprzętach.",
+    "2. Do każdej usługi podchodzimy indywidualnie i dokładamy starań, by usunąć każde zabrudzenie. Niektóre są niestety tak rozległe, że trudno je usunąć. Zdeptane runo dywanów podnosimy specjalnymi szczotkami w naszych sprzętach."],
+   ["3. Jak odbywa sie usługa prania dywanu?",
+    "3. Jak odbywa się usługa prania dywanu?"]
+  ]
+ },
+ {
+  "offer": "polerowanie-reflektorów",
+  "replace": [
+   ["Usługę polerowania reflektorów możesz również zamówić z dojazdem pod wskazany adres. Wiemy jak cenny jest Twój czas, dlatego staramy się do Ciebie jak najlepiej dostosować Wykonanie takiej usługi trwa około godziny, a polerowanie wykonamy w każdym miejscu, bez dostępu do prądu i wody - pod Twoim miejscem pracy, pod blokiem, pod domem.",
+    "Polerowanie reflektorów możesz zamówić z dojazdem pod wskazany adres. Wiemy, jak cenny jest Twój czas, dlatego staramy się do Ciebie jak najlepiej dostosować. Usługa trwa zwykle 1–2 godziny i wykonamy ją w każdym miejscu, bez dostępu do prądu i wody: pod Twoim miejscem pracy, pod blokiem, pod domem."],
+   ["Odtłuszczanie powierchni",
+    "Odtłuszczanie powierzchni"],
+   ["2. Zazwyczaj 45 - 60 minut w zależności od ich stanu. Klient jest zawsze informowany, podczas oględzin, o możliwym wydłużeniu czasu wykonania usługi.",
+    "2. Zwykle 1–2 godziny, zależnie od ich stanu. Jeśli po oględzinach widać, że potrwa to dłużej, od razu o tym mówimy."]
+  ]
+ },
+ {
+  "offer": "sprzątanie-mieszkań-i-biur",
+  "replace": [
+   ["Kompleksowo zajmiemy się twoim domem lub biurem. Posiadamy szeroką ofertę indywidualną oraz dla firm.",
+    "Kompleksowo zajmiemy się Twoim domem lub biurem. Mamy szeroką ofertę indywidualną oraz dla firm."],
+   ["Sprzątanie oferujemy w dwóch wariantach. Podstawowe(cykliczne) oraz doczyszczanie(kompleksowe)",
+    "Sprzątanie oferujemy w dwóch wariantach: podstawowe (cykliczne) oraz doczyszczanie (kompleksowe)"],
+   ["Jeżeli potrzebujesz więcej informacji, napisz do nas po darmową wycene",
+    "Jeżeli potrzebujesz więcej informacji, napisz do nas po darmową wycenę"]
+  ],
+  "remove": [
+   "Będziesz mniej chorować! Twój dom potrafi być skupiskiem bakterii i wirusów, kiedy o to nie zadbasz"
+  ]
+ },
+ {
   "offer": "ozonowanie",
+  "replace": [
+   ["Dezynfekcja pojazdów i pomieszczeń ozonem to bardzo dobre rozwiązanie w celu pozbycia się wirusów, grzybów, bakterii. Nasze metody są bezinwazyjne i skuteczne.",
+    "Ozonowanie samochodów i pomieszczeń to dobry sposób na uporczywe zapachy: papierosów, pleśni, wilgoci czy zwierząt. Metoda jest bezinwazyjna, a po zabiegu wystarczy dobrze wywietrzyć pomieszczenie lub auto."],
+   ["Ozonowanie zabija wirusy, bakterie i grzyby oraz neutralizuje nieprzyjemne zapachy",
+    "Ozonowanie neutralizuje nieprzyjemne zapachy"],
+   ["Jest świetną, bezinwazyjną metodą na dezynfekcję pomieszczeń, przedszkoli, szkół, sal konferencyjnych",
+    "To bezinwazyjna metoda odświeżania pomieszczeń: mieszkań, przedszkoli, szkół i sal konferencyjnych"]
+  ],
   "remove": [
    "Ozonowanie zabija również wirusa Sars-CoV19",
    "2. Czy ozonowanie zabija koronowirusa?"

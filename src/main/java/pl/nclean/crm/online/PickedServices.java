@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 import static java.util.Map.entry;
 
 /**
- * The list a client ticked on nclean.pl/cennik. The website writes it into the message as "• name × quantity" (cennik.js).
+ * The list a client ticked on nclean.pl/cennik. The website writes it into the message as "• name × quantity" (wycena.js).
  * Only the pairs below are filled in. Anything else is left for the owner, because a wrong guess would give a wrong price.
  */
 record PickedServices(Map<String,BigDecimal> amounts,List<String> unmatched) {

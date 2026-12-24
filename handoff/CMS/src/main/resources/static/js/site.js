@@ -125,6 +125,7 @@
       document.body.append(viewer);
     }
     photos = [...link.closest('[data-zdjecia]').querySelectorAll('a[href]')];
+    for (const part of viewer.querySelectorAll('[data-krok], p')) part.hidden = photos.length < 2;
     show(photos.indexOf(link));
     viewer.showModal();
   });

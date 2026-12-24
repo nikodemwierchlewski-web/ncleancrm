@@ -136,10 +136,10 @@ class SeoTest {
         var link=java.util.regex.Pattern.compile("/js/site-[0-9a-f]{32}\\.js").matcher(missing);
         assertTrue(link.find());
         mvc.perform(get(link.group())).andExpect(status().isOk()).andExpect(header().string("Cache-Control","max-age=2592000, public"));
-        String tag=mvc.perform(get("/css/nclean-icons.css")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-cache, public"))
+        String tag=mvc.perform(get("/css/bootstrap-icons.min.css")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-cache, public"))
             .andReturn().getResponse().getHeader("ETag");
-        mvc.perform(get("/css/nclean-icons.css").header("If-None-Match",tag)).andExpect(status().isNotModified());
-        mvc.perform(get("/css/nclean-icons.css").header("If-None-Match","W/\"inny\"").header("If-Modified-Since","Fri, 01 Jan 2100 00:00:00 GMT")).andExpect(status().isOk());
+        mvc.perform(get("/css/bootstrap-icons.min.css").header("If-None-Match",tag)).andExpect(status().isNotModified());
+        mvc.perform(get("/css/bootstrap-icons.min.css").header("If-None-Match","W/\"inny\"").header("If-Modified-Since","Fri, 01 Jan 2100 00:00:00 GMT")).andExpect(status().isOk());
     }
 
     @Test void footerLinksAreShort() throws Exception {

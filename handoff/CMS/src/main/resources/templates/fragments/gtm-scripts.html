@@ -1,8 +1,3 @@
-<th:block th:fragment="gtm-head">
-    <script defer th:src="@{/js/zrodlo.js}"></script>
-    <script defer th:src="@{/js/zgoda.js}"></script>
-</th:block>
-
 <!--/* Google Tag Manager wczytuje zgoda.js, dopiero po zgodzie. Bez JavaScriptu nie działa wcale. */-->
 <th:block th:fragment="gtm-body(gtmId)">
     <section id="zgoda" class="cookieBox" aria-label="Zgoda na cookies" th:data-gtm="${gtmId}" hidden>

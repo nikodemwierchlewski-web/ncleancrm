@@ -2,10 +2,6 @@
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
     <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki Wrocław – samochodowej i meblowej | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Wycena tego samego dnia.'}, '/', null)}"></th:block>
-    <th:block th:each="pair : ${#lists.isEmpty(pairs) ? null : pairs.subList(0, 1)}">
-      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.after()}}" />
-      <link rel="preload" as="image" media="(min-width: 62rem)" th:href="@{'/uploads/mini/800/' + ${pair.before()}}" />
-    </th:block>
   </head>
   <body>
     <th:block th:replace="~{fragments/site.html :: top('start', null)}"></th:block>
@@ -20,31 +16,14 @@
             <a th:if="${calendarEnabled}" href="#nc-termin"><i class="i i-calendar"></i>Sprawdź termin</a>
           </p>
         </div>
-        <th:block th:unless="${#lists.isEmpty(pairs)}"><div th:replace="~{fragments/houses.html :: houses(${pairs}, true)}"></div></th:block>
+        <th:block th:unless="${#lists.isEmpty(pairs)}"><div th:replace="~{fragments/houses.html :: houses(${pairs}, false)}"></div></th:block>
       </section>
 
       <section class="band" id="Uslugi">
         <h2>Usługi i ceny</h2>
         <p>Potrzebujesz zadbać o czystość w swoim otoczeniu? Zajmiemy się tym kompleksowo: pranie tapicerki, czyszczenie samochodów, pranie dywanów, ozonowanie pomieszczeń, sprzątanie mieszkania i biura.</p>
         <div class="services" th:unless="${#lists.isEmpty(homeServices)}">
-          <article class="service" th:each="service, i : ${homeServices}" th:id="${service.offer().offcanvasOption}" th:classappend="${i.index lt 2} ? 'service--big'" th:with="art=${service.art()}, page=${service.page()}">
-            <div class="servicePhoto" th:if="${art.photo() != null}">
-              <img th:src="@{'/uploads/mini/800/' + ${art.photo()}}" th:srcset="@{'/uploads/mini/320/' + ${art.photo()}} + ' 320w, ' + @{'/uploads/mini/800/' + ${art.photo()}} + ' 800w'"
-                th:sizes="${i.index lt 2} ? '(min-width: 48rem) 34rem, 100vw' : '(min-width: 48rem) 22rem, 7rem'" th:alt="${art.alt()}" width="800" height="600" loading="lazy" decoding="async" />
-            </div>
-            <div class="servicePhoto servicePhoto--icon" th:if="${art.photo() == null}"><i class="i" th:classappend="'i-' + ${art.icon()}"></i></div>
-            <div class="serviceText">
-              <h3><a th:if="${page != null}" th:href="@{${page.path()}}" th:text="${service.name()}">Usługa</a><th:block th:if="${page == null}" th:text="${service.name()}">Usługa</th:block></h3>
-              <ul class="prices" th:unless="${#lists.isEmpty(service.prices())}">
-                <li th:each="price, p : ${service.prices()}" th:if="${p.index lt (i.index lt 2 ? 4 : 2)}">[[${price.name()}]] <strong th:text="${price.amount()}">od 0 zł</strong></li>
-              </ul>
-              <p th:if="${#lists.isEmpty(service.prices())}">Wycena po krótkim opisie.</p>
-            </div>
-            <div class="serviceGo">
-              <a class="btn" data-wycena th:href="@{/(usluga=${service.key()})} + '#Kontakt'" th:attr="aria-label=|Poproś o wycenę: ${service.name()}|">Poproś o wycenę</a>
-              <a th:if="${page != null}" th:href="@{${page.path()}}" th:attr="aria-label=|${service.name()}: opis i zdjęcia|">Opis i zdjęcia</a>
-            </div>
-          </article>
+          <th:block th:each="service, i : ${homeServices}"><article th:replace="~{fragments/service.html :: tile(${service}, ${i.index lt 2})}"></article></th:block>
         </div>
         <p class="allPrices"><a class="btn btn--line" th:href="@{/cennik}">Zobacz cały cennik</a></p>
         <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
@@ -120,37 +99,7 @@
         <h2>Jak pracujemy i co warto wiedzieć</h2>
         <p>Wybierz usługę, żeby zobaczyć przebieg czyszczenia, czas schnięcia i odpowiedzi na pytania.</p>
         <div class="know">
-          <details th:each="service : ${homeServices}" th:with="offer=${service.offer()}, page=${service.page()}">
-            <summary><h3 th:text="${service.name()}">Usługa</h3></summary>
-            <div>
-              <div>
-                <p th:text="${offer.offerDescription}">Opis usługi</p>
-                <th:block th:unless="${#lists.isEmpty(offer.offcanvasHowWeClean)}">
-                  <h4>Jak przebiega czyszczenie?</h4>
-                  <ol><li th:each="step : ${offer.offcanvasHowWeClean}" th:text="${step}">Krok</li></ol>
-                </th:block>
-                <th:block th:unless="${#lists.isEmpty(offer.offcanvasGoodToKnow)}">
-                  <h4>Warto wiedzieć</h4>
-                  <ul><li th:each="tip : ${offer.offcanvasGoodToKnow}" th:text="${tip}">Rada</li></ul>
-                </th:block>
-                <!--/* Usługa bez własnej strony pokazuje tu także cennik, film i zdjęcia z panelu. */-->
-                <th:block th:if="${page == null}">
-                  <th:block th:unless="${#lists.isEmpty(offer.price)}">
-                    <h4>Cennik</h4>
-                    <ul class="prices"><li th:each="item : ${offer.price}">[[${item.itemName}]] <strong th:text="${item.itemPrice}">Cena</strong></li></ul>
-                  </th:block>
-                  <p th:unless="${#strings.isEmpty(offer.offcanvasYoutubeUrl)}"><a th:href="'https://www.youtube.com/watch?v=' + ${offer.offcanvasYoutubeUrl}">Zobacz film z usługi</a></p>
-                  <ul class="photos" data-zdjecia th:unless="${#lists.isEmpty(offer.imgRel)}">
-                    <li th:each="photo, n : ${offer.imgRel}"><a th:href="${photo}"><img th:src="${#strings.replace(photo, '/uploads/', '/uploads/mini/320/')}" th:alt="|${service.name()}, realizacja ${n.count}|" width="320" height="320" loading="lazy" decoding="async" /></a></li>
-                  </ul>
-                </th:block>
-                <p th:if="${page != null}"><a th:href="@{${page.path()}}" th:text="|${service.name()} Wrocław: ceny i zdjęcia|">Strona usługi</a></p>
-              </div>
-              <dl th:unless="${#lists.isEmpty(offer.offerqa)}">
-                <th:block th:each="qa : ${offer.offerqa}"><dt th:text="${qa.question}">Pytanie</dt><dd th:text="${qa.answer}">Odpowiedź</dd></th:block>
-              </dl>
-            </div>
-          </details>
+          <th:block th:each="service : ${homeServices}"><details th:replace="~{fragments/service.html :: know(${service}, false)}"></details></th:block>
         </div>
       </section>
 
