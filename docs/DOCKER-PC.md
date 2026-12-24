@@ -46,7 +46,7 @@ Jeżeli Windows blokuje lokalne skrypty, w tym jednym oknie można użyć
 `Set-ExecutionPolicy -Scope Process RemoteSigned`.
 
 `Init` buduje obraz, pyta dwukrotnie o własne hasło `local-owner` i tworzy
-lokalne sekrety. Minimum 12 znaków, maksimum 72 bajty UTF-8. Hasło jest wpisywane
+lokalne sekrety. Zapomniane hasło zmienia `-Action Password`. Minimum 12 znaków, maksimum 72 bajty UTF-8. Hasło jest wpisywane
 w interaktywnym terminalu i nie jest zapisywane w postaci jawnej. Inicjalizator
 odmawia nadpisania istniejących plików. Przy kompletnym wcześniejszym `.local`
 skrypt wykorzystuje te same sekrety, ale **nowy wolumen PC ma osobną bazę**.
@@ -105,7 +105,9 @@ aby po awarii móc odtworzyć dostęp. Żaden z tych plików nie powinien trafi�
 
 ## Odzyskanie danych z kopii
 
-Na przykład po przypadkowym usunięciu. Program zostaje w tej samej wersji:
+Zapomniane hasło, skasowany folder programu i nowy komputer opisuje
+[GDY-STRACISZ-DOSTEP.md](GDY-STRACISZ-DOSTEP.md). Poniżej odzyskanie wpisów,
+na przykład po przypadkowym usunięciu. Program zostaje w tej samej wersji:
 
 ```powershell
 .\scripts\CRM-PC.ps1 -Action Rollback -BackupFile auto-RRRRMMDD-GGMMSS-XXXXXX.dump
@@ -187,7 +189,7 @@ docker compose -f compose.pc.yaml up -d --no-build --wait --wait-timeout 180
 
 Jeśli sekrety już istnieją, nie uruchamiaj ponownie inicjalizatora.
 Jeżeli wolumen PC istnieje, a sekretów brakuje, przywróć oryginalne sekrety
-zamiast tworzyć nowe. Aktualizacja: `stop app backup`, `ops backup`, `build app postgres`,
+albo użyj na Windows `CRM-PC.ps1 -Action Reconnect`. Aktualizacja: `stop app backup`, `ops backup`, `build app postgres`,
 `up -d --no-build --wait`, w tej kolejności, z przerwaniem po każdym błędzie.
 
 ```sh

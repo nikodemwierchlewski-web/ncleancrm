@@ -47,6 +47,13 @@ class OwnerDevicesTest {
         mvc.perform(get("/login")).andExpect(status().isOk());
     }
 
+    @Test void thePublicLoginPageNamesNobody() throws Exception {
+        mvc.perform(get("/login").param("error","")).andExpect(content().string(org.hamcrest.Matchers.allOf(
+            org.hamcrest.Matchers.containsString("Nieprawidłowe dane logowania."),
+            org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("test-owner")),
+            org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("PowerShell")))));
+    }
+
     @Test void aChangedCookieIsRefused() throws Exception {
         var device=remembered();
         char last=device.getValue().charAt(20);

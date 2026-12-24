@@ -55,6 +55,9 @@ Skopiuj szablony poza repo:
 - `deploy/secrets.properties.example` → `/etc/nclean-crm/secrets.properties`,
   root:nclean-crm,0640. Ustaw właściwe URL-e JDBC, runtime/migratora oraz OWNER
   i hash BCrypt. Bez haseł w argumentach procesu. Nie zmieniaj sekretów przy update.
+  Hash daje `htpasswd -nBC 12 LOGIN` z pakietu `apache2-utils`: pyta o hasło i wypisuje
+  `LOGIN:$2y$12$...`, a do pliku trafia część po dwukropku. Zapomniane hasło zmienia się
+  tak samo, potem `systemctl restart nclean-crm`. Każde urządzenie poprosi wtedy o nowe.
 - `ops.json.example` → `/etc/nclean-crm/ops.json`,0600. Dostosuj ścieżki i role.
   `expected_database` musi wskazywać oddzielną bazę CRM.
   Zwykłe zmienne środowiska nie są potrzebne. Nazwy z dokumentacji, np. `CRM_ONLINE_PUBLIC=true`

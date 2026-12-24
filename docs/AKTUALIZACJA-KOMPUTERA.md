@@ -1,6 +1,6 @@
 # Aktualizacja CRM na komputerze z Windows
 
-Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Nowa wersja: TEST.10. Opis zmian: [TEST.10](verification/2026-12-23-test-10.md) oraz zawarte w nim [TEST.9](verification/2026-12-23-test-9.md), [TEST.8](verification/2026-12-23-test-8.md) i [TEST.7](verification/2026-12-23-test-7.md).
+Dla CRM uruchomionego przez `scripts\CRM-PC.ps1`. Zlecenia, klienci, zdjęcia i hasło zostają. Zapomniane hasło, skasowany folder albo nowy komputer: [osobna instrukcja](GDY-STRACISZ-DOSTEP.md). Nowa wersja: TEST.10. Opis zmian: [TEST.10](verification/2026-12-23-test-10.md) oraz zawarte w nim [TEST.9](verification/2026-12-23-test-9.md), [TEST.8](verification/2026-12-23-test-8.md) i [TEST.7](verification/2026-12-23-test-7.md).
 
 ## Zanim zaczniesz
 
@@ -78,7 +78,7 @@ Do nowej wersji można potem wrócić, powtarzając krok 3.
 
 | Komunikat | Co to znaczy |
 | --- | --- |
-| `Local secrets are missing` | To nie ten folder albo brakuje `.local`. Nie uruchamiaj `Init`. |
+| `Local secrets are missing` | To nie ten folder albo brakuje `.local`. Znajdź właściwy folder, a gdy go już nie ma: [folder CRM zniknął](GDY-STRACISZ-DOSTEP.md#folder-crm-zniknął-komputer-jest-ten-sam). |
 | `Cannot identify the existing PostgreSQL container` | CRM nie był uruchomiony. Wpisz `.\scripts\CRM-PC.ps1 -Action Start` i powtórz. |
 | `not attached to ncleancrm-pc-data` | CRM korzysta z innej bazy. Nic nie zostało zmienione. Zatrzymaj się i poproś o pomoc. |
 | `Update failed before migration` | Stara wersja uruchomiła się z powrotem, dane są bez zmian. |

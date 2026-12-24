@@ -7,7 +7,8 @@ Aktualne tankowania: [kwota i litry, diesel/benzyna, liczniki pełny–pełny or
 
 **Uruchomienie całego CRM na PC przez Docker Desktop, z trwałą bazą i aktualizacjami:**
 [instrukcja dla właściciela i administratora](docs/DOCKER-PC.md),
-[aktualizacja i powrót do poprzedniej wersji na Windows](docs/AKTUALIZACJA-KOMPUTERA.md).
+[aktualizacja i powrót do poprzedniej wersji na Windows](docs/AKTUALIZACJA-KOMPUTERA.md),
+[zapomniane hasło, skasowany folder i nowy komputer](docs/GDY-STRACISZ-DOSTEP.md).
 Plik tego wariantu: `compose.pc.yaml`.
 Dotychczasowy `compose.yaml` poniżej pozostaje wariantem deweloperskim samej bazy.
 

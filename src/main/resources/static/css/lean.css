@@ -31,6 +31,7 @@
 .access-page label.check{display:flex;align-items:center;gap:12px;min-height:44px}
 .access-page .check input{flex:none;width:24px;height:24px;min-height:24px;margin:0}
 .access-page .field-help{margin:-12px 0 0}
+.access-page>[role=alert]{display:grid;gap:8px;margin-bottom:16px}.access-page>[role=alert] p{margin:0}
 /* The login page stays narrow on a wide screen, so the base keeps its phone proportions. */
 .access-page .tycoon-base{min-height:98px;padding:8px 16px;grid-template-columns:minmax(0,1fr) minmax(0,230px)}
 .access-page .tycoon-base strong{font-size:27px;line-height:1}

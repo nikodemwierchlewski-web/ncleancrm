@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Init','Start','Stop','Status','Logs','Backup','Update','Rollback','RestoreTest','ImportEmpty')]
+    [ValidateSet('Init','Start','Stop','Status','Logs','Backup','Update','Rollback','RestoreTest','ImportEmpty','Password','Reconnect')]
     [string]$Action = 'Start',
     [string]$BackupFile,
     [string]$TargetDatabase
@@ -48,17 +48,19 @@ Push-Location $root
 try {
     Invoke-Docker -Arguments @('info','--format','{{.ServerVersion}}')
     Invoke-Docker -Arguments @('compose','version')
-    if ($Action -eq 'Init') {
+    if ($Action -in 'Init','Reconnect') {
         $present = @('postgres-admin-password','postgres-password','application-local.properties') |
             Where-Object { Test-Path -LiteralPath (Join-Path $root ('.local/' + $_)) }
         if (@($present).Count -gt 0 -and @($present).Count -lt 3) {
             throw 'Incomplete local configuration. Restore the original secrets; do not overwrite them.'
         }
+        # Listing instead of inspecting: Windows PowerShell 5.1 stops on any redirected error text.
+        $volumes = @(& docker volume ls -q)
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot list Docker volumes.' }
+        $found = $volumes -contains 'ncleancrm-pc-data'
+        if (-not $found -and $Action -eq 'Reconnect') { throw 'There is no CRM database on this computer. Run -Action Init, then -Action ImportEmpty with your backup.' }
         if (@($present).Count -eq 0) {
-            # Listing instead of inspecting: Windows PowerShell 5.1 stops on any redirected error text.
-            $volumes = @(& docker volume ls -q)
-            if ($LASTEXITCODE -ne 0) { throw 'Cannot list Docker volumes.' }
-            if ($volumes -contains 'ncleancrm-pc-data') { throw 'Existing PC volume without secrets. Restore its original .local files before continuing.' }
+            if ($found -and $Action -eq 'Init') { throw 'A CRM database already exists on this computer. Use the original folder with its .local files. If that folder is gone for good, run -Action Reconnect.' }
             New-Item -ItemType Directory -Force -Path (Join-Path $root '.local') | Out-Null
         }
         Invoke-Compose -Arguments @('build','app','postgres')
@@ -67,6 +69,17 @@ try {
         } else { Write-Host 'Using existing local secrets. No passwords were changed.' }
         Assert-Secrets
         New-Item -ItemType Directory -Force -Path (Join-Path $root '.local/pc-backups') | Out-Null
+        if ($Action -eq 'Reconnect') {
+            # The data stays where it is. The database only accepts the passwords created a moment ago.
+            # Containers left from the deleted folder still hold its files, so each one is created again.
+            Invoke-Compose -Arguments @('stop','app','backup')
+            Invoke-Compose -Arguments @('up','-d','--no-build','--force-recreate','--wait','--wait-timeout','180','postgres')
+            Invoke-Compose -Arguments @('exec','-T','postgres','nclean-new-passwords.sh')
+            Invoke-Compose -Arguments @('--profile','tools','run','--rm','ops','backup')
+            Invoke-Compose -Arguments @('up','-d','--no-build','--force-recreate','--wait','--wait-timeout','180','app','backup')
+            Write-Host 'Your data is back. Log in as local-owner with the new password and copy the backup to another drive.'
+            return
+        }
         Invoke-Docker -Arguments @('volume','create','ncleancrm-pc-data')
         Write-Host 'Ready. Run .\scripts\CRM-PC.ps1 -Action Start.'
         return
@@ -78,6 +91,12 @@ try {
             # Starting does not silently build/update code or choose another volume.
             Invoke-Compose -Arguments @('up','-d','--no-build','--wait','--wait-timeout','180')
             Write-Host 'CRM: http://127.0.0.1:8081 (unless CRM_HTTP_PORT was changed). Login: local-owner.'
+        }
+        'Password' {
+            Invoke-Compose -Arguments @('--profile','tools','run','--rm','--no-deps','init','password')
+            # A new container, because the running one still reads the old file.
+            Invoke-Compose -Arguments @('up','-d','--no-build','--force-recreate','--wait','--wait-timeout','180','app','backup')
+            Write-Host 'The new password works now. Login: local-owner. Every device has to log in again.'
         }
         'Stop' { Invoke-Compose -Arguments @('stop') }
         'Status' {

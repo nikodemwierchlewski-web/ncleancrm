@@ -10,12 +10,14 @@ with open(os.environ['QA_LOG'],'a') as out:out.write(json.dumps(args)+'\\n')
 if args[:1]==['inspect']:
  print(json.dumps([{'Destination':'/run/secrets/config','Type':'bind','Name':''},{'Destination':'/var/lib/postgresql/data','Type':'volume','Name':'other-data' if scenario=='wrong-mount' else 'ncleancrm-pc-data'}]));sys.exit(0)
 if args==['volume','ls','-q']:
- print('other-data');print('ncleancrm-pc-data' if scenario=='init-existing' else 'ncleancrm-pc-data-copy');sys.exit(0)
+ print('other-data');print('ncleancrm-pc-data' if scenario in ['init-existing','reconnect','reconnect-again','reconnect-fail'] else 'ncleancrm-pc-data-copy');sys.exit(0)
 if args[:1]==['compose']:
  cmd=args[3:]
  if cmd[-1:]==['init']:
   for name in ['application-local.properties','postgres-password','postgres-admin-password']:pathlib.Path('.local',name).write_text('synthetic-qa-only')
  if cmd[-1:]==['rollback'] and scenario=='rollback-fail':sys.exit(26)
+ if cmd[-1:]==['password'] and scenario=='password-fail':sys.exit(27)
+ if cmd[-1:]==['nclean-new-passwords.sh'] and scenario=='reconnect-fail':sys.exit(28)
  if cmd==['ps','-a','-q','postgres']:print('qa-database');sys.exit(0)
  if cmd==['ps','-q','app','backup']:
   if scenario!='stopped-backup-fail':print('qa-old-app')
@@ -60,6 +62,26 @@ for scenario,action in [('rollback',['Rollback','-BackupFile','nclean-qa.dump'])
     assert not any(x[:1]==['up'] for x in commands) and not any({'down','rm','prune'} & set(x) for x in calls),(scenario,calls)
     assert any(x[-1:]==['init'] for x in commands)==(scenario=='init-fresh') and (['volume','create','ncleancrm-pc-data'] in calls)==(scenario=='init-fresh'),(scenario,calls)
     results.append({'scenario':scenario,'action':action[0],'pass':True})
+# A forgotten password and a lost program folder must have a way out which never touches the data.
+FRESH=['up','-d','--no-build','--force-recreate','--wait','--wait-timeout','180'];APP=FRESH+['app','backup'];DATABASE=FRESH+['postgres']
+for scenario,action,secrets in [('password','Password',True),('password-fail','Password',True),('password-no-files','Password',False),
+                                ('reconnect','Reconnect',False),('reconnect-again','Reconnect',True),('reconnect-fail','Reconnect',False),('reconnect-no-volume','Reconnect',False)]:
+    home=work/('action-'+scenario);(home/'scripts').mkdir(parents=True);shutil.copy(root/'scripts/CRM-PC.ps1',home/'scripts/CRM-PC.ps1')
+    if secrets:
+        (home/'.local').mkdir()
+        for name in ['application-local.properties','postgres-password','postgres-admin-password']:(home/'.local'/name).write_text('synthetic-qa-only')
+    log=home/'calls.jsonl';env={**os.environ,'PATH':str(cli)+os.pathsep+os.environ['PATH'],'QA_SCENARIO':scenario,'QA_LOG':str(log),'POWERSHELL_TELEMETRY_OPTOUT':'1'}
+    run=subprocess.run([args.pwsh,'-NoLogo','-NoProfile','-File',str(home/'scripts/CRM-PC.ps1'),'-Action',action],env=env,capture_output=True,text=True)
+    calls=[json.loads(x) for x in log.read_text().splitlines()];commands=[x[3:] for x in calls if x[0]=='compose' and x[1:]!=['version']]
+    assert (run.returncode==0)==(scenario in ['password','reconnect','reconnect-again']),(scenario,run.stdout,run.stderr)
+    assert not any({'down','rm','prune','create'} & set(x) for x in calls),(scenario,calls)
+    done=[x[-1] if x[0] in ['--profile','exec'] else x for x in commands]
+    expected={'password':['password',APP],'password-fail':['password'],'password-no-files':[],'reconnect-no-volume':[],
+              'reconnect':[['build','app','postgres'],'init',['stop','app','backup'],DATABASE,'nclean-new-passwords.sh','backup',APP],
+              'reconnect-again':[['build','app','postgres'],['stop','app','backup'],DATABASE,'nclean-new-passwords.sh','backup',APP],
+              'reconnect-fail':[['build','app','postgres'],'init',['stop','app','backup'],DATABASE,'nclean-new-passwords.sh']}[scenario]
+    assert done==expected,(scenario,done)
+    results.append({'scenario':scenario,'action':action,'pass':True})
 home=work/'action-status';(home/'scripts').mkdir(parents=True);shutil.copy(root/'scripts/CRM-PC.ps1',home/'scripts/CRM-PC.ps1');(home/'.local').mkdir()
 for name in ['application-local.properties','postgres-password','postgres-admin-password']:(home/'.local'/name).write_text('synthetic-qa-only')
 env={**os.environ,'PATH':str(cli)+os.pathsep+os.environ['PATH'],'QA_SCENARIO':'status','QA_LOG':str(home/'calls.jsonl'),'POWERSHELL_TELEMETRY_OPTOUT':'1'}

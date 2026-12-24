@@ -1,6 +1,8 @@
-"""Próba aktualizacji komputera: stara wersja -> nowa -> powrót -> znowu nowa.
+"""Próba aktualizacji komputera: stara wersja -> nowa -> powrót -> znowu nowa. Na końcu zapomniane hasło,
+skasowany folder programu i nowy komputer.
 
-Prawdziwy CRM-PC.ps1, Docker i dane testowe, w tej samej kolejności co docs/AKTUALIZACJA-KOMPUTERA.md.
+Prawdziwy CRM-PC.ps1, Docker i dane testowe, w tej samej kolejności co docs/AKTUALIZACJA-KOMPUTERA.md
+i docs/GDY-STRACISZ-DOSTEP.md.
 Tylko na jednorazowej maszynie: gdy jest już wolumen albo kontener CRM, skrypt nic nie robi.
 """
 import argparse
@@ -74,9 +76,22 @@ def main():
     def rows(table, columns):
         return sorted(json.dumps({c: row[c] for c in columns}, sort_keys=True) for row in table)
 
-    def initialize():
+    def unchanged(before, after):
+        # Migracje wykonane co do jednej, a stare wpisy takie same poza tabelami, które nowa wersja uzupełnia.
+        assert len(after['flyway_schema_history']) == len(list((crm / 'src/main/resources/db/migration').glob('V*.sql')))
+        for table, saved in before.items():
+            columns = sorted(saved[0]) if saved else []
+            if rows(saved, columns) == rows([r for r in after[table] if set(columns) <= set(r)], columns):
+                continue
+            kept = set(rows(after[table], columns))
+            print('  zmiana w', table + ':', len(after[table]) - len(saved), 'nowych,',
+                  [r for r in rows(saved, columns) if r not in kept][:5])
+            assert table in CHANGED, table
+
+    def typed(action):
+        # Te polecenia dwa razy pytają o hasło właściciela, więc potrzebują prawdziwego terminala.
         primary, terminal = pty.openpty()
-        process = subprocess.Popen([options.pwsh, '-NoLogo', '-NoProfile', '-File', str(crm / 'scripts/CRM-PC.ps1'), '-Action', 'Init'],
+        process = subprocess.Popen([options.pwsh, '-NoLogo', '-NoProfile', '-File', str(crm / 'scripts/CRM-PC.ps1'), '-Action', action],
                                    cwd=crm, env=env, stdin=terminal, stdout=terminal, stderr=terminal)
         os.close(terminal)
         output, prompts, deadline = b'', [b'Password for local-owner', b'Repeat password:'], time.monotonic() + 600
@@ -98,7 +113,11 @@ def main():
     for found in (run('docker', 'volume', 'ls', '-q', '--filter', 'name=^' + VOLUME + '$', cwd=ROOT),
                   run('docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project=ncleancrm-pc', cwd=ROOT)):
         assert not found.strip(), 'Na tym komputerze jest już CRM. Próba działa tylko na pustej, jednorazowej maszynie.'
-    run('git', 'clone', '-q', '--shared', '--no-checkout', ROOT, crm, cwd=ROOT)
+
+    def download():
+        run('git', 'clone', '-q', '--shared', '--no-checkout', ROOT, crm, cwd=ROOT)
+
+    download()
 
     def commit(name):
         return run('git', 'rev-parse', name + '^{commit}', cwd=ROOT).strip()
@@ -137,7 +156,7 @@ def main():
 
             # Komputer ze starą wersją i zwykłymi wpisami.
             version(old)
-            initialize()
+            typed('Init')
             script('Start')
             login()
             page.goto(base + '/orders')
@@ -168,16 +187,12 @@ def main():
             assert 'Update completed' in log
             assert compose('ps', '-q', 'backup').strip(), 'automatyczna kopia ma działać po aktualizacji'
             backup = [line.split()[2] for line in log.splitlines() if 'Backup verified:' in line][-1]
+            pendrive = work / 'pendrive'
+            pendrive.mkdir()
+            for name in (backup, backup + '.sha256'):
+                shutil.copy(crm / '.local/pc-backups' / name, pendrive)
             after = data()
-            assert len(after['flyway_schema_history']) == len(list((crm / 'src/main/resources/db/migration').glob('V*.sql')))
-            for table, saved in before.items():
-                columns = sorted(saved[0]) if saved else []
-                if rows(saved, columns) == rows([r for r in after[table] if set(columns) <= set(r)], columns):
-                    continue
-                kept = set(rows(after[table], columns))
-                print('  zmiana w', table + ':', len(after[table]) - len(saved), 'nowych,',
-                      [r for r in rows(saved, columns) if r not in kept][:5])
-                assert table in CHANGED, table
+            unchanged(before, after)
             login()
             for path in PAGES:
                 response = page.goto(base + path) if 'export' not in path else page.request.get(base + path)
@@ -244,6 +259,57 @@ def main():
             assert '/login' in page.url, 'po odtworzeniu danych zapamiętane urządzenie ma podać hasło'
             login()
             print('PASS dane z kopii automatycznej bez zmiany wersji, każde urządzenie loguje się od nowa', flush=True)
+
+            # Zapomniane hasło: działa tylko nowe, a dane zostają.
+            current, forgotten = data(), password
+            password = 'QA-' + uuid.uuid4().hex
+            typed('Password')
+            assert data() == current and compose('ps', '-q', 'backup').strip()
+            page.context.clear_cookies()
+            page.goto(base + '/login')
+            page.locator('[name=username]').fill('local-owner')
+            page.locator('[name=password]').fill(forgotten)
+            page.get_by_role('button', name='Zaloguj się', exact=True).click()
+            page.wait_for_url('**/login?error')
+            login()
+            print('PASS nowe hasło zamiast zapomnianego', flush=True)
+
+            # Folder programu skasowany razem z hasłami i kopiami, baza w Dockerze została.
+            shutil.rmtree(crm)
+            download()
+            version(new)
+            assert 'Reconnect' in script('Init', ok=False)
+            password = 'QA-' + uuid.uuid4().hex
+            typed('Reconnect')
+            assert data() == current and compose('ps', '-q', 'backup').strip()
+            assert len(list((crm / '.local/pc-backups').glob('*.dump'))) == 1
+            login()
+            page.goto(base + '/work/' + done)
+            assert 'Klient próbny A' in page.locator('body').inner_text()
+            print('PASS dane wróciły po skasowaniu folderu programu', flush=True)
+
+            # Nowy komputer: nie ma niczego poza kopią z pendrive'a, w dodatku zrobioną starą wersją programu.
+            compose('down')
+            run('docker', 'volume', 'rm', VOLUME)
+            shutil.rmtree(crm)
+            download()
+            version(new)
+            assert 'ImportEmpty' in script('Reconnect', ok=False)
+            password = 'QA-' + uuid.uuid4().hex
+            typed('Init')
+            for name in (backup, backup + '.sha256'):
+                shutil.copy(pendrive / name, crm / '.local/pc-backups')
+            script('ImportEmpty', '-BackupFile', backup)
+            script('Start')
+            unchanged(before, data())
+            login()
+            page.goto(base + '/work/' + done)
+            assert 'Klient próbny A' in page.locator('body').inner_text()
+            assert page.request.get(base + '/photos/' + sql('SELECT id FROM booking_photo')).status == 200
+            current = data()
+            script('ImportEmpty', '-BackupFile', backup, ok=False)  # druga próba nie rusza zapisanych danych
+            assert data() == current
+            print('PASS nowy komputer: dane i zdjęcie z samej kopii starej wersji', flush=True)
             browser.close()
     except Exception:
         print(subprocess.run(['docker', 'compose', '-f', str(crm / 'compose.pc.yaml'), 'logs', '--tail', '60', 'app', 'postgres'],

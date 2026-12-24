@@ -28,6 +28,19 @@ def verify_login(browser, base, owner, password, output):
     def names(context):
         return {cookie['name'] for cookie in context.cookies()}
 
+    # Na własnym komputerze login wpisuje się sam, a po złym haśle widać drogę do nowego.
+    context = browser.new_context(viewport={'width': 360, 'height': 780})
+    page = context.new_page()
+    page.goto(base + '/login')
+    expect(page.locator('[name=username]')).to_have_value(owner)
+    expect(page.locator('[name=password]')).to_be_focused()
+    page.keyboard.type('zle-haslo-qa')
+    page.keyboard.press('Enter')
+    expect(page.locator('main [role=alert]')).to_contain_text('-Action Password')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.screenshot(path=str(output / 'login-error-360.png'))
+    context.close()
+
     def long_break(context):
         """Na serwerze sesja kończy się po 30 minutach; tu znika samo jej ciasteczko."""
         context.clear_cookies(name='NCLEAN_CRM_SESSION')
