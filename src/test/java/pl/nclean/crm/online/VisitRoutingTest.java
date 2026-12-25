@@ -55,7 +55,7 @@ class VisitRoutingTest {
         assertEquals(new BigDecimal("30.00"),sofa.missing());
         assertEquals(new BigDecimal("150.00"),Offer.atLeast(sofa.nearby().total()));
         assertEquals(new BigDecimal("150.01"),Offer.atLeast(new BigDecimal("150.01")));
-        assertTrue(sofa.message().contains("Razem 120,00 zł. Minimalne zamówienie to 150 zł"),sofa.message());
+        assertTrue(sofa.message().contains("Razem 120,00 zł. Minimalne zamówienie to 150 zł, więc za brakujące 30,00 zł wyczyścimy coś jeszcze."),sofa.message());
         assertTrue(sofa.nearby().nearSummary().endsWith("coś jeszcze."));
         var agreed=new Offer(List.of(new Offer.Line(1,"Kanapa / sofa","szt.",BigDecimal.ONE,new BigDecimal("120.00"),new BigDecimal("130.00"))));
         assertFalse(agreed.belowMinimum());

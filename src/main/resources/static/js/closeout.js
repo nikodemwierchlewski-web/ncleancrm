@@ -60,7 +60,7 @@
       const explain=()=>{warning.hidden=!mismatch();if(!warning.hidden)message.textContent='Kwota lub czas różni się od zapisanego podziału. Popraw pozycje poniżej albo świadomie usuń ich podział.';};
       form.addEventListener('input',explain);form.addEventListener('change',explain);
       clear.addEventListener('click',()=>{fields.forEach(n=>n.value='');explain();form.elements.final_total.focus();});
-      form.addEventListener('submit',event=>{if(!mismatch())return;event.preventDefault();event.stopImmediatePropagation();explain();form.querySelector('.completion-extra').open=true;allocations.open=true;fields.find(n=>n.name.startsWith('amount_'))?.focus();warning.scrollIntoView({block:'nearest'});},true);
+      form.addEventListener('submit',event=>{if(!mismatch())return;event.preventDefault();event.stopImmediatePropagation();explain();for(let part=allocations;part;part=part.parentElement.closest('details'))part.open=true;fields.find(n=>n.name.startsWith('amount_'))?.focus();warning.scrollIntoView({block:'nearest'});},true);
     }
   }
   // One-tap explanations. They fill only empty fields and still wait for the owner's explicit save.

@@ -81,3 +81,6 @@
 .inbox .request-details .near-discount {display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:2px solid currentColor;background:#ffe9ae;color:#183b4b}
 .inbox .request-details .near-discount[hidden] {display:none}
 .inbox .request-details .near-discount input {flex:none;width:22px;height:22px;min-height:22px;margin:0}
+/* Pola wyceny jedno pod drugim: podpis bliżej swojego pola niż poprzedniego. */
+.inbox [data-quote]>.card>label{display:grid;gap:6px;margin:14px 0 0}
+.inbox [data-quote]>.card>small{display:block;margin-top:6px}

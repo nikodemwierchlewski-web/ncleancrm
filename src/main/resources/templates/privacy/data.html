@@ -32,7 +32,7 @@
 <section class="card"><h2>Dane jednego klienta</h2>
 <p>Gdy klient prosi o usunięcie danych, otwórz jego kartotekę i wybierz na dole „Usuń dane klienta”.</p>
 <a class="button secondary" th:href="@{/customers}">Klienci</a>
-<p class="field-help">Usuń osobno e-maile z zapytaniami, kontakt zapisany w stronie i wzmianki w Notatkach. Starsze kopie bazy zawierają te dane do czasu ich skasowania.</p></section>
+<p class="field-help" style="margin-top:14px">Usuń osobno e-maile z zapytaniami, kontakt zapisany w stronie i wzmianki w Notatkach. Starsze kopie bazy zawierają te dane do czasu ich skasowania.</p></section>
 <details class="card" th:unless="${history.empty}"><summary>Co usunięto</summary>
 <p th:each="e:${history}" th:text="${#temporals.format(e.day,'dd.MM.yyyy')+' · '+(e.kind=='OLD' ? 'zgłoszenia sprzed '+#temporals.format(e.before,'dd.MM.yyyy')+' · '+e.entries : 'klient nr '+e.customer+' · wizyty '+e.entries)}"></p></details>
 </main></body></html>

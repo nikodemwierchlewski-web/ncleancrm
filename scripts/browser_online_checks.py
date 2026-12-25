@@ -47,7 +47,7 @@ def verify_online(browser, owner, base, output, **context):
     guest.get_by_role('button', name='Sprawdź terminy').click()
     expect(extra).to_be_visible()
 
-    # Termin wymaga adresu i zdjęcia. Stary telefon nie umie zmniejszyć zdjęcia, więc idzie w całości, ponad 8 MB.
+    # Termin wymaga adresu, a zdjęcie nie. Stary telefon nie umie go zmniejszyć, więc idzie w całości, ponad 8 MB.
     times()
     slot = guest.locator('[name=slot]:checked').input_value()
     assert slot != 'ask'
@@ -64,7 +64,7 @@ def verify_online(browser, owner, base, output, **context):
     times(late)
     assert late.locator('[name=slot]:checked').input_value() == slot
     details(guest, 'Klient Próbny', '500 005 198')
-    assert guest.locator('#terminy').evaluate('form => !form.address.checkValidity() && !form.photo.checkValidity()')
+    assert guest.locator('#terminy').evaluate('form => !form.address.checkValidity() && form.photo.checkValidity()')
     guest.fill('[name=address]', 'Próbna 5, Wrocław')
     guest.evaluate('() => { window.createImageBitmap = undefined }')
     picture = base64.b64decode(guest.evaluate("""() => {
@@ -133,7 +133,7 @@ def verify_online(browser, owner, base, output, **context):
     assert late.locator('[name=address]').input_value() == 'Druga 7, Wrocław'
     expect(late.locator(f'[name=slot][value="{slot}"]')).to_be_disabled()
 
-    # Samo pytanie o termin nie wymaga adresu ani zdjęcia.
+    # Samo pytanie o termin nie wymaga adresu.
     late.check('[value=ask]')
     late.fill('[name=address]', '')
     late.get_by_role('button', name='Wyślij do akceptacji').click()

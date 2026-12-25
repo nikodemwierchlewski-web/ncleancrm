@@ -51,6 +51,11 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 5.5rem;
   scroll-padding-bottom: calc(var(--bar) + 0.75rem);
+
+  // Otwarte pytanie o cookies nie może zasłaniać miejsca, w którym stoi klawiatura.
+  &:has(.cookieBox:not([hidden])) {
+    scroll-padding-bottom: calc(var(--bar) + 11.5rem);
+  }
 }
 
 // Płynne przewijanie dopiero po wczytaniu, żeby wejście z kotwicą nie jechało przez całą stronę.

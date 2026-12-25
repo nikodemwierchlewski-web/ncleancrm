@@ -120,6 +120,13 @@ def verify_customer_insights(page, base, output):
 
     # Explicit final allocations make the two category samples eligible without changing the overall median.
     finish(mixed, 300, {'amount_0': '120', 'amount_1': '180'})
+    # A split that no longer adds up stops the save. The reason must show even when the section with the price is folded.
+    page.goto(base + '/work/' + str(mixed))
+    when = page.locator('#complete-form [name=date]').input_value()
+    page.goto(base + '/day-closeout?date=' + when + '&order=' + str(mixed))
+    page.locator('#complete-form').evaluate("f => { f.elements.final_total.value = '299'; for (const part of f.querySelectorAll('details')) part.open = false; }")
+    page.locator('#complete-form [type=submit]').click()
+    expect(page.locator('.allocation-warning')).to_be_visible()
     page.goto(report())
     expect(page.locator('.insight-filter')).not_to_be_visible();page.locator('#insights-panel>summary').click()
     expect(page.locator('[data-insight-category="' + cat_a + '"] [data-category-median]')).to_have_text('120,00 zł')

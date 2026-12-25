@@ -55,7 +55,7 @@ public record Offer(List<Line> lines) {
     private static String pl(BigDecimal n){return n.toPlainString().replace('.',',');}
     public String summary(){return list()+minimum();}
     private String minimum(){
-        return belowMinimum() ? " Minimalne zamówienie to "+MINIMUM+" zł, więc w tej kwocie wyczyścimy coś jeszcze." : "";
+        return belowMinimum() ? " Minimalne zamówienie to "+MINIMUM+" zł, więc za brakujące "+pl(missing())+" zł wyczyścimy coś jeszcze." : "";
     }
     private String list(){
         var text=new StringBuilder("Dzień dobry! Przesyłam wycenę NClean.\n");
