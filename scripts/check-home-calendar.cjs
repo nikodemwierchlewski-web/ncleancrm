@@ -34,7 +34,8 @@ async function run(){
   assert.equal(doc.querySelectorAll('#nc-termin').length,1);
   assert.deepEqual(calls,['/crm/rezerwacja/kalendarz']);
   const form=one('#nc-picker'),cell=date=>one(`[data-date="${date}"]`);
-  const hours=()=>Array.from(doc.querySelectorAll('[data-times] a'),a=>a.textContent);
+  const hours=()=>Array.from(doc.querySelectorAll('[data-times] button'),a=>a.textContent);
+  const press=start=>Array.from(doc.querySelectorAll('[data-times] button')).find(b=>b.textContent===start).click();
   assert.equal(form.hidden,false);
   assert.match(cell('2027-01-07').textContent,/Krzyki/);
   assert.ok(cell('2027-01-05').disabled && cell('2027-01-06').disabled);
@@ -52,8 +53,12 @@ async function run(){
   assert.equal(cell('2027-01-07').getAttribute('aria-pressed'),'true');
   assert.match(cell('2027-01-04').getAttribute('aria-label'),/zwykła cena/);
   assert.match(one('[data-deal]').textContent,/10% mniej/);
-  // Bez usługi godzina prosi o jej wybór.
-  one('[data-times] a').click();
+  // Dzień, godzina, usługa. Przycisk prowadzi do tego, czego brakuje.
+  one('[data-go]').click();
+  assert.match(one('[data-hint]').textContent,/godzinę/);
+  press('08:00');
+  assert.match(one('[data-go]').textContent,/7 stycznia, 08:00/);
+  one('[data-go]').click();
   assert.match(one('[data-hint]').textContent,/co czyścimy/);
   form.elements.service.value='1';
   form.elements.service.dispatchEvent(new window.Event('change',{bubbles:true}));
@@ -61,15 +66,16 @@ async function run(){
   assert.equal(form.elements.extra_1.disabled,true);
   assert.equal(calls[1],'/crm/rezerwacja/kalendarz?area=2&service=1&qty=1');
   assert.deepEqual(hours(),['10:30']);
+  assert.match(one('[data-hint]').textContent,/O 08:00 nie zdążymy/);
   form.elements.extra_3.value='2';
   form.elements.extra_3.dispatchEvent(new window.Event('input',{bubbles:true}));
-  assert.ok(one('[data-times]').hidden);
   await tick(500);
   assert.equal(calls[2],'/crm/rezerwacja/kalendarz?area=2&service=1&qty=1&extra_3=2');
   cell('2027-01-04').click();
   assert.ok(one('[data-deal]').hidden);
   assert.deepEqual(hours(),['09:00']);
-  const target=new URL(one('[data-times] a').href),ask=new URL(one('[data-ask]').href);
+  press('09:00');
+  const target=new URL(one('[data-go]').href),ask=new URL(one('[data-ask]').href);
   assert.equal(target.pathname,'/crm/rezerwacja');
   assert.equal(target.searchParams.get('extra_3'),'2');
   assert.equal(target.searchParams.get('preferred'),'2027-01-04T09:00');
@@ -78,11 +84,11 @@ async function run(){
   // Zmiana dzielnicy zmienia tylko cenę, bez nowego pytania.
   one('.nc-areas [data-area="5"]').click();
   assert.equal(calls.length,3);
-  assert.equal(new URL(one('[data-times] a').href).searchParams.get('area'),'5');
+  press('09:00');
+  assert.equal(new URL(one('[data-go]').href).searchParams.get('area'),'5');
   net.fail=true;
   form.elements.service.dispatchEvent(new window.Event('change',{bubbles:true}));
   await tick();
-  assert.ok(one('[data-times]').hidden);
   assert.match(one('[data-hint]').textContent,/niedostępny/);
   assert.equal(one('form[action="/send-email"]').outerHTML,contact);
   assert.ok(one('#Home a[href="tel:+48696857244"]'));

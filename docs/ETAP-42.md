@@ -4,7 +4,7 @@ Stan: gotowe w kodzie, bez publikacji. Bez migracji, najbliższa wolna to V41.
 
 ## Co widzi klient
 
-Kalendarz jest na stronie głównej zaraz pod pierwszym ekranem i pokazuje się bez klikania. Klient widzi 3 tygodnie, wolne dni i dzielnice, w których wtedy pracujemy. Po dotknięciu swojej dzielnicy dni z ceną niższą o 10% robią się żółte. Obok są godziny. Usługę wybiera się przy godzinach, a dane i zdjęcie dopiero po wybraniu godziny. Rzeczy zaznaczone wcześniej w wycenie są już wpisane.
+Kalendarz jest na stronie głównej zaraz pod pierwszym ekranem i pokazuje się bez klikania. Klient widzi 3 tygodnie, wolne dni i dzielnice, w których wtedy pracujemy. Po dotknięciu swojej dzielnicy dni z ceną niższą o 10% robią się żółte. Dalej jest kolejność jak w kalendarzu CleanWhale: dzień, godzina, usługa i jeden przycisk „Rezerwuj”. Dane i zdjęcie są dopiero po nim. Kwoty w złotych celowo nie ma: strona ma osobne ceny małego i dużego narożnika, a CRM jedną. Rzeczy zaznaczone wcześniej w wycenie są już wpisane.
 
 ## Kiedy jest rabat
 

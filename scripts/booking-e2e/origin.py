@@ -103,9 +103,9 @@ def calendar(browser):
     p.wait_for_selector('#nc-picker:not([hidden])')
     p.select_option('#nc-picker [name=service]', '3')
     p.click('.nc-areas [data-area="1"]')
-    p.get_by_text('Wybierz godzinę rozpoczęcia').wait_for()
-    p.locator('[data-times] a').first.wait_for()
-    p.locator('[data-times] a').first.click()
+    p.get_by_text('godziny, w których zdążymy').wait_for()
+    p.locator('[data-times] button').first.click()
+    p.click('[data-go]')
     p.wait_for_selector('#terminy')
     # Checking hours again must keep the source. The chosen service is folded into one line.
     p.click('.choice > summary')

@@ -72,12 +72,15 @@
       <p class="nc-tip" role="status" data-tip></p>
       <div class="nc-board">
         <div class="nc-month">
+          <p class="nc-name" data-month></p>
           <div class="nc-week" aria-hidden="true"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>
           <div class="nc-grid" role="group" aria-label="Dni, najbliższe 3 tygodnie"></div>
         </div>
         <div class="nc-day">
           <h3 data-title></h3>
           <p class="nc-deal" data-deal></p>
+          <div data-times role="group" aria-label="Godzina rozpoczęcia"></div>
+          <p class="nc-hint" role="status" data-hint></p>
           <div class="nc-fields">
             <label>Co czyścimy?<select name="service"></select></label>
             <label>Ilość<input type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" name="qty" value="1" required></label>
@@ -86,8 +89,7 @@
             <summary>Dodaj kolejną rzecz</summary>
             <div data-items></div>
           </details>
-          <p class="nc-hint" role="status" data-hint></p>
-          <div data-times></div>
+          <a class="nc-go" data-go></a>
           <a data-ask>Zapytaj o inny termin</a>
         </div>
       </div>
@@ -95,13 +97,13 @@
     <p role="status" data-status></p>`);
   const one=selector=>section.querySelector(selector);
   const form=one('form'),status=one('[data-status]'),tip=one('[data-tip]'),hint=one('[data-hint]');
-  const grid=one('.nc-grid'),chips=one('.nc-areas'),times=one('[data-times]');
+  const grid=one('.nc-grid'),chips=one('.nc-areas'),times=one('[data-times]'),go=one('[data-go]');
   const {area,service,qty}=form.elements;
   // Kolory obszarów w CRM to blade tła, na małych kropkach byłyby niewidoczne.
   const COLORS=['#004aad','#1a7f3c','#d9480f','#9c36b5','#c2255c','#0b7285','#5c4400','#495057'];
   const DAY={weekday:'long',day:'numeric',month:'long'};
   const name=(date,format)=>new Date(date+'T12:00').toLocaleDateString('pl-PL',format);
-  let controller,catalog,fitting=null,chosen='',loading=null,timer,applied='';
+  let controller,catalog,fitting=null,chosen='',hour='',ready=false,loading=null,timer,applied='';
 
   async function get(query=''){
     controller?.abort();
@@ -150,7 +152,7 @@
         number.append(month);
       }
       let state=day.state==='closed'?'nieczynne':'zajęte';
-      if(!free)note.textContent=day.state==='closed'?'':'zajęte';
+      if(!free)note.textContent=index===0?'dziś':day.state==='closed'?'':'zajęte';
       else if(area.value){
         note.textContent=deal?'−'+percent():'wolne';
         state=deal?'wolne, '+percent()+' taniej':'wolne, zwykła cena';
@@ -188,33 +190,42 @@
     deal.hidden=!day || !near(day);
     deal.textContent=deal.hidden?'':'Tego dnia pracujemy w Twojej dzielnicy. Płacisz '+percent()+' mniej.';
     times.replaceChildren();
-    const ready=area.value && service.value;
-    for(const hour of day?hours(day):[]){
-      const link=document.createElement('a');
-      link.textContent=hour;
-      link.href=ready?url(day.date+'T'+hour):booking;
-      times.append(link);
+    const list=day?hours(day):[];
+    if(hour && !list.includes(hour)){
+      hint.textContent='O '+hour+' nie zdążymy z całością. Wybierz inną godzinę.';
+      hour='';
     }
-    one('[data-ask]').href=ready?url('ask'):'#Kontakt';
+    for(const start of list){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=start;
+      button.setAttribute('aria-pressed',String(start===hour));
+      times.append(button);
+    }
+    drawGo();
+  }
+  function drawGo(){
+    const picked=area.value && service.value;
+    go.textContent=hour?'Rezerwuj: '+name(chosen,{weekday:'short',day:'numeric',month:'long'})+', '+hour:'Wybierz godzinę';
+    go.href=picked && hour?url(chosen+'T'+hour):booking;
+    one('[data-ask]').href=picked?url('ask'):'#Kontakt';
   }
 
   // Sprawdza godziny dla całego zlecenia. Dzielnica zmienia tylko cenę, więc nie wymaga nowego pytania.
   async function check(){
     clearTimeout(timer);
+    ready=false;
     if(!service.value){
       controller?.abort();
       controller=null;
       fitting=null;
       hint.textContent='';
-      times.hidden=false;
       return drawDays();
     }
     if(!form.checkValidity()){
-      times.hidden=true;
       hint.textContent='Sprawdź ilość.';
       return;
     }
-    times.hidden=true;
     hint.textContent='Sprawdzanie godzin…';
     const query=new URLSearchParams();
     for(const [key,value] of new FormData(form))if(value!=='')query.set(key,value);
@@ -231,8 +242,8 @@
       if(!fitting.has(key))fitting.set(key,[]);
       fitting.get(key).push(slot.time.slice(11,16));
     }
-    times.hidden=false;
-    hint.textContent=fitting.size?'Zajmie ok. '+data.minutes+' min. Wybierz godzinę rozpoczęcia.':'Nie ma tylu wolnych godzin z rzędu. Zapytaj o inny termin.';
+    ready=true;
+    hint.textContent=fitting.size?'Zajmie ok. '+data.minutes+' min. Pokazujemy godziny, w których zdążymy.':'Nie ma tylu wolnych godzin z rzędu. Zapytaj o inny termin.';
     drawDays();
   }
 
@@ -287,6 +298,7 @@
       return false;
     }
     catalog=data;
+    one('[data-month]').textContent=[...new Set(catalog.days.map(day=>name(day.date,{month:'long'})))].join(' – ');
     catalog.areas.forEach((row,index)=>row.color=COLORS[index%COLORS.length]);
     area.append(new Option('',''));
     for(const row of catalog.areas){
@@ -323,34 +335,42 @@
       if(!chip)return;
       area.value=area.value===chip.dataset.area?'':chip.dataset.area;
       area.dispatchEvent(new Event('change'));
-      chosen=''; // Nowa dzielnica zaczyna od najbliższego dnia z rabatem.
+      chosen=hour=''; // Nowa dzielnica zaczyna od najbliższego dnia z rabatem.
       drawDays();
     });
     grid.addEventListener('click',event=>{
       const cell=event.target.closest('button');
       if(!cell)return;
       chosen=cell.dataset.date;
+      hour='';
       for(const other of grid.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===cell));
       drawDay();
       // Na telefonie godziny są pod kalendarzem.
       one('.nc-day').scrollIntoView?.({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     });
     times.addEventListener('click',event=>{
-      if(!event.target.closest('a') || area.value && service.value)return;
+      const button=event.target.closest('button');
+      if(!button)return;
+      hour=button.textContent;
+      for(const other of times.children)other.setAttribute('aria-pressed',String(other===button));
+      drawGo();
+    });
+    // Przycisk działa zawsze: gdy czegoś brakuje, prowadzi do tego miejsca.
+    go.addEventListener('click',event=>{
+      if(ready && hour && area.value)return;
       event.preventDefault();
-      if(service.value){
-        tip.textContent='Najpierw wybierz dzielnicę.';
-        chips.querySelector('button').focus();
-      }else{
-        hint.textContent='Najpierw wybierz, co czyścimy.';
-        service.focus();
-      }
+      const [field,where,text]=!hour?[times.querySelector('button'),hint,'Wybierz godzinę.']:
+        !service.value?[service,hint,'Wybierz, co czyścimy.']:
+        !area.value?[chips.querySelector('button'),tip,'Wybierz dzielnicę, żeby zarezerwować godzinę.']:[];
+      if(!field)return void check(); // Ilość właśnie się zmieniła albo połączenie zawiodło.
+      where.textContent=text;
+      field.focus();
     });
     service.addEventListener('change',()=>{lockMain();check();});
     form.addEventListener('input',event=>{
       if(event.target===service)return;
       clearTimeout(timer);
-      times.hidden=true; // Stare godziny nie pasują już do nowej ilości.
+      ready=false; // Stare godziny mogą nie pasować do nowej ilości.
       timer=setTimeout(check,400);
     });
     form.addEventListener('submit',event=>{event.preventDefault();check();});
