@@ -29,13 +29,24 @@
 
       <section class="band" id="Uslugi">
         <h2>Usługi i ceny</h2>
-        <p>Potrzebujesz zadbać o czystość w swoim otoczeniu? Zajmiemy się tym kompleksowo: pranie tapicerki, czyszczenie samochodów, pranie dywanów, ozonowanie pomieszczeń, sprzątanie mieszkania i biura.</p>
         <div class="services" th:unless="${#lists.isEmpty(homeServices)}">
           <th:block th:each="service, i : ${homeServices}"><article th:replace="~{fragments/service.html :: tile(${service}, ${i.index lt 2})}"></article></th:block>
         </div>
         <p class="allPrices"><a class="btn btn--line" th:href="@{/cennik}">Zobacz cały cennik</a></p>
         <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
         <div th:if="${!pricesShown and mostChoosed != null and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
+      </section>
+
+      <section class="band band--deep onDark" id="Opinie">
+        <h2>Co mówią o nas nasi klienci</h2>
+        <ul class="rail" tabindex="0" aria-label="Opinie klientów, przewiń w bok" data-szyna>
+          <li class="opinion" th:each="op : ${opinions}">
+            <div class="stars" role="img" aria-label="Ocena 5 na 5"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></div>
+            <blockquote th:text="${op.description}">Opinia</blockquote>
+            <footer><b th:text="${op.author}">Imię</b>, <span th:text="${op.date}">data</span><br />
+              <a th:if="${not #strings.isEmpty(op.link)}" th:href="${op.link}">[[${op.source == 'fb' ? 'Opinia na Facebooku' : 'Opinia w Google'}]]<span class="visually-hidden" th:text="|, ${op.author}|">, Imię</span></a></footer>
+          </li>
+        </ul>
       </section>
 
       <section class="band band--mist" id="JakToDziala">
@@ -56,50 +67,16 @@
         </ol>
       </section>
 
-      <section class="band band--deep onDark" id="Opinie">
-        <h2>Co mówią o nas nasi klienci</h2>
-        <ul class="rail" tabindex="0" aria-label="Opinie klientów, przewiń w bok" data-szyna>
-          <li class="opinion" th:each="op : ${opinions}">
-            <div class="stars" role="img" aria-label="Ocena 5 na 5"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></div>
-            <blockquote th:text="${op.description}">Opinia</blockquote>
-            <footer><b th:text="${op.author}">Imię</b>, <span th:text="${op.date}">data</span><br />
-              <a th:if="${not #strings.isEmpty(op.link)}" th:href="${op.link}">[[${op.source == 'fb' ? 'Opinia na Facebooku' : 'Opinia w Google'}]]<span class="visually-hidden" th:text="|, ${op.author}|">, Imię</span></a></footer>
-          </li>
-        </ul>
-      </section>
-
       <section class="band" id="ONas">
-        <div id="DlaczegoMy">
-          <h2>Dlaczego my?</h2>
-          <p><strong>Mamy 6-letnie doświadczenie</strong> w usługach sprzątających i dziesiątki pozytywnych opinii.</p>
-          <ul class="why">
-            <li>
-              <i class="i i-spark"></i>
-              <h3>Wykwalifikowana załoga</h3>
-              <p>Wieloletnie doświadczenie w sprzątaniu i przeszkoleni pracownicy.</p>
-            </li>
-            <li>
-              <i class="i i-spark"></i>
-              <h3>Profesjonalne detergenty</h3>
-              <p>Korzystamy tylko z chemii przeznaczonej do zadań profesjonalnych. Dobieramy ją do materiału i zabrudzenia, ma atesty i certyfikaty.</p>
-            </li>
-            <li>
-              <i class="i i-spark"></i>
-              <h3>Kompleksowa oferta</h3>
-              <p>Meble, materace, auta, dywany, reflektory i sprzątanie. Zakres dostosowujemy do Twoich potrzeb.</p>
-            </li>
-            <li>
-              <i class="i i-spark"></i>
-              <h3>Dojazd gratis</h3>
-              <p>Przyjeżdżamy do Ciebie bez dodatkowych kosztów.</p>
-            </li>
-          </ul>
-        </div>
+        <h2 id="DlaczegoMy">Dlaczego my?</h2>
+        <ul class="why">
+          <li><i class="i i-spark"></i><strong>6 lat doświadczenia</strong> w usługach sprzątających i przeszkoleni pracownicy</li>
+          <li><i class="i i-spark"></i><strong>Profesjonalne detergenty</strong> z atestami, dobrane do materiału i zabrudzenia</li>
+        </ul>
       </section>
 
       <section class="band band--mist" id="Pytania" th:unless="${#lists.isEmpty(homeServices)}">
         <h2>Jak pracujemy i&nbsp;co warto wiedzieć</h2>
-        <p>Wybierz usługę, żeby zobaczyć przebieg czyszczenia, czas schnięcia i odpowiedzi na pytania.</p>
         <div class="know">
           <th:block th:each="service : ${homeServices}"><details th:replace="~{fragments/service.html :: know(${service}, false)}"></details></th:block>
         </div>
@@ -109,25 +86,13 @@
         <h2>Sprzątanie domów i firm</h2>
         <div class="cleaning">
           <article id="OfertaIndywidualna">
-            <img th:src="@{'/image/custOfferOne.webp'}" alt="" decoding="async" loading="lazy" width="1620" height="1080" />
             <h3>Dla domu</h3>
-            <ul>
-              <li>sprzątanie mieszkań i domów</li>
-              <li>sprzątanie po remoncie</li>
-              <li>mycie okien</li>
-              <li>ozonowanie pomieszczeń</li>
-            </ul>
+            <p>Sprzątanie mieszkań i domów, także po remoncie, mycie okien, ozonowanie pomieszczeń.</p>
             <a class="btn btn--line" data-wycena th:href="@{/(usluga='sprzatanie')} + '#Kontakt'" aria-label="Poproś o wycenę sprzątania domu">Poproś o wycenę</a>
           </article>
           <article id="OfertaDlaFirm">
-            <img th:src="@{'/image/companyOne.webp'}" alt="" decoding="async" loading="lazy" width="1620" height="1080" />
             <h3>Dla firm</h3>
-            <ul>
-              <li>cykliczne sprzątanie biur</li>
-              <li>pranie wykładzin w salach konferencyjnych i przedszkolach</li>
-              <li>czyszczenie floty samochodów</li>
-              <li>sprzątanie po remoncie</li>
-            </ul>
+            <p>Cykliczne sprzątanie biur, pranie wykładzin w salach konferencyjnych i przedszkolach, czyszczenie floty samochodów, sprzątanie po remoncie.</p>
             <a class="btn btn--line" data-wycena th:href="@{/(usluga='firma')} + '#Kontakt'" aria-label="Poproś o wycenę dla firmy">Poproś o wycenę</a>
           </article>
         </div>
@@ -145,7 +110,7 @@
         <div>
           <h2 id="gdzie">Mobilne pranie tapicerki we Wrocławiu i okolicach</h2>
           <p>
-            Skutecznie usuwamy plamy, zapachy i alergeny, przywracając świeżość meblom i wnętrzu auta. Pracujemy u klienta. Pierzemy
+            Pracujemy u klienta i usuwamy plamy, zapachy oraz alergeny. Pierzemy
             <a th:href="${sofasPage} ? '/wroclaw/pranie-kanapy-i-naroznika-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-kanapy'">kanapy, sofy, wersalki i narożniki</a>,
             <a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">fotele i krzesła</a>,
             <a th:href="${mattressesPage} ? '/wroclaw/pranie-materacy-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca'">materace</a>,

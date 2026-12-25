@@ -200,6 +200,18 @@
     [
      "section",
      "Chcesz wyczyścić auto albo kanapę na Borku?"
+    ],
+    [
+     "section",
+     "Borek: usługa bez odstawiania auta i bez wynoszenia mebli"
+    ],
+    [
+     "section",
+     "Czyścimy tapicerkę samochodową na miejscu, jeśli warunki pozwalają wygodnie pracować przy otwartych drzwiach auta."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -292,6 +304,14 @@
     [
      "section",
      "Chcesz wyprać kanapę lub auto na Gaju?"
+    ],
+    [
+     "section",
+     "Kanapa zostaje w mieszkaniu, a auto na parkingu — pracujemy tam, gdzie tapicerka jest używana."
+    ],
+    [
+     "section",
+     "Co warto wiedzieć przed usługą?"
     ]
    ],
    "replace": [
@@ -318,6 +338,18 @@
     [
      "section",
      "Chcesz odświeżyć kanapę, materac albo auto na Grabiszynie?"
+    ],
+    [
+     "section",
+     "Mieszkanie, blok, starsza zabudowa — dlatego dojazd robi różnicę"
+    ],
+    [
+     "section",
+     "Sierść, piach i zapach po psie to częsty temat przy mieszkaniach blisko Parku Grabiszyńskiego."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -368,6 +400,18 @@
     [
      "section",
      "Chcesz wyprać tapicerkę na Jagodnie bez ruszania się z osiedla?"
+    ],
+    [
+     "section",
+     "Garaż podziemny, blok, mieszkanie – da się to dobrze zorganizować"
+    ],
+    [
+     "section",
+     "Szlaban, ochrona, garaż, domofon, numer klatki — im więcej wiemy wcześniej, tym sprawniej zaczynamy pracę."
+    ],
+    [
+     "section",
+     "Co może ograniczyć efekt czyszczenia?"
     ]
    ],
    "replace": [
@@ -402,6 +446,18 @@
     [
      "section",
      "Masz tapicerkę do odświeżenia na Klecinie?"
+    ],
+    [
+     "section",
+     "Dojazd pod dom, garaż albo osiedle – bez kombinowania z transportem"
+    ],
+    [
+     "section",
+     "Czyścimy kanapy, narożniki, materace i fotele tam, gdzie stoją — bez wynoszenia przez klatkę lub garaż."
+    ],
+    [
+     "section",
+     "Kiedy efekt może nie być idealny?"
     ]
    ],
    "replace": [
@@ -474,6 +530,18 @@
     [
      "section",
      "Chcesz wyprać kanapę, narożnik albo auto na Kozanowie?"
+    ],
+    [
+     "section",
+     "Kanapa w bloku, auto pod osiedlem — robimy to bez zbędnego zamieszania"
+    ],
+    [
+     "section",
+     "Ustalamy klatkę, piętro, windę i miejsce postoju, żeby sprawnie wnieść sprzęt i rozpocząć czyszczenie."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -528,6 +596,14 @@
     [
      "section",
      "Chcesz odświeżyć tapicerkę na Krzykach?"
+    ],
+    [
+     "section",
+     "Jak przygotowujemy usługę na Krzykach?"
+    ],
+    [
+     "section",
+     "Kiedy nie obiecujemy idealnego efektu?"
     ]
    ],
    "replace": [
@@ -554,6 +630,18 @@
     [
      "section",
      "Chcesz wyprać kanapę, narożnik albo auto w Leśnicy?"
+    ],
+    [
+     "section",
+     "Leśnica, Stabłowice, Marszowice — mobilna usługa ma tu realny sens"
+    ],
+    [
+     "section",
+     "Tapicerkę samochodową możemy wyczyścić pod adresem klienta, jeśli miejsce pozwala bezpiecznie pracować."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -608,6 +696,14 @@
     [
      "section",
      "Chcesz wyprać kanapę, materac albo auto na Muchoborze Wielkim?"
+    ],
+    [
+     "section",
+     "Dojazd ma tu duże znaczenie — szczególnie przy blokach, garażach i większych meblach"
+    ],
+    [
+     "section",
+     "Kanapy, narożniki i materace czyścimy w mieszkaniu, bez wynoszenia i bez organizowania transportu."
     ]
    ],
    "replace": [
@@ -742,6 +838,18 @@
     [
      "section",
      "Chcesz wyprać tapicerkę na Ołtaszynie bez wożenia jej przez miasto?"
+    ],
+    [
+     "section",
+     "Spokojna usługa pod adresem — bez rozbierania dnia na części"
+    ],
+    [
+     "section",
+     "Tapicerkę samochodową możemy wyczyścić pod domem, przy garażu lub na parkingu, jeśli jest bezpieczne miejsce pracy."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -776,6 +884,18 @@
     [
      "section",
      "Chcesz wyczyścić auto albo tapicerkę w domu na Oporowie?"
+    ],
+    [
+     "section",
+     "Dlaczego Oporów jest wygodny dla usługi mobilnej?"
+    ],
+    [
+     "section",
+     "Czyścimy tapicerkę samochodową pod domem, garażem lub na parkingu, jeśli warunki pozwalają wygodnie pracować."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -806,6 +926,18 @@
     [
      "section",
      "Chcesz odświeżyć tapicerkę na Partynicach?"
+    ],
+    [
+     "section",
+     "Dojazd na Partynice bez rozbijania dnia"
+    ],
+    [
+     "section",
+     "Tapicerkę samochodową czyścimy przy domu, garażu, firmie lub parkingu, jeśli warunki pozwalają pracować bezpiecznie."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -882,6 +1014,18 @@
     [
      "section",
      "Chcesz wyprać auto, kanapę albo materac na Psim Polu?"
+    ],
+    [
+     "section",
+     "Auto pod blokiem, dom przy Zakrzowie albo mieszkanie przy Kiełczowskiej — pracujemy na miejscu"
+    ],
+    [
+     "section",
+     "Kanapy, narożniki i materace czyścimy w mieszkaniu lub domu. Bez busa, bez transportu i bez wynoszenia przez klatkę."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [
@@ -978,6 +1122,18 @@
     [
      "section",
      "Chcesz odświeżyć tapicerkę na Tarnogaju?"
+    ],
+    [
+     "section",
+     "Dlaczego mobilne pranie tapicerki ma sens na Tarnogaju?"
+    ],
+    [
+     "section",
+     "Nie maskujemy zapachu. Pierzemy tapicerkę metodą ekstrakcyjną i wypłukujemy zabrudzenia z materiału."
+    ],
+    [
+     "section",
+     "Kiedy efekt może być ograniczony?"
     ]
    ],
    "replace": [

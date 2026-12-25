@@ -62,6 +62,7 @@ public final class PageLook {
         if (top == null) return new Look(null, null, null, body.html(), "", true, false);
         Element page = top.parent();
         parts(page, quote);
+        if (page.selectFirst(".priceRows") == null) fold(page);
         gaps(page);
         String[] intro = hero(top);
         List<Element> bands = bands(page, quote);
@@ -141,7 +142,11 @@ public final class PageLook {
         buttons(page);
         for (Element label : page.select("div.nclean-badge")) label(label, labels);
         for (Element box : page.select("div")) if (!box.hasClass("note") && background(box).equals("#e6f7ed") && !dark(box)) box.attr("class", "note").removeAttr("style");
-        for (Element list : page.select("div:has(> details)")) list.attr("class", "qa").removeAttr("style");
+        for (Element list : page.select("div:has(> details)")) {
+            list.attr("class", "qa").removeAttr("style");
+            // Pytanie jest nagłówkiem, więc widać je w spisie strony, choć odpowiedź jest zwinięta.
+            for (Element question : list.select("> details > summary")) if (question.selectFirst("h2, h3, h4") == null) question.html("<h3>" + question.html() + "</h3>");
+        }
         for (Element small : page.select("p.nclean-small-text")) small.attr("class", "small");
         for (Element line : page.select("p")) {
             if (line.childrenSize() == 1 && line.child(0).attr("href").startsWith("tel:") && line.ownText().isBlank()) {
@@ -156,6 +161,19 @@ public final class PageLook {
         }
         for (Element box : page.select("div")) if (dark(box)) callToAction(box.attr("class", "callout onDark").removeAttr("style"), quote);
         for (Element link : page.select("a")) link.forEachNode(node -> { if (node instanceof TextNode text) text.text(text.text().replaceFirst("\\s*→\\s*$", "")); });
+    }
+
+    /** Na stronach dzielnic cztery i więcej kart z samym opisem zwija się do listy. Nagłówki widać od razu, opis otwiera dotknięcie. */
+    private static void fold(Element page) {
+        for (Element list : page.select(".cards")) {
+            if (list.childrenSize() < 4 || !list.children().stream().allMatch(card -> card.childrenSize() == 2 && card.child(0).is("h3")
+                    && card.child(1).is("p") && card.ownText().isBlank() && card.select("a, img").isEmpty())) continue;
+            list.attr("class", "qa");
+            for (Element card : list.children()) {
+                card.tagName("details").removeAttr("class").removeAttr("style");
+                card.child(0).wrap("<summary></summary>");
+            }
+        }
     }
 
     // ---------- Rozpoznawanie po stylu ----------

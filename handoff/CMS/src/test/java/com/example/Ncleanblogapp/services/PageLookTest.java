@@ -68,13 +68,33 @@ class PageLookTest {
     }
 
     @Test void shortSentenceStaysUnderTheButtonsAndTheLongOneGoesLower() throws Exception {
-        var cars=PageLook.of(Files.readString(Path.of("content/pranie-tapicerki-samochodowej-wroclaw.html")),"auta",false,true);
-        assertTrue(cars.hero().contains("Nie potrzebujemy prądu ani wody."));
-        assertFalse(cars.hero().contains("Czyścimy fotele"));
-        assertTrue(cars.intro().contains("Czyścimy fotele"));
-        var lamps=PageLook.of(Files.readString(Path.of("content/Polerowanie-reflektorow-wroclaw.html")),"reflektory",false,true);
-        assertTrue(lamps.hero().contains("12 miesięcy gwarancji."));
-        assertTrue(lamps.intro().contains("mobilną regenerację reflektorów"));
+        String cars=Files.readString(Path.of("content/pranie-tapicerki-samochodowej-wroclaw.html"));
+        assertTrue(PageLook.of(cars,"auta",false,true).hero().contains("Nie potrzebujemy prądu ani wody."));
+        var longer=PageLook.of(cars.replaceFirst("</section>","<p>"+"Dłuższy opis usługi. ".repeat(12)+"</p></section>"),"auta",false,true);
+        assertTrue(longer.hero().contains("Nie potrzebujemy prądu ani wody."));
+        assertFalse(longer.hero().contains("Dłuższy opis"));
+        assertTrue(longer.intro().contains("Dłuższy opis"));
+        assertTrue(PageLook.of(Files.readString(Path.of("content/Polerowanie-reflektorow-wroclaw.html")),"reflektory",false,true).hero().contains("12 miesięcy gwarancji."));
+    }
+
+    @Test void foldedQuestionsStayHeadings() throws Exception {
+        for (String url : List.of("pranie-tapicerki-meblowej-wroclaw","pranie-tapicerki-samochodowej-wroclaw","Polerowanie-reflektorow-wroclaw","pranie-kanapy-i-naroznika-wroclaw","pranie-materacy-wroclaw","pranie-dywanow-i-wykladzin-wroclaw")) {
+            var page=all(PageLook.of(Files.readString(Path.of("content/"+url+".html")),"meble",false,true));
+            assertFalse(page.select(".qa > details").isEmpty(),url);
+            for (Element summary : page.select(".qa > details > summary")) assertEquals(1,summary.select("> h3").size(),url+": "+summary.text());
+        }
+        assertEquals("Jak zmierzyć narożnik?",all(PageLook.of(Files.readString(Path.of("content/pranie-kanapy-i-naroznika-wroclaw.html")),"meble",false,true)).selectFirst("details#mierzenie > summary").text());
+    }
+
+    @Test void districtCardsFoldAndKeepTheirText() {
+        String cards="<section><h2>Co pierzemy</h2><div class=\"nclean-grid-3\">"+"<div style=\"background: #ffffff !important; border-left: 5px solid #075f89 !important\"><h3>Kanapa</h3><p>Opis karty</p></div>".repeat(4)+"</div></section>";
+        var district=all(PageLook.of(page(cards),"meble",false,true));
+        assertEquals(4,district.select(".qa > details > summary > h3").size());
+        assertEquals(4,district.select(".qa > details > p").size());
+        // Mało kart albo karty z linkiem zostają otwarte, tak samo strona usługi z cennikiem.
+        assertTrue(all(PageLook.of(page(cards.replaceFirst("<div style.*?</div>","").replaceFirst("<div style.*?</div>","")),"meble",false,true)).select("details").isEmpty());
+        assertTrue(all(PageLook.of(page(cards.replace("Opis karty","<a href=\"/cennik\">Cennik</a>")),"meble",false,true)).select("details").isEmpty());
+        assertTrue(all(PageLook.of(page(cards+"<section><h2>Ceny</h2><div class=\"nclean-price-grid\"><div><h3>Kanapa</h3><p>Opis</p><div>Od 120 zł</div></div></div></section>"),"meble",false,true)).select("details").isEmpty());
     }
 
     @Test void galleryStandsAfterProofOrPrices() {

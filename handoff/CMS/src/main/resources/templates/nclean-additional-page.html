@@ -26,7 +26,7 @@
       <!--/* Ceny na stronach dzielnic pochodzą ze stron usług, tutaj się ich nie wpisuje. */-->
       <section class="band quoteBox" th:classappend="${look.mistPrices()} ? 'band--mist'" th:if="${districtPrices != null}">
         <h2>Ile kosztuje pranie tapicerki?</h2>
-        <p><th:block th:unless="${sofasPage}">Pranie kanapy i narożnika</th:block><a th:if="${sofasPage}" th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Pranie kanapy i narożnika</a>, foteli i krzeseł, a także pranie materaca wyceniamy za sztukę. W aucie liczymy fotel, tylną kanapę albo komplet tapicerki. Dojazd gratis, a dokładną cenę podamy po zdjęciach.</p>
+        <p><th:block th:unless="${sofasPage}">Pranie kanapy i narożnika</th:block><a th:if="${sofasPage}" th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Pranie kanapy i narożnika</a>, foteli, krzeseł i pranie materaca wyceniamy za sztukę, a w aucie fotel, tylną kanapę albo komplet. Dokładną cenę podamy po zdjęciach.</p>
         <div class="quoteServices">
           <div th:each="s : ${districtPrices}">
             <h3 th:text="${s.key.name()}">Usługa</h3>
