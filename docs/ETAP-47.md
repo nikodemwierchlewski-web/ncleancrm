@@ -32,18 +32,21 @@ Strona nie pisze, że to udowodnione, bo takiego dowodu nie ma. Pokazuje cztery 
 | --- | --- | --- |
 | [Feng i in., Progress in Organic Coatings, 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC7539636/) | Żeby odtworzyć rysy z myjni (ISO 20566), używa się wody z kwarcem 1,5 g/l i szczotki | Nie bada mycia bez spłukiwania |
 | [Woźniak i Gryta, ZUT w Szczecinie, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11547185/) | 8 dni mycia płynem nie dodało rys, robiło je tarcie papierem | Nie bada tego szamponu |
-| [The Autopian, 2022](https://www.theautopian.com/if-you-cant-use-a-hose-but-still-want-to-hand-wash-your-car-optimum-no-rinse-is-pretty-awesome-stuff/) | Optimum No Rinse przy dobrej technice nie powinien rysować, do mocnego brudu się nie nadaje | Jedno mycie, bez pomiaru |
-| [Waxit Auto Spa, 2022](https://www.waxitautospa.com/en/blog/test-optimum-no-rinse-onr) | Po myciu Optimum No Rinse nie widać nowych rys | Studio sprzedaje ten szampon, bez pomiaru |
+| [The Autopian, 2022](https://www.theautopian.com/if-you-cant-use-a-hose-but-still-want-to-hand-wash-your-car-optimum-no-rinse-is-pretty-awesome-stuff/) | Optimum No Rinse przy dobrej technice nie powinien rysować, do mocnego brudu się nie nadaje | Wersja Wash & Shine, jedno mycie, bez pomiaru |
+| [Waxit Auto Spa, 2022](https://www.waxitautospa.com/en/blog/test-optimum-no-rinse-onr) | Po myciu Optimum No Rinse nie widać nowych rys | Wersja Wash & Shine, studio ją sprzedaje, bez pomiaru |
+
+Właściciel używa wersji Wash & Wax. Niezależnego testu rys dla niej nie ma, są tylko opinie z forów i materiały sprzedawców. Strona mówi o tym wprost.
 
 Są też głosy przeciwne, znane tylko z opisów w wyszukiwarce. Użytkownik forum VWvortex po roku mycia tym szamponem miał kilka drobnych rys. Myjnie automatyczne powołują się na badanie z Monachium, w którym ręczne mycie rysowało bardziej niż automat. Dlatego strona nie obiecuje braku rys przy każdym brudzie i nie twierdzi, że mycie ręczne jest lepsze od myjni.
 
 ## Biodegradowalność szamponu
 
-- Karta charakterystyki **Wash & Wax** (2014): składniki w większości biodegradowalne, w co najmniej 90% w 28 dni.
-- Karta charakterystyki **Wash & Shine** (2020): trwałość i rozkład „inconclusive technical data”, czyli brak wyniku.
+- Właściciel potwierdził 25.12.2026: używa wersji **Wash & Wax**.
+- [Karta charakterystyki Wash & Wax](https://cleanlab.de/WebRoot/Sage2/Shops/ASVHandelsvertretung/MediaGallery/SDB_Optimum/Optimum_No_Rinse_Wash__Wax.PDF) (2014): wosk carnauba 1–5%, składniki w większości biodegradowalne, w co najmniej 90% w 28 dni.
+- Karta charakterystyki Wash & Shine (2020): trwałość i rozkład „inconclusive technical data”, czyli brak wyniku.
 - Sprzedawcy piszą „biodegradowalny” przy obu wersjach, ale nie podają badań.
 
-Strona podaje oba fakty z nazwą wersji. Samo hasło „biodegradowalny” bez dowodu to ryzyko: według omówień prawnych dyrektywa UE 2024/825 zalicza je do ogólnych haseł ekologicznych, a UOKiK może karać za wprowadzanie w błąd. Gdy właściciel potwierdzi wersję z butelki, w odpowiedzi zostaje tylko ona.
+Strona podaje tylko wynik Wash & Wax, z nazwą wersji i linkiem do karty. Samo hasło „biodegradowalny” bez dowodu to ryzyko: według omówień prawnych dyrektywa UE 2024/825 zalicza je do ogólnych haseł ekologicznych, a UOKiK może karać za wprowadzanie w błąd.
 
 ## Zdjęcia
 
@@ -58,11 +61,12 @@ V43 ustawia „Mycie samochodu z zewnątrz”: 150 zł, 60 minut, przypomnienie 
 
 Kalendarz i formularz rezerwacji pokazują przy myciu warunek: powyżej 15°C, cień, najwyżej średnie zabrudzenie. Terminów zimą nie blokują, właściciel i tak potwierdza każdą wizytę. Tekst jest w `PickedServices.CONDITIONS`.
 
+Właściciel potwierdził 25.12.2026, że wszystkie ponad 100 opinii w Google to 5★. Napis na stronie zostaje.
+
 ## Czego nie wiadomo
 
-- Którą wersję szamponu ma właściciel: Wash & Shine czy Wash & Wax.
-- Cena suszenia.
-- Czy wszystkie ponad 100 opinii w Google to 5★.
+- Cena suszenia mebli i tapicerki auta dmuchawą. Strona pisze: dodatkowo płatne, kwota w wycenie.
+- Czy sealant dobrze trzyma się lakieru po szamponie z woskiem. Producenci powłok radzą nakładać je na lakier bez wosku. Od tego zależą obiecane 3 miesiące.
 - Od czego dokładnie zależy kwota między 150 a 250 zł. Strona pisze o wielkości i zabrudzeniu auta. To założenie.
 - Gdzie wolno myć auto. Właściciel powinien sprawdzić regulamin Wrocławia.
 
