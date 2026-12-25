@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse
 import re
 
-tag = b'<script defer src="/crm/js/nclean-calendar.js?v=3"></script>'
+tag = b'<script defer src="/crm/js/nclean-calendar.js?v=4"></script>'
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
 parser.add_argument("output", type=Path)

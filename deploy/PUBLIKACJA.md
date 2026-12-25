@@ -72,7 +72,7 @@ python3 deploy/ops/seo_guard.py zapisz /root/google-przed.json
 Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 
 1. Świeża kopia CMS. Sprawdź jej sumy poleceniem `check`.
-2. CRM. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V44.
+2. CRM. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V45.
 
 ```bash
 crm_ops.py --config /etc/nclean-crm/ops.json update --jar CRM.jar --release WYDANIE --sha256 "$(sha256sum CRM.jar | cut -d' ' -f1)"
@@ -189,7 +189,7 @@ Zawsze najmniejszy potrzebny krok. Kopii i starych baz nie kasuj.
 | Strona działa, ale po 14 lub 28 dniach wyraźnie traci w Google | Ustal, które adresy. Dla jednej podstrony lub wpisu cofnij treść, jak wyżej. Dla całej strony wróć do poprzedniego obrazu lub JAR, wtedy wraca też stary wygląd. |
 | Strona nie działa | Wróć do poprzedniego obrazu lub JAR. Baza strony zostaje. Kolejka jest dodatkową tabelą, której stara wersja nie używa. |
 | Zapytania nie dochodzą do CRM | `NCLEAN_CRM_CONTACTS=false`. Formularz znów działa tylko przez e-mail. Kolejki nie kasuj, CRM pobierze ją później. |
-| CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V44. |
+| CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V45. |
 | Uszkodzone dane CRM albo strony | Powrót z kopii, niżej. |
 
 Sprawdzono powrót programu z V24 na bazę V41. Stara wersja działa i zapisuje, ale nie zna nowych źródeł klienta ani usuwania danych. To rozwiązanie na czas naprawy.

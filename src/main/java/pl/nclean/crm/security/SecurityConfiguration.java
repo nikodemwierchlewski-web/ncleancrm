@@ -16,6 +16,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.firewall.FirewalledRequest;
@@ -28,6 +31,11 @@ public class SecurityConfiguration {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, OwnerDevices devices, @Value("${crm.online.public:false}") boolean publicForm) throws Exception {
+        var limit = new LoginLimit(System::currentTimeMillis);
+        // After a login the visitor goes where they were heading, exactly as defaultSuccessUrl("/today", false) did.
+        var welcome = new SavedRequestAwareAuthenticationSuccessHandler();
+        welcome.setDefaultTargetUrl("/today");
+        var refusal = new SimpleUrlAuthenticationFailureHandler("/login?error");
         return http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(BOOKING,BOOKING+"/kalendarz").access((principal, context) ->
                     new org.springframework.security.authorization.AuthorizationDecision(publicForm ||
@@ -41,7 +49,16 @@ public class SecurityConfiguration {
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(false))
                 .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"))
                 .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
-            .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/today", false).permitAll())
+            .formLogin(login -> login.loginPage("/login").permitAll()
+                .successHandler((request, response, owner) -> {
+                    limit.succeeded(LoginLimit.visitor(request));
+                    welcome.onAuthenticationSuccess(request, response, owner);
+                })
+                .failureHandler((request, response, wrong) -> {
+                    limit.failed(LoginLimit.visitor(request));
+                    refusal.onAuthenticationFailure(request, response, wrong);
+                }))
+            .addFilterBefore(limit, UsernamePasswordAuthenticationFilter.class)
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("NCLEAN_CRM_SESSION"))
             .rememberMe(remember -> remember.key(OwnerDevices.KEY).rememberMeServices(devices))
             .addFilterBefore(devices.endedSessions(), SecurityContextHolderFilter.class)

@@ -20,6 +20,7 @@
           <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
             <a th:href="@{/manage/nclean}" th:aria-current="${here == 'uslugi'} ? 'page'">Usługi</a>
             <a th:href="@{/manage/nclean/sites}" th:aria-current="${here == 'podstrony'} ? 'page'">Podstrony</a>
+            <a th:href="@{/manage/nclean/opinions}" th:aria-current="${here == 'opinie'} ? 'page'">Opinie</a>
             <a th:href="@{/manage/narco-clients}" th:aria-current="${here == 'newsletter'} ? 'page'">Newsletter</a>
             <a th:href="@{/manage/nclean/company}" th:aria-current="${here == 'firma'} ? 'page'">Firma</a>
           </th:block>
@@ -104,6 +105,30 @@
         <button class="btn btn--danger" type="submit">Tak, usuń</button>
       </form>
     </details>
+
+    <!--/* Opinia klienta: nowa albo poprawiana. */-->
+    <form th:fragment="opinion(id, op)" class="panel-form" method="post" data-panel th:action="@{/manage/nclean/opinions}">
+      <input type="hidden" name="id" th:value="${id}" />
+      <div class="field">
+        <label th:for="|text${id}|">Treść</label>
+        <textarea rows="3" name="description" maxlength="600" data-grow required th:id="|text${id}|" th:text="${op.description}" th:aria-describedby="|text${id}-opis|"></textarea>
+        <p class="hint" th:id="|text${id}-opis|">Skopiuj słowo w słowo. Zmienionej opinii nie wolno pokazywać jako prawdziwej.</p>
+      </div>
+      <div class="field">
+        <label th:for="|author${id}|">Imię klienta</label>
+        <input type="text" name="author" maxlength="60" required th:id="|author${id}|" th:value="${op.author}" />
+      </div>
+      <div class="field">
+        <label th:for="|date${id}|">Data</label>
+        <input type="text" name="date" maxlength="60" placeholder="12 grudnia 2026" th:id="|date${id}|" th:value="${op.date}" />
+      </div>
+      <div class="field">
+        <label th:for="|link${id}|">Link do opinii</label>
+        <input type="url" name="link" maxlength="600" required th:id="|link${id}|" th:value="${op.link}" th:aria-describedby="|link${id}-opis|" />
+        <p class="hint" th:id="|link${id}-opis|">W Google albo na Facebooku wybierz przy opinii „Udostępnij” i skopiuj link.</p>
+      </div>
+      <button class="btn" type="submit">Zapisz</button>
+    </form>
 
     <script th:fragment="foot" th:src="@{/js/panel.js}"></script>
 

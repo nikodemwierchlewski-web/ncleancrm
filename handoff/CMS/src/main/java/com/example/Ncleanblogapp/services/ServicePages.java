@@ -163,9 +163,10 @@ public final class ServicePages {
             amount.contains("m²") || amount.contains("mkw") ? "m²" : "szt.");
     }
 
-    public static String priceListTrail() {
+    /** Ścieżka strony, która leży zaraz pod główną: cennik i blog. */
+    public static String trail(String name, String path) {
         return json(List.of(map("@type", "BreadcrumbList", "itemListElement",
-            List.of(crumb(1, "NCLEAN", SITE + "/"), crumb(2, "Cennik", SITE + "/cennik")))));
+            List.of(crumb(1, "NCLEAN", SITE + "/"), crumb(2, name, SITE + path)))));
     }
 
     /** Adres, nazwa firmy i NIP tylko wtedy, gdy właściciel je włączył w panelu. */

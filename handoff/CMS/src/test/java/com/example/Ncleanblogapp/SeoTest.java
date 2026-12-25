@@ -43,6 +43,7 @@ class SeoTest {
         when(pages.body(org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
         when(pages.published(org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
         when(sections.company()).thenCallRealMethod();
+        when(sections.opinions()).thenCallRealMethod();
     }
 
     @ParameterizedTest @CsvSource({
@@ -181,7 +182,9 @@ class SeoTest {
         assertFalse(html.contains("<dt>Dojazd</dt>"));
         // Trzy prawdziwe opinie, zawsze te same na tej stronie. Bez kalendarza z CRM nie obiecujemy dni z rabatem.
         assertEquals(4,html.split("<li class=\"opinion\"").length);
-        assertEquals(Opinions.forPage(slug),Opinions.forPage(slug));
+        assertEquals(Opinions.forPage(Opinions.first(),slug),Opinions.forPage(Opinions.first(),slug));
+        for(int size=0;size<6;size++)
+            assertEquals(Math.min(size,3),new java.util.HashSet<>(Opinions.forPage(Opinions.first().subList(0,size),slug)).size(),"opinii "+size);
         assertFalse(html.contains("data-rabat"));
         assertTrue(html.contains("href=\"/?usluga=meble#Kontakt\"") && html.contains("href=\"/?usluga=auta#Kontakt\""),html);
         assertFalse(mvc.perform(get("/wroclaw/pranie-tapicerki-meblowej-wroclaw")).andReturn().getResponse().getContentAsString().contains("quoteBox"));
@@ -223,7 +226,8 @@ class SeoTest {
         // Google pokazuje ok. 60 znaków, więc usługa i miasto są na początku. Dalej zostają słowa, pod którymi już nas znajdują.
         assertTrue(title.length()<=80 && title.indexOf("Wrocław")>0 && title.indexOf("Wrocław")<50,title);
         for (String word : List.of("Pranie tapicerki","samochodowej","meblowej","mobilne czyszczenie","NCLEAN")) assertTrue(title.contains(word),word);
-        mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")));
+        mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")))
+            .andExpect(content().string(containsString("\"name\":\"Blog\",\"item\":\"https://nclean.pl/blog\"")));
     }
 
     @ParameterizedTest @CsvSource({"/,","/cennik,Cennik","/blog,Blog","/polityka-prywatnosci,"})

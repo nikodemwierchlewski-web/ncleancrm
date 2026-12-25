@@ -163,6 +163,14 @@
     });
   }
 
+  // Gdy CRM nie odpowiada, kalendarz się nie wczyta, a link do rezerwacji pokazałby błąd. Termin można ustalić przez telefon.
+  addEventListener('load', () => {
+    const link = document.querySelector('[data-calendar-slot] [data-load]');
+    if (!link || document.getElementById('nc-picker')) return;
+    link.href = 'tel:+48696857244';
+    link.textContent = 'Zadzwoń i ustal termin';
+  });
+
   // Link do rozwijanego pytania od razu je otwiera.
   const reveal = () => {
     let target = null;

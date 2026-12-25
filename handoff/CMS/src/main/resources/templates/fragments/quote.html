@@ -94,7 +94,7 @@
 
 <div th:fragment="description(p, nieobowiazkowo)">
   <label th:for="${p + 'message'}">Co mamy wyczyścić?</label>
-  <textarea name="message" th:id="${p + 'message'}" maxlength="3000" rows="4" th:text="*{message}" th:required="${!nieobowiazkowo}"
+  <textarea name="message" th:id="${p + 'message'}" maxlength="2500" rows="4" th:text="*{message}" th:required="${!nieobowiazkowo}"
     th:attr="aria-invalid=${#fields.hasErrors('message') ? 'true' : null},aria-describedby=${p + 'message-error ' + p + 'message-hint'}"></textarea>
   <p class="fieldError" th:id="${p + 'message-error'}" th:text="${#strings.listJoin(#fields.errors('message'), ' ')}"></p>
   <p class="formNote" th:id="${p + 'message-hint'}">Napisz krótko, co to jest, i podaj dzielnicę.</p>

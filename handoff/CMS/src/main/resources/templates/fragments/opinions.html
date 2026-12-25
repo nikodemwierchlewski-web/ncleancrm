@@ -7,7 +7,7 @@
     <li class="opinion" th:each="op : ${opinions}">
       <div class="stars" role="img" aria-label="Ocena 5 na 5"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></div>
       <blockquote th:text="${op.description}">Opinia</blockquote>
-      <footer><b th:text="${op.author}">Imię</b>, <span th:text="${op.date}">data</span><br />
+      <footer><b th:text="${op.author}">Imię</b><th:block th:unless="${#strings.isEmpty(op.date)}">, [[${op.date}]]</th:block><br />
         <a th:if="${not #strings.isEmpty(op.link)}" th:href="${op.link}">[[${op.source == 'fb' ? 'Opinia na Facebooku' : 'Opinia w Google'}]]<span class="visually-hidden" th:text="|, ${op.author}|">, Imię</span></a></footer>
     </li>
   </ul>

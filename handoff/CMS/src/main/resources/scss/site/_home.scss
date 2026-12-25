@@ -373,6 +373,13 @@
   footer b {
     color: var(--ink);
   }
+
+  // Palec trafia w link, a odstępy w karcie zostają takie same.
+  footer a {
+    display: inline-block;
+    margin-block: -0.2rem;
+    padding-block: 0.2rem;
+  }
 }
 
 .steps {
@@ -579,6 +586,7 @@
 
 .contact {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem 4rem;
 
   @media (min-width: 62rem) {

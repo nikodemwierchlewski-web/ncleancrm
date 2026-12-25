@@ -58,7 +58,7 @@
 <input type="hidden" name="_z" th:if="${origin.known()}" th:value="${origin.code()}">
 <input type="hidden" name="service" th:value="${service}"><input type="hidden" name="area" th:value="${area}"><input type="hidden" name="qty" th:value="${qty}">
 <p role="alert" tabindex="-1" autofocus th:if="${error != null and draft != null}" th:text="${error}"></p>
-<p th:if="${retrySlot != null and retrySlot != 'ask'}">Przy wyborze terminu dodaj zdjęcie ponownie.</p>
+<p th:if="${retrySlot != null and retrySlot != 'ask'}">Jeśli było zdjęcie, dodaj je ponownie.</p>
 <p role="alert" th:if="${slotExpired}">Ten termin jest już niedostępny. Wybierz inny lub wyślij zapytanie bez terminu.</p>
 <!--/* Termin wybrany w kalendarzu zajmuje jeden wiersz, żeby od razu było widać pola na dane. */-->
 <details class="when" th:remove="${picked == true} ? 'none' : 'tag'">
@@ -81,12 +81,12 @@
 <span data-cost="near" th:hidden="${near != true}">Cena <strong th:text="${'od '+#pl.zlShort(nearPrice)}">od 225 zł</strong><th:block th:if="${nearPrice != price}" th:text="${' zamiast '+#pl.zlShort(price)+', bo tego dnia pracujemy w Twojej dzielnicy'}"> zamiast 250 zł</th:block>.</span>
 <span data-cost="usual" th:hidden="${near == true}">Cena <strong th:text="${'od '+#pl.zlShort(price)}">od 250 zł</strong>.</span>
 <th:block th:if="${minimum != null}">To minimalne zamówienie, w tej kwocie wyczyścimy coś jeszcze.</th:block>
-Dokładną kwotę podamy po obejrzeniu zdjęcia.</p>
+Dokładną kwotę potwierdzimy przed przyjazdem.</p>
 <h2>Twoje dane</h2>
 <div class="pair"><label>Imię<input name="name" maxlength="120" autocomplete="given-name" th:value="${draft?.name}" required></label>
 <label>Telefon<input name="phone" type="tel" autocomplete="tel" maxlength="30" th:value="${draft?.phone}" required></label></div>
 <label>Adres wizyty<input name="address" maxlength="240" autocomplete="street-address" th:value="${draft?.address}"><small>Potrzebny, gdy wybierasz godzinę.</small></label>
-<label>Zdjęcie rzeczy do czyszczenia<input type="file" name="photo" accept="image/jpeg,image/png"><small>Jedno, JPG lub PNG. Potrzebne, gdy wybierasz godzinę. Bez twarzy i dokumentów.</small></label>
+<label>Zdjęcie, jeśli masz<input type="file" name="photo" accept="image/jpeg,image/png"><small>Pomoże nam podać dokładną cenę. JPG lub PNG, bez twarzy i dokumentów.</small></label>
 <button>Wyślij do akceptacji</button>
 <p class="note">Termin wymaga potwierdzenia przez NCLEAN. Danych użyjemy do wyceny i umówienia wizyty. <a th:href="@{~/polityka-prywatnosci}">Polityka prywatności</a></p>
 </form>

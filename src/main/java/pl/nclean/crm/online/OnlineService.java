@@ -211,7 +211,6 @@ public class OnlineService {
         var place=address(address);
         if(time!=null && place==null) throw new IllegalArgumentException("Podaj adres wizyty, aby wybrać termin.");
         var normalizedPhone=CrmRecords.phone(phone);
-        if(time!=null && (photo==null || photo.length==0)) throw new IllegalArgumentException("Dodaj jedno zdjęcie do rezerwacji.");
         // A retry can arrive after acceptance or when the queue has filled up.
         var previous=db.queryForList("""
             SELECT customer_name=? AND phone=? AND address IS NOT DISTINCT FROM ? AND district_id=? AND service_id=? AND quantity=?

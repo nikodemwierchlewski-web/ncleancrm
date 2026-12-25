@@ -165,7 +165,7 @@
     if(!sum)return;
     const deal=day && near(day),amount=document.createElement('strong');
     amount.textContent='od '+zl(deal?sum.lower:sum.usual);
-    line.replaceChildren('Cena ',amount,deal && sum.lower<sum.usual?' zamiast '+zl(sum.usual):'',sum.small?'. To minimalne zamówienie, w tej kwocie wyczyścimy coś jeszcze.':'','. Dokładną kwotę podamy po obejrzeniu zdjęcia.'.slice(sum.small?1:0));
+    line.replaceChildren('Cena ',amount,deal && sum.lower<sum.usual?' zamiast '+zl(sum.usual):'',sum.small?'. To minimalne zamówienie, w tej kwocie wyczyścimy coś jeszcze.':'','. Dokładną kwotę potwierdzimy przed przyjazdem.'.slice(sum.small?1:0));
   }
 
   function drawDays(){

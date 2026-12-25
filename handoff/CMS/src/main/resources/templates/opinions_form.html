@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl">
+  <head th:replace="~{fragments/panel.html :: head('Opinie')}"></head>
+  <body>
+    <th:block th:replace="~{fragments/panel.html :: top('opinie')}"></th:block>
+    <main class="panel" id="tresc">
+      <div th:replace="~{fragments/panel.html :: alerts}"></div>
+      <h1>Opinie klientów</h1>
+      <p>Widać je na stronie głównej, najnowsza jest pierwsza. Trzy z nich pokazuje też każda strona osiedla.</p>
+      <details class="panel-more" th:open="${typedId.empty and error != null}">
+        <summary class="btn">Dodaj opinię</summary>
+        <form th:replace="~{fragments/panel.html :: opinion('', ${typed})}"></form>
+      </details>
+      <ul class="panel-list">
+        <li th:each="one : ${opinions}">
+          <div>
+            <h2 th:text="${one.author}">Imię</h2>
+            <p th:text="${one.description}">Treść opinii</p>
+            <p><a th:href="${one.link}" target="_blank" rel="noopener" th:text="${one.source == 'fb' ? 'Oryginał na Facebooku' : 'Oryginał w Google'}">Oryginał</a></p>
+          </div>
+          <div class="panel-actions" th:with="id=${one.id}, wrong=${typedId == one.id}">
+            <details class="panel-more" th:open="${wrong}">
+              <summary class="btn" th:aria-label="|Popraw opinię, ${one.author}|">Popraw</summary>
+              <form th:replace="~{fragments/panel.html :: opinion(${id}, ${wrong ? typed : one})}"></form>
+            </details>
+            <details th:replace="~{fragments/panel.html :: remove('/manage/nclean/opinions/delete?id=' + ${one.id}, |Usunąć opinię (${one.author})? Zniknie tylko z tej strony.|)}"></details>
+          </div>
+        </li>
+      </ul>
+    </main>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
+  </body>
+</html>

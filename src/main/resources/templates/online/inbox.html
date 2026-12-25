@@ -86,6 +86,7 @@
 <div class="request-details" th:if="${q['open']}">
 <p th:if="${q['origin'] != null and q.origin.known()}" th:text="${'Skąd przyszło · '+q.origin.text()}"></p>
 <a th:if="${q.illustrated}" th:href="@{/online/{id}/photo(id=${q.id})}" target="_blank" rel="noopener"><img alt="Zdjęcie od klienta" loading="lazy" th:src="@{/online/{id}/photo(id=${q.id})}"></a>
+<p th:unless="${q.illustrated}">Klient nie dodał zdjęcia. Poproś o nie, jeśli cena od niego zależy.</p>
 <details class="place" th:open="${q.address == null or q['checkArea'] != null}">
 <summary th:text="${q.address == null ? 'Miejsce wizyty · brak adresu' : 'Miejsce wizyty · '+q.address}"></summary>
 <form method="post" data-located th:action="@{/online/{id}/place(id=${q.id})}">

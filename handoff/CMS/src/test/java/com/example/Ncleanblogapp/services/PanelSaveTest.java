@@ -49,6 +49,31 @@ class PanelSaveTest {
         db.update("delete from nclean_home_most_choosed where section_name='daneFirmy'");
     }
 
+    @Test void opinionsComeFromThePanelAndADamagedRowBringsBackTheFirstOnes() {
+        db.update("delete from nclean_home_most_choosed where section_name='opinie'");
+        int first = Opinions.first().size();
+        assertEquals(first, sections.opinions().size());
+        var fresh = new Opinion(" Zofia ", "", "Kanapa  jak nowa,\npolecam bardzo wszystkim znajomym!", "https://g.co/kgs/przyklad", "");
+        sections.saveOpinion("", fresh);
+        var top = sections.opinions().get(0);
+        assertEquals("Zofia|Kanapa jak nowa, polecam bardzo wszystkim znajomym!|google", top.getAuthor() + "|" + top.getDescription() + "|" + top.getSource());
+        assertThrows(FormRejected.class, () -> sections.saveOpinion("", fresh));
+        for (String link : java.util.List.of("", "javascript:alert(1)", "http://g.co/kgs/x", "https://google.com.example.org/x", "https://google.com@example.org/x", "https://notgoogle.com/x"))
+            assertThrows(FormRejected.class, () -> sections.saveOpinion("", new Opinion("Ala", "", "Tekst " + link, link, "")), link);
+        sections.saveOpinion(top.getId(), new Opinion("Zofia", "2 maja", "Polecam", "https://www.facebook.com/x/posts/1", ""));
+        assertEquals("fb", sections.opinions().get(0).getSource());
+        assertEquals(first + 1, sections.opinions().size());
+        assertThrows(FormRejected.class, () -> sections.deleteOpinion(top.getId()));
+        sections.deleteOpinion(sections.opinions().get(0).getId());
+        assertEquals(first, sections.opinions().size());
+        assertEquals(1, db.queryForObject("select count(*) from nclean_home_most_choosed where section_name='opinie'", Integer.class));
+        for (String damaged : java.util.List.of("{", "[null]", "null", "[{\"author\":\"Ala\"}]")) {
+            db.update("update nclean_home_most_choosed set section_body=? where section_name='opinie'", damaged);
+            assertEquals(first, sections.opinions().size(), damaged);
+        }
+        db.update("delete from nclean_home_most_choosed where section_name='opinie'");
+    }
+
     @TestConfiguration
     static class Photos {
         @Bean @Primary FileService testFiles() {

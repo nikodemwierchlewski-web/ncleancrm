@@ -107,8 +107,8 @@ public class HomeController {
         model.addAttribute("priceSections", sections);
         String examples = Quote.examples(sections);
         model.addAttribute("priceDescription", "Cennik NCLEAN" + (examples.isEmpty() ? "" : ": " + examples)
-            + ". Minimalne zamówienie 150 zł, dojazd we Wrocławiu gratis. Zaznacz, co czyścimy, i poproś o wycenę.");
-        model.addAttribute("structuredData", ServicePages.priceListTrail());
+            + ". Minimalne zamówienie 150 zł, dojazd we Wrocławiu gratis. Wycena w minutę.");
+        model.addAttribute("structuredData", ServicePages.trail("Cennik", "/cennik"));
         model.addAttribute("shareImage", SitePhotos.share(SitePhotos.home(fileService::has), null, fileService::has));
         model.addAttribute("loggedUser", request.getUserPrincipal());
         return "cennik";
@@ -129,7 +129,7 @@ public class HomeController {
         var newest = postRepository.findAll(PageRequest.of(0, 10, Sort.by("id").descending()));
 
         model.addAttribute("mostChoosed", ncleanHomeMostChoosedService.findOneBySectionName("mostChosed"));
-        model.addAttribute("opinions", Opinions.all());
+        model.addAttribute("opinions", ncleanHomeMostChoosedService.opinions());
         model.addAttribute("posts", newest.getContent().stream().map(PostDto::new).toList());
         contactForm(model, usluga);
         var services = offerService.getAllOffers().stream()
@@ -186,6 +186,7 @@ public class HomeController {
         }
 
         model.addAttribute("loggedUser", loggedUser);
+        model.addAttribute("structuredData", ServicePages.trail("Blog", "/blog"));
         return "blog";
     }
 

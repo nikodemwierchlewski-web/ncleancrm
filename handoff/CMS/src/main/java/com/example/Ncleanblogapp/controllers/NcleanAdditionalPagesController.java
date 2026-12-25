@@ -46,6 +46,8 @@ public class NcleanAdditionalPagesController {
     private com.example.Ncleanblogapp.services.ThumbnailService thumbnails;
     @Autowired
     private com.example.Ncleanblogapp.services.OfferService offerService;
+    @Autowired
+    private com.example.Ncleanblogapp.services.NcleanHomeMostChoosedService sections;
 
 
 
@@ -152,7 +154,7 @@ public class NcleanAdditionalPagesController {
                 if (page != null) prices.put(other, ServicePages.prices(page.getPageBody()));
             }
             model.addAttribute("districtPrices", prices).addAttribute("tiles", Quote.tiles(ncleanAdditionalPagesService.priceSections()))
-                .addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS)).addAttribute("opinions", Opinions.forPage(documentUrl));
+                .addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS)).addAttribute("opinions", Opinions.forPage(sections.opinions(), documentUrl));
         }
         model.addAttribute("loggedUser", loggedUser);
         return "nclean-additional-page";

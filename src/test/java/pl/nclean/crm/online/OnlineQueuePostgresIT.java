@@ -60,7 +60,11 @@ class OnlineQueuePostgresIT {
             var selected=slots.get(slots.size()-1);
             byte[] photo={1,2};
             Runnable send=()->online.submit(token,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,photo);
-            assertThrows(IllegalArgumentException.class,()->online.submit(token,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,null));
+            // An hour can be chosen without a photo, the owner accepts the visit anyway.
+            var bare=UUID.randomUUID();
+            online.submit(bare,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,null);
+            assertEquals(false,online.inbox(null).requests().get(0).get("illustrated"));
+            online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,bare),true,null,null,null);
             var inquiry=UUID.randomUUID();
             for(int i=0;i<2;i++) online.submit(inquiry,"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null);
             assertEquals(1,online.inbox(null).requests().size());

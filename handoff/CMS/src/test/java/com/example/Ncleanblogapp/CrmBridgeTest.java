@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
-@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,ExcelController.class,NcleanHomePageAdmin.class,CompanyController.class,MyErrorController.class,FooterLinksAdvice.class,ThumbnailService.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,ExcelController.class,NcleanHomePageAdmin.class,CompanyController.class,OpinionsController.class,MyErrorController.class,FooterLinksAdvice.class,ThumbnailService.class})
 class CrmBridgeTest {
     @Autowired MockMvc mvc;
     @MockitoBean AccountService accounts;
@@ -75,7 +75,7 @@ class CrmBridgeTest {
         return a;
     }
 
-    @org.junit.jupiter.api.BeforeEach void companyIsReadFromItsSection() { when(sections.company()).thenCallRealMethod(); }
+    @org.junit.jupiter.api.BeforeEach void companyIsReadFromItsSection() { when(sections.company()).thenCallRealMethod(); when(sections.opinions()).thenCallRealMethod(); }
     @Test void onlyActiveOwnerCanBorrowSession() throws Exception {
         owner();
         var session=new MockHttpSession();
@@ -467,6 +467,27 @@ class CrmBridgeTest {
         mvc.perform(post(path).cookie(cookie).with(csrf()).param("name"," PRZYKŁAD  Jan Testowy ").param("nip","123-456-32-18").param("showNip","true"))
             .andExpect(redirectedUrl(path));
         verify(sections).saveCompany(new CompanyDetails("PRZYKŁAD Jan Testowy","","","1234563218",false,false,true));
+    }
+
+    @Test void ownerAddsAndRemovesOpinionsWithoutLosingTypedText() throws Exception {
+        owner();
+        String path="/manage/nclean/opinions", fake="<script>alert(1)</script>";
+        mvc.perform(get(path)).andExpect(status().is3xxRedirection());
+        String id=com.example.Ncleanblogapp.services.Opinions.first().get(0).getId();
+        mvc.perform(get(path).cookie(cookie)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("name=\"id\" value=\""+id+"\"")))
+            .andExpect(content().string(containsString("action=\"/manage/nclean/opinions/delete?id="+id+"\"")));
+        mvc.perform(post(path).cookie(cookie).param("author","Ala")).andExpect(status().is3xxRedirection());
+        verify(sections,never()).saveOpinion(any(),any());
+        doCallRealMethod().when(sections).saveOpinion(any(),any());
+        mvc.perform(post(path).cookie(cookie).with(csrf()).param("author","Ala").param("description",fake).param("link","https://example.org"))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Wklej link do tej opinii")))
+            .andExpect(content().string(containsString("&lt;script&gt;alert(1)"))).andExpect(content().string(not(containsString(fake))));
+        doNothing().when(sections).saveOpinion(any(),any());
+        mvc.perform(post(path).cookie(cookie).with(csrf()).param("author","Ala").param("description","Polecam").param("link","https://g.co/kgs/x"))
+            .andExpect(redirectedUrl(path));
+        mvc.perform(post(path+"/delete").cookie(cookie).with(csrf()).param("id",id)).andExpect(redirectedUrl(path));
+        verify(sections).deleteOpinion(id);
     }
 
     @Test void siteSessionIsScopedAndFormsMatchTheirRows() throws Exception {

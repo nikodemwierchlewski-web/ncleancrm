@@ -52,6 +52,14 @@
   justify-content: space-between;
   width: 100%;
 
+  // Sześć zakładek nie mieści się w jednym wierszu telefonu.
+  @media (max-width: 31rem) {
+    &:has(> :nth-child(4)) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   a {
     display: grid;
     place-items: center;
@@ -311,7 +319,7 @@ html:has(.panel-save) {
     }
 
     // Pytanie o usunięcie potrzebuje całego wiersza.
-    &:not(:has(.panel-remove[open])) .panel-actions {
+    &:not(:has(details[open])) .panel-actions {
       grid-column: 3;
     }
   }
@@ -325,6 +333,30 @@ html:has(.panel-save) {
     > li {
       @include one-row;
     }
+  }
+}
+
+// Formularz schowany pod przyciskiem. Po otwarciu dostaje całą szerokość.
+.panel-more {
+  .panel > & {
+    margin-top: 1rem;
+  }
+
+  > summary {
+    width: fit-content;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] {
+    flex-basis: 100%;
+  }
+
+  .panel-form {
+    margin-top: 1rem;
   }
 }
 

@@ -654,3 +654,51 @@
     }
   }
 }
+
+// Bardzo duża czcionka ustawiona w telefonie. Zwykły telefon ma co najmniej 20rem, więc tu nic się nie zmienia.
+@media (max-width: 19rem) {
+  h1,
+  h2,
+  h3,
+  .fact,
+  .callBig {
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .contactAside .callBig {
+    font-size: 1.35rem;
+  }
+
+  .priceRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .priceQty {
+    justify-self: start;
+  }
+
+  .bar {
+    padding-inline: 0.25rem;
+  }
+
+  .moreFields > summary {
+    flex-wrap: wrap;
+  }
+
+  .pricePage,
+  .pricePage > div,
+  .contactForm,
+  .contactForm > div {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .contactForm :is(input, select, textarea) {
+    min-width: 0;
+    width: 100%;
+  }
+}
