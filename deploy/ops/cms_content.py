@@ -5,8 +5,9 @@ PGSERVICE=<CMS service> cms_content.py plan                     shows what would
 PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the present pages, then writes all pages or one
 PGSERVICE=<CMS service> cms_content.py undo SAVED.json [url]    puts the saved pages back, all or one
 cms_content.py photos UPLOADS                                   copies photos already on the site under the names used by the new posts and districts
+                                                                 and checks that the new photos from the owner are there
 
-Pages from pages.json are replaced whole. In the pages listed in zamiany.json the titles, the descriptions and the
+Pages from pages.json are replaced whole. "photos" there are new photos, which the owner sends as an archive. In the pages listed in zamiany.json the titles, the descriptions and the
 given phrases change, the sections or questions listed in "cut" disappear, and so does all text that fits "drop".
 "photos" replaces the section with the photo: a new heading, a new text and photos under names with the district. The
 copies carry a description, the author and the rights (EXIF), and nothing else from the phone that took them.
@@ -387,6 +388,9 @@ def photos(uploads):
                for own in json.loads((CONTENT / 'zamiany.json').read_text('utf-8'))['each'].values() if own.get('photos')
                for new, old, alt, _ in own['photos']['files']]
     missing = [old.name for old, new, _ in wanted if not new.exists() and not old.is_file()]
+    sent = [name for page in json.loads((CONTENT / 'pages.json').read_text('utf-8')) for name in page.get('photos', []) if not (folder / name).is_file()]
+    if sent:
+        raise ValueError('Brak nowych zdjęć w ' + str(folder) + ': ' + ', '.join(sent) + '. Rozpakuj tam paczkę zdjęć od właściciela. Nic nie skopiowano.')
     if missing:
         raise ValueError('Brak zdjęć w ' + str(folder) + ': ' + ', '.join(missing) + '. Nic nie skopiowano.')
     fresh = []

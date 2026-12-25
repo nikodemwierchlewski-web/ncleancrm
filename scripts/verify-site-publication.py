@@ -98,6 +98,7 @@ for new, old in renamed.items():
     (uploads / new).unlink(missing_ok=True)
     (uploads / old).write_bytes(b'test ' + old.encode())
 # Zdjęcia osiedli dostają nową nazwę i nasz opis. Dane z telefonu (tutaj słowo „telefon”) mają zniknąć, a obraz zostać bez zmian.
+sent = [name for page in json.loads((CONTENT / 'pages.json').read_text(encoding='utf-8')) for name in page.get('photos', [])]
 districts = {new: (old, alt, own['photos']) for own in phrases['each'].values() if own.get('photos') for new, old, alt, _ in own['photos']['files']}
 
 
@@ -129,12 +130,13 @@ with tempfile.TemporaryDirectory() as folder:
     saved = str(Path(folder) / 'przed.json')
     run('check_site.py', base, '--bez-tresci')
     run('check_site.py', base, code=1)  # bez nowej treści pełna kontrola musi się nie udać
-    lost = uploads / next(iter(renamed.values()))
-    lost.rename(uploads / 'schowane')
-    run('cms_content.py', 'photos', str(uploads), code=1)
-    if any((uploads / new).exists() for new in renamed):
-        sys.exit('Mimo brakującego zdjęcia część została skopiowana')
-    (uploads / 'schowane').rename(lost)
+    # Brak dawnego zdjęcia albo nowego z paczki od właściciela zatrzymuje całość.
+    for lost in (uploads / next(iter(renamed.values())), uploads / sent[0]):
+        lost.rename(uploads / 'schowane')
+        run('cms_content.py', 'photos', str(uploads), code=1)
+        if any((uploads / new).exists() for new in renamed):
+            sys.exit('Mimo brakującego zdjęcia część została skopiowana')
+        (uploads / 'schowane').rename(lost)
     run('cms_content.py', 'photos', str(uploads))
     run('cms_content.py', 'photos', str(uploads))  # drugi raz niczego nie zmienia
     if any((uploads / new).read_bytes() != (uploads / old).read_bytes() for new, old in renamed.items()):

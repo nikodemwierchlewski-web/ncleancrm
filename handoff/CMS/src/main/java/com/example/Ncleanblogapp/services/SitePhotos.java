@@ -51,6 +51,8 @@ public final class SitePhotos {
         "_SprzatanieMieszL.webp", new Art(null, null, "sprzatanie"),
         "_OzonowanieL.webp", new Art(null, null, "ozonowanie"));
 
+    private static final Art WASH = new Art("mobilne-mycie-samochodu-wroclaw-mazda-cx-5.jpg", "Czerwona Mazda CX-5 po mobilnym myciu", "mycie");
+
     private static final Pattern PHOTO = Pattern.compile("/(?:uploads|images)/(?:mini/\\d+/)?([^\"'\\s/?#]+)");
 
     /** Zdjęcia mebli z panelu, na których są krzesła i fotelik. Strona kanap ich nie pokazuje. */
@@ -93,6 +95,11 @@ public final class SitePhotos {
     public static List<String> gallery(ServicePage service, List<String> photos, Predicate<String> exists) {
         return photos.stream().distinct().filter(path -> exists.test(path.replace("/uploads/", "")))
             .filter(path -> service != ServicePages.SOFAS || !NOT_SOFA.matcher(path).find()).toList();
+    }
+
+    /** Mycia auta nie ma w panelu usług, więc jego kafelek ma zdjęcie z tej listy. */
+    public static Art wash(Predicate<String> exists) {
+        return exists.test(WASH.photo()) ? WASH : new Art(null, null, WASH.icon());
     }
 
     public static Art art(Offer offer, Predicate<String> exists) {

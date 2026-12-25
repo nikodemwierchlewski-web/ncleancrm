@@ -327,15 +327,23 @@ class SeoTest {
             page.setPageBody(java.nio.file.Files.readString(java.nio.file.Path.of("content/"+slug+".html")));
             when(pages.getAdditionalPageByDocumentUrl(slug)).thenReturn(page);
         }
+        when(offers.getAllOffers()).thenReturn(List.of(offer("ozonowanie","OZONOWANIE")));
+        when(pages.priceSections()).thenReturn(List.of(new ServicePages.PriceSection(ServicePages.WASH,
+            ServicePages.priceList(java.nio.file.Files.readString(java.nio.file.Path.of("content/mobilne-mycie-samochodu-wroclaw.html"))))));
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
         assertTrue(home.contains(wash) && home.contains(around),home);
+        // Cena na kafelku jest z treści strony. Zdjęcie dopiero, gdy plik jest na dysku.
+        assertTrue(home.contains("150–250 zł") && home.contains("i-mycie") && !home.contains("mazda-cx-5"),home);
+        when(files.has(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(home.contains("mazda-cx-5") && !home.contains("servicePhoto--icon\"><i class=\"i i-mycie"),home);
         assertTrue(home.contains("<option value=\"Mobilne mycie samochodu\"") || home.contains("Mobilne mycie samochodu"));
 
         String car=mvc.perform(get("/wroclaw/mobilne-mycie-samochodu-wroclaw")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(car.contains("/?usluga=mycie#Kontakt"),car);
         assertEquals("Service",graph(car).get(0).get("@type").asText());
-        // Bez ceny w treści nie ma też ceny dla wyszukiwarki.
-        assertFalse(graph(car).get(0).has("hasOfferCatalog"),car);
+        String offers=graph(car).get(0).get("hasOfferCatalog").toString();
+        assertTrue(offers.contains("Mycie samochodu z zewnątrz") && offers.contains("\"minPrice\":150") && !offers.contains("Sealant"),offers);
         String suburbs=mvc.perform(get("/wroclaw/pranie-tapicerki-okolice-wroclawia")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(suburbs.contains("Sobótka") && suburbs.contains("Koszt dojazdu podajemy"),suburbs);
     }

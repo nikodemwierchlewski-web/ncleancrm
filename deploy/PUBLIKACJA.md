@@ -72,7 +72,7 @@ python3 deploy/ops/seo_guard.py zapisz /root/google-przed.json
 Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 
 1. Świeża kopia CMS. Sprawdź jej sumy poleceniem `check`.
-2. CRM. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V42.
+2. CRM. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V43.
 
 ```bash
 crm_ops.py --config /etc/nclean-crm/ops.json update --jar CRM.jar --release WYDANIE --sha256 "$(sha256sum CRM.jar | cut -d' ' -f1)"
@@ -92,6 +92,8 @@ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/ops/strona-up
 5. Połączenia strony z CRM. W `/etc/nclean-crm/secrets.properties` odkomentuj potrzebne części z końca `deploy/secrets.properties.example` i uruchom CRM ponownie. Potem dopisz do ustawień strony `NCLEAN_CRM_CONTACTS=true`. Wyślij jedno zapytanie próbne. Po pół minuty ma być w CRM i w poczcie.
    Rezerwacje na stronie włącza `NCLEAN_CRM_CALENDAR=true`, po ustawieniu godzin w CRM. Razem z nimi włącz e-mail o nowej rezerwacji (`crm.booking.email` i skrzynka pocztowa), bo bez niego właściciel zobaczy ją dopiero po otwarciu CRM. Wyślij próbną rezerwację i sprawdź, czy e-mail przyszedł. Panel strony bez drugiego logowania opisuje `docs/integracja-blog.md`. Potrzebne są dwie zmienne strony: `NCLEAN_CRM_OWNER_ID` i `NCLEAN_CRM_SITE_ENABLED=true`. Bez drugiej właściciel po wejściu z CRM zobaczy tylko wpisy, bez usług, podstron i newslettera.
 6. Treść podstron i wpisów:
+
+Najpierw rozpakuj do `KATALOG_UPLOADS` paczkę `zdjecia-mycia.zip` od właściciela (6 zdjęć umytych aut). Nie ma jej w repozytorium. Bez niej pierwsze polecenie się zatrzyma i wypisze brakujące pliki.
 
 ```bash
 cms_content.py photos KATALOG_UPLOADS
@@ -185,7 +187,7 @@ Zawsze najmniejszy potrzebny krok. Kopii i starych baz nie kasuj.
 | Strona działa, ale po 14 lub 28 dniach wyraźnie traci w Google | Ustal, które adresy. Dla jednej podstrony lub wpisu cofnij treść, jak wyżej. Dla całej strony wróć do poprzedniego obrazu lub JAR, wtedy wraca też stary wygląd. |
 | Strona nie działa | Wróć do poprzedniego obrazu lub JAR. Baza strony zostaje. Kolejka jest dodatkową tabelą, której stara wersja nie używa. |
 | Zapytania nie dochodzą do CRM | `NCLEAN_CRM_CONTACTS=false`. Formularz znów działa tylko przez e-mail. Kolejki nie kasuj, CRM pobierze ją później. |
-| CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V42. |
+| CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V43. |
 | Uszkodzone dane CRM albo strony | Powrót z kopii, niżej. |
 
 Sprawdzono powrót programu z V24 na bazę V41. Stara wersja działa i zapisuje, ale nie zna nowych źródeł klienta ani usuwania danych. To rozwiązanie na czas naprawy.

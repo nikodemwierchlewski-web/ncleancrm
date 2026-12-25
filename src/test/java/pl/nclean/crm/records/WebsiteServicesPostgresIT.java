@@ -10,7 +10,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** V39 and V42 add only what is missing, V41 and V42 replace only untouched prices. Neither touches prices set by the owner or saved visits. */
+/** V39 and V42 add only what is missing, V41, V42 and V43 replace only untouched prices. Neither touches prices set by the owner or saved visits. */
 class WebsiteServicesPostgresIT {
     private static PostgreSQLContainer<?> pg;
 
@@ -103,6 +103,13 @@ class WebsiteServicesPostgresIT {
         assertEquals(List.of("Mycie auta"),db.queryForList("SELECT name FROM service_definition WHERE name ~* 'myci'",String.class));
         assertEquals(0,db.queryForObject("SELECT count(*) FROM service_category WHERE name ~* 'myci'",Integer.class));
         assertEquals(List.of("280.00","300.00","350.00"),db.queryForList("SELECT price::text FROM service_definition WHERE name LIKE 'Narożnik%' ORDER BY price",String.class));
+    }
+
+    @Test void carWashGetsThePriceFromTheWebsiteUnlessTheOwnerHasSetHisOwn(){
+        String wash="SELECT price||'|'||minutes||'|'||callback_months FROM service_definition WHERE name='Mycie samochodu z zewnątrz'";
+        assertEquals("150.00|60|3",upgrade("washprice","42","43",old->{}).queryForObject(wash,String.class));
+        assertEquals("180.00|90|4",upgrade("washown","42","43",old->old.update("UPDATE service_definition SET price=180 WHERE name='Mycie samochodu z zewnątrz'")).queryForObject(wash,String.class));
+        assertEquals("0.00|120|4",upgrade("washtime","42","43",old->old.update("UPDATE service_definition SET minutes=120 WHERE name='Mycie samochodu z zewnątrz'")).queryForObject(wash,String.class));
     }
 
     @Test void ownerPricesAndSizesStay(){

@@ -69,9 +69,9 @@ class PageLookTest {
     }
 
     @Test void serviceWithoutPricesKeepsItsButtonsOnTheFirstScreen() throws Exception {
-        String wash=Files.readString(Path.of("content/mobilne-mycie-samochodu-wroclaw.html"));
+        String wash=Files.readString(Path.of("content/mobilne-mycie-samochodu-wroclaw.html")).replace("150–250 zł","po zdjęciu auta");
         var look=PageLook.of(wash,"mycie",false,true);
-        assertTrue(look.hero().contains("usluga=mycie") && look.hero().contains("około 10 litrów") && look.hero().contains("Nie jedziesz na myjnię"),look.hero());
+        assertTrue(look.hero().contains("usluga=mycie") && look.hero().contains("około godziny") && look.hero().contains("Nie jedziesz na myjnię"),look.hero());
         assertNull(look.lead());
         // Na stronie osiedla w tym miejscu jest okno wyceny.
         assertFalse(PageLook.of(wash,"mycie",true,true).hero().contains("usluga=mycie"));
