@@ -24,7 +24,7 @@ Google bierze pod uwagę przede wszystkim opis alternatywny (alt), tekst obok zd
 ## Strona główna
 
 - Sprzątanie jest w jednej sekcji (`#Sprzatanie`). Kafelek usługi do niej prowadzi, a opis pracy jest pod kartami „Dla domu” i „Dla firm”. Dawne kotwice `#OfertaIndywidualna` i `#OfertaDlaFirm` działają.
-- Przy opiniach jest „Ponad 100 opinii 5★ w Google”, tak jak na stronach usług. Liczbę ma potwierdzić właściciel (`fragments/opinions.html`).
+- Przy opiniach jest „Ponad 100 opinii 5★ w Google”, tak jak na stronach usług. Właściciel potwierdził 25.12.2026, że opinii w Google jest ponad 100. Tekst jest w `fragments/opinions.html`.
 
 ## CRM
 
