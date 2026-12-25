@@ -37,7 +37,7 @@
 <form method="get" th:action="@{/rezerwacja}+'#terminy'">
 <input type="hidden" name="_z" th:if="${origin.known()}" th:value="${origin.code()}">
 <label>Usługa<select name="service" required><option value="">Wybierz usługę</option>
-<option th:each="s:${services}" th:value="${s.id}" th:selected="${service == s.id}" th:text="${s.name+' · '+s.unit}"></option></select></label>
+<optgroup th:each="g:${serviceGroups}" th:label="${g.key}"><option th:each="s:${g.value}" th:value="${s.id}" th:selected="${service == s.id}" th:text="${s.name+(s.price.signum() > 0 ? ' · od '+#pl.zlShort(s.price)+(s.unit == 'm²' ? '/m²' : '') : '')}"></option></optgroup></select></label>
 <div class="pair">
 <label>Ilość (szt., kpl. lub m²)<input name="qty" type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" th:value="${qty}" required></label>
 <label>Dzielnica<select name="area" required><option value="">Wybierz obszar</option>
@@ -57,11 +57,14 @@
 <input type="hidden" name="token" th:value="${token}">
 <input type="hidden" name="_z" th:if="${origin.known()}" th:value="${origin.code()}">
 <input type="hidden" name="service" th:value="${service}"><input type="hidden" name="area" th:value="${area}"><input type="hidden" name="qty" th:value="${qty}">
-<h2>Wybierz godzinę</h2>
-<p class="hint" th:text="|Usługa zajmie ok. ${plan.minutes} min. Pokazujemy najbliższe 21 dni.|"></p>
 <p role="alert" tabindex="-1" autofocus th:if="${error != null and draft != null}" th:text="${error}"></p>
 <p th:if="${retrySlot != null and retrySlot != 'ask'}">Przy wyborze terminu dodaj zdjęcie ponownie.</p>
 <p role="alert" th:if="${slotExpired}">Ten termin jest już niedostępny. Wybierz inny lub wyślij zapytanie bez terminu.</p>
+<!--/* Termin wybrany w kalendarzu zajmuje jeden wiersz, żeby od razu było widać pola na dane. */-->
+<details class="when" th:remove="${picked == true} ? 'none' : 'tag'">
+<summary th:if="${picked == true}"><span data-when th:text="${suggestion != null ? #pl.visit(suggestion) : 'Zapytam o inny termin'}">środa, 30 grudnia, 11:30</span><span>Zmień</span></summary>
+<h2>Wybierz godzinę</h2>
+<p class="hint" th:text="|Usługa zajmie ok. ${plan.minutes} min. Pokazujemy najbliższe 21 dni.|"></p>
 <p th:if="${noSlots}">Brak wolnych terminów. Zapytaj o inną datę poniżej.</p>
 <!--/* Lista dni działa tylko ze skryptem. Bez niego każdy dzień ma własny nagłówek. */-->
 <label hidden th:if="${!days.empty}">Dzień<select id="day">
@@ -72,6 +75,11 @@
 <label th:each="s:${day.value}"><input type="radio" name="slot" required th:value="${s.time}" th:disabled="${!s.free}" th:checked="${s.time == suggestion}"><span th:text="${#temporals.format(s.time,'HH:mm')+(s.free?'':' zajęte')}"></span></label>
 </div>
 <label class="ask"><input type="radio" name="slot" value="ask" th:checked="${suggestion == null}" required> Chcę zapytać o inny termin</label>
+</details>
+<p class="price" th:if="${price != null}">
+<span data-cost="near" th:hidden="${near != true}">Cena <strong th:text="${'od '+#pl.zlShort(nearPrice)}">od 108 zł</strong> zamiast <th:block th:text="${#pl.zlShort(price)}">120 zł</th:block>, bo tego dnia pracujemy w Twojej dzielnicy.</span>
+<span data-cost="usual" th:hidden="${near == true}">Cena <strong th:text="${'od '+#pl.zlShort(price)}">od 120 zł</strong>.</span>
+Dokładną kwotę podamy po obejrzeniu zdjęcia.</p>
 <h2>Twoje dane</h2>
 <div class="pair"><label>Imię<input name="name" maxlength="120" autocomplete="given-name" th:value="${draft?.name}" required></label>
 <label>Telefon<input name="phone" type="tel" autocomplete="tel" maxlength="30" th:value="${draft?.phone}" required></label></div>

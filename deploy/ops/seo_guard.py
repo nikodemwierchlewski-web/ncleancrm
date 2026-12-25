@@ -192,9 +192,12 @@ def same(one, other):
 
 
 def dropped(old, new):
-    """Słowa z dawnego tytułu, których nie ma już ani w tytule, ani w H1. To pod nie Google najchętniej pokazuje stronę."""
+    """Słowa z dawnego tytułu, których nie ma już ani w tytule, ani w H1. To pod nie Google najchętniej pokazuje stronę.
+
+    Nazwy firmy tu nie liczymy. Google pokazuje ją osobno nad wynikiem, bierze ją z danych strony głównej.
+    """
     now = plain(' '.join([new['title'], *(text for tag, text in new['headings'] if tag == 'h1')]))
-    return list(dict.fromkeys(word for word in plain(old['title'], 4) if not any(same(word, other) for other in now)))
+    return list(dict.fromkeys(word for word in plain(old['title'], 4) if word != 'nclean' and not any(same(word, other) for other in now)))
 
 
 def places(page):

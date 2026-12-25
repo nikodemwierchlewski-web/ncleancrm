@@ -69,6 +69,20 @@ class VisitRoutingTest {
         assertTrue(WroclawAreas.match("Gaj, Popowice",areas).isEmpty());
         assertTrue(WroclawAreas.match("Psie Pole",areas).isEmpty());
     }
+    /** A client who comes from a district page starts the calendar in the right part of the city. */
+    @Test void everyDistrictPageOfTheWebsiteChoosesAnArea() throws Exception {
+        var names=List.of("Fabryczna","Krzyki","Psie Pole","Stare Miasto","Śródmieście");
+        var areas=WroclawAreas.options(java.util.stream.IntStream.range(0,5)
+            .mapToObj(i->new CalendarService.District(i,names.get(i),"",true)).toList());
+        var slugs=new tools.jackson.databind.ObjectMapper().readTree(java.nio.file.Files.readString(java.nio.file.Path.of("handoff/CMS/content/zamiany.json"))).get("pages");
+        assertTrue(slugs.size()>=20);
+        for(var slug:slugs){
+            String name=slug.asString().replace("pranie-tapicerki-","");
+            if(!name.startsWith("dzielnice")) assertTrue(WroclawAreas.match(name,areas).isPresent(),name);
+        }
+        for(var pair:java.util.Map.of("Kleczków","Śródmieście","Gądów Mały","Fabryczna","Osobowice","Psie Pole","Rynek 5","Stare Miasto").entrySet())
+            assertEquals(names.indexOf(pair.getValue()),WroclawAreas.match(pair.getKey(),areas).orElseThrow().id(),pair.getKey());
+    }
     private final VisitRouting policy=new VisitRouting(20,5,5,0,Set.of("1_2"));
     private final LocalDate day=LocalDate.now().plusDays(4);
     private VisitRouting.Visit visit(int hour,long area){

@@ -78,3 +78,6 @@
   .inbox .quote-line output:not(:empty) {padding-top:8px}
   .inbox .quote-line label:has(input:placeholder-shown)+label:has(input:placeholder-shown) {display:none}
 }
+.inbox .request-details .near-discount {display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:2px solid currentColor;background:#ffe9ae;color:#183b4b}
+.inbox .request-details .near-discount[hidden] {display:none}
+.inbox .request-details .near-discount input {flex:none;width:22px;height:22px;min-height:22px;margin:0}

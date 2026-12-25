@@ -77,6 +77,7 @@
 <p role="alert" th:if="${q['visit'] != null or q['repeated'] == true}" th:text="${(q['visit'] != null ? 'Ten numer ma już wizytę: '+#pl.visit(q['visit']) : 'Ten numer ma więcej niż jedno zgłoszenie')+'. Zapytaj, czy to zmiana terminu.'}"></p>
 <p th:if="${q['discounted']}" th:text="${'W cenie jest rabat '+nearDiscount+'% za dzień w dzielnicy '+q.district+'.'+(q['near'] == true ? '' : ' Klient nie ma teraz takiego terminu, sprawdź cenę.')}"></p>
 <p role="alert" th:if="${q['checkArea'] != null}" th:text="${'Sprawdź dzielnicę z klientem. Adres sugeruje obszar '+q.checkArea+', a terminy wyliczono dla '+q.district+'.'}"></p>
+<p th:if="${q['discounted'] == true and q['checkArea'] == null and q['areaKnown'] == false}">Z adresu nie wynika, jaka to dzielnica. <a th:href="${#pl.map(q.address)}" target="_blank" rel="noopener">Sprawdź na mapie ↗</a></p>
 <div class="card-actions">
 <a class="button primary" th:unless="${q['open']}" th:href="@{/online(open=${q.id},page=${page})}+'#request-'+${q.id}" th:text="${q.address == null ? 'Uzupełnij adres' : (q['valid'] != null ? 'Zatwierdź termin' : 'Ustal termin')}"></a>
 <a class="button secondary" th:href="${'tel:'+q.phone}" th:text="${'Zadzwoń '+#pl.phone(q.phone)}"></a>
@@ -116,14 +117,18 @@
 </fieldset>
 <label>Uzgodniony termin<select name="time" required>
 <option value="" th:if="${q['valid'] == null}">Uzgodnij termin z klientem</option>
-<option th:each="t:${q.times}" th:value="${t}" th:text="${#temporals.format(t,'dd.MM.yyyy HH:mm')}"></option>
+<option th:each="t:${q.times}" th:value="${t}" th:attr="data-near=${q['nearTimes'].contains(t) ? 'true' : null}" th:text="${#temporals.format(t,'dd.MM.yyyy HH:mm')}"></option>
 </select></label>
-<label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" inputmode="decimal" name="price" step="0.01" min="0" required th:value="${q.price}"></label>
+<label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" inputmode="decimal" name="price" step="0.01" min="0" required th:value="${q.price}" th:attr="data-quantity=${q.quantity},data-discount=${nearDiscount}"><small>To cena „od” z cennika. Zmień ją po obejrzeniu zdjęcia.</small></label>
+<!--/* Wycena powstała przed ustaleniem dnia. Skrypt pokazuje to pole tylko przy dniu z rabatem. */-->
+<label class="near-discount" hidden data-near-discount th:if="${q['cheaper'] != null}"><input type="checkbox" name="nearDiscount" value="true" disabled th:checked="${q['reduced'] != true}">
+<span><th:block th:text="${'Odejmij '+nearDiscount+'%. Tego dnia pracujesz w dzielnicy '+q.district+'.'}"></th:block>
+Klient zapłaci <strong data-near-amount th:text="${#pl.zl(q['cheaper'].total())}"></strong> zamiast <span data-full-amount th:text="${#pl.zl(q['proposal'].total())}"></span>.</span></label>
 <details><summary th:text="${'Źródło klienta · tylko dla nowej kartoteki'+(q['origin'] != null and q.origin.customerSource() != 'UNKNOWN' ? ' · '+acquisitionSources[q.origin.customerSource()] : '')}"></summary>
 <label>Skąd klient zna NClean?
 <select name="source"><option th:each="src:${acquisitionSources}" th:value="${src.key}" th:text="${src.value}" th:selected="${q['origin'] != null and src.key == q.origin.customerSource()}"></option></select>
 </label></details>
-<p>Potwierdź telefonicznie. CRM nie wysyła SMS.</p>
+<p>Najpierw uzgodnij termin z klientem: telefonem albo przyciskiem „SMS do klienta”. CRM sam nic nie wysyła.</p>
 <button class="button primary">Akceptuj i wpisz do kalendarza</button>
 </form>
 <p th:if="${q.address != null and q.times.empty}">Brak dostępnych godzin. Sprawdź plan i czas usługi.</p>
@@ -132,11 +137,15 @@
 <p th:if="${q['offer'] == null}" th:text="${q.service+' · '+#pl.qty(q.quantity)+' '+q.unit}"></p>
 <th:block th:if="${q['offer'] != null}">
 <p th:each="l:${q.offer.lines}" th:text="${l.name+' · '+#pl.qty(l.quantity)+' '+l.unit+' × '+#pl.zl(l.price)+' = '+#pl.zl(l.amount())}"></p>
+</th:block>
+<th:block th:if="${q['proposal'] != null}">
 <details data-proposal><summary>Wiadomość do klienta</summary>
 <small>Wybierz godzinę powyżej, aby dodać ją do wyceny. Samo kopiowanie nie rezerwuje terminu.</small>
-<textarea readonly rows="6" aria-label="Treść wyceny" th:attr="data-summary=${q.offer.summary()}" th:text="${q.offer.message()}"></textarea>
+<textarea readonly rows="6" aria-label="Treść wyceny" th:attr="data-summary=${q['proposal'].summary()},data-near-summary=${q['cheaper'] == null ? null : q['cheaper'].nearSummary()}" th:text="${q['proposal'].message()}"></textarea>
 <button type="button" class="button secondary" data-copy-quote>Kopiuj wycenę</button>
 <span role="status"></span></details>
+<p th:if="${q['offer'] != null and q.revision == 0}">To ceny „od” z cennika. Po obejrzeniu zdjęcia możesz je zmienić.</p>
+<a class="button secondary" data-quote-sms th:href="${#pl.sms(q.phone,q['proposal'].message())}" aria-label="SMS do klienta z gotową wyceną">SMS do klienta</a>
 </th:block>
 <a class="button secondary" th:href="@{/online/{id}/quote(id=${q.id})}" th:text="${q['offer'] == null ? 'Przygotuj wycenę' : 'Edytuj wycenę'}"></a>
 </details>

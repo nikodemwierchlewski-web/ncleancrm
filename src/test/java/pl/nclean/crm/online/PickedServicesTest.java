@@ -15,8 +15,19 @@ class PickedServicesTest {
     @Test void sameServiceIsAddedUpAndASetCountsItsPieces(){
         var picked=PickedServices.read("Z cennika:\n• Narożnik mały × 1\n• Narożnik duży × 2\n• Pranie fotela samochodowego × 1\n"
             +"• Pranie dwóch przednich foteli × 1\n• Materac jednostronnie / dwustronnie × 1\nRazem od 640 zł, cena orientacyjna.\n",ALL);
-        assertEquals(Map.of("Narożnik",new BigDecimal("3"),"Fotel samochodowy",new BigDecimal("3")),picked.amounts());
-        assertEquals(List.of("Materac jednostronnie / dwustronnie × 1"),picked.unmatched());
+        assertEquals(Map.of("Narożnik",new BigDecimal("1"),"Narożnik duży",new BigDecimal("2"),"Fotel samochodowy",new BigDecimal("3"),
+            "Materac jednostronnie",new BigDecimal("1")),picked.amounts());
+        assertEquals(List.of(),picked.unmatched());
+    }
+
+    /** An owner who keeps one corner sofa in the catalogue still gets all three sizes from the website. */
+    @Test void missingSizeFallsBackToTheGeneralService(){
+        var few=new HashSet<>(ALL);
+        few.removeAll(Set.of("Narożnik duży","Narożnik w kształcie U"));
+        assertEquals(Map.of("Narożnik",new BigDecimal("3")),PickedServices.read("• Narożnik mały × 1\n• Narożnik duży × 2",few).amounts());
+        assertEquals(Set.of("Narożnik mały","Narożnik duży","Narożnik w kształcie U"),PickedServices.siteNames("Narożnik",few).keySet());
+        assertEquals(Set.of("Narożnik mały"),PickedServices.siteNames("Narożnik",ALL).keySet());
+        assertEquals(List.of("Narożnik duży × 1"),PickedServices.read("• Narożnik duży × 1",Set.of("Fotel")).unmatched());
     }
 
     @ParameterizedTest @NullSource

@@ -36,6 +36,8 @@
 #nc-termin h3::first-letter {text-transform:uppercase}
 #nc-termin form .nc-deal {margin-top:10px;padding:9px 13px;color:#06283d;background:#ffc83d;border-radius:10px;font-weight:700;line-height:1.4}
 #nc-termin form .nc-hint {margin-top:6px;font-weight:600}
+#nc-termin form .nc-price {margin-top:14px;line-height:1.45}
+#nc-termin .nc-price strong {font-size:1.25rem}
 #nc-termin label {display:grid;min-width:0;gap:6px;color:inherit;font-weight:600}
 #nc-termin :is(input,select) {width:100%;min-width:0;height:48px;color:inherit;background:white;border:2px solid #6c8495;border-radius:10px;padding:8px;font:inherit;font-weight:400}
 #nc-termin .nc-fields {display:grid;grid-template-columns:minmax(0,1fr) 5.5rem;gap:12px;margin-top:14px}

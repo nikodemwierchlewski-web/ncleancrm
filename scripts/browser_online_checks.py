@@ -195,6 +195,45 @@ def verify_online(browser, owner, base, output, **context):
     assert free() == everywhere
     assert deals() > 5
     assert guest.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+    # Termin wybrany w kalendarzu na stronie zajmuje jeden wiersz, a cena zmienia się razem z dniem.
+    cheap = guest.locator('.slots:has(.deal) [name=slot]:not(:disabled)').last.input_value()
+    query = '&'.join(f"{field}={guest.locator(f'#terminy [name={field}]').input_value()}" for field in ('service', 'area', 'qty'))
+    guest.goto(f'{base}/rezerwacja?{query}&preferred={cheap}#terminy')
+    when, price = guest.locator('.when'), guest.locator('#terminy .price')
+    expect(when.locator('summary')).to_contain_text(cheap[11:])
+    expect(guest.locator('#day')).to_be_hidden()
+    expect(guest.locator('[name=name]')).to_be_in_viewport()
+    expect(price).to_contain_text(re.compile(r'od 108\szł zamiast 120\szł'), use_inner_text=True)
+    when.locator('summary').click()
+    guest.check('[value=ask]')
+    expect(when.locator('summary')).to_contain_text('Zapytam o inny termin')
+    expect(price).to_contain_text(re.compile(r'Cena od 120\szł\.'), use_inner_text=True)
+    expect(price).not_to_contain_text('zamiast', use_inner_text=True)
+
+    # Klient tylko zapytał. Gdy właściciel ustala z nim dzień w dzielnicy, rabat i gotowy SMS są pod ręką.
+    owner.goto(base + '/online')
+    card.get_by_role('link', name='Uzupełnij adres').click()
+    card.locator('.request-details [name=address]').first.fill('Druga 7, Wrocław')
+    card.get_by_role('button', name='Zapisz miejsce').click()
+    tick, sms = card.locator('[name=nearDiscount]'), card.get_by_role('link', name='SMS do klienta')
+    expect(tick).to_be_hidden()
+    expect(sms).to_have_attribute('href', re.compile(r'^sms:\+48500005199\?&body=.*120'))
+    card.get_by_label('Dzień wizyty').select_option(cheap[:10])
+    card.locator('select[name=time]').select_option(cheap)
+    expect(tick).to_be_checked()
+    expect(sms).to_have_attribute('href', re.compile(r'108%2C00.*rabatem%2010%25'))
+    tick.uncheck()
+    expect(sms).not_to_have_attribute('href', re.compile('rabatem'))
+    tick.check()
+    # Po obejrzeniu zdjęcia właściciel podnosi cenę, a wiadomość i rabat idą za nią.
+    card.locator('.accept [name=price]').fill('150')
+    expect(card.locator('[data-near-discount]')).to_contain_text(re.compile(r'zapłaci 135,00\szł zamiast 150,00\szł'))
+    expect(sms).to_have_attribute('href', re.compile(r'Razem%20135%2C00%20z.*rabatem%2010%25'))
+    owner.screenshot(path=str(output / 'online-discount.png'), full_page=True)
+    card.get_by_role('button', name='Akceptuj i wpisz do kalendarza').click()
+    expect(owner.locator('body')).to_contain_text('rabat 10% za dzielnicę')
+    expect(owner.locator('body')).to_contain_text(re.compile(r'135,00\szł'))
     assert not errors, errors
     phone.close()
-    print('PASS online booking: closed days, hidden wrong amount, photo over 8 MB, private photo, taken slot, question only, decline and restore, travel time, weekly area plan', flush=True)
+    print('PASS online booking: closed days, hidden wrong amount, photo over 8 MB, private photo, taken slot, question only, decline and restore, travel time, weekly area plan, one-line time, discount and text message after an inquiry', flush=True)

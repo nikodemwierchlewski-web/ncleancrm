@@ -1,10 +1,10 @@
 # Etap 42: kalendarz od razu na stronie i 10% taniej w dniu dzielnicy
 
-Stan: gotowe w kodzie, bez publikacji. Bez migracji, najbliższa wolna to V41.
+Stan: gotowe w kodzie, bez publikacji. Bez migracji.
 
 ## Co widzi klient
 
-Kalendarz jest na stronie głównej zaraz pod pierwszym ekranem i pokazuje się bez klikania. Klient widzi 3 tygodnie, wolne dni i dzielnice, w których wtedy pracujemy. Po dotknięciu swojej dzielnicy dni z ceną niższą o 10% robią się żółte. Dalej jest kolejność jak w kalendarzu CleanWhale: dzień, godzina, usługa i jeden przycisk „Rezerwuj”. Dane i zdjęcie są dopiero po nim. Kwoty w złotych celowo nie ma: strona ma osobne ceny małego i dużego narożnika, a CRM jedną. Rzeczy zaznaczone wcześniej w wycenie są już wpisane.
+Kalendarz jest na stronie głównej zaraz pod pierwszym ekranem i pokazuje się bez klikania. Klient widzi 3 tygodnie, wolne dni i dzielnice, w których wtedy pracujemy. Po dotknięciu swojej dzielnicy dni z ceną niższą o 10% robią się żółte. Dalej jest kolejność jak w kalendarzu CleanWhale: dzień, godzina, usługa i jeden przycisk „Rezerwuj”. Dane i zdjęcie są dopiero po nim. Kwoty „od” doszły w [etapie 44](ETAP-44.md). Rzeczy zaznaczone wcześniej w wycenie są już wpisane.
 
 ## Kiedy jest rabat
 
@@ -19,7 +19,7 @@ Dawniej plan ukrywał dzień przed klientami z innych dzielnic. Teraz widzą go 
 
 ## Cena
 
-CRM sam odejmuje 10% od każdej pozycji, gdy klient wysyła zgłoszenie z godziną w takim dniu. Strona nie przesyła ceny. W „Zgłoszeniach” widać informację o rabacie i niższą kwotę, a właściciel może ją zmienić. Pytanie bez godziny nie dostaje rabatu. Po uzgodnieniu innego dnia CRM nie zmienia ceny sam, trzeba ją sprawdzić.
+CRM sam odejmuje 10% od każdej pozycji, gdy klient wysyła zgłoszenie z godziną w takim dniu. Strona nie przesyła ceny. W „Zgłoszeniach” widać informację o rabacie i niższą kwotę, a właściciel może ją zmienić. Pytanie bez godziny nie ma jeszcze rabatu. Gdy potem uzgodnisz dzień w dzielnicy klienta, CRM podpowie rabat przy akceptacji, zob. [etap 44](ETAP-44.md). Po zmianie dnia sprawdź cenę.
 
 Wysokość rabatu jest w `Offer.NEAR_DISCOUNT`. Teksty „10%” na stronie głównej i w ustawieniach CRM są wpisane osobno.
 

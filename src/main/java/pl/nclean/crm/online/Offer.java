@@ -20,8 +20,13 @@ public record Offer(List<Line> lines) {
     private static BigDecimal nearChange(BigDecimal base){
         return base.multiply(BigDecimal.valueOf(NEAR_DISCOUNT)).divide(BigDecimal.valueOf(100),2,RoundingMode.HALF_UP).negate();
     }
-    Offer nearby(){
+    /** The catalogue price on a day in the customer's district. */
+    public Offer nearby(){
         return new Offer(lines.stream().map(l->new Line(l.service(),l.name(),l.unit(),l.quantity(),l.base(),l.base().add(nearChange(l.base())))).toList());
+    }
+    /** The same discount taken off prices the owner has already agreed on. */
+    Offer cheaper(){
+        return new Offer(lines.stream().map(l->new Line(l.service(),l.name(),l.unit(),l.quantity(),l.base(),l.price().add(nearChange(l.price())))).toList());
     }
     /** Every price still carries the district discount. False as soon as the owner agrees on something else. */
     public boolean discounted(){
@@ -43,6 +48,10 @@ public record Offer(List<Line> lines) {
         for(var l:lines) text.append("• ").append(l.name()).append(" · ").append(pl(l.quantity().stripTrailingZeros()))
             .append(" ").append(l.unit()).append(" — ").append(pl(l.amount())).append(" zł\n");
         return text+"Razem "+pl(total())+" zł.";
+    }
+    /** Text for a quote that got the discount together with the date. */
+    public String nearSummary(){
+        return summary()+" To cena z rabatem "+NEAR_DISCOUNT+"%, bo tego dnia pracujemy w Państwa dzielnicy.";
     }
     public String message(){
         return summary()+" Czy akceptują Państwo wycenę? Termin potwierdzimy osobno.";

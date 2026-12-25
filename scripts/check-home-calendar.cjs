@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const script=fs.readFileSync(__dirname+'/../src/main/resources/static/js/nclean-calendar.js','utf8');
 const source=fs.readFileSync(process.argv[2],'utf8');
-const overview={discount:10,services:[{id:1,label:'Sofa'},{id:3,label:'Fotel'},{id:4,label:'Pufa'}],
+const overview={discount:10,services:[{id:1,label:'Sofa',unit:'szt.',group:'Meble',price:120},{id:3,label:'Fotel',unit:'szt.',group:'Meble',price:70.5},
+    {id:4,label:'Dywan',unit:'m²',group:'Dywany',price:20},{id:6,label:'Pufa',unit:'szt.',group:'Dywany',price:0}],
   areas:[{id:2,label:'Krzyki',names:['krzyki','oltaszyn','jagodno']},{id:5,label:'Fabryczna',names:['fabryczna']}],
   days:[{date:'2027-01-04',near:[5],state:'open',hours:['08:00','09:00']},{date:'2027-01-05',near:[],state:'full',hours:[]},
     {date:'2027-01-06',near:[],state:'closed',hours:[]},{date:'2027-01-07',near:[2],state:'open',hours:['08:00','10:30']}]};
@@ -53,6 +54,11 @@ async function run(){
   assert.equal(cell('2027-01-07').getAttribute('aria-pressed'),'true');
   assert.match(cell('2027-01-04').getAttribute('aria-label'),/zwykła cena/);
   assert.match(one('[data-deal]').textContent,/10% mniej/);
+  // Ceny „od” i kolejność takie, jak podaje CRM.
+  const said=node=>node.textContent.replace(/\s/g,' ');
+  assert.deepEqual(Array.from(form.elements.service.querySelectorAll('optgroup'),g=>g.label+': '+Array.from(g.children,said).join(', ')),
+    ['Meble: Sofa · od 120 zł, Fotel · od 70,50 zł','Dywany: Dywan · od 20 zł/m², Pufa']);
+  assert.ok(one('[data-price]').hidden);
   // Dzień, godzina, usługa. Przycisk prowadzi do tego, czego brakuje.
   one('[data-go]').click();
   assert.match(one('[data-hint]').textContent,/godzinę/);
@@ -67,12 +73,15 @@ async function run(){
   assert.equal(calls[1],'/crm/rezerwacja/kalendarz?area=2&service=1&qty=1');
   assert.deepEqual(hours(),['10:30']);
   assert.match(one('[data-hint]').textContent,/O 08:00 nie zdążymy/);
+  assert.match(said(one('[data-price]')),/^Cena od 108 zł zamiast 120 zł\./);
   form.elements.extra_3.value='2';
   form.elements.extra_3.dispatchEvent(new window.Event('input',{bubbles:true}));
   await tick(500);
   assert.equal(calls[2],'/crm/rezerwacja/kalendarz?area=2&service=1&qty=1&extra_3=2');
+  assert.match(said(one('[data-price]')),/od 234,90 zł zamiast 261 zł/);
   cell('2027-01-04').click();
   assert.ok(one('[data-deal]').hidden);
+  assert.match(said(one('[data-price]')),/^Cena od 261 zł\./);
   assert.deepEqual(hours(),['09:00']);
   press('09:00');
   const target=new URL(one('[data-go]').href),ask=new URL(one('[data-ask]').href);

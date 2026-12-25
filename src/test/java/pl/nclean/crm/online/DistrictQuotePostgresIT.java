@@ -109,8 +109,8 @@ class DistrictQuotePostgresIT {
         scenario(()->{
             assertEquals(Set.of("Bagażnik","Całe wnętrze samochodu","Dywanik samochodowy","Fotel samochodowy","Komplet siedzeń",
                 "Tylna kanapa auta","Wykładzina podłogowa auta"),suited("Pranie tapicerki samochodowej"));
-            assertEquals(7,suited("Pranie tapicerki meblowej").size());
-            assertEquals(Set.of("Narożnik"),suited("Pranie narożnika"));
+            assertEquals(9,suited("Pranie tapicerki meblowej").size());
+            assertEquals(Set.of("Narożnik","Narożnik duży","Narożnik w kształcie U"),suited("Pranie narożnika"));
             assertEquals(Set.of("Pranie dywanu","Pranie wykładziny"),suited("Pranie dywanów i wykładzin"));
             assertEquals(Set.of("Sprzątanie biura","Sprzątanie mieszkania / domu"),suited("Sprzątanie mieszkań i biur"));
             assertEquals(Set.of(),suited("Inne zapytanie"));
@@ -132,9 +132,11 @@ class DistrictQuotePostgresIT {
             PickedServices.SERVICES.values().forEach(match->assertTrue(names.containsKey(match.service()),match.service()));
             var page=draft("Pranie tapicerki meblowej","Z cennika:\r\n• Narożnik duży × 1\r\n• Czyszczenie skóry × 3\r\n• Pranie dywanu z krótkim włosiem × 3,68 m²\r\n"
                 +"Razem od 263,60 zł, cena orientacyjna.\r\nDzielnica: Pierwszy","/cennik");
-            assertEquals(Map.of(names.get("Narożnik"),new BigDecimal("1"),names.get("Pranie dywanu"),new BigDecimal("3.68")),page.amounts());
+            assertEquals(Map.of(names.get("Narożnik duży"),new BigDecimal("1"),names.get("Pranie dywanu"),new BigDecimal("3.68")),page.amounts());
             assertEquals(List.of("Czyszczenie skóry × 3"),page.unmatched());
             assertEquals(area,page.area());
+            db.update("UPDATE service_definition SET active=false WHERE name='Narożnik duży'");
+            assertEquals(Set.of(names.get("Narożnik")),draft("","• Narożnik duży × 1","/cennik").amounts().keySet());
             db.update("UPDATE service_definition SET active=false WHERE name='Narożnik'");
             assertEquals(List.of("Narożnik duży × 1"),draft("","• Narożnik duży × 1","/cennik").unmatched());
         });
@@ -275,6 +277,67 @@ class DistrictQuotePostgresIT {
             online.decide(full,false,plain,new BigDecimal("100.00"),null,0);
             assertTrue(online.plan(service,BigDecimal.ONE,area).slots().stream()
                 .filter(s->s.time().toLocalDate().equals(plain.toLocalDate())).allMatch(OnlineService.Slot::near));
+        });
+    }
+
+    /** A quote is often agreed before the day. The owner can still give the discount that the website promises. */
+    @Test void quoteAgreedFirstGetsTheDiscountTogetherWithTheDay(){
+        scenario(()->{
+            var ours=new CalendarService.District(area,"Pierwszy","#000000",true);
+            week=day->day.getDayOfWeek().getValue()%2==0 ? List.of(ours) : List.of();
+            long id=quote(lead("600100101"),"Testowa 5");
+            var row=open(id);
+            var slots=online.plan(service,BigDecimal.ONE,area).slots();
+            var near=slots.stream().filter(s->s.free() && s.near()).map(OnlineService.Slot::time).findFirst().orElseThrow();
+            var far=slots.stream().filter(s->s.free() && !s.near()).map(OnlineService.Slot::time).findFirst().orElseThrow();
+            assertTrue(((Set<?>)row.get("nearTimes")).contains(near));
+            assertFalse(((Set<?>)row.get("nearTimes")).contains(far));
+            assertEquals(new BigDecimal("90.00"),((Offer)row.get("cheaper")).total());
+            assertEquals(false,row.get("reduced"));
+            assertThrows(IllegalArgumentException.class,()->online.decide(id,false,far,null,null,1,"UNKNOWN",true));
+            assertEquals(0,db.queryForObject("SELECT count(*) FROM booking",Integer.class));
+            long booking=online.decide(id,false,near,null,null,1,"UNKNOWN",true);
+            assertEquals("90.00 rabat",db.queryForObject("SELECT total||CASE WHEN work_note LIKE '%rabat 10%' THEN ' rabat' ELSE '' END FROM booking WHERE id=?",String.class,booking));
+            assertEquals(new BigDecimal("100.00"),db.queryForObject("SELECT suggested_price FROM booking_item WHERE booking_id=?",BigDecimal.class,booking));
+
+            // Without the owner's tick the agreed price stays, and a price that already has the discount never gets a second one.
+            long other=quote(lead("600100102"),"Testowa 6");
+            var later=online.plan(service,BigDecimal.ONE,area).slots().stream().filter(s->s.free() && s.near()).map(OnlineService.Slot::time).toList();
+            long full=online.decide(other,false,later.get(later.size()-1),null,0L,1);
+            assertEquals(new BigDecimal("100.00"),db.queryForObject("SELECT total FROM booking WHERE id=?",BigDecimal.class,full));
+            var token=UUID.randomUUID();
+            var third=online.plan(service,BigDecimal.ONE,area).slots().stream().filter(s->s.free() && s.near()).map(OnlineService.Slot::time).reduce((a,b)->b).orElseThrow();
+            online.submit(token,"Jan","600000000","Testowa 7",area,service,BigDecimal.ONE,third,new byte[]{1});
+            long cheap=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,token);
+            assertNull(open(cheap).get("cheaper"));
+            assertThrows(IllegalArgumentException.class,()->online.decide(cheap,false,third,null,null,0,"UNKNOWN",true));
+        });
+    }
+
+    @Test void addressWithoutADistrictIsMarkedForTheOwner(){
+        scenario(()->{
+            ask("Zielona 4");
+            long id=db.queryForObject("SELECT max(id) FROM online_request",Long.class);
+            assertEquals(false,open(id).get("areaKnown"));
+            // A message for the client is ready before the first saved quote.
+            assertNull(open(id).get("offer"));
+            assertEquals(new BigDecimal("100.00"),((Offer)open(id).get("proposal")).total());
+            online.place(id,"Zielona 4, Pierwszy",area,"Zielona 4",area);
+            assertEquals(true,open(id).get("areaKnown"));
+        });
+    }
+
+    @Test void newestLeadsGoFirstAndTheLongestWaitGoesFirst(){
+        scenario(()->{
+            db.update("UPDATE contact_inquiry SET state='CLOSED'");
+            var now=Instant.now();
+            for(int hours=1;hours<=5;hours++) for(var state:List.of("Nowy","Czeka")){
+                var id=UUID.randomUUID();
+                online.acceptContacts(List.of(new OnlineService.Inquiry(id,now.minus(Duration.ofHours(hours)),state+" "+hours,"60010010"+hours,"a@example.invalid","","Cena?","WAITING",0,Origin.UNKNOWN)));
+                if(state.equals("Czeka")) db.update("UPDATE contact_inquiry SET state='AWAITING_REPLY' WHERE id=?",id);
+            }
+            var names=online.priorities().stream().map(OnlineService.Task::name).toList();
+            assertEquals(List.of("Nowy 1","Nowy 2","Nowy 3","Czeka 5","Czeka 4","Czeka 3"),names);
         });
     }
 }

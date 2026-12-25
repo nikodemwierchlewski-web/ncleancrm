@@ -34,3 +34,5 @@
 
 /* The next visit comes first; the queue and shortcuts follow the plan of the day. */
 .today-workspace .queue-summary {display:block;margin:14px 0 10px;text-decoration:none}
+/* A new lead cools down quickly, so it stands out from the ordinary notes. */
+.today-workspace .queue-summary.fresh {background:#ffe9ae;border-color:#b98a1f;color:#183b4b;font-weight:700}

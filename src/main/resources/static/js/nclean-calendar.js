@@ -43,7 +43,7 @@
   const booking='/crm/rezerwacja';
   const css=document.createElement('link');
   css.rel='stylesheet';
-  css.href='/crm/css/nclean-calendar.css?v=3'; // Starsze wydania kazały przeglądarce trzymać ten plik przez rok.
+  css.href='/crm/css/nclean-calendar.css?v=4'; // Starsze wydania kazały przeglądarce trzymać ten plik przez rok.
   document.head.append(css);
   const section=place||document.createElement('section');
   if(!place){
@@ -83,12 +83,13 @@
           <p class="nc-hint" role="status" data-hint></p>
           <div class="nc-fields">
             <label>Co czyścimy?<select name="service"></select></label>
-            <label>Ilość<input type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" name="qty" value="1" required></label>
+            <label><span data-unit>Ilość</span><input type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" name="qty" value="1" required></label>
           </div>
           <details data-extras>
             <summary>Dodaj kolejną rzecz</summary>
             <div data-items></div>
           </details>
+          <p class="nc-price" role="status" data-price></p>
           <a class="nc-go" data-go></a>
           <a data-ask>Zapytaj o inny termin</a>
         </div>
@@ -128,6 +129,29 @@
   const near=day=>area.value!=='' && day.near.includes(Number(area.value));
   const label=()=>catalog.areas.find(row=>String(row.id)===area.value)?.label;
   const percent=()=>catalog.discount+'%';
+  const zl=cents=>(cents/100).toLocaleString('pl-PL',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2})+' zł';
+  const priced=item=>item.label+(item.price>0?' · od '+zl(Math.round(item.price*100))+(item.unit==='m²'?'/m²':''):'');
+  /** Ceny „od” z cennika. Usługa bez ceny jest wyceniana osobno, więc wtedy nie ma sumy. */
+  function cost(){
+    let usual=0,lower=0;
+    for(const item of catalog.services){
+      const amount=String(item.id)===service.value?qty.value:form.elements['extra_'+item.id]?.value;
+      if(!(amount>0))continue;
+      if(!(item.price>0))return null;
+      const unit=Math.round(item.price*100);
+      usual+=Math.round(unit*amount);
+      lower+=Math.round((unit-Math.round(unit*catalog.discount/100))*amount);
+    }
+    return usual?{usual,lower}:null;
+  }
+  function drawPrice(){
+    const line=one('[data-price]'),sum=service.value?cost():null,day=catalog.days.find(row=>row.date===chosen);
+    line.hidden=!sum;
+    if(!sum)return;
+    const deal=day && near(day),amount=document.createElement('strong');
+    amount.textContent='od '+zl(deal?sum.lower:sum.usual);
+    line.replaceChildren('Cena ',amount,deal?' zamiast '+zl(sum.usual):'','. Dokładną kwotę podamy po obejrzeniu zdjęcia.');
+  }
 
   function drawDays(){
     const best=catalog.days.filter(day=>near(day) && hours(day).length);
@@ -155,19 +179,20 @@
       if(!free)note.textContent=index===0?'dziś':day.state==='closed'?'':'zajęte';
       else if(area.value){
         note.textContent=deal?'−'+percent():'wolne';
-        state=deal?'wolne, '+percent()+' taniej':'wolne, zwykła cena';
+        state=deal?'wolne, '+percent()+' taniej':'zwykła cena';
       }else{
         for(const row of places){
           const dot=document.createElement('i'),town=document.createElement('span');
           dot.style.background=row.color;
           town.textContent=row.label;
-          note.append(dot,town);
+          note.append(dot,town,' ');
         }
         if(!places.length)note.textContent='wolne';
-        state='wolne'+(places.length?', pracujemy: '+places.map(row=>row.label).join(', '):'');
+        state=places.length?'wolne, pracujemy w tych dzielnicach':'wolne';
       }
-      cell.setAttribute('aria-label',name(day.date,DAY)+', '+state);
-      cell.append(number,note);
+      // Nazwa dla czytnika i sterowania głosem zaczyna się od tego, co widać na przycisku.
+      cell.setAttribute('aria-label',[(number.textContent+' '+note.textContent).trim(),name(day.date,DAY),state===note.textContent?'':state].filter(Boolean).join(', '));
+      cell.append(number,' ',note);
       grid.append(cell);
     });
     for(const chip of chips.children)chip.setAttribute('aria-pressed',String(chip.dataset.area===area.value));
@@ -205,6 +230,7 @@
     drawGo();
   }
   function drawGo(){
+    drawPrice();
     const picked=area.value && service.value;
     go.textContent=hour?'Rezerwuj: '+name(chosen,{weekday:'short',day:'numeric',month:'long'})+', '+hour:'Wybierz godzinę';
     go.href=picked && hour?url(chosen+'T'+hour):booking;
@@ -262,6 +288,7 @@
     return {counts,town:window.ncleanOkolica||address.get('dzielnica')||''};
   }
   function lockMain(){
+    one('[data-unit]').textContent=catalog.services.find(item=>String(item.id)===service.value)?.unit==='m²'?'Ile m²':'Ilość';
     for(const field of section.querySelectorAll('[data-items] input')){
       field.disabled=field.name==='extra_'+service.value;
       field.parentElement.hidden=field.disabled;
@@ -317,10 +344,16 @@
     service.append(new Option('Wybierz',''));
     const items=one('[data-items]');
     one('[data-extras]').hidden=catalog.services.length<2;
+    let group=null;
     for(const item of catalog.services){
-      service.add(new Option(item.label,String(item.id)));
+      if(item.group && item.group!==group?.label){
+        group=document.createElement('optgroup');
+        group.label=item.group;
+        service.append(group);
+      }
+      (group||service).append(new Option(priced(item),String(item.id)));
       const row=document.createElement('label'),field=document.createElement('input');
-      row.textContent=item.label;
+      row.textContent=priced(item);
       Object.assign(field,{type:'number',inputMode:'decimal',step:'0.01',min:'0.01',max:'9999',placeholder:'Ilość',name:'extra_'+item.id});
       row.append(field);
       items.append(row);

@@ -8,15 +8,16 @@ public final class WroclawAreas {
     /** One of the owner's areas. */
     public interface District { long id(); String name(); boolean active(); }
     private static final Map<String,List<String>> ESTATES = Map.of(
-        "fabryczna", List.of("Gajowice","Grabiszyn","Grabiszynek","Kozanów","Kuźniki","Leśnica",
+        "fabryczna", List.of("Gajowice","Gądów","Grabiszyn","Grabiszynek","Kozanów","Kuźniki","Leśnica",
             "Maślice","Muchobór Mały","Muchobór Wielki","Nowy Dwór","Oporów","Pilczyce","Popowice",
             "Pracze Odrzańskie","Stabłowice","Żerniki","Złotniki"),
         "krzyki", List.of("Bieńkowice","Borek","Brochów","Gaj","Huby","Jagodno","Klecina","Księże",
             "Ołtaszyn","Partynice","Przedmieście Oławskie","Tarnogaj","Wojszyce"),
-        "psie pole", List.of("Karłowice","Kowale","Lipa Piotrowska","Pawłowice","Polanowice",
-            "Różanka","Sołtysowice","Swojczyce","Strachocin","Wojnów","Widawa","Zakrzów","Zgorzelisko"),
-        "stare miasto", List.of("Przedmieście Świdnickie","Szczepin"),
-        "srodmiescie", List.of("Biskupin","Dąbie","Nadodrze","Ołbin","Plac Grunwaldzki","Sępolno","Zacisze","Zalesie"));
+        "psie pole", List.of("Karłowice","Kowale","Lipa Piotrowska","Osobowice","Pawłowice","Polanowice","Poświętne",
+            "Rędzin","Różanka","Sołtysowice","Swojczyce","Strachocin","Świniary","Wojnów","Widawa","Zakrzów","Zawidawie","Zgorzelisko"),
+        "stare miasto", List.of("Przedmieście Świdnickie","Rynek","Szczepin"),
+        "srodmiescie", List.of("Bartoszowice","Biskupin","Dąbie","Kleczków","Nadodrze","Ołbin","Plac Grunwaldzki","Sępolno",
+            "Szczytniki","Zacisze","Zalesie"));
 
     public static String key(String text) {
         return Normalizer.normalize(text.toLowerCase(Locale.ROOT),Normalizer.Form.NFD)

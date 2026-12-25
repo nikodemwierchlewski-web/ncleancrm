@@ -11,6 +11,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.nclean.crm.security.SecurityConfiguration;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.*;
@@ -77,9 +78,11 @@ class OnlineWorkflowTest {
             "district","Krzyki","service","Kanapa","quantity",1,"unit","szt","address","Test","price",150));
         row.put("revision",1);
         row.put("offer",new Offer(List.of(new Offer.Line(1,"Kanapa","szt",BigDecimal.ONE,BigDecimal.TEN,BigDecimal.TEN))));
+        row.put("proposal",row.get("offer"));
         row.put("requested",null);
         row.put("illustrated",false);
         row.put("times",List.of(time));
+        row.put("nearTimes",Set.of(time));
         row.put("suggestions",List.of(new OnlineService.Suggestion(time,"Wolny dzień")));
         row.put("checkArea","Fabryczna");
         row.put("visit",time);
@@ -99,6 +102,7 @@ class OnlineWorkflowTest {
             .andExpect(content().string(containsString("Skąd przyszło · Reklama Google · wejście: /polerowanie")))
             .andExpect(content().string(containsString("value=\"GOOGLE_ADS\" selected=\"selected\"")))
             .andExpect(content().string(containsString("Kopiuj wycenę")))
+            .andExpect(content().string(containsString("href=\"sms:+48600000000?&amp;body=Dzie%C5%84%20dobry%21")))
             .andExpect(content().string(containsString("Przywróć do nowych")))
             .andExpect(content().string(containsString("Ania · Test · #33")));
         row.put("open",false); row.put("address",null); row.put("times",List.of()); row.remove("visit");
@@ -133,6 +137,7 @@ class OnlineWorkflowTest {
         when(calendar.districts()).thenReturn(List.of(new pl.nclean.crm.calendar.CalendarService.District(2,"Krzyki","",true)));
         when(online.plan(1,BigDecimal.ONE,2)).thenReturn(new OnlineService.Plan(30,List.of(
             new OnlineService.Slot(time.minusHours(1),true),new OnlineService.Slot(time,true))));
+        when(online.price(1,BigDecimal.ONE,Map.of())).thenReturn(offer("120"));
         doThrow(new IllegalArgumentException("Telefon")).when(online).submit(any(),anyString(),anyString(),
             anyString(),anyLong(),anyLong(),any(),any(),any(),anyMap(),eq(new Origin("GOOGLE_MAPS","/")));
         for(String slot:List.of("ask",time.toString())){
@@ -187,7 +192,7 @@ class OnlineWorkflowTest {
     }
 
     @Test void ownerEditorAndPublicExtras() throws Exception {
-        Map<String,Object> item=Map.of("id",1L,"price",BigDecimal.TEN,"name","Kanapa","unit","szt");
+        Map<String,Object> item=Map.of("id",1L,"price",BigDecimal.TEN,"name","Kanapa","unit","szt","category","Meble");
         when(online.editor(7)).thenReturn(new OnlineService.Editor("Anna",1,List.of(item)));
         mvc.perform(get("/online/7/quote").with(user("a").roles("OWNER")))
             .andExpect(status().isOk()).andExpect(content().string(containsString("change_1")));
@@ -197,8 +202,30 @@ class OnlineWorkflowTest {
         verify(online).saveOffer(7,1,Map.of(1L,new BigDecimal("2")),Map.of(1L,new BigDecimal("-1.50")),Map.of(1L,BigDecimal.TEN));
         when(online.services()).thenReturn(List.of(item));
         when(online.plan(2,BigDecimal.ONE,3,Map.of(1L,BigDecimal.TEN))).thenReturn(new OnlineService.Plan(60,List.of()));
+        when(online.price(2,BigDecimal.ONE,Map.of(1L,BigDecimal.TEN))).thenReturn(offer("0"));
         mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","2").param("area","3").param("extra_1","10"))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("60 min")));
+            .andExpect(status().isOk()).andExpect(content().string(containsString("60 min")))
+            .andExpect(content().string(containsString("Kanapa · od 10\u00a0zł")))
+            .andExpect(content().string(not(containsString("data-cost"))));
+    }
+    private static Offer offer(String price){
+        return new Offer(List.of(new Offer.Line(1,"Kanapa","szt",BigDecimal.ONE,new BigDecimal(price),new BigDecimal(price))));
+    }
+
+    /** Someone who has just picked an hour in the calendar sees it in one line, with the price of that day. */
+    @Test void pickedHourTakesOneLineAndShowsThePriceOfTheDay() throws Exception {
+        when(online.services()).thenReturn(List.of(Map.of("id",1L,"price",new BigDecimal("120.00"),"name","Kanapa","unit","szt","category","Meble")));
+        when(online.plan(1,BigDecimal.ONE,2)).thenReturn(new OnlineService.Plan(120,List.of(new OnlineService.Slot(time,true,0,true))));
+        when(online.price(1,BigDecimal.ONE,Map.of())).thenReturn(offer("120.00"));
+        var form=get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2");
+        mvc.perform(form).andExpect(content().string(allOf(not(containsString("class=\"when\"")),containsString("Wybierz godzinę"))));
+        mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2").param("preferred",time.toString()))
+            .andExpect(content().string(allOf(containsString("<details class=\"when\">"),containsString(">od 108\u00a0zł</strong> zamiast 120\u00a0zł"),
+                containsString("data-cost=\"usual\" hidden"),not(containsString("data-cost=\"near\" hidden")))));
+        mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2").param("preferred","ask"))
+            .andExpect(content().string(allOf(containsString("data-when>Zapytam o inny termin<"),containsString("data-cost=\"near\" hidden"))));
+        mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2").param("preferred",time.minusDays(9).toString()))
+            .andExpect(content().string(allOf(not(containsString("class=\"when\"")),containsString("jest już niedostępny"))));
     }
 
     @Test void calendarIsPrivateByDefault() throws Exception {

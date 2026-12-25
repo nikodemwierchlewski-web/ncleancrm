@@ -89,6 +89,14 @@
       button.addEventListener('click', () => rail.scrollBy({ left: step * rail.clientWidth * 0.8, behavior: 'smooth' }));
       box.append(button);
     }
+    // Na początku i na końcu strzałka, która nic nie zrobi, jest przygaszona.
+    const [back, next] = box.children;
+    const ends = () => {
+      back.setAttribute('aria-disabled', rail.scrollLeft < 2);
+      next.setAttribute('aria-disabled', rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 2);
+    };
+    rail.addEventListener('scroll', ends, { passive: true });
+    new ResizeObserver(ends).observe(rail);
     rail.after(box);
   }
 

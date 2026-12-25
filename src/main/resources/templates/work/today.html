@@ -74,7 +74,7 @@
 <summary th:text="${'Zakończone / anulowane ('+finishedOrders.size()+')'}"></summary>
 <th:block th:each="o:${finishedOrders}">
 <article th:replace="~{work/today-visit :: visit(${o},false)}"></article></th:block></details></section>
-<a class="notice queue-summary" th:if="${queue != null and queue.fresh+queue.awaiting+dueCount gt 0}" href="#today-actions" th:text="${(queue.fresh gt 0 ? 'Nowe '+queue.fresh+' · ' : '')+(queue.awaiting gt 0 ? 'Czekam na odpowiedź '+queue.awaiting+' · ' : '')+(dueCount gt 0 ? 'Ponowny kontakt '+dueCount+' · ' : '')+'Pokaż ↓'}"></a>
+<a class="notice queue-summary" th:if="${queue != null and queue.fresh+queue.awaiting+dueCount gt 0}" href="#today-actions" th:classappend="${queue.fresh gt 0} ? 'fresh'" th:text="${(queue.fresh gt 0 ? 'Nowe '+queue.fresh+' · ' : '')+(queue.awaiting gt 0 ? 'Czekam na odpowiedź '+queue.awaiting+' · ' : '')+(dueCount gt 0 ? 'Ponowny kontakt '+dueCount+' · ' : '')+'Pokaż ↓'}"></a>
 <nav class="today-shortcuts" aria-label="Na tym ekranie">
 <a th:href="@{/costs(spent=${date})}+'#new-cost'">+ Wydatek</a>
 <a th:href="@{/fuel(date=${date})}+'#purchase-form'">+ Tankowanie</a>

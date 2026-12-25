@@ -1,7 +1,5 @@
 package pl.nclean.crm.ui;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Map;
@@ -33,8 +31,7 @@ public record VisitMessage(String text,String sms) {
         if(order.get("total") instanceof java.math.BigDecimal total && total.signum()>0) text.append("\nCena: ").append(PL.zl(total));
         text.append("\nGdyby coś się zmieniło, proszę o telefon lub wiadomość. Do zobaczenia!");
         String ready=text.toString().replace('\u00a0',' ');
-        // "?&body=" is read by both Android and iOS.
-        return new VisitMessage(ready,phone.isEmpty() ? null : "sms:"+phone+"?&body="+URLEncoder.encode(ready,StandardCharsets.UTF_8).replace("+","%20"));
+        return new VisitMessage(ready,phone.isEmpty() ? null : PL.sms(phone,ready));
     }
     private static String line(Map<String,?> item){
         String quantity=PL.qty(item.get("quantity"));

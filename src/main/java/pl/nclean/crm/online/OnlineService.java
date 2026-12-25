@@ -37,10 +37,14 @@ public class OnlineService {
             db.update("UPDATE online_hours SET opens=?, closes=?, enabled=? WHERE weekday=?", start,end,p.containsKey("active"+i),i);
         }
     }
+    /** What clients order most often goes first. Anything the owner added follows by name. */
     public List<Map<String,Object>> services(){
         return db.queryForList("""
-            SELECT s.id,s.name,s.unit,s.minutes,s.price FROM service_definition s JOIN service_category c ON s.category_id=c.id
-            WHERE s.active AND s.removed_at IS NULL AND c.removed_at IS NULL ORDER BY s.name
+            SELECT s.id,s.name,s.unit,s.minutes,s.price,c.name AS category FROM service_definition s JOIN service_category c ON s.category_id=c.id
+            WHERE s.active AND s.removed_at IS NULL AND c.removed_at IS NULL
+            ORDER BY c.id,array_position(ARRAY['Kanapa / sofa','Narożnik','Narożnik duży','Narożnik w kształcie U','Fotel',
+                'Krzesło tapicerowane','Materac jednostronnie','Komplet siedzeń','Całe wnętrze samochodu','Fotel samochodowy',
+                'Tylna kanapa auta','Pranie dywanu','Polerowanie pary reflektorów'],s.name::text),s.name,s.id
             """);
     }
     public VisitRouting routing(){ return VisitRouting.load(db); }
@@ -142,6 +146,10 @@ public class OnlineService {
     public Plan plan(long service,BigDecimal qty,long area,Map<Long,BigDecimal> extras){
         var schedule=schedule(hours());
         return plan(schedule,Offer.calculate(schedule.services(),scope(service,qty,extras),Map.of()),area);
+    }
+    /** Catalogue prices of what the client picked, shown before anything is sent. */
+    public Offer price(long service,BigDecimal qty,Map<Long,BigDecimal> extras){
+        return Offer.calculate(services(),scope(service,qty,extras),Map.of());
     }
     private Plan plan(Schedule schedule,Offer offer,long area){
         if(schedule.districts().stream().noneMatch(d->d.id()==area)) throw new IllegalArgumentException("Wybierz obszar obsługi.");
@@ -434,10 +442,11 @@ public class OnlineService {
     }
 
     public record Task(String id,boolean contact,String name,String phone,String subject,
-                       int revision,boolean awaiting,LocalDate received,BigDecimal total) {
+                       int revision,boolean awaiting,LocalDateTime received,BigDecimal total) {
         public String dial(){return phone.replaceAll("[^+0-9]","");}
     }
 
+    /** A fresh lead cools down quickly, so the newest go first. Among those waiting for a reply the longest wait goes first. */
     public List<Task> priorities(){
         return db.query("""
             WITH tasks AS (
@@ -453,13 +462,14 @@ public class OnlineService {
                       WHERE l.request_id=q.id AND l.revision=q.revision)
               FROM online_request q WHERE q.state IN ('WAITING','AWAITING_REPLY')
             ), ranked AS (
-              SELECT *,row_number() OVER (PARTITION BY state ORDER BY received,key) AS position FROM tasks
+              SELECT *,row_number() OVER (PARTITION BY state
+                ORDER BY CASE WHEN state='WAITING' THEN received END DESC,received,key) AS position FROM tasks
             )
             SELECT * FROM ranked WHERE position<=3 ORDER BY state DESC,position
             """,(rs,i)->new Task(rs.getString("key"),rs.getBoolean("contact"),rs.getString("customer_name"),
                 rs.getString("phone"),rs.getString("subject"),rs.getInt("revision"),
                 "AWAITING_REPLY".equals(rs.getString("state")),
-                rs.getTimestamp("received").toInstant().atZone(BusinessDates.WARSAW).toLocalDate(),rs.getBigDecimal("total")));
+                rs.getTimestamp("received").toInstant().atZone(BusinessDates.WARSAW).toLocalDateTime(),rs.getBigDecimal("total")));
     }
 
     @Transactional public boolean changePriority(String kind,String key,int revision,boolean awaiting){
@@ -608,12 +618,15 @@ public class OnlineService {
             long district=(Long)row.get("district_id");
             WroclawAreas.match((String)row.get("address"),areas)
                 .filter(a->a.id()!=district).ifPresent(a->row.put("checkArea",a.label()));
+            row.put("areaKnown",row.get("address")==null || WroclawAreas.match((String)row.get("address"),areas).isPresent());
             row.put("origin",new Origin((String)row.get("channel"),(String)row.get("landing")));
             row.put("repeated",sent.get(row.get("phone"))>1);
             row.put("visit",visits.get(row.get("phone")));
             var offer=saved.get(row.get("id"));
             row.put("offer",offer);
             row.put("discounted",offer!=null && offer.discounted());
+            // Someone who has already lowered a price may have included the discount in it.
+            row.put("reduced",offer!=null && offer.lines().stream().anyMatch(l->l.change().signum()<0));
             boolean unfolded=row.get("id").equals(open);
             row.put("open",unfolded);
             row.put("amount",offer!=null ? offer.total() : ((BigDecimal)row.get("price")).multiply((BigDecimal)row.get("quantity"))
@@ -631,9 +644,13 @@ public class OnlineService {
             if(row.get("requested") instanceof java.sql.Timestamp t) row.put("requested",t.toLocalDateTime());
             try{
                 if(offer==null) offer=Offer.calculate(schedule.services(),Map.of((Long)row.get("service_id"),(BigDecimal)row.get("quantity")),Map.of());
+                // The message for the client also exists before the owner saves a quote. It starts from the catalogue price.
+                row.put("proposal",offer);
+                if(!Boolean.TRUE.equals(row.get("discounted"))) row.put("cheaper",offer.cheaper());
                 var planned=plan(schedule,offer,(Long)row.get("district_id"));
                 row.put("minutes",planned.minutes());
                 var free=planned.free();
+                row.put("nearTimes",free.stream().filter(planned::near).collect(java.util.stream.Collectors.toSet()));
                 var times=new ArrayList<LocalDateTime>();
                 if(row.get("requested") instanceof LocalDateTime t && free.contains(t)){
                     times.add(t);
@@ -675,6 +692,11 @@ public class OnlineService {
     }
     @Transactional public Long decide(long id, boolean decline, LocalDateTime selected, BigDecimal price,
                                       Long customerChoice,int revision,String source){
+        return decide(id,decline,selected,price,customerChoice,revision,source,false);
+    }
+    /** @param discount take the district discount off a quote agreed before the date was known */
+    @Transactional public Long decide(long id, boolean decline, LocalDateTime selected, BigDecimal price,
+                                      Long customerChoice,int revision,String source,boolean discount){
         lock();
         var q=db.queryForList("""
             SELECT q.revision,q.service_id,q.quantity,q.district_id,q.phone,q.customer_name,q.address,d.name AS district
@@ -692,13 +714,20 @@ public class OnlineService {
         var qty=(BigDecimal)q.get("quantity");
         var schedule=schedule(hours());
         var offer=offers(id).get(id);
+        boolean cheaper=offer!=null && offer.discounted();
         if(offer==null){
             if(revision!=0 || price==null || price.signum()<0 || price.scale()>2) throw new IllegalArgumentException("Sprawdź wycenę.");
             var initial=Offer.calculate(schedule.services(),Map.of(service,qty),Map.of());
             offer=Offer.calculate(schedule.services(),Map.of(service,qty),Map.of(service,price.subtract(initial.lines().get(0).base())));
         }
-        if(selected==null || !plan(schedule,offer,(Long)q.get("district_id")).free().contains(selected))
+        var plan=plan(schedule,offer,(Long)q.get("district_id"));
+        if(selected==null || !plan.free().contains(selected))
             throw new IllegalArgumentException("Godzina niedostępna. Uzgodnij nowy termin z klientem.");
+        if(discount){
+            if(!plan.near(selected)) throw new IllegalArgumentException("Ten dzień nie ma już rabatu za dzielnicę. Otwórz zgłoszenie ponownie i sprawdź cenę.");
+            if(cheaper) throw new IllegalArgumentException("Rabat za dzielnicę jest już w cenie. Otwórz zgłoszenie ponownie.");
+            offer=offer.cheaper();
+        }
         // Zero explicitly selects a new card when several people share a phone.
         var matches=db.queryForList("SELECT id FROM crm_customer WHERE active AND phone=? ORDER BY id FOR UPDATE",
             Long.class,q.get("phone"));
@@ -710,7 +739,7 @@ public class OnlineService {
         long booking=records.book(UUID.randomUUID(),selected.toLocalDate(),selected.toLocalTime(),customer,
             (String)q.get("customer_name"),(String)q.get("phone"),(String)q.get("address"),offer.quantities(),
             offer.prices(),Map.of(),customer==null?pl.nclean.crm.records.CustomerAcquisitionSource.normalize(source):"UNKNOWN",
-            "","Zgłoszenie online nr "+id+" · "+q.get("district"));
+            "","Zgłoszenie online nr "+id+" · "+q.get("district")+(discount ? " · rabat "+Offer.NEAR_DISCOUNT+"% za dzielnicę" : ""));
         db.update("UPDATE booking SET route_district_id=? WHERE id=?",q.get("district_id"),booking);
         db.update("UPDATE online_request SET state='ACCEPTED',booking_id=? WHERE id=?",booking,id);
         return booking;

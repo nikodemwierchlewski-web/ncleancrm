@@ -32,19 +32,24 @@ public class OnlineController {
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private BookingNotice bookingNotice;
 
-    /** @param site nazwy z cennika na nclean.pl i ile sztuk tej usługi znaczy jedna pozycja */
-    public record Option(long id,String label,Map<String,Integer> site){}
+    /**
+     * @param site nazwy z cennika na nclean.pl i ile sztuk tej usługi znaczy jedna pozycja
+     * @param price cena „od” za jednostkę, taka jak w cenniku na stronie
+     */
+    public record Option(long id,String label,String unit,String group,BigDecimal price,Map<String,Integer> site){}
     public record Window(String time,boolean free,boolean near){}
     public record Availability(int minutes,List<Window> slots,String suggested){}
 
-    // The CMS never needs customer records, pricing internals or the owner's calendar.
+    // The CMS never needs customer records or the owner's calendar. Prices are the published "from" ones.
     @GetMapping("/rezerwacja/kalendarz") @ResponseBody
     ResponseEntity<?> calendar(@RequestParam(required=false) Long service,@RequestParam(required=false) Long area,
                                @RequestParam(defaultValue="1") BigDecimal qty,@RequestParam Map<String,String> params){
         var response=ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Robots-Tag","noindex, nofollow");
         if(service==null && area==null){
-            var services=online.services().stream()
-                .map(s->new Option((Long)s.get("id"),s.get("name")+" · "+s.get("unit"),PickedServices.siteNames((String)s.get("name")))).toList();
+            var offered=online.services();
+            var names=offered.stream().map(s->(String)s.get("name")).collect(java.util.stream.Collectors.toSet());
+            var services=offered.stream().map(s->new Option((Long)s.get("id"),(String)s.get("name"),(String)s.get("unit"),(String)s.get("category"),
+                (BigDecimal)s.get("price"),PickedServices.siteNames((String)s.get("name"),names))).toList();
             var areas=WroclawAreas.options(calendar.districts());
             return response.body(Map.of("services",services,"areas",areas,"days",online.overview(),
                 "discount",Offer.NEAR_DISCOUNT,"demo",!publicForm));
@@ -65,7 +70,10 @@ public class OnlineController {
                 @RequestParam(defaultValue="1") BigDecimal qty,@RequestParam Map<String,String> params, Model m){
         m.addAttribute("demo",!publicForm);
         if(Boolean.TRUE.equals(m.getAttribute("submitted"))) return "online/form";
-        m.addAttribute("services",online.services());
+        var services=online.services();
+        m.addAttribute("services",services);
+        m.addAttribute("serviceGroups",services.stream().collect(java.util.stream.Collectors.groupingBy(s->(String)s.get("category"),
+            LinkedHashMap::new,java.util.stream.Collectors.toList())));
         m.addAttribute("discount",Offer.NEAR_DISCOUNT);
         m.addAttribute("areas",WroclawAreas.options(calendar.districts()));
         m.addAttribute("service",service);
@@ -82,6 +90,12 @@ public class OnlineController {
                     .forClient(LocalDateTime.now(BusinessDates.WARSAW),retry==null?null:retry.toString());
                 m.addAttribute("plan",plan);
                 m.addAttribute("chosen",chosen(service,qty,extras));
+                var price=online.price(service,qty,extras);
+                // Without a price in the catalogue the service is quoted individually.
+                if(price.lines().stream().allMatch(l->l.base().signum()>0)){
+                    m.addAttribute("price",price.total());
+                    m.addAttribute("nearPrice",price.nearby().total());
+                }
                 var days=new LinkedHashMap<LocalDate,List<OnlineService.Slot>>();
                 for(var slot:plan.slots()) days.computeIfAbsent(slot.time().toLocalDate(),k->new ArrayList<>()).add(slot);
                 m.addAttribute("days",days);
@@ -91,6 +105,9 @@ public class OnlineController {
                 if(requested!=null && !requested.equals("ask") && choice.isEmpty() && retry==null)
                     m.addAttribute("slotExpired",true);
                 m.addAttribute("suggestion",choice.orElse(null));
+                m.addAttribute("near",choice.isPresent() && plan.near(choice.get()));
+                // The hour was picked in the calendar a moment ago, so the form starts from the client's details.
+                m.addAttribute("picked",choice.isPresent() && requested!=null || "ask".equals(requested));
                 m.addAttribute("noSlots",free.isEmpty());
             }catch(IllegalArgumentException ex){m.addAttribute("error",ex.getMessage());}
         }
@@ -339,10 +356,10 @@ public class OnlineController {
     @PostMapping("/online/{id}")
     String decide(@PathVariable long id,@RequestParam String action,@RequestParam(required=false) LocalDateTime time,
                   @RequestParam(required=false) BigDecimal price,@RequestParam(required=false) Long customerChoice,@RequestParam(defaultValue="UNKNOWN") String source,
-                  @RequestParam(defaultValue="0") int revision,RedirectAttributes flash,Model model,HttpServletResponse response){
+                  @RequestParam(defaultValue="0") int revision,@RequestParam(defaultValue="false") boolean nearDiscount,RedirectAttributes flash,Model model,HttpServletResponse response){
         try{
             if(!Set.of("accept","decline").contains(action)) throw new IllegalArgumentException("Wybierz działanie.");
-            var booking=online.decide(id,action.equals("decline"),time,price,customerChoice,revision,source);
+            var booking=online.decide(id,action.equals("decline"),time,price,customerChoice,revision,source,nearDiscount);
             if(booking!=null)return "redirect:/work/"+booking;
             flash.addFlashAttribute("message","Odrzucono zgłoszenie. Możesz je przywrócić z archiwum.");
             flash.addFlashAttribute("noticeAt","reservations");

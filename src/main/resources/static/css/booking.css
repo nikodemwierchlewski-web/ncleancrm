@@ -38,12 +38,18 @@ button:disabled {opacity:.75;cursor:wait}
 summary {min-height:2.75rem;padding:.6rem 0;color:var(--deep);font-weight:600;cursor:pointer}
 form details {margin-top:.4rem}
 .choice {padding-block:.4rem}
-.choice>summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none;color:var(--ink);font-weight:700}
-.choice>summary::-webkit-details-marker {display:none}
-.choice>summary span:last-child {color:var(--deep);text-decoration:underline;text-underline-offset:.18em}
+.choice>summary,.when>summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none;color:var(--ink);font-weight:700}
+.choice>summary::-webkit-details-marker,.when>summary::-webkit-details-marker {display:none}
+.choice>summary span:last-child,.when>summary span:last-child {color:var(--deep);text-decoration:underline;text-underline-offset:.18em}
 .choice>summary small {display:block;color:var(--soft);font-weight:400}
 .choice form {margin:0;padding:0 0 1rem;border:0}
 #terminy h2:not(:first-of-type) {margin-top:2rem}
+.when {margin-top:0}
+.when>summary span:first-child::first-letter {text-transform:uppercase}
+.when[open] {margin-bottom:1rem}
+#terminy .price + h2 {margin-top:1.5rem}
+.price {margin-top:1rem}
+.price strong {font-size:1.25rem}
 .hint,.note {color:var(--soft);font-size:.925rem;line-height:1.5}
 .slots {display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr));gap:.5rem;margin-top:1rem}
 .slots b {grid-column:1/-1}

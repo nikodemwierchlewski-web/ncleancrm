@@ -12,8 +12,16 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
   if (!form) return;
   const day = form.querySelector('#day');
   const photo = form.elements.photo;
+  const when = form.querySelector('[data-when]');
   function refresh() {
-    photo.required = form.elements.slot.value !== 'ask';
+    const slot = form.elements.slot.value;
+    photo.required = slot !== 'ask';
+    if (when) when.textContent = photo.required
+      ? new Date(slot.slice(0, 10) + 'T12:00').toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + slot.slice(11, 16)
+      : 'Zapytam o inny termin';
+    // Cena z rabatem należy do dnia, a pytanie bez godziny nie ma jeszcze dnia.
+    const near = photo.required && Boolean(form.querySelector(`[data-date="${slot.slice(0, 10)}"] .deal`));
+    for (const cost of form.querySelectorAll('[data-cost]')) cost.hidden = (cost.dataset.cost === 'near') !== near;
     form.elements.address.required = photo.required;
     photo.setCustomValidity(photo.files[0]?.size > 15 * 1024 * 1024 ? 'To zdjęcie jest za duże. Wybierz mniejsze albo zrób zrzut ekranu tego zdjęcia.' : '');
   }

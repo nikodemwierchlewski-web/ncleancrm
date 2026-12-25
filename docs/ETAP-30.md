@@ -16,6 +16,8 @@ Zrobione w kodzie, bez publikacji. Migracja V39.
 
 ## Różnice, które zostają
 
+Od V41 już ich nie ma, zob. [etap 44](ETAP-44.md). Tabela pokazuje stan z etapu 30.
+
 Ceny na stronie są „od”, a w CRM są ceny proponowane. Można je zmienić w Ustawienia → Cennik i chemia.
 
 | Usługa | Strona | CRM na start |

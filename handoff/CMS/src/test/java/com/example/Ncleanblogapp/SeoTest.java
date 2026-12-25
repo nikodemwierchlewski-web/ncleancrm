@@ -424,6 +424,10 @@ class SeoTest {
         assertTrue(found.contains("noindex, follow"));
     }
 
+    @Test void browsersFindTheIconUnderTheUsualAddress() throws Exception {
+        mvc.perform(get("/favicon.ico")).andExpect(status().isOk()).andExpect(result->assertTrue(result.getResponse().getContentAsByteArray().length>1000));
+    }
+
     @Test void postHasOneHeadingAndNoOwnerControls() throws Exception {
         var post=new Post();
         var author=new Account();
@@ -445,6 +449,10 @@ class SeoTest {
         assertEquals(1,html.split("<h1",-1).length-1);
         assertTrue(html.contains("<h2 class=\"a\">Treść</h2><p>Tekst</p>"));
         assertTrue(html.contains("<title>Tytuł w Google | NCLEAN</title>"),html);
+        // Google ucina tytuł po ok. 60 znakach. Nazwę firmy pokazuje osobno, więc ona odpada pierwsza.
+        String full="Domowe sposoby na plamy na kanapie: co działa, a co szkodzi";
+        post.setHtmlTitle(full);
+        assertTrue(mvc.perform(get("/blog/wpis")).andReturn().getResponse().getContentAsString().contains("<title>"+full+"</title>"));
         assertTrue(html.contains("property=\"og:image\" content=\"https://nclean.pl/uploads/mini/800/a%20b.jpg\""),html);
         assertFalse(html.contains("Tagi:"));
         assertTrue(html.contains("/uploads/mini/320/a.jpg"));

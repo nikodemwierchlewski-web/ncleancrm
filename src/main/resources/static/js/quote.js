@@ -83,18 +83,50 @@ for(const button of document.querySelectorAll('[data-use-address]')){
   });
 }
 
+// The district discount belongs to a day, so the choice appears together with such a day.
+for(const row of document.querySelectorAll('[data-near-discount]')){
+  const select=row.closest('form').elements.time,field=row.querySelector('input');
+  const update=()=>{
+    row.hidden=field.disabled=!select.selectedOptions[0]?.dataset.near;
+  };
+  select.addEventListener('change',update);
+  update();
+}
+
 for(const panel of document.querySelectorAll('[data-proposal]')){
   const select=panel.closest('article').querySelector('select[name=time]');
   if(!select)continue;
   const text=panel.querySelector('textarea');
+  const sms=panel.parentElement.querySelector('[data-quote-sms]');
+  const discount=select.form.querySelector('[data-near-discount] input');
+  const price=select.form.elements.price;
+  // Before a quote is saved there is one service, and its price per unit can still be typed next to the date.
+  const amounts=()=>{
+    const unit=Math.round(Number(price.value.replace(',','.'))*100),count=Number(price.dataset.quantity);
+    return [unit,unit-Math.round(unit*Number(price.dataset.discount)/100)]
+      .map(cents=>(Math.round(cents*count)/100).toFixed(2).replace('.',',')+' zł');
+  };
   const update=()=>{
+    const near=discount && !discount.disabled && discount.checked && text.dataset.nearSummary;
+    let summary=near || text.dataset.summary,plain=text.defaultValue;
+    if(price && price.value && price.validity.valid){
+      const [full,lower]=amounts(),write=(words,sum)=>words.replace(/\d+,\d\d zł/g,sum);
+      summary=write(summary,near?lower:full);
+      plain=write(plain,full);
+      const row=discount?.closest('label');
+      if(row)row.querySelector('[data-near-amount]').textContent=lower;
+      if(row)row.querySelector('[data-full-amount]').textContent=full;
+    }
     text.value=select.value
-      ? text.dataset.summary+'\nProponowany termin · '+select.options[select.selectedIndex].textContent+
+      ? summary+'\nProponowany termin · '+select.options[select.selectedIndex].textContent+
         '. Czy odpowiadają Państwu cena i termin? Wizytę potwierdzimy osobno.'
-      : text.defaultValue;
+      : plain;
     panel.querySelector('[role=status]').textContent='';
+    if(sms)sms.href=sms.href.replace(/(\?&body=).*/,(_,start)=>start+encodeURIComponent(text.value));
   };
   select.addEventListener('change',update);
+  discount?.addEventListener('change',update);
+  price?.addEventListener('input',update);
   update();
 }
 

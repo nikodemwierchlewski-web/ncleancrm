@@ -10,7 +10,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** V39 adds only what is missing. It never touches prices set by the owner or saved visits. */
+/** V39 adds only what is missing and V41 replaces only example prices. Neither touches prices set by the owner or saved visits. */
 class WebsiteServicesPostgresIT {
     private static PostgreSQLContainer<?> pg;
 
@@ -21,12 +21,15 @@ class WebsiteServicesPostgresIT {
     @AfterAll static void stop(){ pg.stop(); }
 
     private static JdbcTemplate upgrade(String schema,Consumer<JdbcTemplate> before){
+        return upgrade(schema,"38","39",before);
+    }
+    private static JdbcTemplate upgrade(String schema,String from,String to,Consumer<JdbcTemplate> before){
         var ds=new DriverManagerDataSource(pg.getJdbcUrl()+(pg.getJdbcUrl().contains("?")?"&":"?")+"currentSchema="+schema,pg.getUsername(),pg.getPassword());
         var flyway=Flyway.configure().dataSource(ds).schemas(schema).defaultSchema(schema);
-        flyway.target("38").load().migrate();
+        flyway.target(from).load().migrate();
         var db=new JdbcTemplate(ds);
         before.accept(db);
-        flyway.target("39").load().migrate();
+        flyway.target(to).load().migrate();
         return db;
     }
     private static Map<String,BigDecimal> prices(JdbcTemplate db){
@@ -67,5 +70,37 @@ class WebsiteServicesPostgresIT {
             before.putAll(prices(old));
         });
         assertEquals(before,prices(db));
+    }
+
+    /** Clients see both price lists, so the catalogue starts from the prices on the prepared website pages. */
+    @Test void examplePricesBecomeTheOnesFromTheWebsite() throws Exception {
+        var db=upgrade("published","40","41",old->{});
+        var prices=prices(db);
+        var site=new HashMap<String,BigDecimal>();
+        for(String page:List.of("pranie-tapicerki-meblowej-wroclaw","pranie-tapicerki-samochodowej-wroclaw","pranie-dywanow-i-wykladzin-wroclaw","Polerowanie-reflektorow-wroclaw")){
+            var cards=java.util.regex.Pattern.compile("<h3[^>]*>([^<]+)</h3>(.*?)(?=<h3|\\z)",java.util.regex.Pattern.DOTALL)
+                .matcher(java.nio.file.Files.readString(java.nio.file.Path.of("handoff/CMS/content/"+page+".html")));
+            while(cards.find()){
+                var amount=java.util.regex.Pattern.compile("(?i)od (\\d+)(?: ?[–-] ?\\d+)? ?zł").matcher(cards.group(2).replace("&nbsp;"," "));
+                if(amount.find()) site.putIfAbsent(cards.group(1).strip(),new BigDecimal(amount.group(1)));
+            }
+        }
+        var pairs=Map.ofEntries(Map.entry("Kanapa / sofa","Pranie kanapy lub sofy 2/3 osobowej"),Map.entry("Narożnik","Narożnik mały"),
+            Map.entry("Narożnik duży","Narożnik duży"),Map.entry("Narożnik w kształcie U","Narożnik w kształcie U"),Map.entry("Fotel","Fotel"),
+            Map.entry("Krzesło tapicerowane","Krzesło tapicerowane"),Map.entry("Materac jednostronnie","Materac jednostronnie / dwustronnie"),
+            Map.entry("Fotel samochodowy","Pranie fotela samochodowego"));
+        pairs.forEach((service,card)->assertEquals(0,prices.get(service).compareTo(site.getOrDefault(card,BigDecimal.ZERO)),service+": "+prices.get(service)+" i "+site.get(card)));
+        assertEquals("150 180",db.queryForObject("SELECT string_agg(minutes::text,' ' ORDER BY price) FROM service_definition WHERE name LIKE 'Narożnik _%'",String.class));
+    }
+
+    @Test void ownerPricesAndSizesStay(){
+        var before=new LinkedHashMap<String,BigDecimal>();
+        var db=upgrade("priced","40","41",old->{
+            old.update("UPDATE service_definition SET price=price+1");
+            before.putAll(prices(old));
+        });
+        assertEquals(before,prices(db));
+        db=upgrade("sized","40","41",old->old.update("INSERT INTO service_definition(category_id,name,unit,price,minutes) SELECT id,'Duży narożnik','szt.',300,200 FROM service_category WHERE name='Tapicerka meblowa'"));
+        assertEquals(Set.of("Narożnik","Duży narożnik"),Set.copyOf(db.queryForList("SELECT name FROM service_definition WHERE name ~* 'narożnik'",String.class)));
     }
 }

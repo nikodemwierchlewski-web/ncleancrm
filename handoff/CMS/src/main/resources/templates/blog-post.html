@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
   <head>
-    <th:block th:replace="~{fragments/site.html :: headTags(${(post.htmlTitle ?: post.title) + ' | NCLEAN'}, ${post.htmlDescription}, ${'/blog/' + #uris.escapePathSegment(post.htmlUrl)}, ${post.imageFilePath == null ? null : '/uploads/mini/800/' + #uris.escapePathSegment(post.imageFilePath)})}"></th:block>
+    <th:block th:replace="~{fragments/site.html :: headTags(${(post.htmlTitle ?: post.title) + (#strings.length(post.htmlTitle ?: post.title) > 51 ? '' : ' | NCLEAN')}, ${post.htmlDescription}, ${'/blog/' + #uris.escapePathSegment(post.htmlUrl)}, ${post.imageFilePath == null ? null : '/uploads/mini/800/' + #uris.escapePathSegment(post.imageFilePath)})}"></th:block>
     <meta name="keywords" th:unless="${#strings.isEmpty(post.postTag)}" th:content="${post.postTag}" />
   </head>
   <body>

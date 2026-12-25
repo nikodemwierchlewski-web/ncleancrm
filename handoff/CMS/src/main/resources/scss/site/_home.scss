@@ -341,6 +341,11 @@
       border: 2px solid currentColor;
       border-radius: 10px;
       background: none;
+
+      &[aria-disabled="true"] {
+        opacity: 0.35;
+        cursor: default;
+      }
     }
   }
 }

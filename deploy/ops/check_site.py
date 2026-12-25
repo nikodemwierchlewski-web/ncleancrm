@@ -95,7 +95,7 @@ def check(base, with_content):
     prepared = json.loads(CONTENT.read_text(encoding='utf-8'))
     wanted = {'/wroclaw/' + page['url']: page for page in prepared}
     posts = json.loads((CONTENT.parent / 'posts.json').read_text(encoding='utf-8'))
-    wanted.update({'/blog/' + post['url']: {'title': post['after']['html_title'] + ' | NCLEAN'} for post in posts})
+    wanted.update({'/blog/' + post['url']: {'title': post['after']['html_title'] + (' | NCLEAN' if len(post['after']['html_title']) <= 51 else '')} for post in posts})
     phrases = json.loads((CONTENT.parent / 'zamiany.json').read_text(encoding='utf-8'))
     districts = ['/wroclaw/' + url for url in phrases['pages']]
     paths = ['/', '/cennik', '/blog'] + (list(wanted) if with_content else []) + districts
@@ -146,6 +146,14 @@ def check(base, with_content):
         missing = [name for name in items if f'>{name}</h3>' not in price_list]
         report('cennik ma ceny i formularz', 'data-od="' in price_list and 'class="contactForm"' in price_list and 'href="/cennik"' in home)
         report(f'cennik zgodny ze stronami usług ({len(items)})', not with_content or (items and not missing), ', '.join(missing[:5]))
+        # Kalendarz bierze ceny z CRM, a cennik z panelu strony. Różnicę usuwa właściciel, więc to uwaga, a nie błąd publikacji.
+        code, _, body = get(base + '/crm/rezerwacja/kalendarz')
+        if code == 200:
+            published = {name: float(price) for name, price in re.findall(r'data-nazwa="([^"]+)" data-od="([0-9.]+)"', price_list)}
+            differ = [f'{name}: kalendarz {service["price"] * pieces:g} zł, cennik {published[name]:g} zł' for service in json.loads(body)['services']
+                      for name, pieces in service.get('site', {}).items() if name in published and service.get('price') and abs(service['price'] * pieces - published[name]) > 0.005]
+            if differ:
+                print('UWAGA  inne ceny w kalendarzu niż w cenniku, popraw je w CRM albo w panelu: ' + '; '.join(differ))
         cut = [path for path, page in pages.items() if not page[2].rstrip().endswith(b'</html>')]
         report('strony wczytują się do końca', not cut, ', '.join(cut[:3]))
         report('bez obietnic o koronawirusie', not with_content or not re.search('koron|sars', home, re.I))

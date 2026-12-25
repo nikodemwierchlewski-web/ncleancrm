@@ -2,6 +2,8 @@ package pl.nclean.crm.ui;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -23,6 +25,19 @@ public final class PolishText {
     private static final Locale POLISH=Locale.forLanguageTag("pl");
     private static final DateTimeFormatter WEEKDAY=DateTimeFormatter.ofPattern("EEEE, d MMMM",POLISH);
     private static final DateTimeFormatter VISIT=DateTimeFormatter.ofPattern("EEEE, d MMMM, HH:mm",POLISH);
+
+    /** "120 zł" when there are no grosze. For prices on the public pages; accounts use zl. */
+    public String zlShort(BigDecimal value){
+        return value.stripTrailingZeros().scale()<=0 ? number(value,0,0)+HARD_SPACE+"zł" : zl(value);
+    }
+    /** A place on the map, without directions. */
+    public String map(String address){
+        return "https://www.google.com/maps/search/?api=1&query="+URLEncoder.encode(address,StandardCharsets.UTF_8);
+    }
+    /** Link that opens a ready message on the owner's phone. "?&body=" is read by both Android and iOS. */
+    public String sms(Object phone,String text){
+        return "sms:"+phone+"?&body="+URLEncoder.encode(text,StandardCharsets.UTF_8).replace("+","%20");
+    }
 
     /** Two decimals, or up to four when a unit price needs them. */
     public String zl(Object value){

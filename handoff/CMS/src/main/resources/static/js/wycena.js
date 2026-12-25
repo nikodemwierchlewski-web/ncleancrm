@@ -142,6 +142,8 @@
       sending = true;
       button.setAttribute('aria-disabled', 'true');
       button.textContent = 'Wysyłam…';
+      // Komunikat z poprzedniej próby nie dotyczy już tej wysyłki.
+      show('');
       const data = new FormData(form);
       data.set('message', text());
       if (window.ncleanZrodlo) data.set('origin', window.ncleanZrodlo);

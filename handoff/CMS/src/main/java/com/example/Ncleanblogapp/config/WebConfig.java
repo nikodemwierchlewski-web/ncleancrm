@@ -22,6 +22,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // Mapujemy URL /uploads/** na fizyczną ścieżkę w systemie plików
         registry.addResourceHandler("/uploads/**").addResourceLocations("file:uploads/").setCacheControl(MONTH);
+        // Przeglądarki i wyszukiwarki pytają o ten adres same, bez linku na stronie.
+        registry.addResourceHandler("/favicon.ico").addResourceLocations("classpath:/static/favicon/").setCacheControl(MONTH);
         // Adres pliku zawiera skrót treści, więc po wdrożeniu nikt nie zobaczy starego wyglądu z pamięci przeglądarki.
         for (String folder : new String[] {"css", "js", "font", "image", "favicon"}) {
             files(registry, folder, "/{hashed:.+-[0-9a-f]{32}[.][a-z0-9]+}", MONTH);
