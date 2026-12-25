@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VOLUME = 'ncleancrm-pc-data'
 # Nowa wersja dopisuje usługi ze strony i poprawia tylko nietknięte ustawienia początkowe.
 CHANGED = {'flyway_schema_history', 'service_definition'}
+# Tu nowa wersja może tylko coś dopisać. Stare wpisy zostają takie, jakie były.
+ADDED = {'service_category'}
 PAGES = ('/today', '/calendar', '/orders?list=true', '/customers', '/dashboard', '/costs', '/fuel', '/equipment',
          '/notes', '/callbacks', '/day-closeout', '/online', '/settings', '/settings/services', '/settings/costs',
          '/settings/data', '/more', '/export/orders.csv', '/export/customers.csv')
@@ -86,7 +88,7 @@ def main():
             kept = set(rows(after[table], columns))
             print('  zmiana w', table + ':', len(after[table]) - len(saved), 'nowych,',
                   [r for r in rows(saved, columns) if r not in kept][:5])
-            assert table in CHANGED, table
+            assert table in CHANGED or table in ADDED and set(rows(saved, columns)) <= kept, table
 
     def typed(action):
         # Te polecenia dwa razy pytają o hasło właściciela, więc potrzebują prawdziwego terminala.
