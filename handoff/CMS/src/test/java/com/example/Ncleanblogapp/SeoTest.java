@@ -42,6 +42,7 @@ class SeoTest {
     @BeforeEach void pagesKeepTheirRules() {
         when(pages.body(org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
         when(pages.published(org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
+        when(sections.company()).thenCallRealMethod();
     }
 
     @ParameterizedTest @CsvSource({
@@ -184,6 +185,32 @@ class SeoTest {
         assertFalse(html.contains("data-rabat"));
         assertTrue(html.contains("href=\"/?usluga=meble#Kontakt\"") && html.contains("href=\"/?usluga=auta#Kontakt\""),html);
         assertFalse(mvc.perform(get("/wroclaw/pranie-tapicerki-meblowej-wroclaw")).andReturn().getResponse().getContentAsString().contains("quoteBox"));
+    }
+
+    @Test void companyDetailsAppearOnlyWhenTheOwnerTurnsThemOn() throws Exception {
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        String name="PRZYKŁAD Jan Testowy", street="ul. Próbna 1/2", nip="1234563218";
+        for (boolean on : new boolean[]{false,true}) {
+            var saved=new NcleanHomeMostChoosed();
+            saved.setSectionBody("{\"name\":\""+name+"\",\"street\":\""+street+"\",\"city\":\"50-001 Wrocław\",\"nip\":\"123-456-32-18\",\"showName\":"+on+",\"showAddress\":"+on+",\"showNip\":"+on+"}");
+            when(sections.seedDataFind(CompanyDetails.SECTION)).thenReturn(Optional.of(saved));
+            String home=mvc.perform(get("/")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            String policy=mvc.perform(get("/polityka-prywatnosci")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            for (String detail : List.of(name,street,nip,"50-001")) {
+                assertEquals(on,home.contains(detail),detail);
+                assertEquals(on,policy.contains(detail),detail);
+            }
+            assertEquals(on,home.contains("\"streetAddress\":\""+street+"\""));
+            assertEquals(on,home.contains("\"legalName\"") && home.contains("\"taxID\""));
+            assertTrue(home.contains("\"addressLocality\":\"Wrocław\"") && policy.contains("Administratorem danych jest"));
+            assertEquals(!on,home.contains("maps?q=Wroc%C5%82aw&amp;output=embed"));
+        }
+        // Uszkodzony zapis niczego nie pokazuje i nie zatrzymuje strony.
+        var damaged=new NcleanHomeMostChoosed();
+        damaged.setSectionBody("{\"name\":");
+        when(sections.seedDataFind(CompanyDetails.SECTION)).thenReturn(Optional.of(damaged));
+        mvc.perform(get("/")).andExpect(status().isOk());
     }
 
     @Test void homeAndBlogHaveOneCanonicalAddress() throws Exception {
@@ -354,12 +381,18 @@ class SeoTest {
         var service=graph(mvc.perform(get(FURNITURE)).andReturn().getResponse().getContentAsString()).get(0);
         String offers=service.get("hasOfferCatalog").toString();
         assertTrue(offers.contains("Narożnik 3-osobowy") && offers.contains("\"minPrice\":250") && !offers.contains("Impregnacja") && !offers.contains("Suszenie"),offers);
-        String business=ServicePages.business();
+        String business=ServicePages.business(CompanyDetails.HIDDEN);
         assertTrue(business.contains("Sobótka") && business.contains("Kobierzyce") && business.contains("BLIK"),business);
     }
 
     static String card(String name,String note,String badge) {
         return "<div><h3>"+name+"</h3><p>"+note+"</p><div>"+badge+"</div></div>";
+    }
+
+    @Test void surchargeIsReadOnlyFromAPercentOfWashing() {
+        var items=ServicePages.priceList("<div class=\"nclean-price-grid\">"+card("Narożnik","Do 4,5 m.","Od 250 zł")+card("Suszenie","Dmuchawą.","+30% ceny prania")+card("Rabat","Stały.","10% taniej")+"</div>");
+        assertEquals(java.util.Arrays.asList(null,30,null),items.stream().map(ServicePages.PriceItem::percent).toList());
+        assertTrue(items.get(1).canPick() && items.get(1).from()==null);
     }
 
     @Test void priceListComesFromServicePages() throws Exception {

@@ -10,7 +10,7 @@ Stan: gotowe w kodzie, bez publikacji. Migracja V43, najbliższa wolna to V44.
 - Przysłał 20 zdjęć umytych aut.
 - Szampon: Optimum No Rinse, najwyżej do aut średnio zabrudzonych.
 - Myje tylko, gdy na dworze jest powyżej 15°C. Auto stoi w cieniu, żeby chemia nie zaschła.
-- Suszenie dmuchawą to opcja dodatkowa, +30%. Na stronie jest to 30% ceny prania, tak samo liczone jak impregnacja. Jest w cennikach mebli, kanap i auta oraz w pytaniach.
+- Suszenie dmuchawą to opcja dodatkowa, +30%. Na stronie jest to 30% ceny prania, tak samo liczone jak impregnacja. Jest w cennikach mebli, kanap i auta oraz w pytaniach. Wycena dolicza ją sama od [etapu 48](ETAP-48.md).
 - Mycie ma być na stronie głównej za reflektorami, a wszystkie kafelki i zdjęcia tej samej wielkości.
 
 To zastępuje zapisy z etapu 46: „cena nieznana”, „90 minut to szacunek” i „strona mycia nie ma zdjęć”.

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl">
+  <head th:replace="~{fragments/panel.html :: head('Firma')}"></head>
+  <body>
+    <th:block th:replace="~{fragments/panel.html :: top('firma')}"></th:block>
+    <main class="panel" id="tresc">
+      <div th:replace="~{fragments/panel.html :: alerts}"></div>
+      <h1>Dane firmy</h1>
+      <p>Zaznaczone dane widać w stopce, na mapie dojazdu, w polityce prywatności i w Google. Niezaznaczone zostają tylko tutaj.</p>
+      <p class="alert alert-danger" th:unless="${form.showName() and form.showAddress()}">Przepisy każą podać na stronie nazwę i adres firmy, bo zbiera dane z formularzy. Włącz je przed publikacją.</p>
+      <form class="panel-form" method="post" data-panel th:action="@{/manage/nclean/company}">
+        <div class="field">
+          <label for="name">Nazwa firmy</label>
+          <input type="text" id="name" name="name" maxlength="160" th:value="${form.name()}" aria-describedby="name-opis" />
+          <p class="hint" id="name-opis">Taka jak w CEIDG.</p>
+        </div>
+        <label class="panel-check"><input type="checkbox" name="showName" value="true" th:checked="${form.showName()}" /> Pokaż nazwę na stronie</label>
+        <div class="field">
+          <label for="street">Ulica i numer</label>
+          <input type="text" id="street" name="street" maxlength="160" th:value="${form.street()}" />
+        </div>
+        <div class="field">
+          <label for="city">Kod i miejscowość</label>
+          <input type="text" id="city" name="city" maxlength="160" placeholder="50-001 Wrocław" th:value="${form.city()}" />
+        </div>
+        <label class="panel-check"><input type="checkbox" name="showAddress" value="true" th:checked="${form.showAddress()}" /> Pokaż adres na stronie</label>
+        <div class="field">
+          <label for="nip">NIP</label>
+          <input type="text" id="nip" name="nip" inputmode="numeric" maxlength="20" th:value="${form.nip()}" />
+        </div>
+        <label class="panel-check"><input type="checkbox" name="showNip" value="true" th:checked="${form.showNip()}" /> Pokaż NIP na stronie</label>
+        <div class="panel-save"><button class="btn" type="submit">Zapisz</button></div>
+      </form>
+    </main>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
+  </body>
+</html>

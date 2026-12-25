@@ -36,6 +36,19 @@ class PanelSaveTest {
         }
     }
 
+    @Test void companyDetailsHaveOneRowAndMistakesChangeNothing() {
+        db.update("delete from nclean_home_most_choosed where section_name='daneFirmy'");
+        assertEquals(CompanyDetails.HIDDEN, sections.company());
+        sections.saveCompany(new CompanyDetails("PRZYKŁAD Jan Testowy", "ul. Próbna 1/2", "50-001 Wrocław", "123-456-32-18", false, false, false));
+        var shown = new CompanyDetails("PRZYKŁAD Jan Testowy", "ul. Próbna 1/2", "50-001 Wrocław", "1234563218", true, true, false);
+        sections.saveCompany(shown);
+        assertThrows(FormRejected.class, () -> sections.saveCompany(new CompanyDetails("", "", "", "1234563219", false, false, false)));
+        assertEquals(shown, sections.company());
+        assertEquals("ul. Próbna 1/2, 50-001 Wrocław", sections.company().place());
+        assertEquals(1, db.queryForObject("select count(*) from nclean_home_most_choosed where section_name='daneFirmy'", Integer.class));
+        db.update("delete from nclean_home_most_choosed where section_name='daneFirmy'");
+    }
+
     @TestConfiguration
     static class Photos {
         @Bean @Primary FileService testFiles() {
@@ -56,6 +69,7 @@ class PanelSaveTest {
     @Autowired NarcoDataRequestsHistoryService archive;
     @Autowired NarcoEmailClientsRepository mailingList;
     @org.springframework.test.context.bean.override.mockito.MockitoBean NcleanEmailService mail;
+    @Autowired NcleanHomeMostChoosedService sections;
     Account author;
 
     @Value("${spring.jpa.hibernate.ddl-auto}") String schema;

@@ -157,7 +157,7 @@
     mapButton.hidden = false;
     mapButton.addEventListener('click', () => {
       const map = document.createElement('iframe');
-      Object.assign(map, { title: 'NCLEAN na mapie Google', src: mapButton.dataset.mapa, allowFullscreen: true, tabIndex: 0 });
+      Object.assign(map, { title: 'Mapa Google', src: mapButton.dataset.mapa, allowFullscreen: true, tabIndex: 0 });
       mapButton.closest('.mapBox').replaceChildren(map);
       map.focus({ preventScroll: true });
     });

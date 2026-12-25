@@ -118,6 +118,16 @@ async function run(){
   await tick();
   assert.equal(off.one('#nc-picker').hidden,false);
   off.window.close();
+  // Dodatek, którego kalendarz nie liczy, jest nazwany przy cenie.
+  const extra=open();
+  overview.services[0].site={'Pranie kanapy':1};
+  extra.window.ncleanWybrane=[['Pranie kanapy',1],['Suszenie dmuchawą',1]];
+  extra.window.eval(script);
+  await tick();
+  assert.equal(extra.one('#nc-picker').elements.service.value,'1');
+  assert.match(extra.one('[data-note]').textContent,/nie obejmuje: Suszenie dmuchawą\./);
+  extra.window.close();
+  delete overview.services[0].site;
   console.log('PASS homepage, SEO, phone, contact form, visible days, discount, handoff and offline fallback');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

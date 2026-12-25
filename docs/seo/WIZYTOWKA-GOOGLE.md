@@ -7,7 +7,7 @@ Profil w Google i Mapach działa niezależnie od strony, więc te zmiany możesz
 - **Godziny świąteczne.** W „Godziny” znajdź godziny specjalne i ustaw 24, 25, 26 i 31 grudnia oraz 1 i 6 stycznia. Bez tego klient zobaczy zwykłe godziny.
 - **Adres strony.** Wpisz `https://nclean.pl/?utm_source=google&utm_medium=mapy`. Po publikacji nowej strony CRM pokaże, ile zapytań przyszło z Map.
 - **Udogodnienia.** Na profilu są „pętla indukcyjna” i „toaleta dla osób na wózkach”. Pracujesz u klienta, więc jeśli to nieprawda, odznacz je.
-- **Adres firmy.** Google każe ukryć adres, pod który klienci nie przyjeżdżają, i podać sam obszar działania. Jeśli nikt nie przyjeżdża na Wańkowicza, wyłącz pokazywanie adresu i wpisz Wrocław oraz okoliczne gminy, do których naprawdę jeździsz.
+- **Adres firmy.** Adres z ul. Wańkowicza jest nieaktualny, zmień go w profilu. Google może poprosić o ponowną weryfikację. Google każe też ukryć adres, pod który klienci nie przyjeżdżają, i podać sam obszar działania. Jeśli nikt do Ciebie nie przyjeżdża, wyłącz pokazywanie adresu i wpisz Wrocław oraz okoliczne gminy, do których naprawdę jeździsz.
 - **Nazwa.** Google dopuszcza tylko prawdziwą nazwę firmy, a za dopisane usługi lub miasto może zawiesić profil. Nie dodawaj do niej „Wrocław”. Jeśli na fakturach i samochodzie masz samo NCLEAN, bezpieczniej usunąć też „mobilne pranie tapicerki”.
 - **Obszar działania.** Wpisz: Wrocław, Smolec, Kąty Wrocławskie, Bielany Wrocławskie, Kobierzyce, Sobótka. To te same miejsca, które są na nowej stronie.
 - **Kategorie.** Główna zostaje. Dodatkowe wybierz z listy po wpisaniu „dywan”, „samochod”, „myjnia” i „sprzątanie”, tylko te, które robisz.

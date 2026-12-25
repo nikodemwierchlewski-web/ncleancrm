@@ -145,7 +145,7 @@ public class HomeController {
             "Mobilne pranie tapicerki samochodowej i meblowej we Wrocławiu, dojazd gratis: " + examples + ". Zamówienia od 150 zł.");
         model.addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS));
         model.addAttribute("loggedUser", request.getUserPrincipal());
-        model.addAttribute("structuredData", ServicePages.business());
+        model.addAttribute("structuredData", ServicePages.business(ncleanHomeMostChoosedService.company()));
         return "nclean";
     }
 

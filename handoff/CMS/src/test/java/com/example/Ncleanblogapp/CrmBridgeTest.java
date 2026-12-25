@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
-@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,ExcelController.class,NcleanHomePageAdmin.class,MyErrorController.class,FooterLinksAdvice.class,ThumbnailService.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,ExcelController.class,NcleanHomePageAdmin.class,CompanyController.class,MyErrorController.class,FooterLinksAdvice.class,ThumbnailService.class})
 class CrmBridgeTest {
     @Autowired MockMvc mvc;
     @MockitoBean AccountService accounts;
@@ -75,6 +75,7 @@ class CrmBridgeTest {
         return a;
     }
 
+    @org.junit.jupiter.api.BeforeEach void companyIsReadFromItsSection() { when(sections.company()).thenCallRealMethod(); }
     @Test void onlyActiveOwnerCanBorrowSession() throws Exception {
         owner();
         var session=new MockHttpSession();
@@ -446,6 +447,26 @@ class CrmBridgeTest {
         verify(offers).deleteOffer(7L);
         verify(pages).deleteNcleanAdditionalPage(7L);
         verify(clients).deleteEmailClient(7L);
+    }
+
+    @Test void ownerFillsInAndTurnsOnTheCompanyDetails() throws Exception {
+        owner();
+        String path="/manage/nclean/company";
+        mvc.perform(get(path)).andExpect(status().is3xxRedirection());
+        mvc.perform(get(path).cookie(cookie)).andExpect(status().isOk()).andExpect(content().string(containsString("Włącz je przed publikacją")));
+        mvc.perform(post(path).cookie(cookie).param("showNip","true")).andExpect(status().is3xxRedirection());
+        verify(sections,never()).saveCompany(any());
+        doCallRealMethod().when(sections).saveCompany(any());
+        // Pomyłka: wpisany tekst zostaje, a powód jest po polsku.
+        for (var wrong : java.util.Map.of("nip","1234563219","city","Wrocław").entrySet())
+            mvc.perform(post(path).cookie(cookie).with(csrf()).param("name","PRZYKŁAD Jan Testowy").param(wrong.getKey(),wrong.getValue()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("PRZYKŁAD Jan Testowy"))).andExpect(content().string(containsString("alert-danger\" role")));
+        mvc.perform(post(path).cookie(cookie).with(csrf()).param("showAddress","true"))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Najpierw wpisz ulicę")));
+        doNothing().when(sections).saveCompany(any());
+        mvc.perform(post(path).cookie(cookie).with(csrf()).param("name"," PRZYKŁAD  Jan Testowy ").param("nip","123-456-32-18").param("showNip","true"))
+            .andExpect(redirectedUrl(path));
+        verify(sections).saveCompany(new CompanyDetails("PRZYKŁAD Jan Testowy","","","1234563218",false,false,true));
     }
 
     @Test void siteSessionIsScopedAndFormsMatchTheirRows() throws Exception {

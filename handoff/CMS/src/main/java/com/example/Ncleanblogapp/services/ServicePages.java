@@ -105,6 +105,11 @@ public final class ServicePages {
 
     /** Pozycja cennika. Kwota from wchodzi do sumy. Bez kwoty pozycja jest do wyceny albo już w cenie. */
     public record PriceItem(String name, String note, String amount, java.math.BigDecimal from, String unit) {
+        /** Dopłata liczona od ceny prania z tego samego cennika, np. 30 dla „+30% ceny prania”. */
+        public Integer percent() {
+            var found = PERCENT.matcher(amount);
+            return found.lookingAt() ? Integer.valueOf(found.group(1)) : null;
+        }
         public boolean canPick() { return from != null || !amount.toLowerCase(Locale.ROOT).contains("w cenie"); }
     }
     public record PriceSection(ServicePage service, List<PriceItem> items) { }
@@ -113,6 +118,8 @@ public final class ServicePages {
     public static final List<ServicePage> PRICE_LIST = List.of(FURNITURE, CARS, CARPETS, HEADLIGHTS, WASH);
     private static final String NUMBER = "\\d[\\d ]*(?:,\\d{1,2})?";
     private static final java.util.regex.Pattern AMOUNT = java.util.regex.Pattern.compile("(" + NUMBER + ")(?: ?[–-] ?" + NUMBER + ")? ?zł");
+
+    private static final java.util.regex.Pattern PERCENT = java.util.regex.Pattern.compile("\\+ ?(\\d{1,3}) ?% ceny prania");
 
     /** Cały cennik ze strony usługi, z kart w .nclean-price-grid. Zmiana ceny w panelu zmienia też /cennik. */
     public static List<PriceItem> priceList(String body) {
@@ -159,12 +166,20 @@ public final class ServicePages {
             List.of(crumb(1, "NCLEAN", SITE + "/"), crumb(2, "Cennik", SITE + "/cennik")))));
     }
 
-    public static String business() {
+    /** Adres, nazwa firmy i NIP tylko wtedy, gdy właściciel je włączył w panelu. */
+    public static String business(CompanyDetails company) {
         Map<String, Object> data = map("@type", "LocalBusiness", "@id", BUSINESS, "name", "NCLEAN",
             "description", "Mobilne pranie tapicerki meblowej i samochodowej, dywanów i wykładzin, mycie aut bez wody z węża oraz polerowanie reflektorów. Przyjeżdżamy do klienta z własnym prądem i wodą.",
             "url", SITE + "/", "telephone", "+48696857244", "image", SITE + "/image/logoM.webp");
-        data.put("address", map("@type", "PostalAddress", "streetAddress", "Melchiora Wańkowicza 62",
-            "postalCode", "54-622", "addressLocality", "Wrocław", "addressCountry", "PL"));
+        Map<String, Object> address = map("@type", "PostalAddress", "addressLocality", "Wrocław", "addressCountry", "PL");
+        if (company.showAddress()) {
+            address.put("streetAddress", company.street());
+            address.put("postalCode", company.city().substring(0, 6));
+            address.put("addressLocality", company.city().substring(7));
+        }
+        data.put("address", address);
+        if (company.showName()) data.put("legalName", company.name());
+        if (company.showNip()) data.put("taxID", company.nip());
         data.put("areaServed", area());
         data.put("paymentAccepted", "BLIK");
         data.put("currenciesAccepted", "PLN");

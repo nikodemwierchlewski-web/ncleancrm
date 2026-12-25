@@ -105,7 +105,7 @@
   const COLORS=['#004aad','#1a7f3c','#d9480f','#9c36b5','#c2255c','#0b7285','#5c4400','#495057'];
   const DAY={weekday:'long',day:'numeric',month:'long'};
   const name=(date,format)=>new Date(date+'T12:00').toLocaleDateString('pl-PL',format);
-  let controller,catalog,fitting=null,chosen='',hour='',ready=false,loading=null,timer,applied='';
+  let controller,catalog,fitting=null,chosen='',hour='',ready=false,loading=null,timer,applied='',missing=[];
 
   async function get(query=''){
     controller?.abort();
@@ -150,6 +150,8 @@
   function drawNote(){
     const line=one('[data-note]');
     const notes=catalog.services.filter(item=>item.note && (String(item.id)===service.value || form.elements['extra_'+item.id]?.value>0)).map(item=>item.note);
+    // Np. suszenie w procentach. Strona dolicza je do wyceny, a kalendarz liczy same usługi.
+    if(missing.length)notes.push('Ta cena nie obejmuje: '+missing.join(', ')+'. Przypomnij o tym, gdy potwierdzimy termin.');
     line.hidden=!notes.length;
     line.textContent=notes.join(' ');
   }
@@ -291,12 +293,12 @@
       const cut=row.lastIndexOf('*');
       return [row.slice(0,cut),Number(row.slice(cut+1))];
     });
-    const counts=new Map();
+    const counts=new Map(),unknown=picks.filter(([name,count])=>count>0 && !catalog.services.some(item=>item.site?.[name])).map(([name])=>name);
     for(const [name,count] of picks)for(const item of catalog.services){
       const units=item.site?.[name];
       if(units && count>0)counts.set(item.id,Math.round(((counts.get(item.id)||0)+units*count)*100)/100);
     }
-    return {counts,town:window.ncleanOkolica||address.get('dzielnica')||''};
+    return {counts,unknown,town:window.ncleanOkolica||address.get('dzielnica')||''};
   }
   function lockMain(){
     one('[data-unit]').textContent=catalog.services.find(item=>String(item.id)===service.value)?.unit==='m²'?'Ile m²':'Ilość';
@@ -307,9 +309,10 @@
     }
   }
   function apply(){
-    const {counts,town}=known(),same=JSON.stringify([...counts])+town;
+    const {counts,unknown,town}=known(),same=JSON.stringify([...counts,unknown])+town;
     if(same===applied)return;
     applied=same;
+    missing=unknown;
     if(town && !area.value){
       const field=one('[data-location-hint] input');
       field.value=town;

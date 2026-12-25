@@ -128,9 +128,9 @@
           </p>
         </div>
         <div class="mapBox">
-          <p><strong>NCLEAN</strong><br />Melchiora Wańkowicza 62<br />54-622 Wrocław</p>
+          <p><strong>NCLEAN</strong><br /><th:block th:if="${company.showAddress()}">[[${company.street()}]]<br />[[${company.city()}]]</th:block><th:block th:unless="${company.showAddress()}">Przyjeżdżamy do Ciebie</th:block></p>
           <button type="button" class="btn btn--line" hidden
-            data-mapa="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2505.3966150303304!2d16.95014547689105!3d51.101142140300084!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x470fc3f69e3d69d5%3A0x674197298b2c8d2f!2sNCLEAN%20-%20mobilne%20pranie%20tapicerki!5e0!3m2!1spl!2spl!4v1773762249603!5m2!1spl!2spl">Pokaż mapę</button>
+            th:data-mapa="@{https://www.google.com/maps(q=${company.place()},output='embed')}">Pokaż mapę</button>
           <a href="https://www.google.com/maps?cid=7440394264077176111" target="_blank" rel="noopener">Otwórz w Mapach Google</a>
           <small>Po kliknięciu Google może zapisać swoje cookies.</small>
         </div>

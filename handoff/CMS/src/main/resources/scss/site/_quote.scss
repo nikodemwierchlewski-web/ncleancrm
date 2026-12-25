@@ -252,6 +252,26 @@
     display: none;
   }
 
+  // Dopłatę w procentach dodaje się raz, więc zamiast ilości jest „Usuń”.
+  .picked[data-procent] & {
+    :is(label, [data-zmiana="1"]) {
+      display: none;
+    }
+
+    [data-zmiana="-1"] {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      width: auto;
+      padding: 0 0.9rem 0 0.7rem;
+      font-weight: 700;
+
+      span {
+        display: inline;
+      }
+    }
+  }
+
   label {
     display: inline-flex;
     align-items: center;

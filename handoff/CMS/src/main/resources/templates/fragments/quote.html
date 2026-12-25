@@ -8,14 +8,14 @@
 </div>
 
 <li class="priceRow" th:fragment="row(item, usluga, wybrane)" th:classappend="${wybrane} ? 'picked'"
-  th:data-nazwa="${item.canPick() ? item.name() : null}" th:data-od="${item.from()}" th:data-jednostka="${item.unit()}" th:data-usluga="${usluga}">
+  th:data-nazwa="${item.canPick() ? item.name() : null}" th:data-od="${item.from()}" th:data-procent="${item.percent()}" th:data-jednostka="${item.unit()}" th:data-usluga="${usluga}">
   <div>
     <h3 th:text="${item.name()}">Pozycja</h3>
     <p th:unless="${#strings.isEmpty(item.note())}" th:text="${item.note()}">Opis</p>
     <strong class="priceAmount" th:text="${item.amount()}">od 0 zł</strong>
   </div>
   <div class="priceQty" th:if="${item.canPick()}" th:classappend="${item.unit() == 'm²'} ? 'priceQty--area'">
-    <button type="button" data-zmiana="-1" th:attr="aria-label=|Mniej: ${item.name()}|"><i class="i i-minus"></i></button>
+    <button type="button" data-zmiana="-1" th:attr="aria-label=|${item.percent() == null ? 'Mniej' : 'Usuń'}: ${item.name()}|"><i class="i i-minus"></i><span th:if="${item.percent() != null}">Usuń</span></button>
     <label><span class="visually-hidden" th:text="|${item.name()}, ${item.unit() == 'm²' ? 'metry kwadratowe' : 'ile sztuk'}|">Ile sztuk</span>
       <input type="text" th:attr="inputmode=${item.unit() == 'm²' ? 'decimal' : 'numeric'}" th:value="${wybrane ? 1 : 0}" maxlength="6" autocomplete="off" /><span th:if="${item.unit() == 'm²'}" aria-hidden="true">m²</span></label>
     <button type="button" data-zmiana="1" th:attr="aria-label=|Dodaj: ${item.name()}|"><i class="i i-plus"></i><span>Dodaj</span></button>

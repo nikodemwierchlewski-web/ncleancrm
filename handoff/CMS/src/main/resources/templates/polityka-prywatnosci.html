@@ -13,7 +13,7 @@
 
       <h2>Kto odpowiada za dane</h2>
       <p>
-        Administratorem danych jest NCLEAN - Mobilne Pranie Tapicerki, ul. Melchiora Wańkowicza 62, 54-622 Wrocław, NIP 8993002651.
+        Administratorem danych jest <th:block th:if="${company.showName()}">[[${company.name()}]], właściciel marki </th:block>NCLEAN - Mobilne Pranie Tapicerki, [[${company.place()}]]<th:block th:if="${company.showNip()}">, NIP [[${company.nip()}]]</th:block>.
         W sprawie danych napisz na <a href="mailto:nicodetailingwroclaw@gmail.com">nicodetailingwroclaw@gmail.com</a>
         albo zadzwoń: <a href="tel:+48696857244">696 857 244</a>.
       </p>

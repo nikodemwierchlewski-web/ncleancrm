@@ -43,14 +43,24 @@
       const value = Number(row.querySelector('input').value.replace(/\s/g, '').replace(',', '.'));
       if (!(value > 0)) return 0;
       const precision = row.dataset.jednostka === 'm²' ? 100 : 1;
-      return Math.min(Math.round(value * precision) / precision, MOST);
+      // Dopłata w procentach jest jedna na całe zamówienie.
+      return Math.min(Math.round(value * precision) / precision, row.dataset.procent ? 1 : MOST);
+    }
+
+    // Procent liczymy od ceny prania z tego samego cennika. Skóry się nie pierze. Bez prania dopłata jest do wyceny.
+    function cost({ row, count }) {
+      const { od, procent, usluga } = row.dataset;
+      if (!procent) return count * Number(od || 0);
+      const washing = picked.filter(item => item.row.dataset.usluga === usluga && !/skór/i.test(item.row.dataset.nazwa))
+        .reduce((all, item) => all + item.count * Number(item.row.dataset.od || 0), 0);
+      return Math.round(washing * procent) / 100;
     }
 
     function update() {
       picked = rows.map(row => ({ row, count: amount(row) })).filter(item => item.count > 0);
       for (const row of rows) row.classList.toggle('picked', picked.some(item => item.row === row));
-      const sum = picked.reduce((all, { row, count }) => all + count * Number(row.dataset.od || 0), 0);
-      const open = picked.some(({ row }) => !row.dataset.od);
+      const sum = picked.reduce((all, item) => all + cost(item), 0);
+      const open = picked.some(item => !cost(item));
       // Mniejsze zamówienie kosztuje tyle, ile minimalne. Z pozycją do wyceny suma i tak jeszcze wzrośnie.
       const least = sum > 0 && sum < LEAST && !open;
       total = sum ? 'od ' + money(least ? LEAST : sum) + (open ? ' + wycena' : '') : 'Do wyceny';
@@ -61,10 +71,11 @@
         note.dataset.uwaga ||= note.textContent;
         note.textContent = least ? 'To minimalne zamówienie. Możesz dodać coś jeszcze.' : note.dataset.uwaga;
       }
-      list?.replaceChildren(...picked.map(({ row, count }) => {
+      list?.replaceChildren(...picked.map(item => {
+        const { row, count } = item, value = cost(item);
         const line = document.createElement('li'), price = document.createElement('strong');
-        line.append(`${row.dataset.nazwa} × ${pl(count)}${row.dataset.jednostka === 'm²' ? ' m²' : ''}`, price);
-        price.textContent = row.dataset.od ? 'od ' + money(count * Number(row.dataset.od)) : 'do wyceny';
+        line.append(row.dataset.nazwa + (row.dataset.procent ? `, +${row.dataset.procent}%` : ` × ${pl(count)}${row.dataset.jednostka === 'm²' ? ' m²' : ''}`), price);
+        price.textContent = value ? 'od ' + money(value) : 'do wyceny';
         return line;
       }));
       if (empty) empty.hidden = picked.length > 0;
@@ -124,6 +135,7 @@
       update();
       // Przycisk „mniej” znika razem z ilością, więc kursor przechodzi na „dodaj”.
       if (!amount(row)) row.querySelector('[data-zmiana="1"]').focus();
+      else if (row.dataset.procent) row.querySelector('[data-zmiana="-1"]').focus();
     });
     root.addEventListener('input', event => {
       if (event.target.closest('.priceQty')) update();

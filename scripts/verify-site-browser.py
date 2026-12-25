@@ -207,6 +207,25 @@ def price_list(screen):
     page.locator('.contactSent').wait_for()
     message = page.evaluate('sentForms.at(-1).message')
     screen.check('× 2,5 m²' in message and '× 2\n' in message, f'cennik: treść dla CRM: {message!r}')
+    # Dopłata w procentach: raz na zamówienie, od ceny prania z tego samego cennika. Bez prania jest do wyceny.
+    screen.open('/cennik')
+    option = page.locator('[data-procent]').first
+    if not option.count():
+        return
+    washing = page.locator(f'[data-usluga="{option.get_attribute("data-usluga")}"][data-od]').first
+    output = page.locator('[data-suma] output').first
+    option.locator('[data-zmiana="1"]').click()
+    screen.check(output.text_content() == 'Do wyceny', f'cennik: sama dopłata: „{output.text_content()}”')
+    screen.check(page.evaluate("document.activeElement.closest('[data-procent]') !== null"), 'cennik: po dodaniu dopłaty kursor ma zostać przy niej')
+    for _ in range(2):
+        washing.locator('[data-zmiana="1"]').click()
+    price = 2 * float(washing.get_attribute('data-od'))
+    expected = price * (1 + int(option.get_attribute('data-procent')) / 100)
+    got = float(re.sub(r'[^\d,]', '', output.text_content()).replace(',', '.'))
+    screen.check(got == round(expected, 2), f'cennik: z dopłatą „{output.text_content()}”, powinno być {expected}')
+    option.locator('[data-zmiana="-1"]').click()
+    got = float(re.sub(r'[^\d,]', '', output.text_content()).replace(',', '.'))
+    screen.check(got == price, f'cennik: po usunięciu dopłaty „{output.text_content()}”, powinno być {price}')
 
 
 def bottom_edge(screen):

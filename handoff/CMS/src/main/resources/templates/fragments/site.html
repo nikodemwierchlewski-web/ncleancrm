@@ -97,8 +97,8 @@
   <div class="footCols">
     <section class="footContact" aria-labelledby="footKontakt">
       <h2 id="footKontakt">Kontakt</h2>
-      <p>NCLEAN - Mobilne Pranie Tapicerki<br />NIP: 8993002651</p>
-      <p><a href="https://www.google.com/maps/search/Melchiora+Wa%C5%84kowicza+62,+54-622+Wroc%C5%82aw?entry=gmail&amp;source=g">Melchiora Wańkowicza 62, <span class="nowrap">54-622 Wrocław</span></a></p>
+      <p>NCLEAN - Mobilne Pranie Tapicerki<th:block th:if="${company.showName()}"><br />[[${company.name()}]]</th:block><th:block th:if="${company.showNip()}"><br />NIP: [[${company.nip()}]]</th:block></p>
+      <p th:if="${company.showAddress()}"><a th:href="@{https://www.google.com/maps/search/(api=1,query=${company.address()})}">[[${company.street()}]], <span class="nowrap">[[${company.city()}]]</span></a></p>
       <p>Godziny pracy:<br />Poniedziałek–sobota: 9:00–20:00<br />Niedziela: 9:00–17:00</p>
       <ul>
         <li><a href="tel:+48696857244"><i class="i i-phone"></i>+48 696 857 244</a></li>

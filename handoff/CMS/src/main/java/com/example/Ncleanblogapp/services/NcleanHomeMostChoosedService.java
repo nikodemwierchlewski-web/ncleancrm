@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tekst zapasowy strony głównej. Widać go tylko wtedy, gdy żadna podstrona usługi nie ma cen. */
+/** Tekst zapasowy strony głównej, widoczny tylko wtedy, gdy żadna podstrona usługi nie ma cen, oraz dane firmy. */
 @Service
 @RequiredArgsConstructor
 public class NcleanHomeMostChoosedService {
@@ -24,6 +24,20 @@ public class NcleanHomeMostChoosedService {
 
     @Transactional
     public void createNcleanHomeSection(NcleanHomeMostChoosed section) {
+        sections.save(section);
+    }
+
+    /** Dane firmy leżą w tej samej tabeli, więc wdrożenie nie zmienia bazy. */
+    public CompanyDetails company() {
+        return seedDataFind(CompanyDetails.SECTION).map(section -> CompanyDetails.read(section.getSectionBody())).orElse(CompanyDetails.HIDDEN);
+    }
+
+    @Transactional
+    public void saveCompany(CompanyDetails company) {
+        company.check();
+        var section = seedDataFind(CompanyDetails.SECTION).orElseGet(NcleanHomeMostChoosed::new);
+        section.setSectionName(CompanyDetails.SECTION);
+        section.setSectionBody(company.saved());
         sections.save(section);
     }
 

@@ -67,6 +67,7 @@ class Stage7hIT {
         page.setDocumentUrl("test");
         when(pages.all()).thenReturn(java.util.List.of(page));
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        when(sections.company()).thenCallRealMethod();
         when(repository.findAll(any(Pageable.class))).thenReturn(Page.empty());
         System.out.println("READY-7H");
         for (int i=0;i<600&&!java.nio.file.Files.exists(java.nio.file.Path.of("target/stop7h"));i++) Thread.sleep(1000);

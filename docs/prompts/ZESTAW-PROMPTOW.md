@@ -11,7 +11,7 @@ Informacje oznaczone „do ustalenia” wymagają odpowiedzi właściciela. Nie 
 ### Firma
 
 - ncLEAN (dawniej NicoDetailing): usługi z dojazdem do klienta. Pranie tapicerki meblowej i samochodowej, dywanów i wykładzin, polerowanie reflektorów, ozonowanie, sprzątanie mieszkań i biur, kabiny ciężarówek.
-- Obszar: cały Wrocław i okolice. Baza: ul. Melchiora Wańkowicza 62. Strona obiecuje bezpłatny dojazd w obrębie miasta.
+- Obszar: cały Wrocław i okolice. Adres firmy jest w panelu strony, zakładka „Firma”, nie w kodzie. Strona obiecuje bezpłatny dojazd w obrębie miasta.
 - Klienci: prywatni oraz firmy (biura, przedszkola, floty). Firmy mają wycenę indywidualną.
 - Przebieg rozmowy z klientem: telefon lub zdjęcie → orientacyjna wycena → termin → ustalenie dojazdu (piętro, winda, klatka, domofon, parking, garaż) → praca → zdjęcia przed i po.
 - Meble: potrzebny prąd i ciepła woda klienta. Auto i reflektory: bez prądu i wody klienta. Reflektory: praca tylko bez opadów.
