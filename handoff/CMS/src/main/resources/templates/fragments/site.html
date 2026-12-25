@@ -44,6 +44,7 @@
         <li th:if="${mattressesPage}"><a th:href="@{/wroclaw/pranie-materacy-wroclaw}">Materace</a></li>
         <li th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">Dywany i wykładziny</a></li>
         <li><a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Reflektory</a></li>
+        <li th:if="${paintPage}"><a th:href="@{/wroclaw/polerowanie-lakieru-wroclaw}">Polerowanie lakieru</a></li>
       </ul>
       <a class="nav-link" th:href="@{/cennik}" th:attr="aria-current=${tu == 'cennik' ? 'page' : null}">Cennik</a>
       <a class="nav-link" th:href="@{'/#ONas'}">O nas</a>
@@ -83,6 +84,7 @@
     <li th:if="${mattressesPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-materacy-wroclaw}"><strong>Pranie materacy</strong> Z jednej lub z obu stron.</a></li>
     <li th:if="${carpetsPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}"><strong>Pranie dywanów i wykładzin</strong> W domu, biurze i lokalu.</a></li>
     <li><a class="linkCard" th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}"><strong>Polerowanie reflektorów</strong> Matowe i żółte lampy bez wymiany.</a></li>
+    <li th:if="${paintPage}"><a class="linkCard" th:href="@{/wroclaw/polerowanie-lakieru-wroclaw}"><strong>Polerowanie lakieru</strong> Jeden etap lub korekta, w Twoim garażu.</a></li>
     <li><a class="linkCard" th:href="@{/cennik}"><strong>Cały cennik</strong> Dodaj, co mamy wyczyścić, i zobacz sumę.</a></li>
   </ul>
 </section>
@@ -119,6 +121,7 @@
         <li><a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">Czyszczenie samochodu</a></li>
         <li th:if="${washPage}"><a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">Mobilne mycie samochodu</a></li>
         <li><a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerowanie reflektorów</a></li>
+        <li th:if="${paintPage}"><a th:href="@{/wroclaw/polerowanie-lakieru-wroclaw}">Polerowanie lakieru</a></li>
         <li><a th:href="${carpetsPage} ? '/wroclaw/pranie-dywanow-i-wykladzin-wroclaw' : '/#pranie-dywanów-i-wykładzin'">Pranie dywanów i wykładzin</a></li>
         <li><a th:href="@{'/#ozonowanie'}">Ozonowanie</a></li>
         <li><a th:href="@{'/#sprzątanie-mieszkań-i-biur'}">Sprzątanie mieszkań i biur</a></li>

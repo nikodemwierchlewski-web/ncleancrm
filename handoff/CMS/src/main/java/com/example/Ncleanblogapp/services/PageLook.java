@@ -33,7 +33,8 @@ public final class PageLook {
     public record Look(String hero, String lead, String intro, String before, String after, boolean mistPrices, boolean mistGallery) { }
 
     private static final Pattern LABEL_SPLIT = Pattern.compile("\\s*[•·|]\\s*");
-    private static final Pattern WORD = Pattern.compile("\\p{L}+(?:-\\p{L}+)*");
+    /** Bez oznaczeń z cyfrą, np. „Q5” i „CX-5”: tam wielkie litery są częścią nazwy. */
+    private static final Pattern WORD = Pattern.compile("\\p{L}++(?:-\\p{L}++)*+(?!-?\\d)");
     /** Etykiety, które nic nie mówią ani klientowi, ani wyszukiwarce. */
     private static final Set<String> EMPTY_LABELS = Set.of("zakres usług", "proces czyszczenia", "korzyści dla klienta", "zobacz także", "nclean");
     private static final String EFFECT = "Efekt przed i po";

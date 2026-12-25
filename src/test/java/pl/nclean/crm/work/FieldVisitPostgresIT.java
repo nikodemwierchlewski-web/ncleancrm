@@ -471,7 +471,11 @@ class FieldVisitPostgresIT {
             .andExpect(jsonPath("$.services[0].unit").value("szt.")).andExpect(jsonPath("$.services[0].group").value("Tapicerka meblowa"))
             .andExpect(jsonPath("$.services[0].minutes").doesNotExist())
             .andExpect(jsonPath("$.days.length()").value(21)).andExpect(jsonPath("$.discount").value(10))
-            .andExpect(jsonPath("$.days[0].near").isArray());
+            .andExpect(jsonPath("$.days[0].near").isArray())
+            // Paint polishing is quoted first, so the client does not pick its hour here or in the plain form.
+            .andExpect(jsonPath("$.services[*].label",org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("Korekta lakieru"))))
+            .andExpect(jsonPath("$.quoted[0]").value("Korekta lakieru"));
+        mvc.perform(get(url).contextPath("/crm")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("lakieru"))));
         var data=mvc.perform(get(url+"/kalendarz"+query).contextPath("/crm"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.slots[0].rank").doesNotExist())
             .andExpect(jsonPath("$.minutes").value(90))

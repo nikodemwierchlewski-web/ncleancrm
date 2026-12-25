@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const script=fs.readFileSync(__dirname+'/../src/main/resources/static/js/nclean-calendar.js','utf8');
 const source=fs.readFileSync(process.argv[2],'utf8');
-const overview={discount:10,minimum:150,services:[{id:1,label:'Sofa',unit:'szt.',group:'Meble',price:120},{id:3,label:'Fotel',unit:'szt.',group:'Meble',price:70.5},
+const overview={discount:10,minimum:150,quoted:['Korekta lakieru'],services:[{id:1,label:'Sofa',unit:'szt.',group:'Meble',price:120},{id:3,label:'Fotel',unit:'szt.',group:'Meble',price:70.5},
     {id:4,label:'Dywan',unit:'m²',group:'Dywany',price:20},{id:6,label:'Pufa',unit:'szt.',group:'Dywany',price:0}],
   areas:[{id:2,label:'Krzyki',names:['krzyki','oltaszyn','jagodno']},{id:5,label:'Fabryczna',names:['fabryczna']}],
   days:[{date:'2027-01-04',near:[5],state:'open',hours:['08:00','09:00']},{date:'2027-01-05',near:[],state:'full',hours:[]},
@@ -121,11 +121,11 @@ async function run(){
   // Dodatek, którego kalendarz nie liczy, jest nazwany przy cenie.
   const extra=open();
   overview.services[0].site={'Pranie kanapy':1};
-  extra.window.ncleanWybrane=[['Pranie kanapy',1],['Suszenie dmuchawą',1]];
+  extra.window.ncleanWybrane=[['Pranie kanapy',1],['Suszenie dmuchawą',1],['Korekta lakieru',1]];
   extra.window.eval(script);
   await tick();
   assert.equal(extra.one('#nc-picker').elements.service.value,'1');
-  assert.match(extra.one('[data-note]').textContent,/nie obejmuje: Suszenie dmuchawą\./);
+  assert.match(extra.one('[data-note]').textContent,/nie obejmuje: Suszenie dmuchawą\..*„Korekta lakieru”: najpierw podamy cenę/);
   extra.window.close();
   delete overview.services[0].site;
   console.log('PASS homepage, SEO, phone, contact form, visible days, discount, handoff and offline fallback');

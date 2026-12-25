@@ -173,16 +173,6 @@
   background: #fff;
   overflow: hidden;
   scroll-margin-top: 6rem;
-
-  &--all {
-    grid-template-rows: none;
-    place-content: center;
-    justify-items: center;
-    gap: 1rem;
-    padding: 1rem;
-    background: var(--mist);
-    text-align: center;
-  }
 }
 
 .servicePhoto {

@@ -18,7 +18,7 @@ Profil w Google i Mapach działa niezależnie od strony, więc te zmiany możesz
 Bez linków, których Google zabrania, i bez cen, których w opisie nie zaleca. Mieści się w limicie 750 znaków.
 
 ```text
-NCLEAN to w pełni mobilne pranie tapicerki we Wrocławiu i okolicach, od Muchoboru po Ślężę. Przyjeżdżamy z własnym prądem i wodą. Na miejscu pierzemy kanapy, narożniki, fotele, krzesła, materace, dywany i wykładziny. Czyścimy wnętrza samochodów, myjemy auta z zewnątrz bez węża i bez spłukiwania, polerujemy reflektory i ozonujemy.
+NCLEAN to w pełni mobilne pranie tapicerki we Wrocławiu i okolicach, od Muchoboru po Ślężę. Przyjeżdżamy z własnym prądem i wodą. Na miejscu pierzemy kanapy, narożniki, fotele, krzesła, materace, dywany i wykładziny. Czyścimy wnętrza samochodów, myjemy auta z zewnątrz bez węża i bez spłukiwania, polerujemy reflektory i lakier, ozonujemy.
 Najpierw oglądamy materiał i plamy, potem dobieramy metodę. Mówimy wprost, gdy plamy nie da się usunąć całkowicie. Mamy polisę OC, wystawiamy faktury.
 Pracujemy dla osób prywatnych i firm: biur, przedszkoli i flot. Wyślij zdjęcie mebla lub auta, a podamy orientacyjną cenę i najbliższy termin.
 ```
@@ -105,6 +105,18 @@ Para zmatowiałych lub pożółkłych lamp. Trwa około 1–2 godzin, pod domem,
 Mycie auta średnio zabrudzonego pod domem, blokiem lub firmą, 150–250 zł. Około godziny, bez węża i spłukiwania. W cenie sealant ceramiczny na około 3 miesiące oraz nabłyszczenie opon i felg. Myjemy powyżej 15°C, auto stoi w cieniu.
 ```
 
+**Polerowanie lakieru, jeden etap** · od 800 zł
+
+```text
+Drobne rysy i zmatowienie, 800–1500 zł, wycena po zdjęciach lakieru. W cenie ceramika lub wosk. Przyjeżdżamy do garażu klienta, potrzebne jest gniazdko z prądem.
+```
+
+**Korekta lakieru** · od 1500 zł
+
+```text
+Polerowanie w kilku etapach, usuwa więcej rys, 1500–3000 zł, wycena po zdjęciach lakieru. W cenie ceramika lub wosk. Pracujemy w garażu klienta z dostępem do prądu.
+```
+
 **Impregnacja tapicerki** · bez ceny
 
 ```text
@@ -151,10 +163,16 @@ Barszcz albo wino na kanapie? Nie trzyj plamy. Odsącz ją papierowym ręcznikie
 Fotele, tylną kanapę, podłogę i dywaniki wypierzemy pod Twoim domem albo na firmowym parkingu. Nie potrzebujemy prądu ani wody. Nie każdą plamę da się usunąć całkowicie i mówimy o tym wprost. Wyślij zdjęcia wnętrza, a podamy orientacyjną cenę.
 ```
 
-**Mycie auta z dojazdem**, po publikacji nowej strony, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/mobilne-mycie-samochodu-wroclaw?utm_source=google&utm_medium=mapy`. Opublikuj ten wpis wiosną, zimą jest za chłodno. Dodaj zdjęcia z paczki `zdjecia-mycia.zip`, mają zamazane tablice.
+**Mycie auta z dojazdem**, po publikacji nowej strony, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/mobilne-mycie-samochodu-wroclaw?utm_source=google&utm_medium=mapy`. Opublikuj ten wpis wiosną, zimą jest za chłodno. Dodaj zdjęcia z paczki `zdjecia-aut.zip`, mają zamazane tablice.
 
 ```text
 Nie jedziesz na myjnię, to myjnia przyjeżdża do Ciebie. Myjemy auto z zewnątrz pod blokiem albo na parkingu firmy, bez węża, w około godzinę. Cena 150–250 zł, razem z sealantem ceramicznym na około 3 miesiące i nabłyszczeniem opon. Myjemy, gdy jest powyżej 15°C, a auto stoi w cieniu. Przy okazji wypierzemy tapicerkę i wypolerujemy reflektory.
+```
+
+**Polerowanie lakieru**, po publikacji nowej strony, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/polerowanie-lakieru-wroclaw?utm_source=google&utm_medium=mapy`. Najlepiej ze zdjęciem auta, które naprawdę polerowaliśmy.
+
+```text
+Polerowanie i korekta lakieru w Twoim garażu. Jeden etap usuwa drobne rysy i zmatowienie, 800–1500 zł. Korekta ma kilka etapów i usuwa więcej rys, 1500–3000 zł. Ceramika lub wosk w cenie. Potrzebujemy garażu i gniazdka. Wyślij zdjęcia lakieru, a podamy cenę i termin.
 ```
 
 **Pod Wrocławiem**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/pranie-tapicerki-okolice-wroclawia?utm_source=google&utm_medium=mapy`, też po publikacji.

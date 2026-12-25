@@ -19,15 +19,19 @@ public record HomeService(Offer offer, String name, String key, ServicePages.Ser
             page == null ? List.of() : ServicePages.prices(page.getPageBody()), SitePhotos.art(offer, photos));
     }
 
-    /** Kafelki w kolejności z panelu. Mycia auta w panelu nie ma: jego kafelek powstaje ze strony i stoi za reflektorami. */
-    public static List<HomeService> tiles(List<HomeService> services, NcleanAdditionalPages wash, Predicate<String> photos) {
-        if (wash == null || services.isEmpty()) return services;
-        var offer = new Offer();
-        offer.setOffcanvasOption("Mycie");
+    /** Kafelki w kolejności z panelu. Mycia auta i polerowania lakieru w panelu nie ma: ich kafelki powstają ze stron i stoją za reflektorami. */
+    public static List<HomeService> tiles(List<HomeService> services, Function<String, NcleanAdditionalPages> pages, Predicate<String> photos) {
+        if (services.isEmpty()) return services;
         var tiles = new java.util.ArrayList<>(services);
         int lamps = services.stream().map(HomeService::key).toList().indexOf(ServicePages.HEADLIGHTS.key());
-        tiles.add(lamps < 0 ? tiles.size() : lamps + 1, new HomeService(offer, ServicePages.WASH.name(), ServicePages.WASH.key(), ServicePages.WASH,
-            ServicePages.prices(wash.getPageBody()), SitePhotos.wash(photos)));
+        int next = lamps < 0 ? tiles.size() : lamps + 1;
+        for (var service : List.of(ServicePages.WASH, ServicePages.PAINT)) {
+            var page = pages.apply(service.slug());
+            if (page == null) continue;
+            var offer = new Offer();
+            offer.setOffcanvasOption(service.offer());
+            tiles.add(next++, new HomeService(offer, service.name(), service.key(), service, ServicePages.prices(page.getPageBody()), SitePhotos.art(service, photos)));
+        }
         return tiles;
     }
 }

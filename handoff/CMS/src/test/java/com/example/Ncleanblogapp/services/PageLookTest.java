@@ -77,6 +77,11 @@ class PageLookTest {
         assertFalse(PageLook.of(wash,"mycie",true,true).hero().contains("usluga=mycie"));
     }
 
+    @Test void carModelInACaptionKeepsItsCapitalLetter() throws Exception {
+        String paint=PageLook.of(Files.readString(Path.of("content/polerowanie-lakieru-wroclaw.html")),"lakier",false,true).toString();
+        assertTrue(paint.contains(">Czarne Audi A7<") && paint.contains(">Biały lakier, Audi Q5<"),paint);
+    }
+
     @Test void shortSentenceStaysUnderTheButtonsAndTheLongOneGoesLower() throws Exception {
         String cars=Files.readString(Path.of("content/pranie-tapicerki-samochodowej-wroclaw.html"));
         assertTrue(PageLook.of(cars,"auta",false,true).hero().contains("Nie potrzebujemy prądu ani wody."));

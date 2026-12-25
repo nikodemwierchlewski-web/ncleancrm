@@ -87,7 +87,8 @@
     </div>
   </details>
   <button type="submit" class="btn">Wyślij zapytanie</button>
-  <p class="orBook" th:if="${calendarEnabled}">Wolisz od razu wybrać godzinę? <a th:href="@{'/#nc-termin'}">Sprawdź termin</a></p>
+  <!--/* Polerowanie lakieru wyceniamy przed ustaleniem terminu, więc nie ma go w kalendarzu. */-->
+  <p class="orBook" th:if="${calendarEnabled} and *{offer} != 'Polerowanie lakieru'">Wolisz od razu wybrać godzinę? <a th:href="@{'/#nc-termin'}">Sprawdź termin</a></p>
   <p class="formNote">Danych użyjemy do odpowiedzi i wyceny. <a th:href="@{/polityka-prywatnosci}">Polityka prywatności</a></p>
 </form>
 

@@ -10,7 +10,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** V39 and V42 add only what is missing, V41, V42 and V43 replace only untouched prices. Neither touches prices set by the owner or saved visits. */
+/** V39, V42 and V44 add only what is missing, V41, V42 and V43 replace only untouched prices. Neither touches prices set by the owner or saved visits. */
 class WebsiteServicesPostgresIT {
     private static PostgreSQLContainer<?> pg;
 
@@ -110,6 +110,14 @@ class WebsiteServicesPostgresIT {
         assertEquals("150.00|60|3",upgrade("washprice","42","43",old->{}).queryForObject(wash,String.class));
         assertEquals("180.00|90|4",upgrade("washown","42","43",old->old.update("UPDATE service_definition SET price=180 WHERE name='Mycie samochodu z zewnątrz'")).queryForObject(wash,String.class));
         assertEquals("0.00|120|4",upgrade("washtime","42","43",old->old.update("UPDATE service_definition SET minutes=120 WHERE name='Mycie samochodu z zewnątrz'")).queryForObject(wash,String.class));
+    }
+
+    @Test void paintPolishingAppearsWithTheLowestWebsitePricesUnlessTheOwnerAlreadyHasIt(){
+        String paint="SELECT c.name||'|'||s.name||'|'||s.price||'|'||s.callback_months FROM service_definition s JOIN service_category c ON c.id=s.category_id WHERE s.name ~* 'lakier' ORDER BY s.price";
+        assertEquals(List.of("Polerowanie lakieru|Polerowanie lakieru, jeden etap|800.00|12","Polerowanie lakieru|Korekta lakieru|1500.00|12"),
+            upgrade("paint","43","44",old->{}).queryForList(paint,String.class));
+        assertEquals(List.of("Tapicerka samochodowa|Korekta lakieru auta|990.00|6"),upgrade("painted","43","44",
+            old->old.update("INSERT INTO service_definition(category_id,name,unit,price,minutes,removed_at) SELECT id,'Korekta lakieru auta','szt.',990,600,now() FROM service_category WHERE name='Tapicerka samochodowa'")).queryForList(paint,String.class));
     }
 
     @Test void ownerPricesAndSizesStay(){

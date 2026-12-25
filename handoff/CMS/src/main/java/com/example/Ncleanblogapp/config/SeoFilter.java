@@ -42,6 +42,7 @@ public class SeoFilter extends OncePerRequestFilter {
         ServicePages.SOFAS.slug(), FURNITURE,
         ServicePages.MATTRESSES.slug(), FURNITURE,
         ServicePages.WASH.slug(), CARS,
+        ServicePages.PAINT.slug(), HEADLIGHTS,
         ServicePages.SUBURBS, "/wroclaw/" + ServicePages.DISTRICTS);
 
     private static final Pattern TRAILING_SLASH = Pattern.compile("^(/(?:blog|wroclaw|uslugi|cennik)(?:/.*[^/])?)/+$");

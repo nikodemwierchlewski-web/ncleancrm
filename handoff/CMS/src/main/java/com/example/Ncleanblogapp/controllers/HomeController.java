@@ -69,6 +69,7 @@ public class HomeController {
         SERVICES.put("auta", "Pranie tapicerki samochodowej");
         SERVICES.put("mycie", "Mobilne mycie samochodu");
         SERVICES.put("reflektory", "Polerowanie reflektorów");
+        SERVICES.put("lakier", "Polerowanie lakieru");
         SERVICES.put("dywany", "Pranie dywanów i wykładzin");
         SERVICES.put("sprzatanie", "Sprzątanie mieszkań i biur");
         SERVICES.put("ozonowanie", "Ozonowanie");
@@ -134,7 +135,7 @@ public class HomeController {
         var services = offerService.getAllOffers().stream()
             .map(offer -> HomeService.of(offer, ncleanAdditionalPagesService::getAdditionalPageByDocumentUrl, fileService::has)).toList();
         model.addAttribute("homeServices", services).addAttribute("homeTiles", HomeService.tiles(services,
-            ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(ServicePages.WASH.slug()), fileService::has));
+            ncleanAdditionalPagesService::getAdditionalPageByDocumentUrl, fileService::has));
         model.addAttribute("pricesShown", services.stream().anyMatch(service -> !service.prices().isEmpty()));
         var pairs = SitePhotos.home(fileService::has);
         model.addAttribute("pairs", pairs).addAttribute("shareImage", SitePhotos.share(pairs, null, fileService::has));

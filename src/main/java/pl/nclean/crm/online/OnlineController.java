@@ -47,12 +47,12 @@ public class OnlineController {
                                @RequestParam(defaultValue="1") BigDecimal qty,@RequestParam Map<String,String> params){
         var response=ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Robots-Tag","noindex, nofollow");
         if(service==null && area==null){
-            var offered=online.services();
+            var offered=bookable();
             var names=offered.stream().map(s->(String)s.get("name")).collect(java.util.stream.Collectors.toSet());
             var services=offered.stream().map(s->new Option((Long)s.get("id"),(String)s.get("name"),(String)s.get("unit"),(String)s.get("category"),
                 (BigDecimal)s.get("price"),PickedServices.siteNames((String)s.get("name"),names),PickedServices.condition((String)s.get("name")))).toList();
             var areas=WroclawAreas.options(calendar.districts());
-            return response.body(Map.of("services",services,"areas",areas,"days",online.overview(),
+            return response.body(Map.of("services",services,"quoted",PickedServices.quotedNames(),"areas",areas,"days",online.overview(),
                 "discount",Offer.NEAR_DISCOUNT,"minimum",Offer.MINIMUM,"demo",!publicForm));
         }
         try{
@@ -71,7 +71,7 @@ public class OnlineController {
                 @RequestParam(defaultValue="1") BigDecimal qty,@RequestParam Map<String,String> params, Model m){
         m.addAttribute("demo",!publicForm);
         if(Boolean.TRUE.equals(m.getAttribute("submitted"))) return "online/form";
-        var services=online.services();
+        var services=bookable();
         m.addAttribute("services",services);
         m.addAttribute("serviceGroups",services.stream().collect(java.util.stream.Collectors.groupingBy(s->(String)s.get("category"),
             LinkedHashMap::new,java.util.stream.Collectors.toList())));
@@ -144,6 +144,10 @@ public class OnlineController {
         // Other websites and the owner checking their own page do not count.
         if((site==null || site.equals("same-origin")) && !request.isUserInRole("OWNER")) phones.add(Origin.parse(origin));
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+    /** Services whose hour the client can pick without asking for a price first. */
+    private List<Map<String,Object>> bookable(){
+        return online.services().stream().filter(s->!PickedServices.quotedFirst((String)s.get("name"))).toList();
     }
     /** "Narożnik × 2, Pranie wykładziny × 12 m²": the client sees in one line what the hours are for. */
     private String chosen(long service,BigDecimal qty,Map<Long,BigDecimal> extras){

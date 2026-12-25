@@ -42,12 +42,22 @@ record PickedServices(Map<String,BigDecimal> amounts,List<String> unmatched) {
         entry("Pranie dywanu z krótkim włosiem",new Match("Pranie dywanu",1)),
         entry("Pranie wykładziny",new Match("Pranie wykładziny",1)),
         entry("Polerowanie reflektorów",new Match("Polerowanie pary reflektorów",1)),
-        entry("Mycie samochodu z zewnątrz",new Match("Mycie samochodu z zewnątrz",1)));
+        entry("Mycie samochodu z zewnątrz",new Match("Mycie samochodu z zewnątrz",1)),
+        entry("Polerowanie lakieru, jeden etap",new Match("Polerowanie lakieru, jeden etap",1)),
+        entry("Korekta lakieru",new Match("Korekta lakieru",1)));
 
     /** What the client has to know before picking an hour. The same words are on the service page. */
     private static final Map<String,String> CONDITIONS=Map.of("Mycie samochodu z zewnątrz",
         "Auto myjemy, gdy na dworze jest powyżej 15°C. Musi stać w cieniu i być najwyżej średnio zabrudzone. Gdy będzie za chłodno, zaproponujemy inny termin.");
     static String condition(String service){return CONDITIONS.get(service);}
+
+    /** The price and the time depend on the paint, so the owner quotes first and the client does not pick an hour alone. */
+    private static final Set<String> QUOTED_FIRST=Set.of("Polerowanie lakieru, jeden etap","Korekta lakieru");
+    static boolean quotedFirst(String service){return QUOTED_FIRST.contains(service);}
+    /** Their website names, so the calendar can tell the client why they are missing. */
+    static List<String> quotedNames(){
+        return SERVICES.entrySet().stream().filter(e->quotedFirst(e.getValue().service())).map(Map.Entry::getKey).sorted().toList();
+    }
 
     /** Website names of one CRM service with their units, so the calendar on nclean.pl can start from the client's list. */
     static Map<String,Integer> siteNames(String service,Set<String> available){

@@ -20,7 +20,7 @@ public final class ServicePages {
         /** Nagłówek w „Jak pracujemy” na stronie głównej. Inne słowa niż na kafelku, bo klienci szukają też tych. */
         public String cleaning() { return CLEANING.get(key); }
     }
-    private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace", "kanapy", "Kanapy i narożniki", "mycie", "Mycie auta");
+    private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace", "kanapy", "Kanapy i narożniki", "mycie", "Mycie auta", "lakier", "Lakier");
     private static final Map<String, String> CLEANING = Map.of("meble", "Pranie kanap, narożników i foteli", "auta", "Czyszczenie samochodu w środku",
         "reflektory", "Regeneracja lamp samochodowych", "dywany", "Czyszczenie dywanów i wykładzin", "materac", "Czyszczenie materacy");
     public record Price(String name, String amount) { }
@@ -34,8 +34,10 @@ public final class ServicePages {
     public static final ServicePage SOFAS = new ServicePage("kanapy", "pranie-kanapy-i-naroznika-wroclaw", "Pranie kanapy i narożnika", FURNITURE.offer());
     /** Mycie z zewnątrz bez węża. Nie ma go w usługach z panelu, więc strona główna pokazuje je osobno. */
     public static final ServicePage WASH = new ServicePage("mycie", "mobilne-mycie-samochodu-wroclaw", "Mobilne mycie samochodu", "mobilne-mycie-samochodu");
+    /** Jedyna usługa, do której klient musi mieć garaż i prąd. Tak jak mycia nie ma jej w usługach z panelu. */
+    public static final ServicePage PAINT = new ServicePage("lakier", "polerowanie-lakieru-wroclaw", "Polerowanie lakieru", "polerowanie-lakieru");
     /** Meble przed kanapami: kafelek usługi prowadzi do pierwszej pasującej strony. */
-    private static final List<ServicePage> ALL = List.of(FURNITURE, SOFAS, CARS, WASH, HEADLIGHTS, CARPETS, MATTRESSES);
+    private static final List<ServicePage> ALL = List.of(FURNITURE, SOFAS, CARS, WASH, HEADLIGHTS, PAINT, CARPETS, MATTRESSES);
 
     private static final String SITE = "https://nclean.pl";
     private static final String BUSINESS = SITE + "/#firma";
@@ -115,7 +117,7 @@ public final class ServicePages {
     public record PriceSection(ServicePage service, List<PriceItem> items) { }
 
     /** Kolejność na stronie /cennik. Materace są w cenniku mebli. */
-    public static final List<ServicePage> PRICE_LIST = List.of(FURNITURE, CARS, CARPETS, HEADLIGHTS, WASH);
+    public static final List<ServicePage> PRICE_LIST = List.of(FURNITURE, CARS, CARPETS, HEADLIGHTS, WASH, PAINT);
     private static final String NUMBER = "\\d[\\d ]*(?:,\\d{1,2})?";
     private static final java.util.regex.Pattern AMOUNT = java.util.regex.Pattern.compile("(" + NUMBER + ")(?: ?[–-] ?" + NUMBER + ")? ?zł");
 
@@ -169,7 +171,7 @@ public final class ServicePages {
     /** Adres, nazwa firmy i NIP tylko wtedy, gdy właściciel je włączył w panelu. */
     public static String business(CompanyDetails company) {
         Map<String, Object> data = map("@type", "LocalBusiness", "@id", BUSINESS, "name", "NCLEAN",
-            "description", "Mobilne pranie tapicerki meblowej i samochodowej, dywanów i wykładzin, mycie aut bez wody z węża oraz polerowanie reflektorów. Przyjeżdżamy do klienta z własnym prądem i wodą.",
+            "description", "Mobilne pranie tapicerki meblowej i samochodowej, dywanów i wykładzin, mycie aut bez wody z węża oraz polerowanie reflektorów i lakieru. Przyjeżdżamy do klienta z własnym prądem i wodą.",
             "url", SITE + "/", "telephone", "+48696857244", "image", SITE + "/image/logoM.webp");
         Map<String, Object> address = map("@type", "PostalAddress", "addressLocality", "Wrocław", "addressCountry", "PL");
         if (company.showAddress()) {

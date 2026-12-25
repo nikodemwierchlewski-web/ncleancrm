@@ -72,7 +72,7 @@ python3 deploy/ops/seo_guard.py zapisz /root/google-przed.json
 Wybierz spokojną godzinę. Do końca nie edytuj strony w panelu.
 
 1. Świeża kopia CMS. Sprawdź jej sumy poleceniem `check`.
-2. CRM. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V43.
+2. CRM. Narzędzie samo robi kopię, podmienia program i sprawdza start. Migracje dochodzą do V44.
 
 ```bash
 crm_ops.py --config /etc/nclean-crm/ops.json update --jar CRM.jar --release WYDANIE --sha256 "$(sha256sum CRM.jar | cut -d' ' -f1)"
@@ -93,7 +93,7 @@ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/ops/strona-up
    Rezerwacje na stronie włącza `NCLEAN_CRM_CALENDAR=true`, po ustawieniu godzin w CRM. Razem z nimi włącz e-mail o nowej rezerwacji (`crm.booking.email` i skrzynka pocztowa), bo bez niego właściciel zobaczy ją dopiero po otwarciu CRM. Wyślij próbną rezerwację i sprawdź, czy e-mail przyszedł. Panel strony bez drugiego logowania opisuje `docs/integracja-blog.md`. Potrzebne są dwie zmienne strony: `NCLEAN_CRM_OWNER_ID` i `NCLEAN_CRM_SITE_ENABLED=true`. Bez drugiej właściciel po wejściu z CRM zobaczy tylko wpisy, bez usług, podstron i newslettera.
 6. Treść podstron i wpisów:
 
-Najpierw rozpakuj do `KATALOG_UPLOADS` paczkę `zdjecia-mycia.zip` od właściciela (6 zdjęć umytych aut). Nie ma jej w repozytorium. Bez niej pierwsze polecenie się zatrzyma i wypisze brakujące pliki.
+Najpierw rozpakuj do `KATALOG_UPLOADS` paczkę `zdjecia-aut.zip` od właściciela (12 zdjęć: 6 do strony mycia aut i 6 do polerowania lakieru). Nie ma jej w repozytorium. Bez niej pierwsze polecenie się zatrzyma i wypisze brakujące pliki.
 
 ```bash
 cms_content.py photos KATALOG_UPLOADS
@@ -189,7 +189,7 @@ Zawsze najmniejszy potrzebny krok. Kopii i starych baz nie kasuj.
 | Strona działa, ale po 14 lub 28 dniach wyraźnie traci w Google | Ustal, które adresy. Dla jednej podstrony lub wpisu cofnij treść, jak wyżej. Dla całej strony wróć do poprzedniego obrazu lub JAR, wtedy wraca też stary wygląd. |
 | Strona nie działa | Wróć do poprzedniego obrazu lub JAR. Baza strony zostaje. Kolejka jest dodatkową tabelą, której stara wersja nie używa. |
 | Zapytania nie dochodzą do CRM | `NCLEAN_CRM_CONTACTS=false`. Formularz znów działa tylko przez e-mail. Kolejki nie kasuj, CRM pobierze ją później. |
-| CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V43. |
+| CRM nie działa | `ln -sfn /opt/nclean-crm/releases/POPRZEDNIE /opt/nclean-crm/current` i `systemctl restart nclean-crm`. Baza zostaje w V44. |
 | Uszkodzone dane CRM albo strony | Powrót z kopii, niżej. |
 
 Sprawdzono powrót programu z V24 na bazę V41. Stara wersja działa i zapisuje, ale nie zna nowych źródeł klienta ani usuwania danych. To rozwiązanie na czas naprawy.
@@ -263,6 +263,6 @@ DELETE FROM email_clients WHERE lower(email)=lower('ADRES') OR right(regexp_repl
 
 ## 5. Po publikacji
 
-Sprawdź następnego dnia kopie obu baz, kolejkę zapytań i błędy 404 oraz 500 w proxy. W Search Console prześlij mapę strony i poproś o zindeksowanie strony głównej, trzech nowych stron (`/wroclaw/pranie-kanapy-i-naroznika-wroclaw`, `/wroclaw/mobilne-mycie-samochodu-wroclaw`, `/wroclaw/pranie-tapicerki-okolice-wroclawia`), pozostałych usług i `/cennik`.
+Sprawdź następnego dnia kopie obu baz, kolejkę zapytań i błędy 404 oraz 500 w proxy. W Search Console prześlij mapę strony i poproś o zindeksowanie strony głównej, czterech nowych stron (`/wroclaw/pranie-kanapy-i-naroznika-wroclaw`, `/wroclaw/mobilne-mycie-samochodu-wroclaw`, `/wroclaw/polerowanie-lakieru-wroclaw`, `/wroclaw/pranie-tapicerki-okolice-wroclawia`), pozostałych usług i `/cennik`.
 
 Po 7, 14 i 28 dniach uruchom `seo_guard.py porownaj` jeszcze raz i zajrzyj do „Skuteczności” w Search Console, osobno dla telefonu i komputera. Wahania w pierwszych tygodniach są normalne. Porównanie okresów ma sens po 28 dniach. Eksport z Search Console można sprawdzić poleceniem `seo_guard.py zapytania /root/google-przed.json EKSPORT.xlsx`. Pokaże zapytania, których słowa zeszły z widocznych miejsc. Pliku z eksportem nie wkładaj do repozytorium.

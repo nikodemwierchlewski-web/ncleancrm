@@ -52,5 +52,11 @@ class QuoteTest {
         assertFalse(window.describe());
         assertEquals("Mycie samochodu z zewnątrz",window.first().get(0).item().name());
         assertTrue(window.picked());
+        // Przy lakierze klient sam wybiera jeden etap albo korektę. Bez wybranej usługi lakieru nie ma wśród najczęstszych.
+        wash.add(new PriceSection(ServicePages.PAINT,List.of(item("Polerowanie lakieru, jeden etap","800–1500 zł",800),item("Korekta lakieru","1500–3000 zł",1500))));
+        window=Quote.window("lakier",wash,true);
+        assertEquals(List.of("Polerowanie lakieru, jeden etap","Korekta lakieru"),window.first().stream().map(row->row.item().name()).toList());
+        assertFalse(window.picked());
+        assertTrue(Quote.window(null,wash,false).first().stream().noneMatch(row->row.service()==ServicePages.PAINT));
     }
 }

@@ -7,7 +7,7 @@ Cześć! Nowa wersja nclean.pl i CRM jest gotowa do wgrania. Pomożesz mi z serw
 
 Kod: https://github.com/nikodemwierchlewski-web/ncleancrm
 Gałąź claude/etap-11, wersja 61b8d91855a7. Strona jest w katalogu handoff/CMS, CRM w głównym.
-Do tego paczka zdjecia-mycia.zip, wysyłam ją osobno. Instrukcja krok po kroku: deploy/PUBLIKACJA.md. Szczegóły serwera: deploy/ops/RUNBOOK.md.
+Do tego paczka zdjecia-aut.zip, wysyłam ją osobno. Instrukcja krok po kroku: deploy/PUBLIKACJA.md. Szczegóły serwera: deploy/ops/RUNBOOK.md.
 
 Zanim zaczniesz, napisz mi proszę:
 1. Jak działa teraz strona: Docker czy zwykły program Java? Gdzie leżą zdjęcia z bloga (katalog uploads)?

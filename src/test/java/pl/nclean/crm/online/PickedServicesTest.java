@@ -39,7 +39,7 @@ class PickedServicesTest {
     /** The website and this list use the same names. A renamed price would silently stop filling the quote. */
     @Test void everyPairIsOnThePreparedWebsitePages() throws Exception {
         var text=new StringBuilder();
-        for(String page:List.of("pranie-tapicerki-meblowej-wroclaw","pranie-tapicerki-samochodowej-wroclaw","pranie-dywanow-i-wykladzin-wroclaw","Polerowanie-reflektorow-wroclaw","mobilne-mycie-samochodu-wroclaw"))
+        for(String page:List.of("pranie-tapicerki-meblowej-wroclaw","pranie-tapicerki-samochodowej-wroclaw","pranie-dywanow-i-wykladzin-wroclaw","Polerowanie-reflektorow-wroclaw","mobilne-mycie-samochodu-wroclaw","polerowanie-lakieru-wroclaw"))
             text.append(Files.readString(Path.of("handoff/CMS/content/"+page+".html")));
         for(String name:PickedServices.SERVICES.keySet()) if(!name.equals("Narożnik mały")) assertTrue(text.toString().contains(">"+name+"</h3>"),name);
     }
@@ -48,5 +48,7 @@ class PickedServicesTest {
         assertTrue(PickedServices.condition("Mycie samochodu z zewnątrz").contains("powyżej 15°C"));
         assertTrue(PickedServices.SERVICES.containsKey("Mycie samochodu z zewnątrz"));
         assertNull(PickedServices.condition("Kanapa / sofa"));
+        // Every paint service from the website is quoted before an hour is picked.
+        for(String service:ALL) assertEquals(service.contains("lakier"),PickedServices.quotedFirst(service),service);
     }
 }

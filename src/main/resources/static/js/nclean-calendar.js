@@ -151,7 +151,10 @@
     const line=one('[data-note]');
     const notes=catalog.services.filter(item=>item.note && (String(item.id)===service.value || form.elements['extra_'+item.id]?.value>0)).map(item=>item.note);
     // Np. suszenie w procentach. Strona dolicza je do wyceny, a kalendarz liczy same usługi.
-    if(missing.length)notes.push('Ta cena nie obejmuje: '+missing.join(', ')+'. Przypomnij o tym, gdy potwierdzimy termin.');
+    const later=missing.filter(name=>catalog.quoted?.includes(name)),others=missing.filter(name=>!later.includes(name));
+    if(others.length)notes.push('Ta cena nie obejmuje: '+others.join(', ')+'. Przypomnij o tym, gdy potwierdzimy termin.');
+    // Np. korekta lakieru: w kalendarzu jej nie ma, bo czas zależy od wyceny.
+    if(later.length)notes.push(later.map(name=>'„'+name+'”').join(', ')+': najpierw podamy cenę, a potem razem ustalimy termin.');
     line.hidden=!notes.length;
     line.textContent=notes.join(' ');
   }

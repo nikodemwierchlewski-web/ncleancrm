@@ -38,9 +38,10 @@ public final class Quote {
         // Strona kanap i narożników: klient sam wybiera, co ma, więc nic nie jest zaznaczone z góry.
         add(OTHERS, "kanapy", null, ServicePages.FURNITURE, "", "kanap|sof|narożnik");
         add(OTHERS, "mycie", null, ServicePages.WASH, "", "^mycie samochodu");
+        add(OTHERS, "lakier", null, ServicePages.PAINT, "", "lakieru");
         add(OTHERS, "meble", null, ServicePages.FURNITURE, "", "kanap|sof|narożnik|^fotel|materac");
     }
-    private static final Pattern POPULAR = pattern("kanap|sof|narożnik (?:3|duży)|^fotel$|materac|komplet tapicerki|^polerowanie");
+    private static final Pattern POPULAR = pattern("kanap|sof|narożnik (?:3|duży)|^fotel$|materac|komplet tapicerki|^polerowanie reflektorów");
 
     private Quote() { }
 

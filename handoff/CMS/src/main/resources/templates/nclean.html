@@ -31,9 +31,8 @@
         <h2>Usługi i ceny</h2>
         <div class="services">
           <th:block th:each="service : ${homeTiles}"><article th:replace="~{fragments/service.html :: tile(${service})}"></article></th:block>
-          <!--/* Cennik zajmuje ostatnie pole, takie samo jak kafelki. */-->
-          <p class="service service--all"><a class="btn btn--line" th:href="@{/cennik}">Cały cennik</a> <span>Minimalne zamówienie: 150&nbsp;zł</span></p>
         </div>
+        <p class="allPrices"><a class="btn btn--line" th:href="@{/cennik}">Cały cennik</a> <span>Minimalne zamówienie: 150&nbsp;zł</span></p>
         <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
         <div th:if="${!pricesShown and mostChoosed != null and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
       </section>
@@ -113,7 +112,7 @@
             <a th:href="${mattressesPage} ? '/wroclaw/pranie-materacy-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca'">materace</a>,
             <th:block th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">dywany i wykładziny</a></th:block><th:block th:unless="${carpetsPage}">dywany i wykładziny</th:block>
             oraz <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">tapicerkę samochodową</a>.
-            <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerujemy też reflektory</a><th:block th:if="${washPage}"> i <a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">myjemy auta bez wody z węża</a></th:block>.
+            <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerujemy też reflektory</a><th:block th:if="${washPage}"> i <a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">myjemy auta bez wody z węża</a></th:block><th:block th:if="${paintPage}">, a w Twoim garażu <a th:href="@{/wroclaw/polerowanie-lakieru-wroclaw}">polerujemy lakier</a></th:block>.
           </p>
           <h3>Gdzie dojeżdżamy</h3>
           <p>

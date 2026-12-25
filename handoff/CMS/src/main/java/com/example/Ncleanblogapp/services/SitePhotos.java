@@ -51,7 +51,10 @@ public final class SitePhotos {
         "_SprzatanieMieszL.webp", new Art(null, null, "sprzatanie"),
         "_OzonowanieL.webp", new Art(null, null, "ozonowanie"));
 
-    private static final Art WASH = new Art("mobilne-mycie-samochodu-wroclaw-mazda-cx-5.jpg", "Czerwona Mazda CX-5 po mobilnym myciu", "mycie");
+    /** Kafelki usług, których nie ma w panelu. */
+    private static final Map<ServicePage, Art> TILES = Map.of(
+        ServicePages.WASH, new Art("mobilne-mycie-samochodu-wroclaw-mazda-cx-5.jpg", "Czerwona Mazda CX-5 po mobilnym myciu", "mycie"),
+        ServicePages.PAINT, new Art("lakier-samochodu-wroclaw-czarne-audi-a7.jpg", "Czarne Audi A7 w garażu, w lakierze odbijają się lampy", "lakier"));
 
     private static final Pattern PHOTO = Pattern.compile("/(?:uploads|images)/(?:mini/\\d+/)?([^\"'\\s/?#]+)");
 
@@ -97,9 +100,9 @@ public final class SitePhotos {
             .filter(path -> service != ServicePages.SOFAS || !NOT_SOFA.matcher(path).find()).toList();
     }
 
-    /** Mycia auta nie ma w panelu usług, więc jego kafelek ma zdjęcie z tej listy. */
-    public static Art wash(Predicate<String> exists) {
-        return exists.test(WASH.photo()) ? WASH : new Art(null, null, WASH.icon());
+    public static Art art(ServicePage service, Predicate<String> exists) {
+        Art art = TILES.get(service);
+        return exists.test(art.photo()) ? art : new Art(null, null, art.icon());
     }
 
     public static Art art(Offer offer, Predicate<String> exists) {

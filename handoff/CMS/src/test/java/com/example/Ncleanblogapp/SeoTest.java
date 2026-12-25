@@ -337,6 +337,7 @@ class SeoTest {
         for (String slug : List.of("pranie-kanapy-i-naroznika-wroclaw","pranie-materacy-wroclaw"))
             mvc.perform(get("/wroclaw/"+slug)).andExpect(status().isFound()).andExpect(header().string("Location",FURNITURE));
         mvc.perform(get("/wroclaw/mobilne-mycie-samochodu-wroclaw")).andExpect(status().isFound()).andExpect(header().string("Location","/wroclaw/pranie-tapicerki-samochodowej-wroclaw"));
+        mvc.perform(get("/wroclaw/polerowanie-lakieru-wroclaw")).andExpect(status().isFound()).andExpect(header().string("Location","/wroclaw/Polerowanie-reflektorow-wroclaw"));
         mvc.perform(get("/wroclaw/pranie-tapicerki-okolice-wroclawia")).andExpect(status().isFound()).andExpect(header().string("Location","/wroclaw/pranie-tapicerki-dzielnice-wroclawia"));
     }
 
@@ -358,7 +359,7 @@ class SeoTest {
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
         assertTrue(home.contains(wash) && home.contains(around),home);
         // Mycie stoi za reflektorami. Cena na kafelku jest z treści strony. Zdjęcie dopiero, gdy plik jest na dysku.
-        assertTrue(home.indexOf("id=\"polerowanie-reflektorów\"")>0 && home.indexOf("id=\"polerowanie-reflektorów\"")<home.indexOf("id=\"Mycie\"") && home.indexOf("id=\"Mycie\"")<home.indexOf("id=\"ozonowanie\""),home);
+        assertTrue(home.indexOf("id=\"polerowanie-reflektorów\"")>0 && home.indexOf("id=\"polerowanie-reflektorów\"")<home.indexOf("id=\"mobilne-mycie-samochodu\"") && home.indexOf("id=\"mobilne-mycie-samochodu\"")<home.indexOf("id=\"ozonowanie\""),home);
         assertTrue(home.contains("150–250 zł") && home.contains("i-mycie") && !home.contains("mazda-cx-5"),home);
         when(files.has(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
         home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
@@ -372,6 +373,36 @@ class SeoTest {
         assertTrue(offers.contains("Mycie samochodu z zewnątrz") && offers.contains("\"minPrice\":150") && !offers.contains("Sealant"),offers);
         String suburbs=mvc.perform(get("/wroclaw/pranie-tapicerki-okolice-wroclawia")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(suburbs.contains("Sobótka") && suburbs.contains("Koszt dojazdu podajemy"),suburbs);
+    }
+
+    @Test void paintPolishingHasItsTileAndSaysWhatTheClientNeeds() throws Exception {
+        String slug="polerowanie-lakieru-wroclaw", link="href=\"/wroclaw/"+slug+"\"";
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        when(offers.getAllOffers()).thenReturn(List.of(offer("polerowanie-reflektorów","POLEROWANIE REFLEKTORÓW"),offer("ozonowanie","OZONOWANIE")));
+        assertFalse(mvc.perform(get("/")).andReturn().getResponse().getContentAsString().contains(link));
+        for(String address:List.of(slug,"mobilne-mycie-samochodu-wroclaw")){
+            when(pages.exists(address)).thenReturn(true);
+            var page=page(address,"Usługa | NCLEAN");
+            page.setPageBody(java.nio.file.Files.readString(java.nio.file.Path.of("content/"+address+".html")));
+            when(pages.getAdditionalPageByDocumentUrl(address)).thenReturn(page);
+        }
+        String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        // Za myciem auta, z obiema cenami.
+        int tile=home.indexOf("id=\"polerowanie-lakieru\"");
+        assertTrue(home.indexOf("id=\"mobilne-mycie-samochodu\"")<tile && tile<home.indexOf("id=\"ozonowanie\""),home);
+        assertTrue(home.contains("800–1500 zł") && home.contains("1500–3000 zł") && home.contains("i-lakier"),home);
+
+        String paint=mvc.perform(get("/wroclaw/"+slug)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(paint.contains("/?usluga=lakier#Kontakt") && paint.contains("Potrzebujemy garażu i gniazdka z prądem"),paint);
+        String offers=graph(paint).get(0).get("hasOfferCatalog").toString();
+        assertTrue(offers.contains("\"minPrice\":800") && offers.contains("\"minPrice\":1500") && !offers.contains("Ceramika"),offers);
+        // Zdjęcia nie powtarzają się z tymi ze strony mycia.
+        var photo=java.util.regex.Pattern.compile("uploads/([^\"]+)");
+        var wash=photo.matcher(pages.getAdditionalPageByDocumentUrl("mobilne-mycie-samochodu-wroclaw").getPageBody()).results().map(found->found.group(1)).toList();
+        var own=photo.matcher(pages.getAdditionalPageByDocumentUrl(slug).getPageBody()).results().map(found->found.group(1)).toList();
+        assertEquals(6,own.stream().distinct().count());
+        assertTrue(java.util.Collections.disjoint(own,wash));
     }
 
     @Test void searchEnginesGetThePricesFromThePageAndTheWholeAreaOfWork() throws Exception {

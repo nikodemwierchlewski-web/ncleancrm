@@ -26,10 +26,10 @@ public class FooterLinksAdvice {
     @Value("${nclean.crm.calendar:false}")
     private boolean calendarEnabled;
 
-    /** Dane firmy, linki w stopce oraz do stron kanap, dywanów, materacy, mycia aut i okolic miasta, które istnieją dopiero po wgraniu ich treści. */
+    /** Dane firmy, linki w stopce oraz do stron kanap, dywanów, materacy, mycia aut, polerowania lakieru i okolic miasta, które istnieją dopiero po wgraniu ich treści. */
     @ModelAttribute
     public void links(HttpServletRequest request, Model model) {
-        boolean sofas = false, carpets = false, mattresses = false, wash = false, suburbs = false;
+        boolean sofas = false, carpets = false, mattresses = false, wash = false, paint = false, suburbs = false;
         List<NcleanAdditionalPagesDto> footer = List.of();
         CompanyDetails company = CompanyDetails.HIDDEN;
         Object error = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
@@ -40,6 +40,7 @@ public class FooterLinksAdvice {
                 carpets = ncleanAdditionalPagesService.exists(ServicePages.CARPETS.slug());
                 mattresses = ncleanAdditionalPagesService.exists(ServicePages.MATTRESSES.slug());
                 wash = ncleanAdditionalPagesService.exists(ServicePages.WASH.slug());
+                paint = ncleanAdditionalPagesService.exists(ServicePages.PAINT.slug());
                 suburbs = ncleanAdditionalPagesService.exists(ServicePages.SUBURBS);
                 footer = ncleanAdditionalPagesService.getPagesForFooter();
                 company = sections.company();
@@ -49,6 +50,6 @@ public class FooterLinksAdvice {
             }
         }
         model.addAttribute("calendarEnabled", calendarEnabled).addAttribute("sofasPage", sofas).addAttribute("carpetsPage", carpets).addAttribute("mattressesPage", mattresses)
-            .addAttribute("washPage", wash).addAttribute("suburbsPage", suburbs).addAttribute("footerLinks", footer).addAttribute("company", company);
+            .addAttribute("washPage", wash).addAttribute("paintPage", paint).addAttribute("suburbsPage", suburbs).addAttribute("footerLinks", footer).addAttribute("company", company);
     }
 }
