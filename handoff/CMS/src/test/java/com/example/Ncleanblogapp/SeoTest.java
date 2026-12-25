@@ -353,7 +353,7 @@ class SeoTest {
         when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(page);
         var service=graph(mvc.perform(get(FURNITURE)).andReturn().getResponse().getContentAsString()).get(0);
         String offers=service.get("hasOfferCatalog").toString();
-        assertTrue(offers.contains("Narożnik 3-osobowy") && offers.contains("\"minPrice\":250") && !offers.contains("Impregnacja"),offers);
+        assertTrue(offers.contains("Narożnik 3-osobowy") && offers.contains("\"minPrice\":250") && !offers.contains("Impregnacja") && !offers.contains("Suszenie"),offers);
         String business=ServicePages.business();
         assertTrue(business.contains("Sobótka") && business.contains("Kobierzyce") && business.contains("BLIK"),business);
     }

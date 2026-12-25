@@ -10,6 +10,7 @@ Stan: gotowe w kodzie, bez publikacji. Migracja V43, najbliższa wolna to V44.
 - Przysłał 20 zdjęć umytych aut.
 - Szampon: Optimum No Rinse, najwyżej do aut średnio zabrudzonych.
 - Myje tylko, gdy na dworze jest powyżej 15°C. Auto stoi w cieniu, żeby chemia nie zaschła.
+- Suszenie dmuchawą to opcja dodatkowa, +30%. Na stronie jest to 30% ceny prania, tak samo liczone jak impregnacja. Jest w cennikach mebli, kanap i auta oraz w pytaniach.
 - Mycie ma być na stronie głównej za reflektorami, a wszystkie kafelki i zdjęcia tej samej wielkości.
 
 To zastępuje zapisy z etapu 46: „cena nieznana”, „90 minut to szacunek” i „strona mycia nie ma zdjęć”.
@@ -64,7 +65,6 @@ Właściciel potwierdził 25.12.2026, że wszystkie ponad 100 opinii w Google to
 
 ## Czego nie wiadomo
 
-- Cena suszenia mebli i tapicerki auta dmuchawą. Strona pisze: dodatkowo płatne, kwota w wycenie.
 - Czy instrukcja sealantu pozwala nakładać go zaraz po szamponie bez spłukiwania. Od tego zależą obiecane 3 miesiące.
 - Od czego dokładnie zależy kwota między 150 a 250 zł. Strona pisze o wielkości i zabrudzeniu auta. To założenie.
 - Gdzie wolno myć auto. Właściciel powinien sprawdzić regulamin Wrocławia.

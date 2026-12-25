@@ -111,6 +111,12 @@ Mycie auta średnio zabrudzonego pod domem, blokiem lub firmą, 150–250 zł. O
 Po praniu mebla lub fotela w aucie. Kosztuje 70% ceny prania. Rozlany napój wolniej wsiąka w tkaninę.
 ```
 
+**Suszenie dmuchawą** · bez ceny
+
+```text
+Opcja dodatkowa po praniu mebla lub tapicerki auta. Kosztuje 30% ceny prania. Skraca schnięcie.
+```
+
 **Pranie wózka, gondoli lub fotelika** · od 50 zł
 
 ```text
