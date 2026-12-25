@@ -85,6 +85,19 @@ class OwnerShortcutsTest {
         assertFalse(html.contains("id=\"new-order\" open"));
         assertTrue(html.contains("quote-jump"));
     }
+    /** The server clock runs in UTC, so the link has to follow the Polish date also just after midnight. */
+    @Test void finishLinkFollowsPolishDate(){
+        model.setVariables(Map.of("order",Map.of("id",9L,"status","PLANNED","day",java.sql.Date.valueOf("2026-03-02")),
+            "date",LocalDate.of(2026,3,2),"photos",List.of()));
+        model.setVariable("today",LocalDate.of(2026,3,2));
+        String html=engine.process("work/order",Set.of("nav.visit-shortcuts"),model);
+        assertTrue(html.contains("finish=true")&&html.contains(">Zakończ<"),html);
+        assertFalse(html.contains(">Wykonanie<"),html);
+        model.setVariable("today",LocalDate.of(2026,3,1));
+        html=engine.process("work/order",Set.of("nav.visit-shortcuts"),model);
+        assertFalse(html.contains(">Zakończ<"),html);
+        assertTrue(html.contains(">Wykonanie<"),html);
+    }
     @Test void workNavigationReturnsToSelectedVisit(){
         model.setVariables(Map.of("order",Map.of("id",9L,"status","PLANNED"),
             "date",LocalDate.of(2026,12,31),"photos",List.of()));

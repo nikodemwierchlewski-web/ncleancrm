@@ -71,8 +71,8 @@
 <nav class="visit-shortcuts" aria-label="Działania zlecenia">
 <a th:href="@{/today(date=${date})}+'#today-order-'+${order.id}">Plan dnia</a>
 <a th:if="${order.status == 'PLANNED'}" href="#visit-timer">Czas pracy</a>
-<a th:if="${order.status == 'PLANNED' and order['day'] != null and !#dates.createToday().before(order['day'])}" th:href="@{/work/{id}(id=${order.id},finish=true,return_to='today')}+'#complete-form'">Zakończ</a>
-<a href="#completion" th:unless="${order.status == 'PLANNED' and order['day'] != null and !#dates.createToday().before(order['day'])}">Wykonanie</a>
+<a th:if="${order.status == 'PLANNED' and order['day'] != null and !order['day'].toLocalDate().isAfter(today)}" th:href="@{/work/{id}(id=${order.id},finish=true,return_to='today')}+'#complete-form'">Zakończ</a>
+<a href="#completion" th:unless="${order.status == 'PLANNED' and order['day'] != null and !order['day'].toLocalDate().isAfter(today)}">Wykonanie</a>
 <a href="#photos">Zdjęcia
 <span data-visit-photo-total th:text="${photos.size()}"></span></a></nav>
 <p class="visit-note" th:if="${!#strings.isEmpty(order.work_note)}" th:text="${order.work_note}"></p>
