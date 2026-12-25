@@ -4,7 +4,34 @@ from zoneinfo import ZoneInfo
 from playwright.sync_api import expect
 
 
+def verify_notice_leaves_buttons_free(page, base, output):
+    """Wyskakujące przypomnienie nie zasłania głównego przycisku, dolnego menu ani Ncleanka."""
+    notice = '{"notifications":[{"id":"00000000-0000-0000-0000-000000000001","version":1,"displayed":false,"title":"Zadzwoń do klienta z próby w sprawie narożnika","href":"/today"}],"legacyNotifications":[]}'
+    page.route('**/api/v1/notifications', lambda r: r.fulfill(status=200, content_type='application/json', body=notice))
+    page.route('**/api/v1/notifications/*', lambda r: r.fulfill(status=200, content_type='application/json', body='{"claimed":true}'))
+    for width in (320, 390, 1440):
+        page.set_viewport_size({'width': width, 'height': 844})
+        page.goto(base+'/calendar')
+        toast = page.locator('.notification-toast')
+        expect(toast).to_be_visible()
+        box = toast.bounding_box()
+        assert box['x'] >= 0 and box['x']+box['width'] <= width and box['y']+box['height'] <= 844, box
+        for name in ('.add-booking', '.record-nav', '.ncleanek-dock'):
+            other = page.locator(name).first.bounding_box()
+            assert other, name
+            assert (other['x']+other['width'] <= box['x'] or box['x']+box['width'] <= other['x']
+                    or other['y']+other['height'] <= box['y'] or box['y']+box['height'] <= other['y']), (width, name, other, box)
+        page.screenshot(path=str(output/('notice-'+str(width)+'.png')))
+        page.locator('.add-booking').click()
+        page.locator('#booking-editor [data-close]').first.click()
+        toast.get_by_role('button', name='Ukryj przypomnienie').click()
+        expect(toast).to_have_count(0)
+    page.unroute('**/api/v1/notifications')
+    page.unroute('**/api/v1/notifications/*')
+
+
 def verify_entity_reminders(page, base, output):
+    verify_notice_leaves_buttons_free(page, base, output)
     day = datetime.now(ZoneInfo('Europe/Warsaw')).date()
     future = (day + timedelta(days=5)).isoformat()
     page.goto(base+'/today')
