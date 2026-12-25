@@ -35,18 +35,17 @@ Strona nie pisze, że to udowodnione, bo takiego dowodu nie ma. Pokazuje cztery 
 | [The Autopian, 2022](https://www.theautopian.com/if-you-cant-use-a-hose-but-still-want-to-hand-wash-your-car-optimum-no-rinse-is-pretty-awesome-stuff/) | Optimum No Rinse przy dobrej technice nie powinien rysować, do mocnego brudu się nie nadaje | Wersja Wash & Shine, jedno mycie, bez pomiaru |
 | [Waxit Auto Spa, 2022](https://www.waxitautospa.com/en/blog/test-optimum-no-rinse-onr) | Po myciu Optimum No Rinse nie widać nowych rys | Wersja Wash & Shine, studio ją sprzedaje, bez pomiaru |
 
-Właściciel używa wersji Wash & Wax. Niezależnego testu rys dla niej nie ma, są tylko opinie z forów i materiały sprzedawców. Strona mówi o tym wprost.
+Właściciel ma obie wersje i zostawił wybór nam. Do mycia aut wybrana jest **Wash & Shine**: jej dotyczą oba testy praktyczne. Dla Wash & Wax nie ma niezależnego testu rys, są tylko opinie z forów i materiały sprzedawców. Producent pisze też, że szampon nie przeszkadza w wiązaniu powłok i sealantów. To zdanie znamy tylko z opisu w wyszukiwarce, bo jego strona blokuje automaty.
 
 Są też głosy przeciwne, znane tylko z opisów w wyszukiwarce. Użytkownik forum VWvortex po roku mycia tym szamponem miał kilka drobnych rys. Myjnie automatyczne powołują się na badanie z Monachium, w którym ręczne mycie rysowało bardziej niż automat. Dlatego strona nie obiecuje braku rys przy każdym brudzie i nie twierdzi, że mycie ręczne jest lepsze od myjni.
 
 ## Biodegradowalność szamponu
 
-- Właściciel potwierdził 25.12.2026: używa wersji **Wash & Wax**.
 - [Karta charakterystyki Wash & Wax](https://cleanlab.de/WebRoot/Sage2/Shops/ASVHandelsvertretung/MediaGallery/SDB_Optimum/Optimum_No_Rinse_Wash__Wax.PDF) (2014): wosk carnauba 1–5%, składniki w większości biodegradowalne, w co najmniej 90% w 28 dni.
-- Karta charakterystyki Wash & Shine (2020): trwałość i rozkład „inconclusive technical data”, czyli brak wyniku.
+- [Karta charakterystyki Wash & Shine](https://servco.safepersonnelsds.com/document/repo/80bb04b3-a061-4056-af0d-2ce82d5376e9) (2020): trwałość i rozkład „inconclusive technical data”, czyli brak wyniku.
 - Sprzedawcy piszą „biodegradowalny” przy obu wersjach, ale nie podają badań.
 
-Strona podaje tylko wynik Wash & Wax, z nazwą wersji i linkiem do karty. Samo hasło „biodegradowalny” bez dowodu to ryzyko: według omówień prawnych dyrektywa UE 2024/825 zalicza je do ogólnych haseł ekologicznych, a UOKiK może karać za wprowadzanie w błąd.
+Strona mówi wprost, że dla Wash & Shine wyniku nie ma, a wynik Wash & Wax podaje z nazwą wersji i linkiem do karty. Nie wolno pisać „biodegradowalny” o samym myciu ani o Wash & Shine. Karta Wash & Shine wymienia wosk carnauba w części o narażeniu, ale nie w składzie, więc strona nie pisze też „bez wosku”. Samo hasło „biodegradowalny” bez dowodu to ryzyko: według omówień prawnych dyrektywa UE 2024/825 zalicza je do ogólnych haseł ekologicznych, a UOKiK może karać za wprowadzanie w błąd.
 
 ## Zdjęcia
 
@@ -66,7 +65,7 @@ Właściciel potwierdził 25.12.2026, że wszystkie ponad 100 opinii w Google to
 ## Czego nie wiadomo
 
 - Cena suszenia mebli i tapicerki auta dmuchawą. Strona pisze: dodatkowo płatne, kwota w wycenie.
-- Czy sealant dobrze trzyma się lakieru po szamponie z woskiem. Producenci powłok radzą nakładać je na lakier bez wosku. Od tego zależą obiecane 3 miesiące.
+- Czy instrukcja sealantu pozwala nakładać go zaraz po szamponie bez spłukiwania. Od tego zależą obiecane 3 miesiące.
 - Od czego dokładnie zależy kwota między 150 a 250 zł. Strona pisze o wielkości i zabrudzeniu auta. To założenie.
 - Gdzie wolno myć auto. Właściciel powinien sprawdzić regulamin Wrocławia.
 
