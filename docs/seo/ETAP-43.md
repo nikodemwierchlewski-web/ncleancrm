@@ -14,7 +14,7 @@ Stan: gotowe na gałęzi `claude/lean-strona`, bez publikacji. Punkt odniesienia
 | Strona | Słowa widoczne od razu | Ekrany przewijania | Sekcje |
 | --- | --- | --- | --- |
 | Meble | 1211 → 629 | 15,6 → 9,8 | 15 → 10 |
-| Auta | 1342 → 607 | 15,7 → 8,8 | 16 → 9 |
+| Auta | 1342 → 701 | 15,7 → 9,9 | 16 → 10 |
 | Reflektory | 974 → 387 | 12,7 → 6,4 | 18 → 10 |
 | Kanapy i narożniki | 613 → 370 | 8,3 → 6,4 | 12 → 8 |
 | Materace | 393 → 221 | 5,2 → 3,8 | 9 → 6 |
@@ -29,6 +29,7 @@ Dzielnice zmierzono na prawdziwej treści z publicznej strony po nałożeniu zmi
 ## Co zmieniono
 
 - **Usługi:** powtórzenia usunięte. Informacje przydatne tylko części klientów są w zwiniętych pytaniach. Google dostaje je w kodzie strony od razu.
+- **Auta:** po namyśle wróciła krótka sekcja „Co dokładnie czyścimy?” z sześcioma nagłówkami, a „tapicerki samochodowej” pada w treści 16 razy. Ta strona ma dziś ruch, więc skrócono ją ostrożniej.
 - **Główna:** opinie stoją zaraz za usługami i cenami. „Dlaczego my” to dwa zdania. Ze „Sprzątania domów i firm” zniknęły dwa zdjęcia stockowe.
 - **Dzielnice:** dodatkowe wycięcia w `zamiany.json`.
 - **`PageLook`:** pytania w rozwijanych listach są nagłówkami H3. Na stronach bez cennika cztery i więcej kart z samym opisem zwija się do listy.
