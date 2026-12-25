@@ -712,6 +712,13 @@ body .tox {
     line-height: 1.15;
   }
 
+  // Na komputerze okno edytora jest węższe niż strona, a nagłówki mają mieć ten sam rozmiar co w gotowym wpisie.
+  &.text :is(h1, h2) {
+    @media (min-width: 43rem) {
+      font-size: 1.75rem;
+    }
+  }
+
   table {
     width: 100%;
     border-collapse: collapse;
