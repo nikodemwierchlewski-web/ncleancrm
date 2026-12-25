@@ -10,6 +10,9 @@ Bez nowych migracji względem TEST.12.
 Dotychczasowych tagów nie przesuwano, niczego nie wdrożono. Tag
 `nclean-v0.1-test.15` nadaje właściciel, polecenia są w notatce o wydaniu.
 
+Do publikacji strony służy nowszy commit `4676797774cb57a64447779ce8199e6f8d4892f2`: TEST.15 z
+[sześcioma nowymi wpisami](ETAP-41.md). CRM jest w nim taki sam.
+
 ## Poprzedni TEST — strona o praniu kanapy i narożnika, lżejsze zdjęcia
 
 Commit `45677ad0deac5eb33e9103adb7e1045b83d3c34d`, gałąź `claude/etap-11`: TEST.13 z poprawkami
