@@ -19,6 +19,7 @@ Właściciel zdecydował 25.12.2026, że suszenie (+30%) i impregnacja (+70%) ma
 Dotychczasowy adres był nieaktualny i wpisany w kodzie w czterech miejscach. Teraz dane są w jednym miejscu: panel strony, zakładka „Firma”.
 
 - Nazwa, adres i NIP mają osobne przełączniki. Na początku wszystkie są wyłączone, tak zdecydował właściciel.
+- Stary adres był też w treści podstrony `/wroclaw/pranie-tapicerki-dzielnice-wroclawia`, w bazie strony. Paczka treści zmienia go na „Nasza baza jest we Wrocławiu”, a `check_site.py` pilnuje, czy zniknął.
 - Włączone dane widać w stopce, przy mapie, w polityce prywatności i w danych dla wyszukiwarek (`legalName`, `streetAddress`, `taxID`).
 - Gdy adres jest wyłączony, mapa pokazuje Wrocław, a nie wizytówkę ze starym adresem.
 - Panel sprawdza sumę kontrolną NIP i kod pocztowy. Nie da się włączyć pustego pola.
