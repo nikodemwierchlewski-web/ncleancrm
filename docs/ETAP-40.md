@@ -24,6 +24,8 @@ Zmieniając zasady w `PageLook.java`, sprawdź też funkcję `dress` w `edytor.j
 
 - Linki do podstron w stopce mają stałą kolejność: usługi, potem dzielnice. Dotąd zapisanie podstrony przesuwało jej link na koniec, na wszystkich stronach.
 - Po nieudanym zapisie nie wisi już napis „Zapisane.” z poprzedniego razu.
+- Na laptopie ostatnie pola ramki „W Google” nie chowają się już pod paskiem zapisu. Gdy pól jest więcej niż ekranu, ramka przewija się w środku.
+- Długi e-mail na liście newslettera łamie się przed znakiem @, a telefon stoi obok albo pod nim.
 
 ## Usunięte
 

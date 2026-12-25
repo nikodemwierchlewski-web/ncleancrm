@@ -24,7 +24,7 @@
         <li th:each="person : ${people}">
           <div>
             <h2 th:text="${person.name}">Imię</h2>
-            <p><a th:href="|mailto:${person.email}|" th:text="${person.email}">adres</a><th:block th:unless="${#strings.isEmpty(person.telephone)}">, <a class="nowrap" th:href="|tel:${person.telephone}|" th:text="${person.phone}">500 600 700</a></th:block></p>
+            <p class="panel-ways"><a th:href="|mailto:${person.email}|">[[${#strings.substringBefore(person.email, '@')}]]<wbr>@[[${#strings.substringAfter(person.email, '@')}]]</a> <a th:unless="${#strings.isEmpty(person.telephone)}" th:href="|tel:${person.telephone}|" th:text="${person.phone}">500 600 700</a></p>
             <p th:if="${person.approved and person.since != null}">Zgoda z [[${#temporals.format(person.since, 'dd.MM.yyyy')}]]</p>
             <p th:unless="${person.approved}">Bez zgody, nie dostaje wiadomości.</p>
           </div>

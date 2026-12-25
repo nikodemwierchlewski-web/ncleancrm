@@ -25,12 +25,14 @@
           <div th:replace="~{fragments/panel.html :: photos('galleryFiles', 'Dodaj zdjęcia do galerii', 'Możesz wybrać kilka naraz. Bez twarzy, adresów i tablic rejestracyjnych, chyba że klient się zgodził.', true, false)}"></div>
           <div th:replace="~{fragments/panel.html :: long('imageAlt', 'Co widać na zdjęciach', 'Jedno krótkie zdanie dla Google i osób niewidomych, np. „Szary narożnik przed praniem i po praniu”.', false)}"></div>
         </div>
-        <section class="panel-side" aria-labelledby="google">
-          <h2 id="google">W Google</h2>
-          <div th:replace="~{fragments/panel.html :: long('htmlTitle', 'Tytuł w Google', ${fresh ? 'Najlepiej do 60 znaków. Z niego powstanie adres wpisu.' : 'Najlepiej do 60 znaków. Adres wpisu się nie zmieni.'}, false)}"></div>
-          <div th:replace="~{fragments/panel.html :: long('htmlDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków: co i gdzie zostało zrobione.', false)}"></div>
-          <div th:replace="~{fragments/panel.html :: long('postTag', 'Słowa kluczowe', 'Nieobowiązkowe, po przecinku.', false)}"></div>
-        </section>
+        <div>
+          <section class="panel-side" aria-labelledby="google">
+            <h2 id="google">W Google</h2>
+            <div th:replace="~{fragments/panel.html :: long('htmlTitle', 'Tytuł w Google', ${fresh ? 'Najlepiej do 60 znaków. Z niego powstanie adres wpisu.' : 'Najlepiej do 60 znaków. Adres wpisu się nie zmieni.'}, false)}"></div>
+            <div th:replace="~{fragments/panel.html :: long('htmlDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków: co i gdzie zostało zrobione.', false)}"></div>
+            <div th:replace="~{fragments/panel.html :: long('postTag', 'Słowa kluczowe', 'Nieobowiązkowe, po przecinku.', false)}"></div>
+          </section>
+        </div>
         <div class="panel-save"><button class="btn" type="submit" th:text="${fresh ? 'Opublikuj' : 'Zapisz zmiany'}">Zapisz</button></div>
       </form>
     </main>

@@ -16,14 +16,16 @@
         <div class="panel-main">
           <div th:replace="~{fragments/panel.html :: content('pageBody', null)}"></div>
         </div>
-        <section class="panel-side" aria-labelledby="google">
-          <h2 id="google">W Google i w stopce</h2>
-          <div th:replace="~{fragments/panel.html :: long('documentTitle', 'Tytuł w Google', 'Najlepiej do 60 znaków. Pierwsza część, przed kreską, jest nazwą podstrony.', true)}"></div>
-          <div th:replace="~{fragments/panel.html :: long('documentDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków.', true)}"></div>
-          <div th:replace="~{fragments/panel.html :: long('documentKeywords', 'Słowa kluczowe', 'Po przecinku.', true)}"></div>
-          <div th:replace="~{fragments/panel.html :: long('documentUrl', 'Adres po nclean.pl/wroclaw/', ${fresh ? 'Np. pranie-tapicerki-fabryczna.' : 'Zmiana zrywa linki z Google, więc lepiej go zostawić.'}, true)}"></div>
-          <label class="panel-check"><input type="checkbox" th:field="*{showLinkInFooter}" /> Link do podstrony w stopce strony</label>
-        </section>
+        <div>
+          <section class="panel-side" aria-labelledby="google">
+            <h2 id="google">W Google i w stopce</h2>
+            <div th:replace="~{fragments/panel.html :: long('documentTitle', 'Tytuł w Google', 'Najlepiej do 60 znaków. Pierwsza część, przed kreską, jest nazwą podstrony.', true)}"></div>
+            <div th:replace="~{fragments/panel.html :: long('documentDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków.', true)}"></div>
+            <div th:replace="~{fragments/panel.html :: long('documentKeywords', 'Słowa kluczowe', 'Po przecinku.', true)}"></div>
+            <div th:replace="~{fragments/panel.html :: long('documentUrl', 'Adres po nclean.pl/wroclaw/', ${fresh ? 'Np. pranie-tapicerki-fabryczna.' : 'Zmiana zrywa linki z Google, więc lepiej go zostawić.'}, true)}"></div>
+            <label class="panel-check"><input type="checkbox" th:field="*{showLinkInFooter}" /> Link do podstrony w stopce strony</label>
+          </section>
+        </div>
         <div class="panel-save"><button class="btn" type="submit" th:text="${fresh ? 'Dodaj podstronę' : 'Zapisz'}">Zapisz</button></div>
       </form>
     </main>
