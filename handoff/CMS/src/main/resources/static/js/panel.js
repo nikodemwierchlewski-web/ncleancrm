@@ -1,4 +1,4 @@
-// Panel właściciela: edytor treści, zdjęcia z telefonu i zapis, który nie gubi wpisanego tekstu.
+// Panel właściciela: zdjęcia z telefonu, rosnące pola i zapis, który nie gubi wpisanego tekstu. Edytor treści jest w edytor.js.
 (() => {
   'use strict';
   const MB = 1024 * 1024, ONE = 15 * MB, ALL = 75 * MB, SIDE = 2560;
@@ -7,35 +7,6 @@
   const PLACE = 'panel-miejsce', here = location.pathname, stored = (sessionStorage.getItem(PLACE) || '').split('|');
   sessionStorage.removeItem(PLACE);
   addEventListener('load', () => { if (stored[0] === here && document.querySelector('.panel-toast')) scrollTo(0, Number(stored[1])); });
-
-  const opened = new Map();
-
-  if (window.tinymce) tinymce.init({
-    selector: 'textarea.editor',
-    plugins: 'link lists media code emoticons autosave',
-    toolbar: 'blocks bold italic | bullist numlist | link | alignleft aligncenter alignright alignjustify | outdent indent | code emoticons restoredraft',
-    block_formats: 'Zwykły tekst=p; Nagłówek=h2; Mniejszy nagłówek=h3',
-    toolbar_mode: 'floating',
-    language: 'pl',
-    promotion: false,
-    paste_as_text: true,
-    entity_encoding: 'raw',
-    // Bez tych dwóch ustawień edytor sam przerabia linki i odstępy w gotowych podstronach.
-    convert_urls: false,
-    remove_trailing_brs: false,
-    autosave_retention: '1440m',
-    setup(editor) {
-      const field = editor.getElement(), html = field.value;
-      editor.on('init', () => opened.set(editor, { field, html, shown: editor.getContent() }));
-    }
-  });
-
-  /** Edytor zapisuje HTML po swojemu. Treść, której nikt nie zmienił, wraca do bazy co do znaku. */
-  function saveEditors() {
-    if (!window.tinymce) return;
-    tinymce.triggerSave();
-    for (const [editor, { field, html, shown }] of opened) if (editor.getContent() === shown) field.value = html;
-  }
 
   /** Zmniejsza zdjęcie jeszcze w telefonie. Gdy się nie uda, zrobi to serwer. */
   async function shrink(file) {
@@ -119,13 +90,14 @@
       event.preventDefault();
       if (busy) return;
       busy = true;
+      document.querySelector('.panel-toast')?.remove();
       const problem = await photos(form, say) || (say(form.dataset.panel || 'Zapisuję…'), await session(form));
       if (problem) {
         busy = false;
         say(problem, true);
         return;
       }
-      saveEditors();
+      window.panelEditors?.();
       sessionStorage.setItem(PLACE, here + '|' + Math.round(scrollY));
       // Wprost z przeglądarki, bo edytor podmienia form.submit() i znów wpisałby swoją wersję.
       HTMLFormElement.prototype.submit.call(form);
@@ -133,6 +105,40 @@
     // Powrót przyciskiem „Wstecz” ma dać formularz gotowy do ponownego zapisania.
     addEventListener('pageshow', () => { busy = false; say(''); });
   }
+
+  // Wybrane zdjęcie od razu widać tam, gdzie będzie na stronie.
+  for (const photo of document.querySelectorAll('img[data-podglad]')) {
+    const input = document.getElementById(photo.dataset.podglad), saved = photo.getAttribute('src');
+    input.addEventListener('change', () => {
+      if (photo.src.startsWith('blob:')) URL.revokeObjectURL(photo.src);
+      const file = input.files[0];
+      photo.hidden = !file && !saved;
+      if (file) photo.src = URL.createObjectURL(file);
+      else if (saved) photo.src = saved;
+    });
+  }
+
+  // Tytuł, opisy i punkty list rosną razem z tekstem. To zawsze jeden akapit, więc Enter nic w nich nie robi.
+  const grow = field => {
+    field.style.height = 'auto';
+    field.style.height = field.scrollHeight + field.offsetHeight - field.clientHeight + 'px';
+  };
+  document.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-grow]')) event.preventDefault(); });
+  document.addEventListener('input', event => {
+    const field = event.target;
+    if (!field.matches('[data-grow]')) return;
+    if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/\s*[\r\n]+\s*/g, ' ');
+    grow(field);
+  });
+  const growAll = () => document.querySelectorAll('[data-grow]').forEach(grow);
+  growAll();
+  document.fonts.ready.then(growAll);
+  addEventListener('resize', growAll);
+
+  // Menu konta zamyka się dotknięciem obok.
+  document.addEventListener('click', event => {
+    for (const account of document.querySelectorAll('.account[open]')) if (!account.contains(event.target)) account.open = false;
+  });
 
   // Listy w usłudze: kroki, pytania, cennik. Nowy wiersz powstaje z ukrytego wzoru.
   for (const box of document.querySelectorAll('[data-rows]')) {
@@ -145,7 +151,7 @@
       row.querySelectorAll('[name]').forEach(field => { field.name = field.name.replace('#', next); });
       next++;
       add.before(row);
-      row.querySelector('input').focus();
+      row.querySelector('textarea').focus();
     });
   }
 
@@ -155,7 +161,8 @@
     const plain = text => text.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     search.hidden = false;
     search.addEventListener('input', () => {
-      for (const row of document.querySelectorAll('.panel-list > li')) row.hidden = !plain(row.querySelector('h2').textContent).includes(plain(search.value.trim()));
+      const text = plain(search.firstElementChild.value.trim());
+      for (const row of document.querySelectorAll('.panel-list > li')) row.hidden = !plain(row.querySelector('h2').textContent).includes(text);
       for (const group of document.querySelectorAll('.panel section')) group.hidden = !group.querySelector('li:not([hidden])');
     });
   }

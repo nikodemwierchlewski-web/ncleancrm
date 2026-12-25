@@ -2,21 +2,20 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pl">
   <head th:replace="~{fragments/panel.html :: head('Tekst zapasowy')}"></head>
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container panel">
-      <nav th:replace="~{fragments/panel.html :: tabs('uslugi')}"></nav>
+    <th:block th:replace="~{fragments/panel.html :: top('uslugi')}"></th:block>
+    <main class="panel" id="tresc">
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <h1>Tekst zapasowy strony głównej</h1>
       <p>Strona główna pokazuje ceny z podstron usług. Ten tekst pojawi się pod usługami tylko wtedy, gdy żadna podstrona nie będzie miała cen.</p>
       <form class="panel-form" method="post" data-panel th:action="@{/manage/nclean/homepage/sections}">
-        <div class="mb-3">
-          <label class="form-label" for="sectionBody">Treść</label>
-          <textarea class="form-control editor" id="sectionBody" name="sectionBody" style="height: 450px" th:text="${section.sectionBody}"></textarea>
+        <div class="field">
+          <label for="sectionBody">Treść</label>
+          <textarea class="editor" id="sectionBody" name="sectionBody" rows="14" th:text="${section.sectionBody}"></textarea>
         </div>
-        <div class="panel-save"><button class="btn btn-light" type="submit">Zapisz</button></div>
+        <div class="panel-save"><button class="btn" type="submit">Zapisz</button></div>
       </form>
     </main>
-    <script th:replace="~{fragments/panel.html :: editor}"></script>
-    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+    <th:block th:replace="~{fragments/panel.html :: editor}"></th:block>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
   </body>
 </html>

@@ -2,16 +2,15 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pl">
   <head th:replace="~{fragments/panel.html :: head('Podstrony')}"></head>
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container panel">
-      <nav th:replace="~{fragments/panel.html :: tabs('podstrony')}"></nav>
+    <th:block th:replace="~{fragments/panel.html :: top('podstrony')}"></th:block>
+    <main class="panel" id="tresc">
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <div class="panel-head">
         <h1>Podstrony</h1>
-        <a class="btn btn-light" th:href="@{/manage/nclean/sites/new}">Dodaj podstronę</a>
+        <a class="btn" th:href="@{/manage/nclean/sites/new}">Dodaj podstronę</a>
       </div>
       <p th:if="${groups.empty}">Nie ma tu jeszcze podstron.</p>
-      <input class="form-control" type="search" placeholder="Szukaj, np. Krzyki" aria-label="Szukaj podstrony" data-search hidden th:unless="${groups.empty}" />
+      <div class="panel-search" data-search hidden th:unless="${groups.empty}"><input type="search" placeholder="Szukaj, np. Krzyki" aria-label="Szukaj podstrony" /></div>
       <section th:each="group : ${groups}">
         <h2 class="panel-group" th:text="${group.key}">Usługi</h2>
         <ul class="panel-list">
@@ -21,14 +20,14 @@
               <p th:text="${page.address}">/wroclaw/adres</p>
             </div>
             <div class="panel-actions">
-              <a class="btn btn-light" th:href="@{/manage/nclean/sites/edit/{id}(id=${page.id})}">Edytuj</a>
-              <a class="btn btn-outline-light" th:href="${page.address}">Zobacz</a>
+              <a class="btn" th:href="@{/manage/nclean/sites/edit/{id}(id=${page.id})}">Edytuj</a>
+              <a class="btn btn--line" th:href="${page.address}">Zobacz</a>
               <details th:replace="~{fragments/panel.html :: remove('/manage/nclean/sites/delete/' + ${page.id}, |Usunąć podstronę „${page.name}”? Zniknie też z Google.|)}"></details>
             </div>
           </li>
         </ul>
       </section>
     </main>
-    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
   </body>
 </html>

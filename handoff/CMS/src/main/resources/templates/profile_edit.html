@@ -2,21 +2,22 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pl">
   <head th:replace="~{fragments/panel.html :: head('Profil')}"></head>
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container panel">
-      <nav th:replace="~{fragments/panel.html :: tabs('profil')}"></nav>
-      <h1 class="mb-3">Profil</h1>
+    <th:block th:replace="~{fragments/panel.html :: top('profil')}"></th:block>
+    <main class="panel" id="tresc">
+      <h1>Profil</h1>
       <form class="panel-form" method="post" data-panel th:object="${accountEdit}" th:action="@{/user/{id}(id=${accountEdit.id})}">
-        <div th:replace="~{fragments/panel.html :: field('firstName', 'Imię', null, false)}"></div>
-        <div th:replace="~{fragments/panel.html :: field('lastName', 'Nazwisko', null, false)}"></div>
-        <div class="mb-3">
-          <label class="form-label" for="accountBio">O mnie</label>
-          <textarea class="form-control editor" style="height: 450px" th:field="*{accountBio}"></textarea>
+        <div class="panel-main">
+          <div th:replace="~{fragments/panel.html :: field('firstName', 'Imię', null, false)}"></div>
+          <div th:replace="~{fragments/panel.html :: field('lastName', 'Nazwisko', null, false)}"></div>
+          <div class="field">
+            <label for="accountBio">O mnie</label>
+            <textarea class="editor" rows="14" th:field="*{accountBio}"></textarea>
+          </div>
         </div>
-        <div class="panel-save"><button class="btn btn-light" type="submit">Zapisz</button></div>
+        <div class="panel-save"><button class="btn" type="submit">Zapisz</button></div>
       </form>
     </main>
-    <script th:replace="~{fragments/panel.html :: editor}"></script>
-    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+    <th:block th:replace="~{fragments/panel.html :: editor}"></th:block>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
   </body>
 </html>

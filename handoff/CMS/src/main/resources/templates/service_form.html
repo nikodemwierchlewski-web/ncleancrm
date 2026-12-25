@@ -2,70 +2,73 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pl" th:with="fresh=${current == null}">
   <head th:replace="~{fragments/panel.html :: head(${current == null ? 'Nowa usługa' : 'Usługa'})}"></head>
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container panel">
-      <nav th:replace="~{fragments/panel.html :: tabs('uslugi')}"></nav>
+    <th:block th:replace="~{fragments/panel.html :: top('uslugi')}"></th:block>
+    <main class="panel" id="tresc">
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <div class="panel-head">
         <h1 th:text="${fresh ? 'Nowa usługa' : current.offerHeader}">Usługa</h1>
-        <a class="btn btn-outline-light" th:unless="${fresh}" th:href="${page == null ? '/#' + current.offcanvasOption : '/wroclaw/' + page.documentUrl}">Zobacz na stronie</a>
+        <a class="btn btn--line" th:unless="${fresh}" th:href="${page == null ? '/#' + current.offcanvasOption : '/wroclaw/' + page.documentUrl}">Zobacz na stronie</a>
       </div>
       <p th:if="${page != null}">Ceny i długi opis są na podstronie tej usługi. <a th:href="@{/manage/nclean/sites/edit/{id}(id=${page.id})}">Zmień podstronę</a></p>
       <form class="panel-form" method="post" enctype="multipart/form-data" data-panel th:object="${offer}"
         th:action="${fresh} ? @{/manage/nclean/new} : @{/manage/nclean/edit/{id}(id=${current?.id})}">
-        <div th:replace="~{fragments/panel.html :: field('offerHeader', 'Nazwa usługi', null, true)}"></div>
-        <img class="panel-cover" th:if="${!fresh and current.frontImageDesktop != null}" th:src="${current.frontImageDesktop}" alt="Obecne zdjęcie na kafelku" />
-        <div th:replace="~{fragments/panel.html :: photos('file', ${fresh ? 'Zdjęcie na kafelek' : 'Zmień zdjęcie na kafelku'}, 'Poziome, najlepiej 4:3. Duże zdjęcie z telefonu samo się zmniejszy.', false, ${fresh})}"></div>
-        <div th:replace="~{fragments/panel.html :: field('frontImageAlt', 'Co widać na kafelku', 'Jedno krótkie zdanie dla Google i osób niewidomych.', false)}"></div>
-        <div class="mb-3">
-          <label class="form-label" for="offcanvasYoutubeUrl">Film z YouTube</label>
-          <input class="form-control" type="text" id="offcanvasYoutubeUrl" name="offcanvasYoutubeUrl" maxlength="255" th:with="film=*{offcanvasYoutubeUrl}"
-            th:value="${#strings.isEmpty(film) or #strings.contains(film, '/') ? film : 'https://youtu.be/' + film}" />
-          <div class="form-text">W YouTube wybierz „Udostępnij”, potem „Kopiuj”. Puste pole to usługa bez filmu.</div>
-        </div>
-        <details th:replace="~{fragments/panel.html :: gallery(${current?.imgRel})}"></details>
-        <div th:replace="~{fragments/panel.html :: photos('imageFiles', 'Dodaj zdjęcia do galerii', 'Możesz wybrać kilka naraz. Bez twarzy, adresów i tablic rejestracyjnych, chyba że klient się zgodził.', true, false)}"></div>
+        <div class="panel-main">
+          <div th:replace="~{fragments/panel.html :: field('offerHeader', 'Nazwa usługi', null, true)}"></div>
+          <div>
+            <img class="panel-tile" data-podglad="file" th:src="${fresh} ? null : ${current.frontImageDesktop}" th:hidden="${fresh or current.frontImageDesktop == null}" alt="Zdjęcie na kafelku" />
+            <div th:replace="~{fragments/panel.html :: photos('file', ${fresh ? 'Zdjęcie na kafelek' : 'Zmień zdjęcie na kafelku'}, 'Poziome, najlepiej 4:3. Duże zdjęcie z telefonu samo się zmniejszy.', false, ${fresh})}"></div>
+          </div>
+          <div th:replace="~{fragments/panel.html :: long('frontImageAlt', 'Co widać na kafelku', 'Jedno krótkie zdanie dla Google i osób niewidomych.', false)}"></div>
+          <div class="field">
+            <label for="offcanvasYoutubeUrl">Film z YouTube</label>
+            <input type="text" id="offcanvasYoutubeUrl" name="offcanvasYoutubeUrl" maxlength="255" aria-describedby="offcanvasYoutubeUrl-opis" th:with="film=*{offcanvasYoutubeUrl}"
+              th:value="${#strings.isEmpty(film) or #strings.contains(film, '/') ? film : 'https://youtu.be/' + film}" />
+            <p class="hint" id="offcanvasYoutubeUrl-opis">W YouTube wybierz „Udostępnij”, potem „Kopiuj”. Puste pole to usługa bez filmu.</p>
+          </div>
+          <details th:replace="~{fragments/panel.html :: gallery(${current?.imgRel})}"></details>
+          <div th:replace="~{fragments/panel.html :: photos('imageFiles', 'Dodaj zdjęcia do galerii', 'Możesz wybrać kilka naraz. Bez twarzy, adresów i tablic rejestracyjnych, chyba że klient się zgodził.', true, false)}"></div>
 
-        <!--/* Te pola pokazuje strona główna w części „Jak pracujemy i co warto wiedzieć”. */-->
-        <input type="hidden" name="window" value="true" />
-        <div class="mb-3">
-          <label class="form-label" for="offerDescription">Opis na stronie głównej</label>
-          <textarea class="form-control" rows="6" th:field="*{offerDescription}" aria-describedby="offerDescription-opis"></textarea>
-          <div class="form-text" id="offerDescription-opis">Opis, kroki i pytania są w części „Jak pracujemy i co warto wiedzieć”.</div>
+          <!--/* Te pola pokazuje strona główna w części „Jak pracujemy i co warto wiedzieć”. */-->
+          <input type="hidden" name="window" value="true" />
+          <div class="field">
+            <label for="offerDescription">Opis na stronie głównej</label>
+            <textarea rows="6" th:field="*{offerDescription}" aria-describedby="offerDescription-opis"></textarea>
+            <p class="hint" id="offerDescription-opis">Opis, kroki i pytania są w części „Jak pracujemy i co warto wiedzieć”.</p>
+          </div>
+          <fieldset class="field" data-rows>
+            <legend>Jak przebiega czyszczenie</legend>
+            <th:block th:each="step : *{offcanvasHowWeClean}"><div th:replace="~{fragments/panel.html :: step('offcanvasHowWeClean', ${step})}"></div></th:block>
+            <template><div th:replace="~{fragments/panel.html :: step('offcanvasHowWeClean', null)}"></div></template>
+            <button class="btn btn--line" type="button" data-add>Dodaj krok</button>
+          </fieldset>
+          <fieldset class="field" data-rows>
+            <legend>Warto wiedzieć</legend>
+            <th:block th:each="fact : *{offcanvasGoodToKnow}"><div th:replace="~{fragments/panel.html :: step('offcanvasGoodToKnow', ${fact})}"></div></th:block>
+            <template><div th:replace="~{fragments/panel.html :: step('offcanvasGoodToKnow', null)}"></div></template>
+            <button class="btn btn--line" type="button" data-add>Dodaj informację</button>
+          </fieldset>
+          <fieldset class="field" data-rows>
+            <legend>Pytania i odpowiedzi</legend>
+            <th:block th:each="row, i : *{offerqa}"><div th:replace="~{fragments/panel.html :: pair(${'offerqa[' + i.index + '].question'}, 'Pytanie', ${row.question}, ${'offerqa[' + i.index + '].answer'}, 'Odpowiedź', ${row.answer})}"></div></th:block>
+            <template><div th:replace="~{fragments/panel.html :: pair('offerqa[#].question', 'Pytanie', null, 'offerqa[#].answer', 'Odpowiedź', null)}"></div></template>
+            <button class="btn btn--line" type="button" data-add>Dodaj pytanie</button>
+          </fieldset>
+          <!--/* Usługa z własną podstroną ma ceny tylko tam. */-->
+          <fieldset class="field" data-rows th:if="${page == null}">
+            <legend>Cennik</legend>
+            <input type="hidden" name="prices" value="true" />
+            <th:block th:each="row, i : *{price}"><div th:replace="~{fragments/panel.html :: pair(${'price[' + i.index + '].itemName'}, 'Co, np. fotel', ${row.itemName}, ${'price[' + i.index + '].itemPrice'}, 'Cena, np. od 70 zł', ${row.itemPrice})}"></div></th:block>
+            <template><div th:replace="~{fragments/panel.html :: pair('price[#].itemName', 'Co, np. fotel', null, 'price[#].itemPrice', 'Cena, np. od 70 zł', null)}"></div></template>
+            <button class="btn btn--line" type="button" data-add>Dodaj pozycję</button>
+          </fieldset>
         </div>
-        <fieldset class="mb-3" data-rows>
-          <legend class="form-label">Jak przebiega czyszczenie</legend>
-          <th:block th:each="step : *{offcanvasHowWeClean}"><div th:replace="~{fragments/panel.html :: step('offcanvasHowWeClean', ${step})}"></div></th:block>
-          <template><div th:replace="~{fragments/panel.html :: step('offcanvasHowWeClean', null)}"></div></template>
-          <button class="btn btn-outline-light" type="button" data-add>Dodaj krok</button>
-        </fieldset>
-        <fieldset class="mb-3" data-rows>
-          <legend class="form-label">Warto wiedzieć</legend>
-          <th:block th:each="fact : *{offcanvasGoodToKnow}"><div th:replace="~{fragments/panel.html :: step('offcanvasGoodToKnow', ${fact})}"></div></th:block>
-          <template><div th:replace="~{fragments/panel.html :: step('offcanvasGoodToKnow', null)}"></div></template>
-          <button class="btn btn-outline-light" type="button" data-add>Dodaj informację</button>
-        </fieldset>
-        <fieldset class="mb-3" data-rows>
-          <legend class="form-label">Pytania i odpowiedzi</legend>
-          <th:block th:each="row, i : *{offerqa}"><div th:replace="~{fragments/panel.html :: pair(${'offerqa[' + i.index + '].question'}, 'Pytanie', ${row.question}, ${'offerqa[' + i.index + '].answer'}, 'Odpowiedź', ${row.answer})}"></div></th:block>
-          <template><div th:replace="~{fragments/panel.html :: pair('offerqa[#].question', 'Pytanie', null, 'offerqa[#].answer', 'Odpowiedź', null)}"></div></template>
-          <button class="btn btn-outline-light" type="button" data-add>Dodaj pytanie</button>
-        </fieldset>
-        <!--/* Usługa z własną podstroną ma ceny tylko tam. */-->
-        <fieldset class="mb-3" data-rows th:if="${page == null}">
-          <legend class="form-label">Cennik</legend>
-          <input type="hidden" name="prices" value="true" />
-          <th:block th:each="row, i : *{price}"><div th:replace="~{fragments/panel.html :: pair(${'price[' + i.index + '].itemName'}, 'Co, np. fotel', ${row.itemName}, ${'price[' + i.index + '].itemPrice'}, 'Cena, np. od 70 zł', ${row.itemPrice})}"></div></th:block>
-          <template><div th:replace="~{fragments/panel.html :: pair('price[#].itemName', 'Co, np. fotel', null, 'price[#].itemPrice', 'Cena, np. od 70 zł', null)}"></div></template>
-          <button class="btn btn-outline-light" type="button" data-add>Dodaj pozycję</button>
-        </fieldset>
         <div class="panel-save">
-          <button class="btn btn-light" type="submit" th:text="${fresh ? 'Dodaj usługę' : 'Zapisz'}">Zapisz</button>
-          <button class="btn btn-outline-light" type="submit" formtarget="_blank" formnovalidate
+          <button class="btn" type="submit" th:text="${fresh ? 'Dodaj usługę' : 'Zapisz'}">Zapisz</button>
+          <button class="btn btn--line" type="submit" formtarget="_blank" formnovalidate
             th:formaction="${fresh} ? @{/manage/nclean/preview} : @{/manage/nclean/preview/{id}(id=${current?.id})}">Podgląd</button>
         </div>
       </form>
     </main>
-    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
   </body>
 </html>

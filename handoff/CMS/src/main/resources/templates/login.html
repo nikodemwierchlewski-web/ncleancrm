@@ -1,36 +1,29 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pl">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/favicon/apple-touch-icon.png}">
-    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/favicon-32x32.png}">
-    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/favicon/favicon-16x16.png}">
-    <link rel="stylesheet" th:href="@{/css/login.css}" />
-    <title>Logowanie | NCLEAN</title>
-  </head>
-  <body>
-  <div class="bg">
-  </div>
-  <main class="form-signin">
-    <h1 class="h3">Logowanie</h1>
-    <p role="alert" th:if="${param.error != null and param.error[0] == 'sessionExpired'}">Sesja wygasła. Zaloguj się ponownie.</p>
-    <p role="alert" th:if="${param.error != null and param.error[0] != 'sessionExpired'}">Zły e-mail lub hasło.</p>
-    <form th:action="@{/login}" method="POST">
-      <div class="form-floating">
-        <input type="email" class="form-control" id="floatingInput" name="email" placeholder="E-mail" autocomplete="username" required>
-        <label for="floatingInput">E-mail</label>
-      </div>
-      <div class="form-floating">
-        <input type="password" class="form-control" id="floatingPassword" name="password" placeholder="Hasło" autocomplete="current-password" required>
-        <label for="floatingPassword">Hasło</label>
-      </div>
-      <button class="w-100 btn btn-lg" type="submit">Zaloguj</button>
-    </form>
-        <div class="d-flex justify-content-evenly mb-3" style="align-items:center">
-          <img th:src="@{/image/fishweb_logotyp.svg}" alt="FishWeB logo" style="width:50%" />
-          <p class="copyright" style="margin-bottom:0;">&copy; 2024</p>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl">
+  <head th:replace="~{fragments/panel.html :: head('Logowanie')}"></head>
+  <body class="login">
+    <header class="top">
+      <a class="logo" th:href="@{/}"><img th:src="@{/image/logo.webp}" width="500" height="500" alt="NCLEAN, strona główna" /></a>
+    </header>
+    <main class="panel" id="tresc">
+      <h1>Logowanie</h1>
+      <p class="alert alert-danger" role="alert" th:if="${param.error != null}" th:text="${param.error[0] == 'sessionExpired'} ? 'Sesja wygasła. Zaloguj się ponownie.' : 'Zły e-mail lub hasło.'">Zły e-mail lub hasło.</p>
+      <form class="panel-form" th:action="@{/login}" method="post">
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input type="email" id="email" name="email" autocomplete="username" required />
         </div>
-  </main>
-</body>
+        <div class="field">
+          <label for="password">Hasło</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required />
+        </div>
+        <button class="btn" type="submit">Zaloguj</button>
+      </form>
+    </main>
+    <footer class="foot onDark">
+      <div class="footEnd">
+        <p>Stronę zrobił: <a href="https://www.facebook.com/profile.php?id=100084920133269"><img th:src="@{/image/fishweb_logotyp.svg}" alt="Logo firmy FishWeb" width="150" height="28" /></a></p>
+      </div>
+    </footer>
+  </body>
 </html>

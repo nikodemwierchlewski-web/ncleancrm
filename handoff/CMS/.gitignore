@@ -39,4 +39,3 @@ build/
 
 ### Arkusze budowane z src/main/resources/scss (npm run build) ###
 /src/main/resources/static/css/*
-!/src/main/resources/static/css/bootstrap-icons.min.css

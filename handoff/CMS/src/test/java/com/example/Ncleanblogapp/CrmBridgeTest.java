@@ -286,7 +286,7 @@ class CrmBridgeTest {
             .param("htmlDescription","  ").param("id","5").param("htmlUrl","cudzy-adres").param("account","1").param("published","false"))
             .andExpect(status().isOk()).andExpect(view().name("post_form"))
             .andExpect(content().string(containsString("Dodaj zdjęcie główne.")))
-            .andExpect(content().string(containsString("value=\"Moja kanapa\""))).andExpect(content().string(containsString("Długi tekst")));
+            .andExpect(content().string(containsString(">Moja kanapa</textarea>"))).andExpect(content().string(containsString("Długi tekst")));
         var form=typed.getValue();
         Assertions.assertTrue(form.getId()==null && form.getHtmlUrl()==null && form.getAccount()==null && form.isPublished());
         Assertions.assertNull(form.getHtmlDescription());
@@ -294,6 +294,20 @@ class CrmBridgeTest {
             .andExpect(view().name("post_form")).andExpect(content().string(containsString("Pole tytuł nie może być puste!")))
             .andExpect(content().string(containsString("Długi tekst")));
         verify(posts,times(1)).create(any(),any(),any(),any());
+    }
+
+    @Test void panelLooksLikeTheSiteAndLoadsTheEditorOnlyForWriting() throws Exception {
+        owner();
+        when(posts.byAuthor(eq(7L),any())).thenReturn(new PageImpl<>(java.util.List.of(entry(11,"Kanapa"))));
+        // Edytor bierze wygląd tekstu z arkuszy oznaczonych data-wyglad, a site.css jest ten sam co na stronie dla klienta.
+        for (String path : new String[]{"/panel-blog","/posts/new"}) {
+            var html=mvc.perform(get(path).cookie(cookie)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            for (String sheet : new String[]{"site","panel"}) Assertions.assertTrue(java.util.regex.Pattern.compile("<link [^>]*data-wyglad[^>]*/css/"+sheet+"[.-]").matcher(html).find()
+                || java.util.regex.Pattern.compile("<link [^>]*/css/"+sheet+"[.-][^>]*data-wyglad").matcher(html).find(),path+" "+sheet);
+            Assertions.assertTrue(html.contains("aria-label=\"Panel strony\""));
+            Assertions.assertEquals(path.equals("/posts/new"),html.contains("tinymce"),path);
+            Assertions.assertEquals(path.equals("/posts/new"),html.contains("/js/edytor"),path);
+        }
     }
 
     @Test void editShowsPhotosAndSendsRemovedOnesUnchanged() throws Exception {
@@ -359,7 +373,7 @@ class CrmBridgeTest {
                 .param("offcanvasHowWeClean","Odkurzanie, odplamianie, pranie").param("id","5").param("imgRel","/uploads/obce.jpg").param("offcanvasOption","obcy")
                 .param("offerqa[0].question","Ile schnie?").param("offerqa[0].answer","Zwykle 4 godziny").param("price[0].itemName","Krzesło").param("price[0].itemPrice","20 zł"))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Zdjęcie jest złe."))).andExpect(content().string(containsString("action=\"/manage/nclean/"+path+"\"")))
-                .andExpect(content().string(containsString("value=\"Odkurzanie, odplamianie, pranie\""))).andExpect(content().string(containsString("name=\"offerqa[0].answer\"")))
+                .andExpect(content().string(containsString(">Odkurzanie, odplamianie, pranie</textarea>"))).andExpect(content().string(containsString("name=\"offerqa[0].answer\"")))
                 .andExpect(content().string(containsString("Zwykle 4 godziny"))).andExpect(content().string(containsString("name=\"price[0].itemPrice\"")));
         for (var form : typed.getAllValues()) {
             Assertions.assertEquals(java.util.List.of("Odkurzanie, odplamianie, pranie"),form.getOffcanvasHowWeClean());

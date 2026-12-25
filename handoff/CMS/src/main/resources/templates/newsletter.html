@@ -2,30 +2,29 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pl">
   <head th:replace="~{fragments/panel.html :: head('Newsletter')}"></head>
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container panel">
-      <nav th:replace="~{fragments/panel.html :: tabs('newsletter')}"></nav>
+    <th:block th:replace="~{fragments/panel.html :: top('newsletter')}"></th:block>
+    <main class="panel" id="tresc">
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <div class="panel-head">
         <h1>Newsletter PoloNarko</h1>
-        <a class="btn btn-light" th:href="@{/narko-mailing}" th:if="${all > 0}">Napisz wiadomość</a>
+        <a class="btn" th:href="@{/narko-mailing}" th:if="${all > 0}">Napisz wiadomość</a>
       </div>
       <p th:if="${all == 0}">Nikt się jeszcze nie zapisał. Ludzie zapisują się na polonarko.com.</p>
       <p th:if="${all > 0}">Na liście: <strong th:text="${total}">312 osób</strong>. Zapisują się na polonarko.com.</p>
-      <div class="panel-actions mb-3">
-        <a class="btn btn-outline-light" th:href="@{/narko-newsletter}">Wiadomość powitalna</a>
-        <a class="btn btn-outline-light" th:href="@{/export-to-excel-polo}" th:if="${all > 0}">Pobierz listę do Excela</a>
+      <div class="panel-actions">
+        <a class="btn btn--line" th:href="@{/narko-newsletter}">Wiadomość powitalna</a>
+        <a class="btn btn--line" th:href="@{/export-to-excel-polo}" th:if="${all > 0}">Pobierz listę do Excela</a>
       </div>
       <form class="panel-search" method="get" role="search" th:action="@{/manage/narco-clients}" th:if="${all > 0}">
-        <input class="form-control" type="search" name="q" th:value="${q}" placeholder="Szukaj, np. imię lub telefon" aria-label="Szukaj osoby" />
-        <button class="btn btn-outline-light" type="submit">Szukaj</button>
+        <input type="search" name="q" th:value="${q}" placeholder="Szukaj, np. imię lub telefon" aria-label="Szukaj osoby" />
+        <button class="btn btn--line" type="submit">Szukaj</button>
       </form>
       <p th:if="${all > 0 and people.empty}">Nie ma takiej osoby. <a th:href="@{/manage/narco-clients}">Pokaż wszystkich</a></p>
       <ul class="panel-list" th:unless="${people.empty}">
         <li th:each="person : ${people}">
           <div>
             <h2 th:text="${person.name}">Imię</h2>
-            <p><a th:href="|mailto:${person.email}|" th:text="${person.email}">adres</a><th:block th:unless="${#strings.isEmpty(person.telephone)}">, <a class="text-nowrap" th:href="|tel:${person.telephone}|" th:text="${person.phone}">500 600 700</a></th:block></p>
+            <p><a th:href="|mailto:${person.email}|" th:text="${person.email}">adres</a><th:block th:unless="${#strings.isEmpty(person.telephone)}">, <a class="nowrap" th:href="|tel:${person.telephone}|" th:text="${person.phone}">500 600 700</a></th:block></p>
             <p th:if="${person.approved and person.since != null}">Zgoda z [[${#temporals.format(person.since, 'dd.MM.yyyy')}]]</p>
             <p th:unless="${person.approved}">Bez zgody, nie dostaje wiadomości.</p>
           </div>
@@ -35,15 +34,15 @@
         </li>
       </ul>
       <nav class="panel-actions" aria-label="Kolejne osoby" th:if="${pages > 1}">
-        <a class="btn btn-outline-light" th:if="${page > 1}" th:href="@{/manage/narco-clients(q=${q}, page=${page - 1})}">Nowsze</a>
-        <a class="btn btn-outline-light" th:if="${page < pages}" th:href="@{/manage/narco-clients(q=${q}, page=${page + 1})}">Starsze</a>
+        <a class="btn btn--line" th:if="${page > 1}" th:href="@{/manage/narco-clients(q=${q}, page=${page - 1})}">Nowsze</a>
+        <a class="btn btn--line" th:if="${page < pages}" th:href="@{/manage/narco-clients(q=${q}, page=${page + 1})}">Starsze</a>
       </nav>
       <section>
         <h2 class="panel-group">Kontakty z formularza nclean.pl</h2>
         <p>Osoby, które napisały przez formularz na stronie. Nowe zapytania masz też w CRM.</p>
-        <a class="btn btn-outline-light" th:href="@{/export-to-excel}">Pobierz kontakty do Excela</a>
+        <p><a class="btn btn--line" th:href="@{/export-to-excel}">Pobierz kontakty do Excela</a></p>
       </section>
     </main>
-    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
   </body>
 </html>

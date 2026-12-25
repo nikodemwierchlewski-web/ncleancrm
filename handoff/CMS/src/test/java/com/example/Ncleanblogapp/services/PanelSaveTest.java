@@ -254,6 +254,25 @@ class PanelSaveTest {
         assertEquals("Polerowanie-Lamp", pages.getAdditionalPageById(oldId).getDocumentUrl());
     }
 
+    @Test void footerListsServicesFirstAndKeepsItsOrderAfterSaving() {
+        var urls = List.of("pranie-tapicerki-gaj", ServicePages.FURNITURE.slug(), "pranie-tapicerki-borek", ServicePages.CARS.slug());
+        for (String url : urls) {
+            var page = page(url, "<p>Treść</p>");
+            page.setShowLinkInFooter(true);
+            pageTable.save(page);
+        }
+        var expected = List.of(ServicePages.FURNITURE.slug(), ServicePages.CARS.slug(), "pranie-tapicerki-gaj", "pranie-tapicerki-borek");
+        for (int round = 0; round < 2; round++) {
+            assertEquals(expected, pages.getPagesForFooter().stream().map(link -> link.getDocumentUrl()).filter(urls::contains).toList());
+            // PostgreSQL oddaje zmieniony wiersz na końcu, więc bez sortowania drugi raz wyszłaby inna kolejność.
+            for (String url : List.of(ServicePages.FURNITURE.slug(), "pranie-tapicerki-gaj")) {
+                var form = page(url, "<p>Zmiana</p>");
+                form.setShowLinkInFooter(true);
+                pages.newUpdateNcleanAdditionalPage(pages.getAdditionalPageByDocumentUrl(url).getId(), form);
+            }
+        }
+    }
+
     static Offer service(String name) {
         var offer = new Offer();
         offer.setOfferHeader(name);

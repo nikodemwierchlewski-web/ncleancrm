@@ -1,14 +1,10 @@
 {
     "name": "spring-boot-scss",
     "version": "1.0.0",
-    "dependencies": {
-        "bootstrap": "^5.3.3",
-        "@popperjs/core": "^2.11.8"
-    },
     "devDependencies": {
         "sass": "^1.71.0"
     },
     "scripts": {
-        "build": "sass src/main/resources/scss:src/main/resources/static/css --load-path=node_modules --style=compressed --no-source-map"
+        "build": "sass src/main/resources/scss:src/main/resources/static/css --style=compressed --no-source-map"
     }
 }

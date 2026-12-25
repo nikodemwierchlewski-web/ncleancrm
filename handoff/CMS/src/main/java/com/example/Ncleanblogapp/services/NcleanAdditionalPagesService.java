@@ -118,12 +118,14 @@ public class NcleanAdditionalPagesService {
     }
 
     public List<NcleanAdditionalPagesDto> getPagesForSitemap() {
-        return ncleanAdditionalPagesRepository.findAll().stream().map(this::convertToDtoForFooter).collect(Collectors.toList());
+        return ncleanAdditionalPagesRepository.findAllByOrderByIdAsc().stream().map(this::convertToDtoForFooter).collect(Collectors.toList());
     }
 
+    /** Najpierw usługi, potem dzielnice. Bez stałej kolejności linki w stopce zmieniałyby miejsca po każdym zapisie podstrony. */
     public List<NcleanAdditionalPagesDto> getPagesForFooter() {
-    return ncleanAdditionalPagesRepository.findAllByShowLinkInFooterTrue()
+    return ncleanAdditionalPagesRepository.findAllByShowLinkInFooterTrueOrderByIdAsc()
             .stream()
+            .sorted(java.util.Comparator.comparing(page -> ServicePages.bySlug(page.getDocumentUrl()) == null))
             .map(this::convertToDtoForFooter)
             .collect(Collectors.toList());
     }

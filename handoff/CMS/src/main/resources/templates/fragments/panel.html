@@ -4,79 +4,111 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title th:text="${title} + ' | NCLEAN'">Panel | NCLEAN</title>
-    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/favicon-32x32.png}" />
-    <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}" />
-    <link rel="stylesheet" th:href="@{/css/panel.css}" />
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/favicon/nclean-apple-touch-icon.png}" />
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/nclean-favicon-32x32.png}" />
+    <!--/* Arkusz strony daje panelowi jej wygląd. Edytor bierze oba, żeby tekst wyglądał jak na stronie. */-->
+    <link rel="stylesheet" data-wyglad th:href="@{/css/site.css}" />
+    <link rel="stylesheet" data-wyglad th:href="@{/css/panel.css}" />
   </head>
   <body>
-    <nav class="panel-tabs" aria-label="Panel strony" th:fragment="tabs(here)">
-      <a th:href="@{/panel-blog}" th:aria-current="${here == 'wpisy'} ? 'page'">Wpisy</a>
-      <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
-        <a th:href="@{/manage/nclean}" th:aria-current="${here == 'uslugi'} ? 'page'">Usługi</a>
-        <a th:href="@{/manage/nclean/sites}" th:aria-current="${here == 'podstrony'} ? 'page'">Podstrony</a>
-        <a th:href="@{/manage/narco-clients}" th:aria-current="${here == 'newsletter'} ? 'page'">Newsletter</a>
-      </th:block>
-      <a sec:authorize="hasRole('CRM_BLOG')" href="/crm/more">Wróć do CRM</a>
-    </nav>
+    <th:block th:fragment="top(here)">
+      <a class="skip" href="#tresc">Przejdź do treści</a>
+      <header class="top panel-top">
+        <a class="logo" th:href="@{/}"><img th:src="@{/image/logo.webp}" width="500" height="500" alt="NCLEAN, strona główna" /></a>
+        <nav class="panel-tabs" aria-label="Panel strony">
+          <a th:href="@{/panel-blog}" th:aria-current="${here == 'wpisy'} ? 'page'">Wpisy</a>
+          <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
+            <a th:href="@{/manage/nclean}" th:aria-current="${here == 'uslugi'} ? 'page'">Usługi</a>
+            <a th:href="@{/manage/nclean/sites}" th:aria-current="${here == 'podstrony'} ? 'page'">Podstrony</a>
+            <a th:href="@{/manage/narco-clients}" th:aria-current="${here == 'newsletter'} ? 'page'">Newsletter</a>
+          </th:block>
+        </nav>
+        <a th:href="@{/}">Zobacz stronę</a>
+        <a sec:authorize="hasRole('CRM_BLOG')" href="/crm/more">Wróć do CRM</a>
+        <details class="account" sec:authorize="!hasRole('CRM_BLOG')">
+          <summary>Konto</summary>
+          <ul>
+            <li><a th:href="@{/profile}" th:aria-current="${here == 'profil'} ? 'page'">Mój profil</a></li>
+            <li><form th:action="@{/logout}" method="post"><button type="submit">Wyloguj</button></form></li>
+          </ul>
+        </details>
+      </header>
+    </th:block>
 
     <!--/* Potwierdzenie znika samo, błąd zostaje na miejscu. */-->
     <div th:fragment="alerts" th:if="${success != null or error != null}">
-      <div class="alert alert-success panel-toast" role="status" th:if="${success}" th:text="${success}">Zapisane.</div>
+      <div class="alert panel-toast" role="status" th:if="${success}" th:text="${success}">Zapisane.</div>
       <div class="alert alert-danger" role="alert" th:if="${error}">[[${error}]]<th:block th:if="${post != null or offer != null}"> Zdjęcia wybierz jeszcze raz.</th:block></div>
     </div>
 
-    <div class="mb-3" th:fragment="field(name, label, hint, needed)">
-      <label class="form-label" th:for="${name}" th:text="${label}">Pole</label>
-      <input class="form-control" type="text" maxlength="255" th:field="*{__${name}__}" th:required="${needed}" />
-      <div class="form-text" th:if="${hint}" th:text="${hint}">Podpowiedź</div>
-      <div class="alert alert-warning" th:if="${#fields.hasErrors('__${name}__')}" th:errors="*{__${name}__}"></div>
+    <!--/* Krótkie pole: nazwa, adres, imię. */-->
+    <div class="field" th:fragment="field(name, label, hint, needed)">
+      <label th:for="${name}" th:text="${label}">Pole</label>
+      <input type="text" maxlength="255" th:field="*{__${name}__}" th:required="${needed}" th:attr="aria-describedby=${hint == null ? null : name + '-opis'}" />
+      <p class="hint" th:id="|${name}-opis|" th:if="${hint}" th:text="${hint}">Podpowiedź</p>
+      <p class="fieldError" th:if="${#fields.hasErrors('__${name}__')}" th:errors="*{__${name}__}"></p>
     </div>
 
-    <div class="mb-3" th:fragment="photos(name, label, hint, many, needed)">
-      <label class="form-label" th:for="${name}" th:text="${label}">Zdjęcie</label>
-      <input class="form-control" type="file" th:id="${name}" th:name="${name}" accept="image/jpeg,image/png,image/webp" th:multiple="${many}" th:required="${needed}" />
-      <div class="form-text" th:text="${hint}">Podpowiedź</div>
+    <!--/* Dłuższy tekst: pole rośnie, więc na telefonie widać całe zdanie. */-->
+    <div class="field" th:fragment="long(name, label, hint, needed)">
+      <label th:for="${name}" th:text="${label}">Pole</label>
+      <textarea rows="1" maxlength="255" data-grow th:field="*{__${name}__}" th:required="${needed}" th:attr="aria-describedby=${hint == null ? null : name + '-opis'}"></textarea>
+      <p class="hint" th:id="|${name}-opis|" th:if="${hint}" th:text="${hint}">Podpowiedź</p>
+      <p class="fieldError" th:if="${#fields.hasErrors('__${name}__')}" th:errors="*{__${name}__}"></p>
+    </div>
+
+    <!--/* Treść z edytorem. */-->
+    <div class="field" th:fragment="content(name, hint)">
+      <label th:for="${name}">Treść</label>
+      <textarea class="editor" rows="14" th:field="*{__${name}__}" th:attr="aria-describedby=${hint == null ? null : name + '-opis'}"></textarea>
+      <p class="hint" th:id="|${name}-opis|" th:if="${hint}" th:text="${hint}">Podpowiedź</p>
+      <p class="fieldError" th:if="${#fields.hasErrors('__${name}__')}" th:errors="*{__${name}__}"></p>
+    </div>
+
+    <div class="field" th:fragment="photos(name, label, hint, many, needed)">
+      <label th:for="${name}" th:text="${label}">Zdjęcie</label>
+      <input type="file" th:id="${name}" th:name="${name}" accept="image/jpeg,image/png,image/webp" th:multiple="${many}" th:required="${needed}" th:attr="aria-describedby=${name + '-opis'}" />
+      <p class="hint" th:id="|${name}-opis|" th:text="${hint}">Podpowiedź</p>
     </div>
 
     <!--/* Zaznaczone zdjęcia znikają dopiero po zapisaniu formularza. */-->
-    <details class="mb-3" th:fragment="gallery(images)" th:unless="${#lists.isEmpty(images)}">
-      <summary class="btn btn-outline-light" th:text="|Zdjęcia w galerii: ${#lists.size(images)}. Obejrzyj lub usuń|">Zdjęcia w galerii</summary>
+    <details th:fragment="gallery(images)" th:unless="${#lists.isEmpty(images)}">
+      <summary class="btn btn--line" th:text="|Zdjęcia w galerii: ${#lists.size(images)}. Obejrzyj lub usuń|">Zdjęcia w galerii</summary>
       <div class="panel-gallery">
         <label th:each="image : ${images}">
           <img th:src="@{'/uploads/mini/320/' + ${#strings.replace(image, '/uploads/', '')}}" alt="" loading="lazy" />
-          <span><input class="form-check-input" type="checkbox" name="removePhotos" th:value="${image}" /> Usuń</span>
+          <span><input type="checkbox" name="removePhotos" th:value="${image}" /> Usuń</span>
         </label>
       </div>
     </details>
 
     <!--/* Wiersz listy kroków: jedno pole. */-->
     <div class="panel-row" data-row th:fragment="step(name, value)">
-      <input class="form-control" type="text" maxlength="255" th:name="${name}" th:value="${value}" aria-label="Treść" />
-      <button class="btn btn-outline-light" type="button" data-remove>Usuń</button>
+      <textarea rows="1" maxlength="255" data-grow th:name="${name}" th:text="${value}" aria-label="Treść"></textarea>
+      <button class="btn btn--line" type="button" data-remove>Usuń</button>
     </div>
 
     <!--/* Wiersz z parą pól: pytanie z odpowiedzią albo pozycja cennika z ceną. */-->
     <div class="panel-row" data-row th:fragment="pair(first, firstLabel, firstValue, second, secondLabel, secondValue)">
-      <input class="form-control" type="text" maxlength="255" th:name="${first}" th:value="${firstValue}" th:placeholder="${firstLabel}" th:aria-label="${firstLabel}" />
-      <input class="form-control" type="text" maxlength="255" th:name="${second}" th:value="${secondValue}" th:placeholder="${secondLabel}" th:aria-label="${secondLabel}" />
-      <button class="btn btn-outline-light" type="button" data-remove>Usuń</button>
+      <textarea rows="1" maxlength="255" data-grow th:name="${first}" th:text="${firstValue}" th:placeholder="${firstLabel}" th:aria-label="${firstLabel}"></textarea>
+      <textarea rows="1" maxlength="255" data-grow th:name="${second}" th:text="${secondValue}" th:placeholder="${secondLabel}" th:aria-label="${secondLabel}"></textarea>
+      <button class="btn btn--line" type="button" data-remove>Usuń</button>
     </div>
 
     <!--/* Każdy wiersz ma własne potwierdzenie z nazwą, więc „Usuń” nie skasuje innej rzeczy. */-->
     <details class="panel-remove" th:fragment="remove(address, question)">
-      <summary class="btn btn-outline-light">Usuń</summary>
+      <summary>Usuń</summary>
       <form method="post" th:action="@{${address}}">
         <p><span th:text="${question}">Usunąć?</span> Tej operacji nie można cofnąć.</p>
-        <button class="btn btn-danger" type="submit">Tak, usuń</button>
+        <button class="btn btn--danger" type="submit">Tak, usuń</button>
       </form>
     </details>
 
-    <th:block th:fragment="foot">
-      <script th:src="@{/js/bootstrap-5.3.8.bundle.min.js}"></script>
-      <script th:src="@{/js/navbar.js}"></script>
-      <script th:src="@{/js/panel.js}"></script>
-    </th:block>
+    <script th:fragment="foot" th:src="@{/js/panel.js}"></script>
 
-    <script th:fragment="editor" src="https://cdn.tiny.cloud/1/3ephg47qvjohz6tmwuqjkbubohgbt1k81yqnu6tmoe4n8zey/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+    <th:block th:fragment="editor">
+      <script src="https://cdn.tiny.cloud/1/3ephg47qvjohz6tmwuqjkbubohgbt1k81yqnu6tmoe4n8zey/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+      <script th:src="@{/js/edytor.js}"></script>
+    </th:block>
   </body>
 </html>

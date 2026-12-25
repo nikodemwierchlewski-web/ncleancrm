@@ -12,7 +12,7 @@ import java.util.List;
 @Repository
 public interface NcleanAdditionalPagesRepository extends JpaRepository<NcleanAdditionalPages, Long> {
     public NcleanAdditionalPages getAdditionalPageByDocumentUrl(String documentUrl);
-    public List<NcleanAdditionalPages> findAllByShowLinkInFooterTrue();
+    public List<NcleanAdditionalPages> findAllByShowLinkInFooterTrueOrderByIdAsc();
     boolean existsByDocumentUrlAndIdNot(String documentUrl, Long id);
     boolean existsByDocumentUrl(String documentUrl);
     List<NcleanAdditionalPages> findAllByOrderByIdAsc();

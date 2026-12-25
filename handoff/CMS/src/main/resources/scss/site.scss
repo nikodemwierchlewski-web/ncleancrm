@@ -1,4 +1,4 @@
-// Publiczna strona nclean.pl. Jeden arkusz bez Bootstrapa; panel ma własne style.
+// Publiczna strona nclean.pl. Jeden arkusz bez Bootstrapa. Panel właściciela korzysta z niego i dokłada panel.scss.
 // Zielony kolor oznacza tylko jedno: krok do wyceny. Domek z logo pojawia się w dwóch miejscach:
 // jako ramka zdjęcia przed i po oraz jako okno wyceny.
 @use "site/base";

@@ -2,13 +2,12 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pl">
   <head th:replace="~{fragments/panel.html :: head('Wpisy')}"></head>
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container panel">
-      <nav th:replace="~{fragments/panel.html :: tabs('wpisy')}"></nav>
+    <th:block th:replace="~{fragments/panel.html :: top('wpisy')}"></th:block>
+    <main class="panel" id="tresc">
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <div class="panel-head">
         <h1>Wpisy</h1>
-        <a class="btn btn-light" th:href="@{/posts/new}">Dodaj wpis</a>
+        <a class="btn" th:href="@{/posts/new}">Dodaj wpis</a>
       </div>
       <p th:if="${postPage.empty}">Nie ma tu jeszcze wpisów.</p>
       <ul class="panel-list" th:unless="${postPage.empty}">
@@ -19,17 +18,17 @@
             <p>Dodany [[${added}]]<th:block th:if="${changed != null and changed != added}">, zmieniony [[${changed}]]</th:block></p>
           </div>
           <div class="panel-actions">
-            <a class="btn btn-light" th:href="@{/posts/{id}/edit(id=${post.id})}">Edytuj</a>
-            <a class="btn btn-outline-light" th:href="@{/posts/{id}(id=${post.id})}">Zobacz</a>
+            <a class="btn" th:href="@{/posts/{id}/edit(id=${post.id})}">Edytuj</a>
+            <a class="btn btn--line" th:href="@{/posts/{id}(id=${post.id})}">Zobacz</a>
             <details th:replace="~{fragments/panel.html :: remove('/posts/' + ${post.id} + '/delete', |Usunąć wpis „${post.title}” razem z jego zdjęciami?|)}"></details>
           </div>
         </li>
       </ul>
       <nav class="panel-actions" aria-label="Kolejne wpisy" th:if="${postPage.totalPages > 1}">
-        <a class="btn btn-outline-light" th:if="${postPage.hasPrevious()}" th:href="@{/panel-blog(page=${postPage.number})}">Nowsze</a>
-        <a class="btn btn-outline-light" th:if="${postPage.hasNext()}" th:href="@{/panel-blog(page=${postPage.number + 2})}">Starsze</a>
+        <a class="btn btn--line" th:if="${postPage.hasPrevious()}" th:href="@{/panel-blog(page=${postPage.number})}">Nowsze</a>
+        <a class="btn btn--line" th:if="${postPage.hasNext()}" th:href="@{/panel-blog(page=${postPage.number + 2})}">Starsze</a>
       </nav>
     </main>
-    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
   </body>
 </html>

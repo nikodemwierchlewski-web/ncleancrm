@@ -2,35 +2,39 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pl" th:with="fresh=${current == null}">
   <head th:replace="~{fragments/panel.html :: head(${current == null ? 'Nowy wpis' : 'Zmień wpis'})}"></head>
   <body>
-    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
-    <main class="container panel">
-      <nav th:replace="~{fragments/panel.html :: tabs('wpisy')}"></nav>
+    <th:block th:replace="~{fragments/panel.html :: top('wpisy')}"></th:block>
+    <main class="panel" id="tresc">
       <div th:replace="~{fragments/panel.html :: alerts}"></div>
       <div class="panel-head">
         <h1 th:text="${fresh ? 'Nowy wpis' : 'Zmień wpis'}">Wpis</h1>
-        <a class="btn btn-outline-light" th:unless="${fresh}" th:href="@{/posts/{id}(id=${current.id})}">Zobacz wpis</a>
+        <a class="btn btn--line" th:unless="${fresh}" th:href="@{/posts/{id}(id=${current.id})}">Zobacz wpis</a>
       </div>
+      <!--/* Na telefonie te pola są dopiero pod całą treścią. */-->
+      <a class="panel-jump" href="#google">Tytuł i opis w Google</a>
+      <!--/* Kolejność jak na gotowym wpisie: tytuł, zdjęcie, tekst, galeria. */-->
       <form class="panel-form" method="post" enctype="multipart/form-data" data-panel th:object="${post}"
         th:action="${fresh} ? @{/posts/new} : @{/posts/{id}(id=${current?.id})}">
-        <div th:replace="~{fragments/panel.html :: field('title', 'Tytuł wpisu', 'Widać go na stronie.', true)}"></div>
-        <div class="mb-3">
-          <label class="form-label" for="body">Treść</label>
-          <textarea class="form-control editor" style="height: 450px" th:field="*{body}"></textarea>
-          <div class="form-text">Śródtytuł ustawisz na pasku: „Nagłówek”. Gotowy kod HTML wkleisz przyciskiem &lt;&gt;.</div>
-          <div class="alert alert-warning" th:if="${#fields.hasErrors('body')}" th:errors="*{body}"></div>
+        <div class="panel-main">
+          <div class="panel-title"><div th:replace="~{fragments/panel.html :: long('title', 'Tytuł wpisu', null, true)}"></div></div>
+          <div>
+            <img class="postCover" data-podglad="file" th:src="${fresh or current.imageFilePath == null} ? null : @{'/uploads/mini/800/' + ${current.imageFilePath}}" th:hidden="${fresh or current.imageFilePath == null}" alt="Zdjęcie główne" />
+            <div th:replace="~{fragments/panel.html :: photos('file', ${fresh ? 'Zdjęcie główne' : 'Zmień zdjęcie główne'}, 'Duże zdjęcie z telefonu samo się zmniejszy, a zapisane w nim miejsce zniknie.', false, ${fresh})}"></div>
+          </div>
+          <div th:replace="~{fragments/panel.html :: content('body', 'Śródtytuł ustawisz na pasku: „Nagłówek”. Gotowy kod HTML wkleisz przyciskiem &lt;&gt;.')}"></div>
+          <details th:replace="~{fragments/panel.html :: gallery(${current?.images})}"></details>
+          <div th:replace="~{fragments/panel.html :: photos('galleryFiles', 'Dodaj zdjęcia do galerii', 'Możesz wybrać kilka naraz. Bez twarzy, adresów i tablic rejestracyjnych, chyba że klient się zgodził.', true, false)}"></div>
+          <div th:replace="~{fragments/panel.html :: long('imageAlt', 'Co widać na zdjęciach', 'Jedno krótkie zdanie dla Google i osób niewidomych, np. „Szary narożnik przed praniem i po praniu”.', false)}"></div>
         </div>
-        <img class="panel-cover" th:if="${!fresh and current.imageFilePath != null}" th:src="@{'/uploads/mini/320/' + ${current.imageFilePath}}" alt="Obecne zdjęcie główne" />
-        <div th:replace="~{fragments/panel.html :: photos('file', ${fresh ? 'Zdjęcie główne' : 'Zmień zdjęcie główne'}, 'Duże zdjęcie z telefonu samo się zmniejszy, a zapisane w nim miejsce zniknie.', false, ${fresh})}"></div>
-        <details th:replace="~{fragments/panel.html :: gallery(${current?.images})}"></details>
-        <div th:replace="~{fragments/panel.html :: photos('galleryFiles', 'Dodaj zdjęcia do galerii', 'Możesz wybrać kilka naraz. Bez twarzy, adresów i tablic rejestracyjnych, chyba że klient się zgodził.', true, false)}"></div>
-        <div th:replace="~{fragments/panel.html :: field('imageAlt', 'Co widać na zdjęciach', 'Jedno krótkie zdanie dla Google i osób niewidomych, np. „Szary narożnik przed praniem i po praniu”.', false)}"></div>
-        <div th:replace="~{fragments/panel.html :: field('htmlTitle', 'Tytuł w Google', ${fresh ? 'Najlepiej do 60 znaków. Z niego powstanie adres wpisu.' : 'Najlepiej do 60 znaków. Adres wpisu się nie zmieni.'}, false)}"></div>
-        <div th:replace="~{fragments/panel.html :: field('htmlDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków: co i gdzie zostało zrobione.', false)}"></div>
-        <div th:replace="~{fragments/panel.html :: field('postTag', 'Słowa kluczowe', 'Nieobowiązkowe, po przecinku.', false)}"></div>
-        <div class="panel-save"><button class="btn btn-light" type="submit" th:text="${fresh ? 'Opublikuj' : 'Zapisz zmiany'}">Zapisz</button></div>
+        <section class="panel-side" aria-labelledby="google">
+          <h2 id="google">W Google</h2>
+          <div th:replace="~{fragments/panel.html :: long('htmlTitle', 'Tytuł w Google', ${fresh ? 'Najlepiej do 60 znaków. Z niego powstanie adres wpisu.' : 'Najlepiej do 60 znaków. Adres wpisu się nie zmieni.'}, false)}"></div>
+          <div th:replace="~{fragments/panel.html :: long('htmlDescription', 'Opis w Google', 'Jedno lub dwa zdania, najlepiej do 155 znaków: co i gdzie zostało zrobione.', false)}"></div>
+          <div th:replace="~{fragments/panel.html :: long('postTag', 'Słowa kluczowe', 'Nieobowiązkowe, po przecinku.', false)}"></div>
+        </section>
+        <div class="panel-save"><button class="btn" type="submit" th:text="${fresh ? 'Opublikuj' : 'Zapisz zmiany'}">Zapisz</button></div>
       </form>
     </main>
-    <script th:replace="~{fragments/panel.html :: editor}"></script>
-    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+    <th:block th:replace="~{fragments/panel.html :: editor}"></th:block>
+    <script th:replace="~{fragments/panel.html :: foot}"></script>
   </body>
 </html>
