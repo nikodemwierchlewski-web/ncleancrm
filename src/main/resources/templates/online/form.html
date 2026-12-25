@@ -76,6 +76,7 @@
 </div>
 <label class="ask"><input type="radio" name="slot" value="ask" th:checked="${suggestion == null}" required> Chcę zapytać o inny termin</label>
 </details>
+<p class="hint" th:each="condition:${conditions}" th:text="${condition}"></p>
 <p class="price" th:if="${price != null}">
 <span data-cost="near" th:hidden="${near != true}">Cena <strong th:text="${'od '+#pl.zlShort(nearPrice)}">od 225 zł</strong><th:block th:if="${nearPrice != price}" th:text="${' zamiast '+#pl.zlShort(price)+', bo tego dnia pracujemy w Twojej dzielnicy'}"> zamiast 250 zł</th:block>.</span>
 <span data-cost="usual" th:hidden="${near == true}">Cena <strong th:text="${'od '+#pl.zlShort(price)}">od 250 zł</strong>.</span>

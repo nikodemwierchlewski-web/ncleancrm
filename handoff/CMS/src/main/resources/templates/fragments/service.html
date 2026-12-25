@@ -1,14 +1,14 @@
 <!--/* Usługa na stronie głównej: kafelek z cenami oraz przebieg i pytania. Podgląd w panelu pokazuje to samo. */-->
-<article th:fragment="tile(service, big)" class="service" th:id="${service.offer().offcanvasOption}" th:classappend="${big} ? 'service--big'" th:with="art=${service.art()}, page=${service.page()}">
+<article th:fragment="tile(service)" class="service" th:id="${service.offer().offcanvasOption}" th:with="art=${service.art()}, page=${service.page()}">
   <div class="servicePhoto" th:if="${art.photo() != null}">
     <img th:src="@{'/uploads/mini/800/' + ${art.photo()}}" th:srcset="${art.photoSizes()}"
-      th:sizes="${big} ? '(min-width: 48rem) 34rem, 100vw' : '(min-width: 64rem) 16rem, (min-width: 48rem) 22rem, 7rem'" th:alt="${art.alt()}" width="800" height="600" loading="lazy" decoding="async" />
+      sizes="(min-width: 62rem) 17rem, 50vw" th:alt="${art.alt()}" width="800" height="600" loading="lazy" decoding="async" />
   </div>
   <div class="servicePhoto servicePhoto--icon" th:if="${art.photo() == null}"><i class="i" th:classappend="'i-' + ${art.icon()}"></i></div>
   <div class="serviceText">
     <h3><a th:if="${page != null}" th:href="@{${page.path()}}" th:text="${service.name()}">Usługa</a><th:block th:if="${page == null}" th:text="${service.name()}">Usługa</th:block></h3>
     <ul class="prices" th:unless="${#lists.isEmpty(service.prices())}">
-      <li th:each="price, p : ${service.prices()}" th:if="${p.index lt (big ? 4 : 2)}">[[${price.name()}]] <strong th:text="${price.amount()}">od 0 zł</strong></li>
+      <li th:each="price, p : ${service.prices()}" th:if="${p.index lt 3}">[[${price.name()}]] <strong th:text="${price.amount()}">od 0 zł</strong></li>
     </ul>
     <p th:if="${#lists.isEmpty(service.prices())}">Wycena po krótkim opisie.</p>
   </div>

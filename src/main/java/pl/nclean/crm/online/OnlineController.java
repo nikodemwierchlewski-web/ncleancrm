@@ -35,8 +35,9 @@ public class OnlineController {
     /**
      * @param site nazwy z cennika na nclean.pl i ile sztuk tej usługi znaczy jedna pozycja
      * @param price cena „od” za jednostkę, taka jak w cenniku na stronie
+     * @param note warunek usługi, o którym klient ma wiedzieć przed wyborem godziny, albo null
      */
-    public record Option(long id,String label,String unit,String group,BigDecimal price,Map<String,Integer> site){}
+    public record Option(long id,String label,String unit,String group,BigDecimal price,Map<String,Integer> site,String note){}
     public record Window(String time,boolean free,boolean near){}
     public record Availability(int minutes,List<Window> slots,String suggested){}
 
@@ -49,7 +50,7 @@ public class OnlineController {
             var offered=online.services();
             var names=offered.stream().map(s->(String)s.get("name")).collect(java.util.stream.Collectors.toSet());
             var services=offered.stream().map(s->new Option((Long)s.get("id"),(String)s.get("name"),(String)s.get("unit"),(String)s.get("category"),
-                (BigDecimal)s.get("price"),PickedServices.siteNames((String)s.get("name"),names))).toList();
+                (BigDecimal)s.get("price"),PickedServices.siteNames((String)s.get("name"),names),PickedServices.condition((String)s.get("name")))).toList();
             var areas=WroclawAreas.options(calendar.districts());
             return response.body(Map.of("services",services,"areas",areas,"days",online.overview(),
                 "discount",Offer.NEAR_DISCOUNT,"minimum",Offer.MINIMUM,"demo",!publicForm));
@@ -90,6 +91,8 @@ public class OnlineController {
                     .forClient(LocalDateTime.now(BusinessDates.WARSAW),retry==null?null:retry.toString());
                 m.addAttribute("plan",plan);
                 m.addAttribute("chosen",chosen(service,qty,extras));
+                m.addAttribute("conditions",services.stream().filter(s->s.get("id").equals(service) || extras.containsKey(s.get("id")))
+                    .map(s->PickedServices.condition((String)s.get("name"))).filter(Objects::nonNull).toList());
                 var price=online.price(service,qty,extras);
                 // Without a price in the catalogue the service is quoted individually.
                 if(price.lines().stream().allMatch(l->l.base().signum()>0)){

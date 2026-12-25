@@ -15,7 +15,7 @@
         <!--/* inert: przyciski z podglądu nie prowadzą poza formularz. */-->
         <th:block th:unless="${error}">
           <h2>Kafelek na stronie głównej</h2>
-          <div class="services" inert><article th:replace="~{fragments/service.html :: tile(${service}, false)}"></article></div>
+          <div class="services" inert><article th:replace="~{fragments/service.html :: tile(${service})}"></article></div>
         </th:block>
       </section>
       <section class="band band--mist" th:unless="${error}">

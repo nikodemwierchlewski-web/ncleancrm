@@ -43,4 +43,10 @@ class PickedServicesTest {
             text.append(Files.readString(Path.of("handoff/CMS/content/"+page+".html")));
         for(String name:PickedServices.SERVICES.keySet()) if(!name.equals("Narożnik mały")) assertTrue(text.toString().contains(">"+name+"</h3>"),name);
     }
+
+    @Test void carWashTellsAboutTheWeatherAndOtherServicesDoNot(){
+        assertTrue(PickedServices.condition("Mycie samochodu z zewnątrz").contains("powyżej 15°C"));
+        assertTrue(PickedServices.SERVICES.containsKey("Mycie samochodu z zewnątrz"));
+        assertNull(PickedServices.condition("Kanapa / sofa"));
+    }
 }

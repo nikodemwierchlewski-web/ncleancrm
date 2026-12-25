@@ -102,7 +102,7 @@ Para zmatowiałych lub pożółkłych lamp. Trwa około 1–2 godzin, pod domem,
 **Mobilne mycie samochodu** · od 150 zł
 
 ```text
-Mycie auta średnio zabrudzonego pod domem, blokiem lub firmą, 150–250 zł. Około godziny, bez węża i spłukiwania. W cenie sealant ceramiczny na około 3 miesiące oraz nabłyszczenie opon i felg.
+Mycie auta średnio zabrudzonego pod domem, blokiem lub firmą, 150–250 zł. Około godziny, bez węża i spłukiwania. W cenie sealant ceramiczny na około 3 miesiące oraz nabłyszczenie opon i felg. Myjemy powyżej 15°C, auto stoi w cieniu.
 ```
 
 **Impregnacja tapicerki** · bez ceny
@@ -145,10 +145,10 @@ Barszcz albo wino na kanapie? Nie trzyj plamy. Odsącz ją papierowym ręcznikie
 Fotele, tylną kanapę, podłogę i dywaniki wypierzemy pod Twoim domem albo na firmowym parkingu. Nie potrzebujemy prądu ani wody. Nie każdą plamę da się usunąć całkowicie i mówimy o tym wprost. Wyślij zdjęcia wnętrza, a podamy orientacyjną cenę.
 ```
 
-**Mycie auta z dojazdem**, po publikacji nowej strony, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/mobilne-mycie-samochodu-wroclaw?utm_source=google&utm_medium=mapy`. Dodaj zdjęcia z paczki `zdjecia-mycia.zip`, mają zamazane tablice.
+**Mycie auta z dojazdem**, po publikacji nowej strony, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/mobilne-mycie-samochodu-wroclaw?utm_source=google&utm_medium=mapy`. Opublikuj ten wpis wiosną, zimą jest za chłodno. Dodaj zdjęcia z paczki `zdjecia-mycia.zip`, mają zamazane tablice.
 
 ```text
-Nie jedziesz na myjnię, to myjnia przyjeżdża do Ciebie. Myjemy auto z zewnątrz pod blokiem albo na parkingu firmy, bez węża, w około godzinę. Cena 150–250 zł, razem z sealantem ceramicznym na około 3 miesiące i nabłyszczeniem opon. Przy okazji wypierzemy tapicerkę i wypolerujemy reflektory.
+Nie jedziesz na myjnię, to myjnia przyjeżdża do Ciebie. Myjemy auto z zewnątrz pod blokiem albo na parkingu firmy, bez węża, w około godzinę. Cena 150–250 zł, razem z sealantem ceramicznym na około 3 miesiące i nabłyszczeniem opon. Myjemy, gdy jest powyżej 15°C, a auto stoi w cieniu. Przy okazji wypierzemy tapicerkę i wypolerujemy reflektory.
 ```
 
 **Pod Wrocławiem**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/pranie-tapicerki-okolice-wroclawia?utm_source=google&utm_medium=mapy`, też po publikacji.

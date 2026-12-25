@@ -29,28 +29,11 @@
 
       <section class="band" id="Uslugi">
         <h2>Usługi i ceny</h2>
-        <div class="services" th:unless="${#lists.isEmpty(homeServices)}">
-          <th:block th:each="service, i : ${homeServices}"><article th:replace="~{fragments/service.html :: tile(${service}, ${i.index lt 2})}"></article></th:block>
-          <!--/* Mycia nie ma w usługach z panelu. Cały opis jest na jego stronie. */-->
-          <article class="service service--wide" id="Mycie" th:if="${washPage}">
-            <div class="servicePhoto" th:if="${washArt.photo() != null}">
-              <img th:src="@{'/uploads/mini/800/' + ${washArt.photo()}}" th:srcset="${washArt.photoSizes()}" sizes="(min-width: 48rem) 14rem, 7rem" th:alt="${washArt.alt()}" width="800" height="800" loading="lazy" decoding="async" />
-            </div>
-            <div class="servicePhoto servicePhoto--icon" th:if="${washArt.photo() == null}"><i class="i i-mycie"></i></div>
-            <div class="serviceText">
-              <h3><a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">Mobilne mycie samochodu</a></h3>
-              <p>Około godziny, bez węża i bez myjni. Wodę przywozimy.</p>
-              <ul class="prices" th:unless="${#lists.isEmpty(washPrices)}">
-                <li th:each="price : ${washPrices}">[[${price.name()}]] <strong th:text="${price.amount()}">150–250 zł</strong></li>
-              </ul>
-            </div>
-            <div class="serviceGo">
-              <a class="btn" data-wycena th:href="@{/(usluga='mycie')} + '#Kontakt'" aria-label="Poproś o wycenę: Mobilne mycie samochodu">Poproś o wycenę</a>
-              <a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}" aria-label="Mobilne mycie samochodu: jak to robimy">Jak to robimy</a>
-            </div>
-          </article>
+        <div class="services">
+          <th:block th:each="service : ${homeTiles}"><article th:replace="~{fragments/service.html :: tile(${service})}"></article></th:block>
+          <!--/* Cennik zajmuje ostatnie pole, takie samo jak kafelki. */-->
+          <p class="service service--all"><a class="btn btn--line" th:href="@{/cennik}">Cały cennik</a> <span>Minimalne zamówienie: 150&nbsp;zł</span></p>
         </div>
-        <p class="allPrices"><a class="btn btn--line" th:href="@{/cennik}">Zobacz cały cennik</a> <span>Minimalne zamówienie: 150&nbsp;zł</span></p>
         <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
         <div th:if="${!pricesShown and mostChoosed != null and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
       </section>

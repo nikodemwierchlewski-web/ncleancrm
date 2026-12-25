@@ -44,6 +44,11 @@ record PickedServices(Map<String,BigDecimal> amounts,List<String> unmatched) {
         entry("Polerowanie reflektorów",new Match("Polerowanie pary reflektorów",1)),
         entry("Mycie samochodu z zewnątrz",new Match("Mycie samochodu z zewnątrz",1)));
 
+    /** What the client has to know before picking an hour. The same words are on the service page. */
+    private static final Map<String,String> CONDITIONS=Map.of("Mycie samochodu z zewnątrz",
+        "Auto myjemy, gdy na dworze jest powyżej 15°C. Musi stać w cieniu i być najwyżej średnio zabrudzone. Gdy będzie za chłodno, zaproponujemy inny termin.");
+    static String condition(String service){return CONDITIONS.get(service);}
+
     /** Website names of one CRM service with their units, so the calendar on nclean.pl can start from the client's list. */
     static Map<String,Integer> siteNames(String service,Set<String> available){
         var names=new TreeMap<String,Integer>();

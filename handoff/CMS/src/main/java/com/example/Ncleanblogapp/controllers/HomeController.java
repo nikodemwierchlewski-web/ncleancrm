@@ -133,14 +133,13 @@ public class HomeController {
         contactForm(model, usluga);
         var services = offerService.getAllOffers().stream()
             .map(offer -> HomeService.of(offer, ncleanAdditionalPagesService::getAdditionalPageByDocumentUrl, fileService::has)).toList();
-        model.addAttribute("homeServices", services);
+        model.addAttribute("homeServices", services).addAttribute("homeTiles", HomeService.tiles(services,
+            ncleanAdditionalPagesService.getAdditionalPageByDocumentUrl(ServicePages.WASH.slug()), fileService::has));
         model.addAttribute("pricesShown", services.stream().anyMatch(service -> !service.prices().isEmpty()));
         var pairs = SitePhotos.home(fileService::has);
         model.addAttribute("pairs", pairs).addAttribute("shareImage", SitePhotos.share(pairs, null, fileService::has));
         var sections = ncleanAdditionalPagesService.priceSections();
         model.addAttribute("tiles", Quote.tiles(sections));
-        model.addAttribute("washArt", SitePhotos.wash(fileService::has)).addAttribute("washPrices", sections.stream().filter(section -> section.service() == ServicePages.WASH)
-            .flatMap(section -> section.items().stream()).limit(2).toList());
         String examples = Quote.examples(sections);
         if (!examples.isEmpty()) model.addAttribute("homeDescription",
             "Mobilne pranie tapicerki samochodowej i meblowej we Wrocławiu, dojazd gratis: " + examples + ". Zamówienia od 150 zł.");

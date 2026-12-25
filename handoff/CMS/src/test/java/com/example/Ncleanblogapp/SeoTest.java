@@ -327,12 +327,11 @@ class SeoTest {
             page.setPageBody(java.nio.file.Files.readString(java.nio.file.Path.of("content/"+slug+".html")));
             when(pages.getAdditionalPageByDocumentUrl(slug)).thenReturn(page);
         }
-        when(offers.getAllOffers()).thenReturn(List.of(offer("ozonowanie","OZONOWANIE")));
-        when(pages.priceSections()).thenReturn(List.of(new ServicePages.PriceSection(ServicePages.WASH,
-            ServicePages.priceList(java.nio.file.Files.readString(java.nio.file.Path.of("content/mobilne-mycie-samochodu-wroclaw.html"))))));
+        when(offers.getAllOffers()).thenReturn(List.of(offer("polerowanie-reflektorów","POLEROWANIE REFLEKTORÓW"),offer("ozonowanie","OZONOWANIE")));
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
         assertTrue(home.contains(wash) && home.contains(around),home);
-        // Cena na kafelku jest z treści strony. Zdjęcie dopiero, gdy plik jest na dysku.
+        // Mycie stoi za reflektorami. Cena na kafelku jest z treści strony. Zdjęcie dopiero, gdy plik jest na dysku.
+        assertTrue(home.indexOf("id=\"polerowanie-reflektorów\"")>0 && home.indexOf("id=\"polerowanie-reflektorów\"")<home.indexOf("id=\"Mycie\"") && home.indexOf("id=\"Mycie\"")<home.indexOf("id=\"ozonowanie\""),home);
         assertTrue(home.contains("150–250 zł") && home.contains("i-mycie") && !home.contains("mazda-cx-5"),home);
         when(files.has(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
         home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();

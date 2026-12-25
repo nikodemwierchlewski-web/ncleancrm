@@ -18,4 +18,16 @@ public record HomeService(Offer offer, String name, String key, ServicePages.Ser
         return new HomeService(offer, name, key, page == null ? null : service,
             page == null ? List.of() : ServicePages.prices(page.getPageBody()), SitePhotos.art(offer, photos));
     }
+
+    /** Kafelki w kolejności z panelu. Mycia auta w panelu nie ma: jego kafelek powstaje ze strony i stoi za reflektorami. */
+    public static List<HomeService> tiles(List<HomeService> services, NcleanAdditionalPages wash, Predicate<String> photos) {
+        if (wash == null || services.isEmpty()) return services;
+        var offer = new Offer();
+        offer.setOffcanvasOption("Mycie");
+        var tiles = new java.util.ArrayList<>(services);
+        int lamps = services.stream().map(HomeService::key).toList().indexOf(ServicePages.HEADLIGHTS.key());
+        tiles.add(lamps < 0 ? tiles.size() : lamps + 1, new HomeService(offer, ServicePages.WASH.name(), ServicePages.WASH.key(), ServicePages.WASH,
+            ServicePages.prices(wash.getPageBody()), SitePhotos.wash(photos)));
+        return tiles;
+    }
 }

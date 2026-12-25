@@ -8,6 +8,9 @@ Stan: gotowe w kodzie, bez publikacji. Migracja V43, najbliższa wolna to V44.
 - W cenie: sealant ceramiczny na 3 miesiące oraz nabłyszczenie opon i felg.
 - Myje auta średnio zabrudzone, bo pracuje bez węża.
 - Przysłał 20 zdjęć umytych aut.
+- Szampon: Optimum No Rinse, najwyżej do aut średnio zabrudzonych.
+- Myje tylko, gdy na dworze jest powyżej 15°C. Auto stoi w cieniu, żeby chemia nie zaschła.
+- Mycie ma być na stronie głównej za reflektorami, a wszystkie kafelki i zdjęcia tej samej wielkości.
 
 To zastępuje zapisy z etapu 46: „cena nieznana”, „90 minut to szacunek” i „strona mycia nie ma zdjęć”.
 
@@ -15,9 +18,32 @@ To zastępuje zapisy z etapu 46: „cena nieznana”, „90 minut to szacunek”
 
 - Strona mycia pokazuje na pierwszym ekranie cenę, czas, sealant i dojazd. Dalej jest 6 zdjęć, cennik, kroki i pytania o czas, sealant i bardzo brudne auto.
 - Sealant jest opisany jako ochrona na około 3 miesiące. Strona mówi wprost, że to nie powłoka na lata i nie chroni przed rysami.
-- Kafelek na stronie głównej ma zdjęcie i cenę. Cena jest brana z cennika strony mycia, więc wystarczy zmienić ją tam. Bez pliku zdjęcia zostaje ikona.
+- Na stronie głównej mycie jest zaraz za reflektorami. Wszystkie kafelki powstają z jednego szablonu i mają ten sam rozmiar: 2 w rzędzie na telefonie, 4 na komputerze. Ostatnie pole prowadzi do cennika.
+- Każdy kafelek pokazuje do 3 cen z góry strony usługi. Cena materaca zniknęła przez to z kafelka mebli, jest w cenniku i na stronach.
+- Warunki, czyli powyżej 15°C, cień i średnie zabrudzenie, są na pierwszym ekranie, w cenniku, krokach i pytaniach.
 - Wyszukiwarki dostają cenę od 150 zł w danych strony. Opis w Google też ma cenę.
 - Wycena i kalendarz pokazują „od 150 zł”, dokładną kwotę właściciel podaje po zdjęciu.
+
+## Czy mycie bezwodne rysuje lakier
+
+Strona nie pisze, że to udowodnione, bo takiego dowodu nie ma. Pokazuje cztery źródła, wszystkie przeczytane w oryginale 25.12.2026:
+
+| Źródło | Co z niego wynika | Czego nie mówi |
+| --- | --- | --- |
+| [Feng i in., Progress in Organic Coatings, 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC7539636/) | Żeby odtworzyć rysy z myjni (ISO 20566), używa się wody z kwarcem 1,5 g/l i szczotki | Nie bada mycia bez spłukiwania |
+| [Woźniak i Gryta, ZUT w Szczecinie, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11547185/) | 8 dni mycia płynem nie dodało rys, robiło je tarcie papierem | Nie bada tego szamponu |
+| [The Autopian, 2022](https://www.theautopian.com/if-you-cant-use-a-hose-but-still-want-to-hand-wash-your-car-optimum-no-rinse-is-pretty-awesome-stuff/) | Optimum No Rinse przy dobrej technice nie powinien rysować, do mocnego brudu się nie nadaje | Jedno mycie, bez pomiaru |
+| [Waxit Auto Spa, 2022](https://www.waxitautospa.com/en/blog/test-optimum-no-rinse-onr) | Po myciu Optimum No Rinse nie widać nowych rys | Studio sprzedaje ten szampon, bez pomiaru |
+
+Są też głosy przeciwne, znane tylko z opisów w wyszukiwarce. Użytkownik forum VWvortex po roku mycia tym szamponem miał kilka drobnych rys. Myjnie automatyczne powołują się na badanie z Monachium, w którym ręczne mycie rysowało bardziej niż automat. Dlatego strona nie obiecuje braku rys przy każdym brudzie i nie twierdzi, że mycie ręczne jest lepsze od myjni.
+
+## Biodegradowalność szamponu
+
+- Karta charakterystyki **Wash & Wax** (2014): składniki w większości biodegradowalne, w co najmniej 90% w 28 dni.
+- Karta charakterystyki **Wash & Shine** (2020): trwałość i rozkład „inconclusive technical data”, czyli brak wyniku.
+- Sprzedawcy piszą „biodegradowalny” przy obu wersjach, ale nie podają badań.
+
+Strona podaje oba fakty z nazwą wersji. Samo hasło „biodegradowalny” bez dowodu to ryzyko: według omówień prawnych dyrektywa UE 2024/825 zalicza je do ogólnych haseł ekologicznych, a UOKiK może karać za wprowadzanie w błąd. Gdy właściciel potwierdzi wersję z butelki, w odpowiedzi zostaje tylko ona.
 
 ## Zdjęcia
 
@@ -30,8 +56,11 @@ Zdjęć aut klientów nie ma w repozytorium. Właściciel ma paczkę `zdjecia-my
 
 V43 ustawia „Mycie samochodu z zewnątrz”: 150 zł, 60 minut, przypomnienie po 3 miesiącach, czyli gdy kończy się sealant. Tylko gdy nikt tej usługi nie zmieniał. Przy samym myciu za 150 zł nie ma rabatu 10%, bo to minimalne zamówienie.
 
+Kalendarz i formularz rezerwacji pokazują przy myciu warunek: powyżej 15°C, cień, najwyżej średnie zabrudzenie. Terminów zimą nie blokują, właściciel i tak potwierdza każdą wizytę. Tekst jest w `PickedServices.CONDITIONS`.
+
 ## Czego nie wiadomo
 
+- Którą wersję szamponu ma właściciel: Wash & Shine czy Wash & Wax.
 - Cena suszenia.
 - Czy wszystkie ponad 100 opinii w Google to 5★.
 - Od czego dokładnie zależy kwota między 150 a 250 zł. Strona pisze o wielkości i zabrudzeniu auta. To założenie.

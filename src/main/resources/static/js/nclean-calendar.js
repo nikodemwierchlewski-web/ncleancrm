@@ -89,6 +89,7 @@
             <summary>Dodaj kolejną rzecz</summary>
             <div data-items></div>
           </details>
+          <p class="nc-hint" role="status" data-note></p>
           <p class="nc-price" role="status" data-price></p>
           <a class="nc-go" data-go></a>
           <a data-ask>Zapytaj o inny termin</a>
@@ -145,7 +146,15 @@
     const least=(catalog.minimum||0)*100;
     return usual?{usual:Math.max(usual,least),lower:Math.max(lower,least),small:usual<least}:null;
   }
+  /** Warunek usługi, na przykład pogoda przy myciu auta. */
+  function drawNote(){
+    const line=one('[data-note]');
+    const notes=catalog.services.filter(item=>item.note && (String(item.id)===service.value || form.elements['extra_'+item.id]?.value>0)).map(item=>item.note);
+    line.hidden=!notes.length;
+    line.textContent=notes.join(' ');
+  }
   function drawPrice(){
+    drawNote();
     const line=one('[data-price]'),sum=service.value?cost():null,day=catalog.days.find(row=>row.date===chosen);
     line.hidden=!sum;
     if(!sum)return;
