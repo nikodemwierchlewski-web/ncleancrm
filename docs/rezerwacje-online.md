@@ -14,7 +14,8 @@ Jedna wizyta zajmuje najwyżej dobę, także gdy z pomyłki w ilości wychodzi k
 nie widzą żadnej wolnej godziny w ciągu 3 tygodni, skrzynka zgłoszeń mówi o tym właścicielowi.
 Plan uwzględnia ustawiony bufor dojazdu, przygotowania i pakowania. Bliskie dzielnice wpływają na kolejność propozycji.
 
-Klient wybiera godzinę i jedno zdjęcie lub prosi o kontakt bez wskazywania godziny.
+Klient wybiera godzinę lub prosi o kontakt bez wskazywania godziny. Może dołączyć jedno zdjęcie, ale nie musi (od etapu 50).
+Gdy go nie ma, skrzynka przypomina właścicielowi, żeby o nie poprosił, jeśli od zdjęcia zależy cena.
 Adres jest wymagany przy wyborze godziny. Samo pytanie o termin wymaga tylko dzielnicy.
 Zgłoszenie czeka w kolejce. Właściciel telefonicznie uzgadnia cenę i termin.
 Akceptacja ponownie sprawdza dostępność pod blokadą zapisu i tworzy zlecenie.

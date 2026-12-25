@@ -6,6 +6,10 @@ Skrypt poprosi dwa razy o nowe hasło. Ma mieć co najmniej 12 znaków, a podcza
 
 Gdy Windows nie pozwala uruchomić skryptu, wpisz w tym samym oknie `Set-ExecutionPolicy -Scope Process RemoteSigned -Force`.
 
+## Za dużo błędnych haseł
+
+Po 10 błędnych hasłach z jednego adresu CRM przyjmuje logowanie dopiero po 15 minutach, także z dobrym hasłem. Chroni to przed zgadywaniem. Ponowne uruchomienie CRM zeruje licznik.
+
 ## Nie pamiętam hasła
 
 1. Uruchom Docker Desktop i poczekaj, aż pokaże, że działa.

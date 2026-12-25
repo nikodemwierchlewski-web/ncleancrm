@@ -106,6 +106,7 @@ PGSERVICE=nclean_cms cms_content.py apply /root/podstrony-przed.json
 Można podać na końcu adres jednej strony, na przykład `pranie-tapicerki-meblowej-wroclaw`. Strona zmieniona w panelu po przygotowaniu treści nie zostanie nadpisana.
 
    Potem właściciel wpisuje nazwę, adres i NIP w panelu strony, zakładka „Firma”, i włącza co najmniej nazwę i adres. Bez tego polityka prywatności nie mówi, kto odpowiada za dane. Tych danych nie ma w repozytorium.
+   W zakładce „Opinie” właściciel dodaje, poprawia i usuwa opinie klientów. Do każdej wkleja link do oryginału w Google albo na Facebooku. Przed pierwszym zapisem strona pokazuje opinie z wydania.
 
 7. Sprawdź całość jednym poleceniem. Tylko czyta stronę i na końcu wypisuje, co się nie zgadza:
 
