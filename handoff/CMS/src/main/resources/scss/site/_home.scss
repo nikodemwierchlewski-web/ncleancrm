@@ -412,13 +412,9 @@
   }
 }
 
-.calendar {
-  margin-top: 3rem;
-
-  > p {
-    max-width: 44rem;
-    margin: 0.75rem 0 1rem;
-  }
+.calendar > p {
+  max-width: 44rem;
+  margin: 0.75rem 0 1rem;
 }
 
 // Przebieg usług, rady i pytania. Treść jest w kodzie strony od początku, rozwija ją dotknięcie.

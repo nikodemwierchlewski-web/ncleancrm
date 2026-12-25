@@ -34,7 +34,7 @@ public class OnlineController {
 
     /** @param site nazwy z cennika na nclean.pl i ile sztuk tej usługi znaczy jedna pozycja */
     public record Option(long id,String label,Map<String,Integer> site){}
-    public record Window(String time,boolean free){}
+    public record Window(String time,boolean free,boolean near){}
     public record Availability(int minutes,List<Window> slots,String suggested){}
 
     // The CMS never needs customer records, pricing internals or the owner's calendar.
@@ -46,14 +46,15 @@ public class OnlineController {
             var services=online.services().stream()
                 .map(s->new Option((Long)s.get("id"),s.get("name")+" · "+s.get("unit"),PickedServices.siteNames((String)s.get("name")))).toList();
             var areas=WroclawAreas.options(calendar.districts());
-            return response.body(Map.of("services",services,"areas",areas,"demo",!publicForm));
+            return response.body(Map.of("services",services,"areas",areas,"days",online.overview(),
+                "discount",Offer.NEAR_DISCOUNT,"demo",!publicForm));
         }
         try{
             if(service==null || area==null || qty.precision()>6 || qty.scale()<0)
                 throw new IllegalArgumentException("Sprawdź usługę, ilość i dzielnicę.");
             var plan=online.plan(service,qty,area,values(params,"extra_")).forClient(LocalDateTime.now(BusinessDates.WARSAW),null);
             return response.body(new Availability(plan.minutes(),plan.slots().stream()
-                .map(s->new Window(s.time().toString(),s.free())).toList(),
+                .map(s->new Window(s.time().toString(),s.free(),s.near())).toList(),
                 plan.free().stream().findFirst().map(LocalDateTime::toString).orElse(null)));
         }catch(IllegalArgumentException ex){
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).body(Map.of("message",ex.getMessage()));
@@ -65,6 +66,7 @@ public class OnlineController {
         m.addAttribute("demo",!publicForm);
         if(Boolean.TRUE.equals(m.getAttribute("submitted"))) return "online/form";
         m.addAttribute("services",online.services());
+        m.addAttribute("discount",Offer.NEAR_DISCOUNT);
         m.addAttribute("areas",WroclawAreas.options(calendar.districts()));
         m.addAttribute("service",service);
         m.addAttribute("area",area);
@@ -106,6 +108,7 @@ public class OnlineController {
             if(added && bookingNotice!=null) bookingNotice.received(token);
             flash.addFlashAttribute("submitted",true);
             flash.addFlashAttribute("requestedTime",time);
+            if(online.discounted(token)) flash.addFlashAttribute("discount",Offer.NEAR_DISCOUNT);
             return "redirect:/rezerwacja?sent=1";
         }catch(IllegalArgumentException|DateTimeParseException ex){
             m.addAttribute("error",ex instanceof DateTimeParseException?"Wybierz termin.":ex.getMessage());
@@ -276,6 +279,7 @@ public class OnlineController {
         var routing=online.routing();
         m.addAttribute("routing",routing);
         m.addAttribute("pairs",online.pairs(routing));
+        m.addAttribute("nearDiscount",Offer.NEAR_DISCOUNT);
         m.addAttribute("requests",inbox.requests());
         m.addAttribute("hours",inbox.hours());
         m.addAttribute("nothingFree",inbox.hours().stream().anyMatch(OnlineService.Hours::enabled) && online.firstFree().isEmpty());

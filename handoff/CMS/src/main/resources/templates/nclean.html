@@ -20,6 +20,13 @@
         <th:block th:unless="${#lists.isEmpty(pairs)}"><div th:replace="~{fragments/houses.html :: houses(${pairs}, false)}"></div></th:block>
       </section>
 
+      <!--/* Kalendarz z CRM wypełnia to miejsce sam, bez klikania. Bez niego i bez JavaScriptu zostaje zwykły link do rezerwacji. */-->
+      <section class="band calendar" id="nc-termin" data-calendar-slot aria-labelledby="nc-heading" th:if="${calendarEnabled}">
+        <h2 id="nc-heading">Wolne terminy we Wrocławiu</h2>
+        <p>Dojazd jest zawsze gratis. A gdy danego dnia i tak pracujemy w Twojej dzielnicy, <strong>za usługę płacisz 10% mniej</strong>.</p>
+        <a class="btn btn--line" href="/crm/rezerwacja" data-load>Pokaż wolne godziny</a>
+      </section>
+
       <section class="band" id="Uslugi">
         <h2>Usługi i ceny</h2>
         <p>Potrzebujesz zadbać o czystość w swoim otoczeniu? Zajmiemy się tym kompleksowo: pranie tapicerki, czyszczenie samochodów, pranie dywanów, ozonowanie pomieszczeń, sprzątanie mieszkania i biura.</p>
@@ -47,12 +54,6 @@
             <p>Do prania potrzebujemy tylko prądu i ciepłej wody.</p>
           </li>
         </ol>
-        <!--/* Kalendarz z CRM wypełnia to miejsce. Bez niego i bez JavaScriptu zostaje zwykły link do rezerwacji. */-->
-        <section class="calendar" id="nc-termin" data-calendar-slot aria-labelledby="nc-heading" th:if="${calendarEnabled}">
-          <h2 id="nc-heading">Sprawdź termin we Wrocławiu</h2>
-          <p>Wybierz usługę i dzielnicę. Termin potwierdzimy po sprawdzeniu zgłoszenia i zdjęcia.</p>
-          <a class="btn btn--line" href="/crm/rezerwacja" data-load>Pokaż wolne godziny</a>
-        </section>
       </section>
 
       <section class="band band--deep onDark" id="Opinie">
@@ -187,7 +188,7 @@
     <footer th:replace="~{fragments/site.html :: foot}"></footer>
     <nav th:replace="~{fragments/site.html :: bar(null)}"></nav>
     <script th:if="${calendarEnabled}" defer th:src="@{/js/numbers.js}"></script>
-    <!-- ?v=2: starsze wydania kazały przeglądarce trzymać ten plik przez rok. -->
-    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js?v=2"></script>
+    <!-- ?v=3: starsze wydania kazały przeglądarce trzymać ten plik przez rok. -->
+    <script th:if="${calendarEnabled}" defer src="/crm/js/nclean-calendar.js?v=3"></script>
   </body>
 </html>

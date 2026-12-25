@@ -164,7 +164,12 @@ def verify_online(browser, owner, base, output, **context):
     expect(owner.locator('summary', has_text='60 min między wizytami')).to_be_visible()
     assert 1 < free() < before
 
-    # Plan tygodniowy: klient dostaje godziny tylko w dni przypisane do swojej dzielnicy.
+    # Plan tygodniowy: wszystkie dni zostają otwarte, a w dniach swojej dzielnicy klient płaci mniej.
+    def deals():
+        times()
+        return guest.locator('.deal').count()
+
+    everywhere = free()
     home, away = (guest.locator('[name=area] option').nth(place).text_content().strip() for place in (1, 2))
 
     def weekly(area, since=None):
@@ -178,14 +183,17 @@ def verify_online(browser, owner, base, output, **context):
 
     weekly(away)
     expect(owner.locator('.notice[role=status]')).to_contain_text('Zapisano')
-    assert free() == 1, 'zostaje tylko pytanie o termin'
+    assert free() == everywhere, 'plan nie może zabrać godzin innym dzielnicom'
+    elsewhere = deals()
+    assert elsewhere <= 1, 'rabat tylko przy umówionej już wizycie w tej dzielnicy'
     weekly(home, '2020-01-06')
     expect(owner.locator('.weekly-plan [role=alert]')).to_contain_text('od dziś')
     assert owner.locator('#weekly-plan-form input:checked').count() == 7, 'wybrane dni nie mogą zniknąć po błędzie'
-    assert free() == 1
+    assert deals() == elsewhere
     weekly(home)
     expect(owner.locator('.notice[role=status]')).to_contain_text('Zapisano')
-    assert free() > 1
+    assert free() == everywhere
+    assert deals() > 5
     assert guest.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     phone.close()

@@ -38,11 +38,14 @@ class DistrictQuotePostgresIT {
     private JdbcTemplate db;
     private OnlineService online;
     private long area,other,service;
+    /** The owner's weekly plan: nothing, unless a test sets it. */
+    private java.util.function.Function<LocalDate,List<CalendarService.District>> week;
 
     private void scenario(Runnable check){
         db=new JdbcTemplate(ds);
         new TransactionTemplate(new DataSourceTransactionManager(ds)).executeWithoutResult(tx->{
             tx.setRollbackOnly();
+            week=day->List.of();
             db.update("UPDATE online_hours SET enabled=true, opens='08:00', closes='19:00'");
             var ids=db.queryForList("SELECT id FROM district ORDER BY id LIMIT 2",Long.class);
             area=ids.get(0); other=ids.get(1);
@@ -52,7 +55,7 @@ class DistrictQuotePostgresIT {
             when(cal.days(any())).thenAnswer(call->{
                 YearMonth month=call.getArgument(0);
                 return month.atDay(1).datesUntil(month.plusMonths(1).atDay(1))
-                    .map(day->new CalendarService.Day(day,List.of())).toList();
+                    .map(day->new CalendarService.Day(day,pl.nclean.crm.shared.PolishHolidays.name(day)==null ? week.apply(day) : List.of())).toList();
             });
             var replay=new pl.nclean.crm.persistence.RequestReplay(db,tools.jackson.databind.json.JsonMapper.shared());
             online=new OnlineService(db,cal,new CrmRecords(replay,db,new pl.nclean.crm.records.ChemistryService(db),null,
@@ -231,6 +234,47 @@ class DistrictQuotePostgresIT {
             online.restore(closed);
             assertThrows(IllegalArgumentException.class,()->online.restore(closed));
             assertThrows(IllegalArgumentException.class,()->ask("Testowa 52"));
+        });
+    }
+
+    @Test void daysInTheDistrictAreCheaperAndTheOthersStayOpen(){
+        scenario(()->{
+            var ours=new CalendarService.District(area,"Pierwszy","#000000",true);
+            var theirs=new CalendarService.District(other,"Drugi","#000000",true);
+            week=day->day.getDayOfWeek().getValue()%2==0 ? List.of(ours) : List.of(theirs);
+            var plan=online.plan(service,BigDecimal.ONE,area);
+            var near=plan.slots().stream().filter(s->s.free() && s.near()).map(OnlineService.Slot::time).toList();
+            var far=plan.slots().stream().filter(s->s.free() && !s.near()).map(OnlineService.Slot::time).toList();
+            assertTrue(near.stream().allMatch(t->t.getDayOfWeek().getValue()%2==0));
+            assertTrue(far.stream().allMatch(t->t.getDayOfWeek().getValue()%2==1));
+            assertFalse(near.isEmpty() || far.isEmpty());
+
+            // The website learns the districts and hours of each day, and nothing about customers.
+            var days=online.overview();
+            assertEquals(21,days.size());
+            for(var day:days) if(day.state().equals("open"))
+                assertEquals(List.of(LocalDate.parse(day.date()).getDayOfWeek().getValue()%2==0 ? area : other),day.near());
+
+            var tokens=List.of(UUID.randomUUID(),UUID.randomUUID());
+            var last=near.get(near.size()-1);
+            var plain=far.get(far.size()-1);
+            for(int again=0;again<2;again++) online.submit(tokens.get(0),"Jan","600000000","Testowa 1",area,service,BigDecimal.ONE,last,new byte[]{1});
+            online.submit(tokens.get(1),"Ola","600000001","Testowa 2",area,service,BigDecimal.ONE,plain,new byte[]{1});
+            assertTrue(online.discounted(tokens.get(0)));
+            assertFalse(online.discounted(tokens.get(1)));
+            long cheap=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,tokens.get(0));
+            long full=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,tokens.get(1));
+            assertEquals(new BigDecimal("90.00"),open(cheap).get("amount"));
+            assertEquals(true,open(cheap).get("discounted"));
+            assertEquals(true,open(cheap).get("near"));
+            assertEquals(new BigDecimal("100.00"),open(full).get("amount"));
+
+            long booking=online.decide(cheap,false,last,null,null,0);
+            assertEquals(new BigDecimal("90.00"),db.queryForObject("SELECT total FROM booking WHERE id=?",BigDecimal.class,booking));
+            // A visit accepted on a day planned elsewhere makes that day cheaper for its neighbours too.
+            online.decide(full,false,plain,new BigDecimal("100.00"),null,0);
+            assertTrue(online.plan(service,BigDecimal.ONE,area).slots().stream()
+                .filter(s->s.time().toLocalDate().equals(plain.toLocalDate())).allMatch(OnlineService.Slot::near));
         });
     }
 }

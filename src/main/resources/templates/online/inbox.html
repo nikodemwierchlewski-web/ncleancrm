@@ -75,6 +75,7 @@
 <h3 th:text="${q.customer_name+' · '+q.district}"></h3>
 <p class="request-scope"><span th:text="${q.scope}"></span> <strong th:text="${#pl.zl(q.amount)}"></strong></p>
 <p role="alert" th:if="${q['visit'] != null or q['repeated'] == true}" th:text="${(q['visit'] != null ? 'Ten numer ma już wizytę: '+#pl.visit(q['visit']) : 'Ten numer ma więcej niż jedno zgłoszenie')+'. Zapytaj, czy to zmiana terminu.'}"></p>
+<p th:if="${q['discounted']}" th:text="${'W cenie jest rabat '+nearDiscount+'% za dzień w dzielnicy '+q.district+'.'+(q['near'] == true ? '' : ' Klient nie ma teraz takiego terminu, sprawdź cenę.')}"></p>
 <p role="alert" th:if="${q['checkArea'] != null}" th:text="${'Sprawdź dzielnicę z klientem. Adres sugeruje obszar '+q.checkArea+', a terminy wyliczono dla '+q.district+'.'}"></p>
 <div class="card-actions">
 <a class="button primary" th:unless="${q['open']}" th:href="@{/online(open=${q.id},page=${page})}+'#request-'+${q.id}" th:text="${q.address == null ? 'Uzupełnij adres' : (q['valid'] != null ? 'Zatwierdź termin' : 'Ustal termin')}"></a>
@@ -169,7 +170,7 @@
 <button class="button primary">Zapisz ustawienia trasy</button></form></details>
 <details class="card" id="online-hours" th:open="${hours.?[enabled].empty}">
 <summary>Godziny rezerwacji online</summary>
-<p>Włącz dni, w które przyjmujesz zgłoszenia. Obszary ustawisz w kalendarzu. Dzień bez przydziału obsługuje wszystkie dzielnice. Ręczne wyczyszczenie obszarów wyłącza dzień. Święta są wyłączone, dopóki nie wybierzesz obszarów na ten dzień.</p>
+<p>Włącz dni, w które przyjmujesz zgłoszenia. Obszary ustawisz w kalendarzu. W dniu przypisanym do dzielnicy jej klienci widzą na stronie cenę niższą o 10%, a pozostali rezerwują w zwykłej cenie. Potwierdzona wizyta też włącza rabat dla swojej dzielnicy w tym dniu. Ręczne wyczyszczenie obszarów wyłącza dzień. Święta są wyłączone, dopóki nie wybierzesz obszarów na ten dzień.</p>
 <form data-native-post th:action="@{/online/hours}" method="post">
 <div class="hours" th:each="h:${hours}">
 <label><input type="checkbox" th:aria-label="${h.label()}" th:name="${'active'+h.weekday}" th:checked="${h.enabled}"> <abbr th:text="${ {'Pon','Wt','Śr','Czw','Pt','Sob','Nd'}[h.weekday - 1] }"></abbr><span th:text="${h.label()}"></span></label>

@@ -47,10 +47,12 @@ def blog(p):
 def booking(p,o,last=False):
  visit(p,'/')
  p.click('#zgoda [data-zgoda=nie]')
- p.click('#nc-termin [data-load]')
+ p.locator('#nc-termin').scroll_into_view_if_needed()
+ p.wait_for_selector('#nc-picker:not([hidden])')
  p.select_option('#nc-picker [name=service]','3')
- p.select_option('#nc-picker [name=area]','1')
- p.click('#nc-picker button[type=submit]')
+ p.click('.nc-areas [data-area="1"]')
+ p.get_by_text('Wybierz godzinę rozpoczęcia').wait_for()
+ if last:p.locator('.nc-grid button:enabled').last.click()
  links=p.locator('[data-times] a')
  link=links.last if last else links.first
  link.wait_for()
@@ -86,7 +88,7 @@ def booking(p,o,last=False):
  assert p.request.get(base+action+'/photo',max_redirects=0).status==302
  print('PASS private photo')
  form.locator('select[name=time]').select_option(slot)
- form.locator('input[name=price]').fill('190')
+ if form.locator('input[name=price]').count():form.locator('input[name=price]').fill('190')
  api=base+'/crm/rezerwacja/kalendarz?service=3&area=1&qty=1'
  before=p.request.get(api).json()
  form.get_by_role('button',name='Akceptuj i wpisz do kalendarza').click()

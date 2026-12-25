@@ -467,7 +467,9 @@ class FieldVisitPostgresIT {
             .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Dziękujemy za zgłoszenie"))));
         mvc.perform(get(url+"/kalendarz").contextPath("/crm")).andExpect(status().isOk())
             .andExpect(jsonPath("$.demo").value(false)).andExpect(jsonPath("$.services[0].label").exists())
-            .andExpect(jsonPath("$.services[0].price").doesNotExist());
+            .andExpect(jsonPath("$.services[0].price").doesNotExist())
+            .andExpect(jsonPath("$.days.length()").value(21)).andExpect(jsonPath("$.discount").value(10))
+            .andExpect(jsonPath("$.days[0].near").isArray());
         var data=mvc.perform(get(url+"/kalendarz"+query).contextPath("/crm"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.slots[0].rank").doesNotExist())
             .andExpect(jsonPath("$.minutes").value(90))

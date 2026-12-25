@@ -43,42 +43,16 @@
   const booking='/crm/rezerwacja';
   const css=document.createElement('link');
   css.rel='stylesheet';
-  css.href='/crm/css/nclean-calendar.css?v=2'; // Starsze wydania kazały przeglądarce trzymać ten plik przez rok.
+  css.href='/crm/css/nclean-calendar.css?v=3'; // Starsze wydania kazały przeglądarce trzymać ten plik przez rok.
   document.head.append(css);
   const section=place||document.createElement('section');
-  const picker=`
-    <form hidden id="nc-picker">
-      <div class="nc-fields">
-        <label>Usługa<select name="service" required></select></label>
-        <label>Ilość<input type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" name="qty" value="1" required></label>
-        <label>Dzielnica<select name="area" required></select></label>
-      </div>
-      <details data-extras>
-        <summary>Dodaj kolejną usługę</summary>
-        <p>Wpisz ilość tylko przy dodatkowych usługach. Sprawdzimy termin dla całego zlecenia.</p>
-        <div data-items></div>
-      </details>
-      <button type="submit">Sprawdź dostępność</button>
-    </form>
-    <p role="status"></p>
-    <div hidden data-results>
-      <label>Dzień<select data-day></select></label>
-      <div data-times></div>
-      <a data-ask>Zapytaj o inny termin</a>
-    </div>`;
-  if(place){
-    const link=place.querySelector('[data-load]'),button=document.createElement('button');
-    Object.assign(button,{type:'button',className:link.className,textContent:link.textContent});
-    button.dataset.load='';
-    link.replaceWith(button);
-    place.insertAdjacentHTML('beforeend',picker);
-  }else{
+  if(!place){
     section.id='nc-termin';
     section.setAttribute('aria-labelledby','nc-heading');
     section.innerHTML=`
-    <h2 id="nc-heading">Sprawdź termin we Wrocławiu</h2>
-    <p>Wybierz usługę i dzielnicę. Termin potwierdzimy po sprawdzeniu zgłoszenia i zdjęcia.</p>
-    <button type="button" data-load>Pokaż wolne godziny</button>${picker}
+    <h2 id="nc-heading">Wolne terminy we Wrocławiu</h2>
+    <p>Dojazd jest zawsze gratis. A gdy danego dnia i tak pracujemy w Twojej dzielnicy, <strong>za usługę płacisz 10% mniej</strong>.</p>
+    <a href="${booking}" data-load>Pokaż wolne godziny</a>
     <p><a href="#Kontakt">Poproś o wycenę przez formularz kontaktowy</a></p>`;
     hero.after(section);
     const phone=hero.querySelector('a[href^="tel:"]'),cta=document.createElement('a');
@@ -87,12 +61,48 @@
     cta.textContent='Sprawdź termin';
     phone?.after(cta);
   }
+  const load=section.querySelector('[data-load]');
+  load.insertAdjacentHTML('afterend',`
+    <form hidden id="nc-picker">
+      <div class="nc-where">
+        <p id="nc-where">Gdzie mamy przyjechać?</p>
+        <div class="nc-areas" role="group" aria-labelledby="nc-where"></div>
+        <select name="area" hidden></select>
+      </div>
+      <p class="nc-tip" role="status" data-tip></p>
+      <div class="nc-board">
+        <div class="nc-month">
+          <div class="nc-week" aria-hidden="true"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>
+          <div class="nc-grid" role="group" aria-label="Dni, najbliższe 3 tygodnie"></div>
+        </div>
+        <div class="nc-day">
+          <h3 data-title></h3>
+          <p class="nc-deal" data-deal></p>
+          <div class="nc-fields">
+            <label>Co czyścimy?<select name="service"></select></label>
+            <label>Ilość<input type="number" inputmode="decimal" step="0.01" min="0.01" max="9999" name="qty" value="1" required></label>
+          </div>
+          <details data-extras>
+            <summary>Dodaj kolejną rzecz</summary>
+            <div data-items></div>
+          </details>
+          <p class="nc-hint" role="status" data-hint></p>
+          <div data-times></div>
+          <a data-ask>Zapytaj o inny termin</a>
+        </div>
+      </div>
+    </form>
+    <p role="status" data-status></p>`);
   const one=selector=>section.querySelector(selector);
-  const form=one('form'),load=one('[data-load]'),status=one('[role=status]');
-  const day=one('[data-day]'),results=one('[data-results]'),times=one('[data-times]');
-  let controller,catalog,days,selection,options,applied='';
-  load.setAttribute('aria-expanded','false');
-  load.setAttribute('aria-controls','nc-picker');
+  const form=one('form'),status=one('[data-status]'),tip=one('[data-tip]'),hint=one('[data-hint]');
+  const grid=one('.nc-grid'),chips=one('.nc-areas'),times=one('[data-times]');
+  const {area,service,qty}=form.elements;
+  // Kolory obszarów w CRM to blade tła, na małych kropkach byłyby niewidoczne.
+  const COLORS=['#004aad','#1a7f3c','#d9480f','#9c36b5','#c2255c','#0b7285','#5c4400','#495057'];
+  const DAY={weekday:'long',day:'numeric',month:'long'};
+  const name=(date,format)=>new Date(date+'T12:00').toLocaleDateString('pl-PL',format);
+  let controller,catalog,fitting=null,chosen='',loading=null,timer,applied='';
+
   async function get(query=''){
     controller?.abort();
     const current=controller=new AbortController();
@@ -101,17 +111,131 @@
       const response=await fetch(booking+'/kalendarz'+query,{signal:current.signal,cache:'no-store',redirect:'error'});
       if(response.status===400){
         const error=await response.json();
-        if(controller===current)status.textContent=error.message||'Sprawdź usługę i ilość.';
-        return null;
+        return controller===current?{message:error.message||'Sprawdź usługę i ilość.'}:null;
       }
       if(!response.ok)throw Error();
       const data=await response.json();
       return current===controller?data:null;
     }catch{
-      if(controller===current)status.textContent='Kalendarz jest chwilowo niedostępny. Zadzwoń lub skorzystaj z formularza kontaktowego.';
-      return null;
+      return controller===current?{message:'Kalendarz jest chwilowo niedostępny. Zadzwoń lub skorzystaj z formularza kontaktowego.'}:null;
     }finally{clearTimeout(timeout);}
   }
+
+  // Godziny z przeglądu dotyczą najkrótszej usługi. Po wyborze usługi zostają te, w których zdążymy z całością.
+  const hours=day=>fitting?fitting.get(day.date)||[]:day.hours;
+  const near=day=>area.value!=='' && day.near.includes(Number(area.value));
+  const label=()=>catalog.areas.find(row=>String(row.id)===area.value)?.label;
+  const percent=()=>catalog.discount+'%';
+
+  function drawDays(){
+    const best=catalog.days.filter(day=>near(day) && hours(day).length);
+    const open=catalog.days.filter(day=>hours(day).length);
+    if(!open.some(day=>day.date===chosen))chosen=(best[0]||open[0])?.date||'';
+    grid.replaceChildren();
+    const first=(new Date(catalog.days[0].date+'T12:00').getDay()+6)%7;
+    for(let i=0;i<first;i++)grid.append(document.createElement('span'));
+    catalog.days.forEach((day,index)=>{
+      const free=hours(day).length>0,deal=free && near(day),cell=document.createElement('button');
+      const places=catalog.areas.filter(row=>day.near.includes(row.id));
+      cell.type='button';
+      cell.dataset.date=day.date;
+      cell.disabled=!free;
+      cell.className=deal?'nc-near':'';
+      cell.setAttribute('aria-pressed',String(day.date===chosen));
+      const number=document.createElement('b'),note=document.createElement('small');
+      number.textContent=Number(day.date.slice(8));
+      if(index===0 || day.date.endsWith('-01')){
+        const month=document.createElement('em');
+        month.textContent=' '+name(day.date,{month:'short'});
+        number.append(month);
+      }
+      let state=day.state==='closed'?'nieczynne':'zajęte';
+      if(!free)note.textContent=day.state==='closed'?'':'zajęte';
+      else if(area.value){
+        note.textContent=deal?'−'+percent():'wolne';
+        state=deal?'wolne, '+percent()+' taniej':'wolne, zwykła cena';
+      }else{
+        for(const row of places){
+          const dot=document.createElement('i'),town=document.createElement('span');
+          dot.style.background=row.color;
+          town.textContent=row.label;
+          note.append(dot,town);
+        }
+        if(!places.length)note.textContent='wolne';
+        state='wolne'+(places.length?', pracujemy: '+places.map(row=>row.label).join(', '):'');
+      }
+      cell.setAttribute('aria-label',name(day.date,DAY)+', '+state);
+      cell.append(number,note);
+      grid.append(cell);
+    });
+    for(const chip of chips.children)chip.setAttribute('aria-pressed',String(chip.dataset.area===area.value));
+    if(!area.value)tip.textContent='Wybierz dzielnicę, a zaznaczymy dni z ceną niższą o '+percent()+'.';
+    else if(best.length)tip.textContent=label()+': dni z ceną niższą o '+percent()+' są żółte. Najbliższy to '+name(best[0].date,DAY)+'.';
+    else tip.textContent=label()+': w najbliższych 3 tygodniach nie ma jeszcze dnia z rabatem. Możesz wybrać każdy wolny termin w zwykłej cenie.';
+    drawDay();
+  }
+
+  function url(slot){
+    const query=new URLSearchParams();
+    for(const [key,value] of new FormData(form))if(value!=='')query.set(key,value);
+    query.set('preferred',slot);
+    return booking+'?'+query+'#terminy';
+  }
+  function drawDay(){
+    const day=catalog.days.find(row=>row.date===chosen);
+    one('[data-title]').textContent=day?name(day.date,DAY):'Brak wolnych godzin';
+    const deal=one('[data-deal]');
+    deal.hidden=!day || !near(day);
+    deal.textContent=deal.hidden?'':'Tego dnia pracujemy w Twojej dzielnicy. Płacisz '+percent()+' mniej.';
+    times.replaceChildren();
+    const ready=area.value && service.value;
+    for(const hour of day?hours(day):[]){
+      const link=document.createElement('a');
+      link.textContent=hour;
+      link.href=ready?url(day.date+'T'+hour):booking;
+      times.append(link);
+    }
+    one('[data-ask]').href=ready?url('ask'):'#Kontakt';
+  }
+
+  // Sprawdza godziny dla całego zlecenia. Dzielnica zmienia tylko cenę, więc nie wymaga nowego pytania.
+  async function check(){
+    clearTimeout(timer);
+    if(!service.value){
+      controller?.abort();
+      controller=null;
+      fitting=null;
+      hint.textContent='';
+      times.hidden=false;
+      return drawDays();
+    }
+    if(!form.checkValidity()){
+      times.hidden=true;
+      hint.textContent='Sprawdź ilość.';
+      return;
+    }
+    times.hidden=true;
+    hint.textContent='Sprawdzanie godzin…';
+    const query=new URLSearchParams();
+    for(const [key,value] of new FormData(form))if(value!=='')query.set(key,value);
+    if(!area.value)query.set('area',catalog.areas[0].id);
+    const data=await get('?'+query);
+    if(!data)return;
+    if(!Array.isArray(data.slots)){
+      hint.textContent=data.message;
+      return;
+    }
+    fitting=new Map();
+    for(const slot of data.slots)if(slot.free){
+      const key=slot.time.slice(0,10);
+      if(!fitting.has(key))fitting.set(key,[]);
+      fitting.get(key).push(slot.time.slice(11,16));
+    }
+    times.hidden=false;
+    hint.textContent=fitting.size?'Zajmie ok. '+data.minutes+' min. Wybierz godzinę rozpoczęcia.':'Nie ma tylu wolnych godzin z rzędu. Zapytaj o inny termin.';
+    drawDays();
+  }
+
   // Strona podaje, co klient już wybrał: [[pozycja z cennika, ilość]] i osiedle. Nieznaną nazwę klient wybiera sam.
   function known(){
     const address=new URLSearchParams(location.search);
@@ -120,140 +244,140 @@
       return [row.slice(0,cut),Number(row.slice(cut+1))];
     });
     const counts=new Map();
-    for(const [name,count] of picks)for(const service of catalog.services){
-      const units=service.site?.[name];
-      if(units && count>0)counts.set(service.id,Math.round(((counts.get(service.id)||0)+units*count)*100)/100);
+    for(const [name,count] of picks)for(const item of catalog.services){
+      const units=item.site?.[name];
+      if(units && count>0)counts.set(item.id,Math.round(((counts.get(item.id)||0)+units*count)*100)/100);
     }
     return {counts,town:window.ncleanOkolica||address.get('dzielnica')||''};
+  }
+  function lockMain(){
+    for(const field of section.querySelectorAll('[data-items] input')){
+      field.disabled=field.name==='extra_'+service.value;
+      field.parentElement.hidden=field.disabled;
+      if(field.disabled)field.value='';
+    }
   }
   function apply(){
     const {counts,town}=known(),same=JSON.stringify([...counts])+town;
     if(same===applied)return;
     applied=same;
+    if(town && !area.value){
+      const field=one('[data-location-hint] input');
+      field.value=town;
+      field.dispatchEvent(new Event('input'));
+    }
     if(counts.size){
-      const [[main,qty],...others]=counts;
-      form.elements.service.value=String(main);
-      form.elements.qty.value=qty;
+      const [[main,amount],...others]=counts;
+      service.value=String(main);
+      qty.value=amount;
       for(const field of section.querySelectorAll('[data-items] input'))field.value='';
-      form.elements.service.dispatchEvent(new Event('change',{bubbles:true}));
+      lockMain();
       for(const [id,count] of others)form.elements['extra_'+id].value=count;
       one('[data-extras]').open=others.length>0;
-    }
-    const hint=one('[data-location-hint] input');
-    if(town && hint && !form.elements.area.value){
-      hint.value=town;
-      hint.dispatchEvent(new Event('input',{bubbles:true}));
-    }
-    // Usługa i dzielnica znane, więc od razu pokazujemy godziny.
-    if(counts.size && form.elements.area.value)form.requestSubmit();
+      check();
+    }else drawDays();
   }
-  async function open(){
-    if(load.disabled)return;
-    if(!form.hidden)return apply();
-    load.disabled=true;
-    status.textContent='Pobieranie usług…';
-    catalog=await get();
-    load.disabled=false;
-    if(!catalog)return;
-    if(!catalog.services?.length || !catalog.areas?.length){
-      status.textContent='Zapytaj o wycenę przez formularz kontaktowy.';
-      return;
+
+  async function start(){
+    status.textContent='Wczytywanie kalendarza…';
+    const data=await get();
+    status.textContent='';
+    if(!data?.services?.length || !data.areas?.length || !data.days?.some(day=>day.hours.length)){
+      status.textContent=data?.message||'Nie ma teraz wolnych godzin online. Zadzwoń lub zapytaj przez formularz kontaktowy.';
+      return false;
     }
-    for(const [key,items] of [['service',catalog.services],['area',catalog.areas]]){
-      const field=form.elements[key];
-      field.replaceChildren(new Option('Wybierz',''));
-      for(const row of items){
-        const option=new Option(row.label,String(row.id));
-        if(row.names)option.dataset.names=row.names.join('|');
-        field.add(option);
-      }
+    catalog=data;
+    catalog.areas.forEach((row,index)=>row.color=COLORS[index%COLORS.length]);
+    area.append(new Option('',''));
+    for(const row of catalog.areas){
+      const option=new Option(row.label,String(row.id)),chip=document.createElement('button'),dot=document.createElement('i');
+      option.dataset.names=row.names.join('|');
+      area.add(option);
+      chip.type='button';
+      chip.dataset.area=row.id;
+      dot.style.background=row.color;
+      chip.append(dot,row.label);
+      chips.append(chip);
     }
-    locationHint(form.elements.area);
+    locationHint(area);
+    // Lista jest ukryta, więc podpowiedź osiedla od razu zaznacza dzielnicę w kalendarzu.
+    one('[data-location-hint] input').addEventListener('input',event=>{event.stopPropagation();drawDays();});
+    service.append(new Option('Wybierz',''));
     const items=one('[data-items]');
     one('[data-extras]').hidden=catalog.services.length<2;
-    for(const service of catalog.services){
-      const label=document.createElement('label');
-      label.textContent=service.label;
-      const qty=document.createElement('input');
-      Object.assign(qty,{type:'number',inputMode:'decimal',step:'0.01',min:'0.01',max:'9999',placeholder:'Ilość',name:'extra_'+service.id});
-      label.append(qty);
-      items.append(label);
+    for(const item of catalog.services){
+      service.add(new Option(item.label,String(item.id)));
+      const row=document.createElement('label'),field=document.createElement('input');
+      row.textContent=item.label;
+      Object.assign(field,{type:'number',inputMode:'decimal',step:'0.01',min:'0.01',max:'9999',placeholder:'Ilość',name:'extra_'+item.id});
+      row.append(field);
+      items.append(row);
     }
-    const primary=form.elements.service;
-    primary.addEventListener('change',()=>{
-      for(const field of items.querySelectorAll('input')){
-        field.disabled=field.name==='extra_'+primary.value;
-        field.parentElement.hidden=field.disabled;
-        if(field.disabled)field.value='';
-      }
-    });
     if(catalog.demo){
       const demo=document.createElement('p');
       demo.textContent='Tryb testowy. Używaj tylko fikcyjnych danych i zdjęć.';
       form.prepend(demo);
     }
+    chips.addEventListener('click',event=>{
+      const chip=event.target.closest('button');
+      if(!chip)return;
+      area.value=area.value===chip.dataset.area?'':chip.dataset.area;
+      area.dispatchEvent(new Event('change'));
+      chosen=''; // Nowa dzielnica zaczyna od najbliższego dnia z rabatem.
+      drawDays();
+    });
+    grid.addEventListener('click',event=>{
+      const cell=event.target.closest('button');
+      if(!cell)return;
+      chosen=cell.dataset.date;
+      for(const other of grid.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===cell));
+      drawDay();
+      // Na telefonie godziny są pod kalendarzem.
+      one('.nc-day').scrollIntoView?.({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    });
+    times.addEventListener('click',event=>{
+      if(!event.target.closest('a') || area.value && service.value)return;
+      event.preventDefault();
+      if(service.value){
+        tip.textContent='Najpierw wybierz dzielnicę.';
+        chips.querySelector('button').focus();
+      }else{
+        hint.textContent='Najpierw wybierz, co czyścimy.';
+        service.focus();
+      }
+    });
+    service.addEventListener('change',()=>{lockMain();check();});
+    form.addEventListener('input',event=>{
+      if(event.target===service)return;
+      clearTimeout(timer);
+      times.hidden=true; // Stare godziny nie pasują już do nowej ilości.
+      timer=setTimeout(check,400);
+    });
+    form.addEventListener('submit',event=>{event.preventDefault();check();});
     load.hidden=true;
-    load.setAttribute('aria-expanded','true');
     form.hidden=false;
-    status.textContent='';
-    form.elements.service.focus({preventScroll:true});
-    apply();
+    drawDays();
+    return true;
   }
-  load.addEventListener('click',open);
-  // Każdy link „Sprawdź termin” od razu otwiera kalendarz, także z innej strony.
+  /** Wczytuje kalendarz raz, a po błędzie próbuje znowu przy następnym dotknięciu. */
+  async function open(){
+    const ok=await (loading||=start());
+    if(ok)apply();
+    else loading=null;
+  }
+  load.addEventListener('click',event=>{event.preventDefault();open();});
+  // Każdy link „Sprawdź termin” podaje kalendarzowi rzeczy wybrane w oknie wyceny.
   document.addEventListener('click',event=>{
     const link=event.target.closest?.('a[href$="#nc-termin"]');
     if(link && link.pathname===location.pathname)open();
   });
-  if(location.hash==='#nc-termin')open();
-  function url(slot){
-    const query=new URLSearchParams(selection);
-    query.set('preferred',slot);
-    return booking+'?'+query+'#terminy';
+  if(!window.IntersectionObserver || location.hash==='#nc-termin')open();
+  else{
+    const watch=new IntersectionObserver(rows=>{
+      if(!rows.some(row=>row.isIntersecting))return;
+      watch.disconnect();
+      open();
+    },{rootMargin:'900px'});
+    watch.observe(section);
   }
-  function showDay(){
-    times.replaceChildren();
-    for(const slot of days.get(day.value)||[]){
-      const button=document.createElement(slot.free?'a':'span');
-      button.textContent=slot.time.slice(11,16)+(slot.free?'':' zajęte');
-      if(slot.free)button.href=url(slot.time);
-      if(slot.time===options.suggested){button.textContent+=', najbliższy';button.dataset.first='';}
-      times.append(button);
-    }
-  }
-  day.addEventListener('change',showDay);
-  form.addEventListener('input',()=>{
-    controller?.abort();
-    controller=null;
-    results.hidden=true;
-    status.textContent='';
-  });
-  form.addEventListener('submit',async event=>{
-    event.preventDefault();
-    results.hidden=true;
-    status.textContent='Sprawdzanie terminów…';
-    selection=new URLSearchParams();
-    for(const [key,value] of new FormData(form))if(value!=='')selection.set(key,value);
-    const data=await get('?'+selection);
-    if(!data || !Array.isArray(data.slots))return;
-    options=data;
-    days=new Map();
-    for(const slot of options.slots){
-      const key=slot.time.slice(0,10);
-      if(!days.has(key))days.set(key,[]);
-      days.get(key).push(slot);
-    }
-    day.replaceChildren();
-    for(const [key,slots] of days){
-      const name=new Date(key+'T12:00').toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'long'});
-      day.add(new Option(name+', wolne: '+slots.filter(s=>s.free).length,key));
-    }
-    day.parentElement.hidden=!days.size;
-    if(options.suggested)day.value=options.suggested.slice(0,10);
-    status.textContent=options.suggested?'Czas usługi ok. '+options.minutes+' min. Wybierz godzinę, aby przejść do zgłoszenia.':'Brak wolnych godzin. Możesz wysłać zapytanie o termin.';
-    one('[data-ask]').href=url('ask');
-    showDay();
-    results.hidden=false;
-    results.scrollIntoView?.({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-  });
 })();

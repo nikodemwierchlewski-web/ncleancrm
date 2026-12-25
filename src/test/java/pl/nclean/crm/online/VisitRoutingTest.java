@@ -1,5 +1,6 @@
 package pl.nclean.crm.online;
 
+import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -33,12 +34,29 @@ class VisitRoutingTest {
     @Test void holidaysStayClosedUntilTheOwnerPicksAreas(){
         var krzyki=List.of(new CalendarService.District(8,"Krzyki","",true));
         var christmas=LocalDate.of(2026,12,25);
-        assertFalse(OnlineService.serves(new CalendarService.Day(christmas,List.of()),8));
-        assertTrue(OnlineService.serves(new CalendarService.Day(christmas,krzyki,true),8));
-        assertFalse(OnlineService.serves(new CalendarService.Day(christmas,krzyki,true),3));
-        assertFalse(OnlineService.serves(new CalendarService.Day(christmas,List.of(),true),8));
-        assertTrue(OnlineService.serves(new CalendarService.Day(christmas.plusDays(3),List.of()),8));
-        assertFalse(OnlineService.serves(new CalendarService.Day(christmas.plusDays(3),List.of(),true),8));
+        assertFalse(OnlineService.open(new CalendarService.Day(christmas,List.of())));
+        assertTrue(OnlineService.open(new CalendarService.Day(christmas,krzyki,true)));
+        assertFalse(OnlineService.open(new CalendarService.Day(christmas,List.of(),true)));
+        assertTrue(OnlineService.open(new CalendarService.Day(christmas.plusDays(3),List.of())));
+        assertFalse(OnlineService.open(new CalendarService.Day(christmas.plusDays(3),List.of(),true)));
+    }
+    @Test void onlyThePlanOrAConfirmedVisitMakesADayCheaper(){
+        var krzyki=new CalendarService.Day(day,List.of(new CalendarService.District(8,"Krzyki","",true)));
+        assertTrue(OnlineService.near(krzyki,8,List.of()));
+        assertFalse(OnlineService.near(krzyki,3,List.of()));
+        assertTrue(OnlineService.near(krzyki,3,List.of(visit(10,3))));
+        assertFalse(OnlineService.near(new CalendarService.Day(day.plusDays(1),List.of()),3,List.of(visit(10,3))));
+        assertFalse(OnlineService.near(new CalendarService.Day(day,List.of(),true),3,List.of(visit(10,3))));
+        assertFalse(OnlineService.near(new CalendarService.Day(day,List.of(new CalendarService.District(8,"Krzyki","",false)),true),8,List.of()));
+    }
+    @Test void discountIsTenPercentOfEveryPriceUntilTheOwnerChangesIt(){
+        var offer=new Offer(List.of(new Offer.Line(1,"Narożnik","szt.",BigDecimal.ONE,new BigDecimal("250.00"),new BigDecimal("250.00")),
+            new Offer.Line(2,"Dywan","m²",new BigDecimal("3.5"),new BigDecimal("19.99"),new BigDecimal("19.99"))));
+        assertFalse(offer.discounted());
+        var cheaper=offer.nearby();
+        assertTrue(cheaper.discounted());
+        assertEquals(List.of(new BigDecimal("225.00"),new BigDecimal("17.99")),cheaper.lines().stream().map(Offer.Line::price).toList());
+        assertEquals(new BigDecimal("287.97"),cheaper.total());
     }
     @Test void locationHintsAreExplicitAndUnambiguous(){
         var areas=WroclawAreas.options(List.of(
@@ -73,8 +91,8 @@ class VisitRoutingTest {
     }
     @Test void suggestionsPreferNextThreeDaysAndLeaveCalendarOrdered(){
         var first=day.atTime(8,0);
-        var slots=List.of(new OnlineService.Slot(first,true,20),
-            new OnlineService.Slot(first.plusDays(2),true,5),new OnlineService.Slot(first.plusDays(3),true,0));
+        var slots=List.of(new OnlineService.Slot(first,true,20,false),
+            new OnlineService.Slot(first.plusDays(2),true,5,false),new OnlineService.Slot(first.plusDays(3),true,0,false));
         var plan=new OnlineService.Plan(30,slots);
         assertEquals(first.plusDays(2),plan.free().get(0));
         assertEquals(first,plan.slots().get(0).time());

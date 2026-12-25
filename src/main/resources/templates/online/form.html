@@ -21,6 +21,7 @@
 <p th:if="${requestedTime != null}" th:text="${'Proponowany termin: '+#pl.visit(requestedTime)}"></p>
 <p th:if="${requestedTime != null}">Godzina czeka na potwierdzenie przez NCLEAN.</p>
 <p th:unless="${requestedTime != null}">Otrzymaliśmy zapytanie bez wskazanej godziny.</p>
+<p th:if="${discount != null}" th:text="${'Zapisaliśmy cenę niższą o '+discount+'%, bo tego dnia pracujemy w Twojej dzielnicy.'}"></p>
 <p>Skontaktujemy się w sprawie wyceny i terminu.</p>
 <a th:href="@{~/}">Wróć na stronę główną</a>
 <a th:href="@{/rezerwacja}">Nowe zgłoszenie</a>
@@ -64,9 +65,10 @@
 <p th:if="${noSlots}">Brak wolnych terminów. Zapytaj o inną datę poniżej.</p>
 <!--/* Lista dni działa tylko ze skryptem. Bez niego każdy dzień ma własny nagłówek. */-->
 <label hidden th:if="${!days.empty}">Dzień<select id="day">
-<option th:each="day:${days}" th:value="${day.key}" th:selected="${suggestion != null and day.key == suggestion.toLocalDate()}" th:text="${#pl.day(day.key)}"></option>
+<option th:each="day:${days}" th:value="${day.key}" th:selected="${suggestion != null and day.key == suggestion.toLocalDate()}" th:text="${#pl.day(day.key)+(day.value[0].near ? ' · −'+discount+'%' : '')}"></option>
 </select></label>
 <div class="slots" th:each="day:${days}" th:attr="data-date=${day.key}"><b th:text="${#pl.day(day.key)}"></b>
+<p class="deal" th:if="${day.value[0].near}" th:text="${'Tego dnia pracujemy w Twojej dzielnicy. Cena niższa o '+discount+'%.'}"></p>
 <label th:each="s:${day.value}"><input type="radio" name="slot" required th:value="${s.time}" th:disabled="${!s.free}" th:checked="${s.time == suggestion}"><span th:text="${#temporals.format(s.time,'HH:mm')+(s.free?'':' zajęte')}"></span></label>
 </div>
 <label class="ask"><input type="radio" name="slot" value="ask" th:checked="${suggestion == null}" required> Chcę zapytać o inny termin</label>

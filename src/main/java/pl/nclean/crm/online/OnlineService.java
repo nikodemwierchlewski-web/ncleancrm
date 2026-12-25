@@ -62,8 +62,9 @@ public class OnlineService {
         var policy=routing();
         return policy.advice(VisitRouting.visits(db,day.atStartOfDay().minusMinutes(policy.gap()),day.plusDays(1).atStartOfDay()),day);
     }
-    public record Slot(LocalDateTime time,boolean free,int rank) {
-        public Slot(LocalDateTime time,boolean free){this(time,free,0);}
+    /** near: that day we work in the customer's district anyway, so the price is lower. */
+    public record Slot(LocalDateTime time,boolean free,int rank,boolean near) {
+        public Slot(LocalDateTime time,boolean free){this(time,free,0,false);}
     }
     public record Suggestion(LocalDateTime time,String reason) {}
     /** The owner has to read the request, confirm it and drive there, so clients do not see hours that start sooner. */
@@ -74,6 +75,7 @@ public class OnlineService {
             var earliest=now.plusHours(CLIENT_NOTICE_HOURS);
             return new Plan(minutes,slots.stream().filter(s->!s.time().isBefore(earliest)||s.time().toString().equals(chosen)).toList());
         }
+        boolean near(LocalDateTime time){return slots.stream().anyMatch(s->s.near() && s.time().equals(time));}
         public List<LocalDateTime> free(){
             var open=slots.stream().filter(Slot::free).toList();
             if(open.isEmpty()) return List.of();
@@ -109,11 +111,28 @@ public class OnlineService {
     /** The first hour a customer can pick for the shortest service in any district. */
     public Optional<LocalDateTime> firstFree(){
         var schedule=schedule(hours());
+        return shortestVisit(schedule).stream().filter(Slot::free).map(Slot::time).min(Comparator.naturalOrder());
+    }
+    /** Hours do not depend on the district, only the price does. */
+    private List<Slot> shortestVisit(Schedule schedule){
         var shortest=schedule.services().stream().min(Comparator.comparingInt(s->((Number)s.get("minutes")).intValue()));
-        if(shortest.isEmpty()) return Optional.empty();
+        if(shortest.isEmpty() || schedule.districts().isEmpty()) return List.of();
         var offer=Offer.calculate(schedule.services(),Map.of((Long)shortest.get().get("id"),BigDecimal.ONE),Map.of());
-        return schedule.districts().stream()
-            .flatMap(d->plan(schedule,offer,d.id()).forClient(schedule.now(),null).free().stream()).min(Comparator.naturalOrder());
+        return plan(schedule,offer,schedule.districts().get(0).id()).forClient(schedule.now(),null).slots();
+    }
+    /** near: districts with the lower price. hours: free starts of the shortest visit. Nothing about customers. */
+    public record PublicDay(String date,List<Long> near,String state,List<String> hours) {}
+    /** Three weeks for the website, before the customer picks anything. */
+    public List<PublicDay> overview(){
+        var schedule=schedule(hours());
+        var slots=shortestVisit(schedule).stream().collect(java.util.stream.Collectors.groupingBy(s->s.time().toLocalDate()));
+        return schedule.days().stream().map(day->{
+            var all=slots.getOrDefault(day.date(),List.of());
+            var free=all.stream().filter(Slot::free).map(s->s.time().toLocalTime().toString()).toList();
+            var near=free.isEmpty() ? List.<Long>of() : schedule.districts().stream().map(CalendarService.District::id)
+                .filter(area->near(day,area,schedule.busy())).toList();
+            return new PublicDay(day.date().toString(),near,all.isEmpty() ? "closed" : free.isEmpty() ? "full" : "open",free);
+        }).toList();
     }
     private Map<Long,BigDecimal> scope(long service,BigDecimal qty,Map<Long,BigDecimal> extras){
         var all=new LinkedHashMap<>(extras);
@@ -138,14 +157,19 @@ public class OnlineService {
         for(var day:schedule.days()){
             var date=day.date();
             var h=schedule.hours().get(date.getDayOfWeek().getValue()-1);
-            if(!h.enabled() || !serves(day,area)) continue;
+            if(!h.enabled() || !open(day)) continue;
+            boolean near=near(day,area,schedule.busy());
             var policy=schedule.policy();
             var close=date.atTime(h.closes());
             for(var t=date.atTime(h.opens()); !t.plusMinutes(duration+policy.pack()).isAfter(close); t=t.plusMinutes(30)){
                 var prep=t.minusMinutes(policy.setup());
                 if(prep.isBefore(date.atTime(h.opens()))||!prep.isAfter(schedule.now())) continue;
                 int rank=policy.rank(schedule.busy(),t,duration,area);
-                slots.add(new Slot(t,rank>=0,rank));
+                boolean free=rank>=0;
+                // Suggest the days of this district first and the days planned elsewhere last.
+                if(free && near) rank/=4;
+                else if(free && !day.areas().isEmpty()) rank+=30000;
+                slots.add(new Slot(t,free,rank,near));
             }
         }
         return new Plan(duration,slots);
@@ -201,12 +225,21 @@ public class OnlineService {
         var offer=Offer.calculate(schedule.services(),all,Map.of());
         var plan=plan(schedule,offer,area);
         if(time!=null && !plan.free().contains(time)) throw new IllegalArgumentException("Termin jest już niedostępny. Wybierz inny.");
+        boolean near=time!=null && plan.near(time);
+        if(near) offer=offer.nearby();
         long id=db.queryForObject("""
             INSERT INTO online_request(token,customer_name,phone,address,district_id,service_id,quantity,requested,photo,contact_id,channel,landing)
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id
             """,Long.class,token,name.strip(),normalizedPhone,place,area,service,qty,time,photo,contact,origin.channel(),origin.landing());
-        if(!extras.isEmpty()) store(id,0,offer);
+        if(near || !extras.isEmpty()) store(id,0,offer);
         return true;
+    }
+    /** Whether the request just sent was saved with the lower price. */
+    public boolean discounted(UUID token){
+        return !db.queryForList("""
+            SELECT 1 FROM online_request q JOIN online_quote_line l ON l.request_id=q.id AND l.revision=0
+            WHERE q.token=? AND l.price<l.base LIMIT 1
+            """,Integer.class,token).isEmpty();
     }
     public int publicOpen(){
         return db.queryForObject("""
@@ -456,7 +489,8 @@ public class OnlineService {
         if(!hours.enabled())return new Availability("Dziś rezerwacje online są wyłączone.",List.of());
         var day=calendar.days(YearMonth.from(date)).stream().filter(d->date.equals(d.date())).findFirst().orElseThrow();
         if(day.closedForHoliday())return new Availability(day.holiday()+". W święta klienci nie widzą terminów online.",List.of());
-        var areas=calendar.districts().stream().filter(d->serves(day,d.id())).map(CalendarService.District::name).toList();
+        var areas=!open(day) ? List.<String>of() : calendar.districts().stream()
+            .filter(d->day.areas().isEmpty() || planned(day,d.id())).map(CalendarService.District::name).toList();
         if(areas.isEmpty())return new Availability("Brak aktywnych obszarów na dziś.",List.of());
         var policy=routing();
         var visits=VisitRouting.visits(db,now.minusMinutes(policy.gap()),date.atTime(hours.closes()).plusMinutes(policy.gap()));
@@ -464,9 +498,18 @@ public class OnlineService {
         return new Availability(windows.isEmpty()?"Brak wolnych okien na co najmniej 30 min.":String.join(", ",areas),windows);
     }
 
-    static boolean serves(CalendarService.Day day,long area){
+    /** Every district can book an open day. The plan decides about the price, not about the access. */
+    static boolean open(CalendarService.Day day){
         if(day.closedForHoliday()) return false;
-        return (!day.overridden() && day.areas().isEmpty()) || day.areas().stream().anyMatch(d->d.id()==area && d.active());
+        return (!day.overridden() && day.areas().isEmpty()) || day.areas().stream().anyMatch(CalendarService.District::active);
+    }
+    private static boolean planned(CalendarService.Day day,long area){
+        return day.areas().stream().anyMatch(d->d.id()==area && d.active());
+    }
+    /** We are in this district that day anyway: it is in the owner's plan or a confirmed visit is already there. */
+    static boolean near(CalendarService.Day day,long area,List<VisitRouting.Visit> visits){
+        return open(day) && (planned(day,area) || visits.stream().anyMatch(v->
+            v.area()!=null && v.area()==area && v.start().toLocalDate().equals(day.date())));
     }
 
     // Same 30-minute start grid and visit buffers as the public booking form.
@@ -570,6 +613,7 @@ public class OnlineService {
             row.put("visit",visits.get(row.get("phone")));
             var offer=saved.get(row.get("id"));
             row.put("offer",offer);
+            row.put("discounted",offer!=null && offer.discounted());
             boolean unfolded=row.get("id").equals(open);
             row.put("open",unfolded);
             row.put("amount",offer!=null ? offer.total() : ((BigDecimal)row.get("price")).multiply((BigDecimal)row.get("quantity"))
@@ -594,6 +638,7 @@ public class OnlineService {
                 if(row.get("requested") instanceof LocalDateTime t && free.contains(t)){
                     times.add(t);
                     row.put("valid",true);
+                    row.put("near",planned.near(t));
                 }
                 if(!unfolded){
                     row.put("times",List.of());
@@ -604,7 +649,7 @@ public class OnlineService {
                 for(var t:free){
                     if(!dates.add(t.toLocalDate())) continue;
                     var fit=schedule.policy().assess(schedule.busy(),t,planned.minutes(),district);
-                    alternatives.add(new Suggestion(t,fit.reason()));
+                    alternatives.add(new Suggestion(t,fit.reason()+(planned.near(t) ? " · dzień z rabatem "+Offer.NEAR_DISCOUNT+"%" : "")));
                     if(!times.contains(t)) times.add(t);
                     if(alternatives.size()==3) break;
                 }

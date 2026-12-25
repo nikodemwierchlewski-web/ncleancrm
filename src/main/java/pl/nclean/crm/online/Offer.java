@@ -15,6 +15,18 @@ public record Offer(List<Line> lines) {
             throw new IllegalArgumentException("Łączna kwota jest za duża.");
     }
     public BigDecimal total(){return lines.stream().map(Line::amount).reduce(BigDecimal.ZERO,BigDecimal::add);}
+    /** Percent off when we already work in the customer's district that day. */
+    public static final int NEAR_DISCOUNT=10;
+    private static BigDecimal nearChange(BigDecimal base){
+        return base.multiply(BigDecimal.valueOf(NEAR_DISCOUNT)).divide(BigDecimal.valueOf(100),2,RoundingMode.HALF_UP).negate();
+    }
+    Offer nearby(){
+        return new Offer(lines.stream().map(l->new Line(l.service(),l.name(),l.unit(),l.quantity(),l.base(),l.base().add(nearChange(l.base())))).toList());
+    }
+    /** Every price still carries the district discount. False as soon as the owner agrees on something else. */
+    public boolean discounted(){
+        return total().signum()>0 && lines.stream().allMatch(l->l.change().compareTo(nearChange(l.base()))==0);
+    }
     public Map<Long,BigDecimal> quantities(){
         var values=new LinkedHashMap<Long,BigDecimal>();
         lines.forEach(l->values.put(l.service(),l.quantity()));

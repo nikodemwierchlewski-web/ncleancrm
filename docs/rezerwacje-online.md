@@ -8,8 +8,8 @@ Klient wybiera usługę, ilość i dzielnicę. CRM sprawdza następne 21 dni w o
 30 minut od otwarcia. Klient widzi godziny od trzeciej godziny naprzód, żeby można było
 potwierdzić zgłoszenie i dojechać; właściciel widzi w skrzynce wszystkie. Dni ustawowo wolne
 są zamknięte, dopóki nie wybierzesz na nie obszarów. Czas wynika z ilości i normy usługi. Uwzględnia plan tygodniowy
-i wyjątki kalendarza. Brak przypisania tygodniowego pozwala na każdą aktywną
-dzielnicę, pusty wyjątek wyłącza dzień. Adres służy do kontaktu i realizacji.
+i wyjątki kalendarza. Każda dzielnica może zarezerwować każdy otwarty dzień, a plan decyduje o cenie:
+szczegóły są w [ETAP-42.md](ETAP-42.md). Pusty wyjątek wyłącza dzień. Adres służy do kontaktu i realizacji.
 Jedna wizyta zajmuje najwyżej dobę, także gdy z pomyłki w ilości wychodzi kilka tygodni pracy. Gdy klienci
 nie widzą żadnej wolnej godziny w ciągu 3 tygodni, skrzynka zgłoszeń mówi o tym właścicielowi.
 Plan uwzględnia ustawiony bufor dojazdu, przygotowania i pakowania. Bliskie dzielnice wpływają na kolejność propozycji.
@@ -34,8 +34,8 @@ a potem co godzinę przez dwa dni. Zgłoszenie i tak czeka w skrzynce, a o awari
 Testy prowadź na oddzielnej bazie, po ustawieniu godzin i sprawdzeniu cennika oraz dzielnic.
 
 Nowa strona z `handoff/CMS` ma kalendarz w szablonie. Włącza go zmienna `NCLEAN_CRM_CALENDAR=true`.
-Bez niej nie ma ani kalendarza, ani przycisków „Sprawdź termin” i „Termin”. Kalendarz jest w części
-„Jak to działa?” i zaczyna od rzeczy wybranych wcześniej w oknie wyceny. Wygląda tak jak reszta strony,
+Bez niej nie ma ani kalendarza, ani przycisków „Sprawdź termin” i „Termin”. Kalendarz jest zaraz
+pod pierwszym ekranem, pokazuje się bez klikania i zaczyna od rzeczy wybranych wcześniej w oknie wyceny. Wygląda tak jak reszta strony,
 tak samo formularz rezerwacji w CRM. Nie dodawaj drugiego skryptu żadnym z opisanych niżej sposobów.
 
 Formularz `/send-email` pozostaje w CMS. Zapytania z niego trafiają do CRM po włączeniu
@@ -58,7 +58,7 @@ Moduł dokłada wtedy przycisk obok telefonu i kalendarz za sekcją wstępną `#
 
 ## Jak działa
 
-Dostępność jest pobierana dopiero po kliknięciu przez `GET /crm/rezerwacja/kalendarz`.
+Przegląd 21 dni strona pobiera sama, gdy klient zbliża się do kalendarza, przez `GET /crm/rezerwacja/kalendarz`.
 Parametry `service`, `qty` i `area` zwracają godziny w czasie lokalnym Wrocławia.
 Dodatkowe usługi można wybrać już na stronie głównej. Parametry `extra_<id>`
 zawierają ilości. CRM oblicza łączny czas przed wyświetleniem terminów i ponownie
