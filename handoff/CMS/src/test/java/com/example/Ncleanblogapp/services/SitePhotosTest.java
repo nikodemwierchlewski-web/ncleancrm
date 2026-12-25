@@ -35,4 +35,15 @@ class SitePhotosTest {
             SitePhotos.gallery(ServicePages.SOFAS, photos, name -> !name.startsWith("usunieta")));
         assertEquals(4, SitePhotos.gallery(ServicePages.FURNITURE, photos, name -> !name.startsWith("usunieta")).size());
     }
+
+    @Test void postsLeadToTheServiceWithTheirPrice() {
+        var topics = java.util.Map.of("jak-wyczyscic-fotelik-samochodowy", ServicePages.FURNITURE, "jak-wyczyscic-krzesla-tapicerowane", ServicePages.FURNITURE,
+            "jak-wyczyscic-kierownice-w-samochodzie", ServicePages.CARS, "pasta-do-zebow-na-reflektory", ServicePages.HEADLIGHTS, "domowe-sposoby-na-plamy-na-kanapie", ServicePages.SOFAS);
+        topics.forEach((url, service) -> {
+            var post = new com.example.Ncleanblogapp.models.Post();
+            post.setHtmlUrl(url);
+            post.setTitle("");
+            assertEquals(service, ServicePages.related(post), url);
+        });
+    }
 }

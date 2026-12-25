@@ -201,5 +201,106 @@
    "html_description": "Kanapa: 1–2 godziny prania i 6–12 godzin schnięcia. Sprawdź też fotele, narożniki, materace, dywany i auto oraz co przygotować przed wizytą.",
    "image_alt": "Granatowa kanapa w salonie, obok urządzenie do prania tapicerki"
   }
+ },
+ {
+  "url": "jak-przygotowac-samochod-do-sprzedazy",
+  "new": true,
+  "photo": "wnetrze-samochodu-przed-i-po-czyszczeniu.webp",
+  "photos": {
+   "wnetrze-samochodu-przed-i-po-czyszczeniu.webp": "5370b303-b32f-4eb6-a98b-fd5126d3d673_26.webp",
+   "brudny-fotel-samochodowy-przed-praniem.webp": "6b93c4e8-ea2a-47d2-8275-5f39aa18a47b_25.webp",
+   "fotel-samochodowy-po-praniu.webp": "4b3bc1b9-acda-4c69-aef9-648216049088_24.webp",
+   "kanapa-samochodowa-przed-i-po-praniu.webp": "9163dab1-d1aa-4e27-9b52-e5839336e65c_28.webp",
+   "matowy-reflektor-przed-polerowaniem.webp": "580f04c6-c10c-4da4-9873-60e5759b15d6_52.webp",
+   "reflektor-po-polerowaniu.webp": "2a0cb240-bbd3-4e85-9bcc-0d78bddd29c8_51.webp"
+  },
+  "after": {
+   "title": "Sprzedajesz samochód? 7 miejsc, które kupujący sprawdzi od razu",
+   "html_title": "Jak przygotować samochód do sprzedaży: 7 miejsc w aucie",
+   "html_description": "Fotele, dywaniki, kierownica, bagażnik i reflektory. Sprawdź, co wyczyścić przed zdjęciami do ogłoszenia, co zrobisz sam, a co lepiej zlecić.",
+   "image_alt": "Wnętrze Forda: po lewej brudny dywanik i kierownica, po prawej po czyszczeniu"
+  }
+ },
+ {
+  "url": "jak-wyczyscic-kierownice-w-samochodzie",
+  "new": true,
+  "photo": "brudna-kierownica-przed-czyszczeniem.webp",
+  "photos": {
+   "brudna-kierownica-przed-czyszczeniem.webp": "f3970f93-418d-4cdc-b45a-306fc0879c33_30.webp",
+   "czysta-kierownica-po-czyszczeniu.webp": "2f774c3b-e8ce-4900-b0ab-bc8d44700954_29.webp",
+   "tunel-srodkowy-przed-i-po-czyszczeniu.webp": "3435a8f4-4a35-4b4f-9716-2e5d0b989197_82.webp"
+  },
+  "after": {
+   "title": "Kierownica szara i lepka? Często to brud, a nie zużycie",
+   "html_title": "Jak wyczyścić kierownicę w samochodzie, żeby się nie lepiła",
+   "html_description": "Szara, lepka albo świecąca kierownica to często warstwa brudu. Zobacz efekt przed i po, bezpieczne czyszczenie krok po kroku i środki, których unikać.",
+   "image_alt": "Kierownica Renault z szarym nalotem przed czyszczeniem"
+  }
+ },
+ {
+  "url": "jak-wyczyscic-krzesla-tapicerowane",
+  "new": true,
+  "photo": "krzesla-tapicerowane-pranie-kompletu.jpg",
+  "photos": {
+   "krzesla-tapicerowane-pranie-kompletu.jpg": "pranie-tapicerki-meblowej-wroclaw-psie-pole_d43c4f29.jpg",
+   "szare-krzeslo-tapicerowane.jpg": "pranie-tapicerki-meblowej-wroclaw-psie-pole_10_eb27a297.jpg"
+  },
+  "after": {
+   "title": "Jak wyczyścić krzesła tapicerowane, żeby nie zostały zacieki",
+   "html_title": "Jak wyczyścić krzesła tapicerowane bez zacieków",
+   "html_description": "Plamy i zacieki na krzesłach z materiału: co zrobić od razu, jak prać siedzisko krok po kroku i kiedy taniej wychodzi pranie całego kompletu.",
+   "image_alt": "Szare krzesła tapicerowane na tarasie podczas prania całego kompletu"
+  }
+ },
+ {
+  "url": "jak-wyczyscic-fotelik-samochodowy",
+  "new": true,
+  "photo": "brudny-fotelik-samochodowy-przed-praniem.jpg",
+  "photos": {
+   "brudny-fotelik-samochodowy-przed-praniem.jpg": "pranie-tapicerki-meblowej-wroclaw-krzyki_4_9f804164.jpg",
+   "fotelik-samochodowy-po-praniu.jpg": "pranie-tapicerki-meblowej-wroclaw-krzyki_5_02add254.jpg"
+  },
+  "after": {
+   "title": "Jak wyczyścić fotelik samochodowy i nie zepsuć pasów",
+   "html_title": "Jak wyczyścić fotelik samochodowy: pokrowiec, pasy, plamy",
+   "html_description": "Pokrowiec, plastik i pasy fotelika czyści się inaczej. Sprawdź, czego nie wolno robić z pasami, jak pozbyć się zapachu mleka i zobacz efekt prania.",
+   "image_alt": "Niebieski fotelik samochodowy z ciemnymi plamami na siedzisku przed praniem"
+  }
+ },
+ {
+  "url": "pasta-do-zebow-na-reflektory",
+  "new": true,
+  "photo": "zolty-reflektor-przed-polerowaniem.jpg",
+  "photos": {
+   "zolty-reflektor-przed-polerowaniem.jpg": "polerowanie-reflektorow-wroclaw-fabryczna_3_391742ba.jpg",
+   "zolta-lampa-samochodu-przed-polerowaniem.jpg": "polerowanie-reflektorow-wroclaw-psie-pole_5_975d2dfc.jpg",
+   "przejrzysta-lampa-samochodu-po-polerowaniu.jpg": "polerowanie-reflektorow-wroclaw-fabryczna_4_3cc974a1.jpg",
+   "matowa-lampa-czerwonego-auta-przed.jpg": "polerowanie-reflektorow-wroclaw-psie-pole_6_c5ecfdf5.jpg",
+   "lampa-czerwonego-auta-po-polerowaniu.jpg": "polerowanie-reflektorow-wroclaw-psie-pole_7_dd24de8b.jpg"
+  },
+  "after": {
+   "title": "Pasta do zębów na reflektory: działa czy to mit?",
+   "html_title": "Pasta do zębów na reflektory: czy to działa?",
+   "html_description": "Pasta do zębów potrafi rozjaśnić lekko matowy klosz, ale na krótko. Zobacz, co naprawdę dzieje się z reflektorem i kiedy domowy sposób nie wystarczy.",
+   "image_alt": "Żółty, zmatowiały reflektor czarnego samochodu"
+  }
+ },
+ {
+  "url": "domowe-sposoby-na-plamy-na-kanapie",
+  "new": true,
+  "photo": "plamy-na-kanapie-przed-praniem.jpg",
+  "photos": {
+   "plamy-na-kanapie-przed-praniem.jpg": "pranie-tapicerki-meblowej-wroclaw-srodmiescie_6_0d69e9a3.jpg",
+   "plamy-na-siedzisku-kanapy-przed-praniem.jpg": "pranie-tapicerki-meblowej-wroclaw-srodmiescie_4_d495b42c.jpg",
+   "siedzisko-kanapy-po-praniu.jpg": "pranie-tapicerki-meblowej-wroclaw-srodmiescie_11_7e4e6fd2.jpg",
+   "szary-naroznik-z-plamami.jpg": "pranie-tapicerki-meblowej-wroclaw-srodmiescie_7_c2f7a6da.jpg",
+   "szary-naroznik-po-praniu.jpg": "pranie-tapicerki-meblowej-wroclaw-srodmiescie_8_6e892121.jpg"
+  },
+  "after": {
+   "title": "Domowe sposoby na plamy na kanapie: co działa, a co je utrwala",
+   "html_title": "Domowe sposoby na plamy na kanapie: co działa, a co szkodzi",
+   "html_description": "Kawa, wino, krew, tłuszcz: jak ratować kanapę w pierwszych minutach. Sprawdź, które domowe sposoby pomagają, a które zostawiają zacieki na stałe.",
+   "image_alt": "Szara kanapa z ciemnymi plamami i zaciekami na siedzisku"
+  }
  }
 ]

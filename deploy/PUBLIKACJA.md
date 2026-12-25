@@ -94,9 +94,12 @@ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/ops/strona-up
 6. Treść podstron i wpisów:
 
 ```bash
+cms_content.py photos KATALOG_UPLOADS
 PGSERVICE=nclean_cms cms_content.py plan
 PGSERVICE=nclean_cms cms_content.py apply /root/podstrony-przed.json
 ```
+
+`KATALOG_UPLOADS` to katalog ze zdjęciami strony, ten sam co `CMS_UPLOADS` w kopiach. Pierwsze polecenie kopiuje w nim zdjęcia do nowych wpisów pod dobrymi nazwami. Dawnych plików nie rusza.
 
 Można podać na końcu adres jednej strony, na przykład `pranie-tapicerki-meblowej-wroclaw`. Strona zmieniona w panelu po przygotowaniu treści nie zostanie nadpisana.
 

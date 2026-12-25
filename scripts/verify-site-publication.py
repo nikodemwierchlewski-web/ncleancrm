@@ -89,6 +89,11 @@ sql('\n'.join(rows))
 # Zdjęcia z panelu nie są w repozytorium, więc na próbę wystarczą puste zastępniki.
 for name in {'wpis.jpg'} | {post['photo'] for post in new_posts} | {name for file in CONTENT.glob('*.html') for name in re.findall(r'(?:uploads|images)/([\w.-]+)', file.read_text(encoding='utf-8'))}:
     (uploads / name).write_bytes(b'test')
+# Zdjęcia nowych wpisów są na stronie pod dawnymi nazwami. Dobre nazwy ma im nadać cms_content.py.
+renamed = {new: old for post in new_posts for new, old in post.get('photos', {}).items()}
+for new, old in renamed.items():
+    (uploads / new).unlink(missing_ok=True)
+    (uploads / old).write_bytes(b'test ' + old.encode())
 
 with tempfile.TemporaryDirectory() as folder:
     service = Path(folder) / 'service.conf'
@@ -105,6 +110,16 @@ with tempfile.TemporaryDirectory() as folder:
     saved = str(Path(folder) / 'przed.json')
     run('check_site.py', base, '--bez-tresci')
     run('check_site.py', base, code=1)  # bez nowej treści pełna kontrola musi się nie udać
+    lost = uploads / next(iter(renamed.values()))
+    lost.rename(uploads / 'schowane')
+    run('cms_content.py', 'photos', str(uploads), code=1)
+    if any((uploads / new).exists() for new in renamed):
+        sys.exit('Mimo brakującego zdjęcia część została skopiowana')
+    (uploads / 'schowane').rename(lost)
+    run('cms_content.py', 'photos', str(uploads))
+    run('cms_content.py', 'photos', str(uploads))  # drugi raz niczego nie zmienia
+    if any((uploads / new).read_bytes() != (uploads / old).read_bytes() for new, old in renamed.items()):
+        sys.exit('Zdjęcie wpisu nie jest kopią właściwego pliku')
     run('cms_content.py', 'apply', saved)
     run('check_site.py', base)
     listing = "SELECT string_agg(html_url||'|'||image_alt||'|'||account_id,' ' ORDER BY html_url) FROM post"

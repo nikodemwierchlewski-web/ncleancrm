@@ -63,6 +63,8 @@ public final class ServicePages {
     public static ServicePage related(Post post) {
         String text = (post.getHtmlUrl() + " " + post.getTitle()).toLowerCase(Locale.ROOT);
         if (text.contains("reflektor") || text.contains("lamp")) return HEADLIGHTS;
+        // Foteliki i krzesła są w cenniku mebli, także fotelik samochodowy.
+        if (text.contains("fotelik") || text.contains("krzes")) return FURNITURE;
         if (text.contains("samochod")) return CARS;
         if (text.contains("kanap") || text.contains("narożnik")) return SOFAS;
         if (text.contains("tapicerk")) return FURNITURE;

@@ -4,6 +4,7 @@
 PGSERVICE=<CMS service> cms_content.py plan                     shows what would change, changes nothing
 PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the present pages, then writes all pages or one
 PGSERVICE=<CMS service> cms_content.py undo SAVED.json [url]    puts the saved pages back, all or one
+cms_content.py photos UPLOADS                                   copies photos already on the site under the names used by the new posts
 
 Pages from pages.json are replaced whole. In the pages listed in zamiany.json the titles, the descriptions and the
 given phrases change, the sections or questions listed in "cut" disappear, and so does all text that fits "drop".
@@ -20,6 +21,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
@@ -267,6 +269,21 @@ def apply(saved, only=None):
     print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + ', usług: ' + str(len(offer_changes)) + '. Cofnięcie: undo ' + str(saved))
 
 
+def photos(uploads):
+    """The old files stay: other pages and Google use their addresses. All copies or none, an existing name is never overwritten."""
+    folder = Path(uploads)
+    wanted = [(folder / old, folder / new) for post in json.loads((CONTENT / 'posts.json').read_text('utf-8'))
+              for new, old in post.get('photos', {}).items()]
+    missing = [old.name for old, new in wanted if not new.exists() and not old.is_file()]
+    if missing:
+        raise ValueError('Brak zdjęć w ' + str(folder) + ': ' + ', '.join(missing) + '. Nic nie skopiowano.')
+    fresh = [(old, new) for old, new in wanted if not new.exists()]
+    for old, new in fresh:
+        shutil.copyfile(old, new)
+        new.chmod(0o644)
+    print('Skopiowano zdjęć: ' + str(len(fresh)) + ', było już: ' + str(len(wanted) - len(fresh)))
+
+
 def equal(a, b):
     """The lists of a service have no order in the database, so only what is in them counts."""
     return a == b if not isinstance(a, list) else sorted(map(json.dumps, a)) == sorted(map(json.dumps, b))
@@ -316,10 +333,12 @@ def undo(saved, only=None):
 
 if __name__ == '__main__':
     try:
-        if not os.getenv('PGSERVICE'):
-            raise ValueError('Ustaw PGSERVICE dla bazy CMS.')
         command, args = (sys.argv[1:2] or [''])[0], sys.argv[2:]
-        if command == 'plan' and len(args) <= 1:
+        if command != 'photos' and not os.getenv('PGSERVICE'):
+            raise ValueError('Ustaw PGSERVICE dla bazy CMS.')
+        if command == 'photos' and len(args) == 1:
+            photos(*args)
+        elif command == 'plan' and len(args) <= 1:
             plan(*args)
         elif command == 'apply' and len(args) in (1, 2):
             apply(*args)

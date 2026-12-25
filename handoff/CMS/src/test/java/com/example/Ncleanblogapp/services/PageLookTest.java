@@ -32,7 +32,7 @@ class PageLookTest {
     @ParameterizedTest @MethodSource("pages") void keepsEveryWordHeadingLinkAndAnchor(Path file) throws Exception {
         String html=Files.readString(file);
         Element before=Jsoup.parseBodyFragment(html).body();
-        Element after=file.toString().contains("ile-trwa") ? Jsoup.parseBodyFragment(PageLook.article(html,"meble")).body() : all(PageLook.of(html,"meble",false,true));
+        Element after=!html.contains("nclean-hero-inner") ? Jsoup.parseBodyFragment(PageLook.article(html,"meble")).body() : all(PageLook.of(html,"meble",false,true));
         var left=new HashMap<String,Integer>();
         for(String word:words(after)) left.merge(word,1,Integer::sum);
         var lost=new TreeMap<String,Integer>();
@@ -40,7 +40,7 @@ class PageLookTest {
         // Drugi przycisk „Zadzwoń” znika, gdy obok stoi duży numer telefonu.
         lost.remove("zadzwoń");
         assertEquals(Map.of(),lost,file.toString());
-        assertEquals(before.select("h1").eachText(),file.toString().contains("ile-trwa") ? before.select("h1").eachText() : after.select("h1").eachText());
+        assertEquals(before.select("h1").eachText(),!html.contains("nclean-hero-inner") ? before.select("h1").eachText() : after.select("h1").eachText());
         for(Element heading:before.select("h2, h3")) assertTrue(after.select("h1, h2, h3").eachText().contains(heading.text()),heading.text());
         for(Element link:before.select("a[href]")) {
             String href=link.attr("href").replaceFirst("^(?:\\.\\./)+","/");
@@ -53,7 +53,8 @@ class PageLookTest {
     }
 
     @ParameterizedTest @MethodSource("pages") void nothingKeepsTheOldStyles(Path file) throws Exception {
-        Element after=all(PageLook.of(Files.readString(file),"auta",false,false));
+        String html=Files.readString(file);
+        Element after=html.contains("nclean-hero-inner") ? all(PageLook.of(html,"auta",false,false)) : Jsoup.parseBodyFragment(PageLook.article(html,"auta")).body();
         assertEquals(List.of(),after.select("[style]").eachAttr("style"),file.toString());
         assertEquals(List.of(),after.select("[class*=nclean]").eachAttr("class"),file.toString());
         for(Element call:after.select(".band--deep, .callout")) {
