@@ -100,6 +100,19 @@
     rail.after(box);
   }
 
+  // Strona osiedla: najbliższy dzień z wolną godziną, w którym i tak tam pracujemy. Nazwę dopasowujemy tak jak kalendarz w CRM.
+  const deal = document.querySelector('[data-rabat] a');
+  if (deal && window.AbortSignal?.timeout) fetch('/crm/rezerwacja/kalendarz', { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) })
+    .then(answer => answer.ok ? answer.json() : Promise.reject()).then(({ areas, days, discount }) => {
+      const town = document.querySelector('[data-okolica]').dataset.okolica.toLowerCase().normalize('NFD').replace(/ł/g, 'l')
+        .replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
+      const here = areas.filter(area => area.names.some(name => name && ` ${town} `.includes(` ${name} `)));
+      const day = here.length === 1 && days.find(({ hours, near }) => hours.length && near.includes(here[0].id));
+      if (!day || !discount) return;
+      deal.textContent = 'Najbliższy taki dzień: ' + new Date(day.date + 'T12:00').toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+      deal.previousElementSibling.textContent = `${discount}% taniej`;
+    }).catch(() => {});
+
   // Zdjęcia realizacji w pełnym rozmiarze.
   let viewer = null, photos = [], shown = 0;
   function show(index) {

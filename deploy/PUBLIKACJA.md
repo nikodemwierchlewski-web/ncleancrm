@@ -99,7 +99,7 @@ PGSERVICE=nclean_cms cms_content.py plan
 PGSERVICE=nclean_cms cms_content.py apply /root/podstrony-przed.json
 ```
 
-`KATALOG_UPLOADS` to katalog ze zdjęciami strony, ten sam co `CMS_UPLOADS` w kopiach. Pierwsze polecenie kopiuje w nim zdjęcia do nowych wpisów pod dobrymi nazwami. Dawnych plików nie rusza.
+`KATALOG_UPLOADS` to katalog ze zdjęciami strony, ten sam co `CMS_UPLOADS` w kopiach. Pierwsze polecenie kopiuje w nim zdjęcia do nowych wpisów i do stron osiedli (po 3 na osiedle) pod dobrymi nazwami. Kopie dla osiedli dostają opis EXIF, a dane z telefonu znikają. Dawnych plików nie rusza. Uruchom je przed `apply`, bo nowe strony osiedli pokazują już te kopie.
 
 Można podać na końcu adres jednej strony, na przykład `pranie-tapicerki-meblowej-wroclaw`. Strona zmieniona w panelu po przygotowaniu treści nie zostanie nadpisana.
 

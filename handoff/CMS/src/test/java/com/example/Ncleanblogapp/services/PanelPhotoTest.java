@@ -41,6 +41,35 @@ class PanelPhotoTest {
         return file.array();
     }
 
+    /** Taki sam opis zapisuje deploy/ops/cms_content.py: co widać, autor, prawa i tytuł dla Windows. */
+    static byte[] ourNote(String text) {
+        byte[][] words = {(text + "\0").getBytes(StandardCharsets.UTF_8), "NCLEAN\0".getBytes(StandardCharsets.UTF_8), "NCLEAN, nclean.pl\0".getBytes(StandardCharsets.UTF_8), (text + "\0").getBytes(StandardCharsets.UTF_16LE)};
+        int[] tags = {0x010E, 0x013B, 0x8298, 0x9C9B};
+        int at = 62, size = at;
+        for (byte[] word : words) size += word.length + (word.length & 1);
+        var tiff = ByteBuffer.allocate(size).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        tiff.put("II*\0".getBytes(StandardCharsets.US_ASCII)).putInt(8).putShort((short) 4);
+        for (int n = 0; n < 4; n++) {
+            tiff.putShort((short) tags[n]).putShort((short) (n == 3 ? 1 : 2)).putInt(words[n].length).putInt(at);
+            tiff.put(at, words[n]);
+            at += words[n].length + (words[n].length & 1);
+        }
+        return tiff.array();
+    }
+
+    @Test void onlyOurDescriptionGoesToTheThumbnail() throws Exception {
+        byte[] plain = photo(900, 600, "jpg"), note = ourNote("Pranie tapicerki Ołbin: fotelik po praniu");
+        Files.write(dir.resolve("opis.jpg"), PhotoMetadata.describe(plain, note));
+        Files.write(dir.resolve("telefon.jpg"), fromPhone(900, 600));
+        var thumbnails = new ThumbnailService(new FileService(dir));
+        assertArrayEquals(note, PhotoMetadata.description(Files.readAllBytes(thumbnails.get("opis.jpg", 320))));
+        assertEquals(320, ImageIO.read(thumbnails.get("opis.jpg", 320).toFile()).getWidth());
+        String small = new String(Files.readAllBytes(thumbnails.get("telefon.jpg", 320)), StandardCharsets.ISO_8859_1);
+        assertFalse(small.contains("Exif") || small.contains("51.1079"));
+        for (byte[] other : new byte[][] {plain, fromPhone(90, 60), {}, {(byte) 0xFF, (byte) 0xD8}, "RIFF0000WEBPEXIF\1\0\0\0".getBytes(StandardCharsets.ISO_8859_1)})
+            assertNull(PhotoMetadata.description(other));
+    }
+
     static MockMultipartFile file(String name, byte[] data) {
         return new MockMultipartFile("file", name, null, data);
     }

@@ -15,6 +15,7 @@
   <div class="serviceGo">
     <a class="btn" data-wycena th:href="@{/(usluga=${service.key()})} + '#Kontakt'" th:attr="aria-label=|Poproś o wycenę: ${service.name()}|">Poproś o wycenę</a>
     <a th:if="${page != null}" th:href="@{${page.path()}}" th:attr="aria-label=|${service.name()}: opis i zdjęcia|">Opis i zdjęcia</a>
+    <a th:if="${service.key() == 'sprzatanie'}" th:href="@{/} + '#Sprzatanie'">Co sprzątamy</a>
   </div>
 </article>
 

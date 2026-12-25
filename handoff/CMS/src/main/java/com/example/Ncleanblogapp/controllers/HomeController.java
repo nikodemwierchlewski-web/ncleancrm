@@ -1,15 +1,14 @@
 package com.example.Ncleanblogapp.controllers;
 import com.example.Ncleanblogapp.services.HomeService;
+import com.example.Ncleanblogapp.services.Opinions;
 import com.example.Ncleanblogapp.services.Quote;
 import com.example.Ncleanblogapp.services.ServicePages;
 import com.example.Ncleanblogapp.services.SitePhotos;
-import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,15 +28,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.Ncleanblogapp.dto.PostDto;
 import com.example.Ncleanblogapp.models.NcleanEmail;
-import com.example.Ncleanblogapp.models.Opinion;
 import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.repositories.PostRepository;
 import com.example.Ncleanblogapp.services.ContactIntake;
 import com.example.Ncleanblogapp.services.NcleanHomeMostChoosedService;
 import com.example.Ncleanblogapp.services.OfferService;
 import com.example.Ncleanblogapp.services.PostService;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 import org.springframework.web.bind.annotation.PostMapping;
 
 
@@ -127,12 +123,11 @@ public class HomeController {
 
     // Nclean Homepage
     @GetMapping("/")
-    public String getHomePage(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) throws IOException {
+    public String getHomePage(Model model, HttpServletRequest request, @RequestParam(required = false) String usluga) {
         var newest = postRepository.findAll(PageRequest.of(0, 10, Sort.by("id").descending()));
 
         model.addAttribute("mostChoosed", ncleanHomeMostChoosedService.findOneBySectionName("mostChosed"));
-        model.addAttribute("opinions", new ObjectMapper().readValue(new ClassPathResource("static/textFiles/opinionBox.json").getInputStream(),
-            new TypeReference<List<Opinion>>() {}));
+        model.addAttribute("opinions", Opinions.all());
         model.addAttribute("posts", newest.getContent().stream().map(PostDto::new).toList());
         contactForm(model, usluga);
         var services = offerService.getAllOffers().stream()

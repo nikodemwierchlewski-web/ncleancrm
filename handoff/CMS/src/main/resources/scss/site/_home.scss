@@ -322,6 +322,15 @@
 
   @media (min-width: 62rem) {
     grid-auto-columns: calc((100% - 5rem) / 3);
+
+    // Trzy karty mieszczą się w całości, więc nie ma czego przewijać.
+    &:has(> :nth-child(3):last-child) {
+      grid-auto-columns: calc((100% - 4rem) / 3);
+
+      + .railNav {
+        display: none;
+      }
+    }
   }
 }
 

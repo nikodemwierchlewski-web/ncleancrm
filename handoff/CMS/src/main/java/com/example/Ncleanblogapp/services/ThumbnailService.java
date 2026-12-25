@@ -66,6 +66,10 @@ public class ThumbnailService {
                 Thumbnails.of(flat).scale(1).outputFormat("jpg").outputQuality(0.8).toFile(part.toFile());
                 // Mocno ściśnięte zdjęcie po zmniejszeniu waży więcej. Pusty plik zapamiętuje, że lepszy jest oryginał.
                 if (Files.size(part) >= Files.size(source)) Files.write(part, new byte[0]);
+                else {
+                    byte[] note = PhotoMetadata.description(Files.readAllBytes(source));
+                    if (note != null) Files.write(part, PhotoMetadata.describe(Files.readAllBytes(part), note));
+                }
                 Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(part);

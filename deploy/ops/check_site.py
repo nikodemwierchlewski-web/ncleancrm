@@ -119,8 +119,10 @@ def check(base, with_content):
                     problems.append('stary tytuł, treść nie została wgrana')
                 if path in districts and 'quoteBox' not in text:
                     problems.append('brak ramki z cenami')
+                # Opinie to słowa klientów, więc mogą mieć emotki.
+                ours = re.sub(r'<blockquote>.*?</blockquote>', '', text, flags=re.S)
                 if path in districts and with_content and (text.count('<dl class="prices">') != 2 or any(old in text for old, _ in phrases['replace'])
-                                                               or any(re.search(pattern, text) for pattern in phrases['drop'])
+                                                               or any(re.search(pattern, ours) for pattern in phrases['drop'])
                                                                or html.unescape(first(r'<title>(.*?)</title>', text)) != phrases['each'][path[9:]]['title'][1]
                                                                or any(phrase in text for _, phrase in phrases['each'][path[9:]]['cut'])):
                     problems.append('treść nie została wgrana')

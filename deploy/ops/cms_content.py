@@ -4,10 +4,13 @@
 PGSERVICE=<CMS service> cms_content.py plan                     shows what would change, changes nothing
 PGSERVICE=<CMS service> cms_content.py apply SAVED.json [url]   saves the present pages, then writes all pages or one
 PGSERVICE=<CMS service> cms_content.py undo SAVED.json [url]    puts the saved pages back, all or one
-cms_content.py photos UPLOADS                                   copies photos already on the site under the names used by the new posts
+cms_content.py photos UPLOADS                                   copies photos already on the site under the names used by the new posts and districts
 
 Pages from pages.json are replaced whole. In the pages listed in zamiany.json the titles, the descriptions and the
 given phrases change, the sections or questions listed in "cut" disappear, and so does all text that fits "drop".
+"photos" replaces the section with the photo: a new heading, a new text and photos under names with the district. The
+copies carry a description, the author and the rights (EXIF), and nothing else from the phone that took them.
+"questions" are the district's own questions, added at the end of its list.
 In the blog posts from posts.json the titles, the descriptions for Google and of the photos, and the given phrases change,
 and "drop" works there too.
 A post marked "new" is added with the text from its own file, signed by the author of the newest post. Undo removes it.
@@ -17,11 +20,13 @@ has already changed in the panel stays as the owner wrote it.
 
 A page edited in the panel since the prepared version was written is refused, never overwritten.
 """
+import html
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -174,10 +179,67 @@ def cut(body, tag, phrase):
     at = body.find(phrase)
     if at < 0:
         return body
-    start, end = body.rfind('<' + tag, 0, at), body.find('</' + tag + '>', at)
-    if start < 0 or end < 0 or '</' + tag + '>' in body[start:at]:
+    start, end, depth = -1, -1, 0
+    for mark in reversed(list(re.finditer(rf'<(/?){tag}\b', body[:at]))):
+        depth += 1 if mark[1] else -1
+        if depth < 0:
+            start = mark.start()
+            break
+    depth = 0
+    for mark in re.finditer(rf'<(/?){tag}\b[^>]*>', body[at:]):
+        depth += -1 if mark[1] else 1
+        if depth < 0:
+            end = at + mark.end()
+            break
+    if start < 0 or end < 0:
         raise ValueError('Nie można wyciąć fragmentu: ' + phrase)
-    return body[:start] + body[end + len(tag) + 3:]
+    return body[:start] + body[end:]
+
+
+def with_photos(body, photos):
+    """Puts the photos of a district in place of the section with the old one. A page that has them stays as it is."""
+    names = [name for name, *_ in photos['files']]
+    if all('/uploads/' + name in body for name in names) or '<img' not in body:
+        return body
+    at = body.index('<img')
+    start, end = body.rfind('<section', 0, at), body.find('</section>', at)
+    if start < 0 or end < 0:
+        raise ValueError('Nie ma sekcji ze zdjęciem: ' + names[0])
+    anchor = re.match(r'<section[^>]*?\sid="([^"]+)"', body[start:])
+    frames = [f'<div style="position: relative;"><img src="../../../uploads/{name}" alt="{html.escape(alt)}" loading="lazy">'
+              f'<div class="nclean-badge">{html.escape(caption, quote=False)}</div></div>' for name, _, alt, caption in photos['files']]
+    return (body[:start] + '<section' + (f' id="{anchor[1]}"' if anchor else '') + '>\n<h2>' + html.escape(photos['title'], quote=False)
+            + '</h2>\n<p>' + html.escape(photos['text'], quote=False) + '</p>\n<div class="nclean-grid-3">\n' + '\n'.join(frames)
+            + '\n</div>\n<p class="nclean-small-text">Zdjęcia z naszych prac we Wrocławiu i okolicach.</p>\n' + body[end:])
+
+
+def with_questions(body, questions):
+    """Adds the district's own questions after the last one on the page. A question that is there stays as it is."""
+    for question, answer in questions:
+        at = body.rfind('</details>')
+        if at < 0:
+            raise ValueError('Nie ma listy pytań: ' + question)
+        if question not in body:
+            body = (body[:at] + '</details>\n<details><summary>' + html.escape(question, quote=False) + '</summary><p>'
+                    + html.escape(answer, quote=False) + '</p></details>' + body[at + len('</details>'):])
+    return body
+
+
+def changed(url, body, phrases):
+    """The page after all changes from zamiany.json. Done twice it gives the same."""
+    own = phrases['each'][url]
+    for old, new in phrases['replace']:
+        body = body.replace(old, new)
+    for tag, phrase in own['cut']:
+        body = cut(body, tag, phrase)
+    for old, new in own['replace']:
+        body = body.replace(old, new)
+    if own.get('photos'):
+        body = with_photos(body, own['photos'])
+    body = with_questions(body, own.get('questions', []))
+    for pattern in phrases['drop']:
+        body = re.sub(pattern, '', body)
+    return body
 
 
 def prepare(only=None):
@@ -202,16 +264,8 @@ def prepare(only=None):
         result.append((page, body, row, status))
     for url in listed:
         row = current.get(url)
-        body = row['page_body'] if row else ''
-        for old, new in phrases['replace']:
-            body = body.replace(old, new)
+        body = changed(url, row['page_body'], phrases) if row else ''
         own = phrases['each'][url]
-        for tag, phrase in own['cut'] if row else ():
-            body = cut(body, tag, phrase)
-        for old, new in own['replace']:
-            body = body.replace(old, new)
-        for pattern in phrases['drop']:
-            body = re.sub(pattern, '', body)
         page = {'url': url, 'title': own['title'][1], 'description': own['description'][1]}
         if row is None:
             status = 'BRAK STRONY'
@@ -269,17 +323,82 @@ def apply(saved, only=None):
     print('Zapisano stron: ' + count.splitlines()[-1] + ', wpisów: ' + str(len(post_changes)) + ', usług: ' + str(len(offer_changes)) + '. Cofnięcie: undo ' + str(saved))
 
 
+def exif(description):
+    """What the photo shows, who took it and whose it is. Windows reads only the UTF-16 title, the rest of the world the first tag."""
+    texts = [(0x010E, 2, description.encode() + b'\0'), (0x013B, 2, b'NCLEAN\0'), (0x8298, 2, 'NCLEAN, nclean.pl'.encode() + b'\0'),
+             (0x9C9B, 1, description.encode('utf-16-le') + b'\0\0')]
+    table, data, at = b'', b'', 8 + 2 + 12 * len(texts) + 4
+    for tag, kind, text in texts:
+        table += struct.pack('<HHII', tag, kind, len(text), at + len(data))
+        data += text + b'\0' * (len(text) & 1)
+    return b'II*\0' + struct.pack('<IH', 8, len(texts)) + table + struct.pack('<I', 0) + data
+
+
+def described(photo, description):
+    """The same picture with our description in place of everything the phone wrote there. The picture itself is not touched."""
+    note = exif(description)
+    if photo[:2] == b'\xff\xd8':
+        kept, at = b'', 2
+        while photo[at] == 0xFF and photo[at + 1] != 0xDA:
+            size = 2 + struct.unpack('>H', photo[at + 2:at + 4])[0]
+            part = photo[at:at + size]
+            if part[1] == 0xE1 and part[4:10] == b'Exif\0\0' and turned(part[10:]):
+                raise ValueError('Zdjęcie jest zapisane na boku. Obróć je i zapisz jeszcze raz.')
+            # APP1 to EXIF i XMP, APP13 to IPTC, FE to komentarz.
+            if part[1] not in (0xE1, 0xED, 0xFE):
+                kept += part
+            at += size
+        return b'\xff\xd8' + b'\xff\xe1' + struct.pack('>H', len(note) + 8) + b'Exif\0\0' + note + kept + photo[at:]
+    if photo[:4] == b'RIFF' and photo[8:12] == b'WEBP':
+        parts, at = [], 12
+        while at + 8 <= len(photo):
+            size = struct.unpack('<I', photo[at + 4:at + 8])[0]
+            if photo[at:at + 4] not in (b'EXIF', b'XMP '):
+                parts.append((photo[at:at + 4], photo[at + 8:at + 8 + size]))
+            at += 8 + size + (size & 1)
+        kind, first = parts[0]
+        if kind == b'VP8X':
+            parts[0] = kind, bytes([first[0] & ~0x04 | 0x08]) + first[1:]
+        elif kind == b'VP8 ':
+            width, height = (value & 0x3FFF for value in struct.unpack('<HH', first[6:10]))
+            parts.insert(0, (b'VP8X', b'\x08\0\0\0' + struct.pack('<I', width - 1)[:3] + struct.pack('<I', height - 1)[:3]))
+        else:
+            raise ValueError('Nieznany rodzaj zdjęcia WebP')
+        body = b''.join(name + struct.pack('<I', len(data)) + data + b'\0' * (len(data) & 1) for name, data in [*parts, (b'EXIF', note)])
+        return b'RIFF' + struct.pack('<I', len(body) + 4) + b'WEBP' + body
+    raise ValueError('To nie jest zdjęcie JPEG ani WebP')
+
+
+def turned(tiff):
+    """Whether the phone was held sideways and the picture relies on that note."""
+    order = '<' if tiff[:2] == b'II' else '>'
+    start = struct.unpack(order + 'I', tiff[4:8])[0]
+    count = struct.unpack(order + 'H', tiff[start:start + 2])[0]
+    tags = (struct.unpack(order + 'HHIH', tiff[start + 2 + 12 * n:start + 12 + 12 * n]) for n in range(count))
+    return any(tag == 0x0112 and value > 1 for tag, _, _, value in tags)
+
+
 def photos(uploads):
     """The old files stay: other pages and Google use their addresses. All copies or none, an existing name is never overwritten."""
     folder = Path(uploads)
-    wanted = [(folder / old, folder / new) for post in json.loads((CONTENT / 'posts.json').read_text('utf-8'))
+    wanted = [(folder / old, folder / new, None) for post in json.loads((CONTENT / 'posts.json').read_text('utf-8'))
               for new, old in post.get('photos', {}).items()]
-    missing = [old.name for old, new in wanted if not new.exists() and not old.is_file()]
+    wanted += [(folder / old, folder / new, f"{alt}. NCLEAN, pranie tapicerki z dojazdem do klienta: {own['photos']['place']}, Wrocław")
+               for own in json.loads((CONTENT / 'zamiany.json').read_text('utf-8'))['each'].values() if own.get('photos')
+               for new, old, alt, _ in own['photos']['files']]
+    missing = [old.name for old, new, _ in wanted if not new.exists() and not old.is_file()]
     if missing:
         raise ValueError('Brak zdjęć w ' + str(folder) + ': ' + ', '.join(missing) + '. Nic nie skopiowano.')
-    fresh = [(old, new) for old, new in wanted if not new.exists()]
-    for old, new in fresh:
-        shutil.copyfile(old, new)
+    fresh = []
+    for old, new, description in wanted:
+        if new.exists():
+            continue
+        try:
+            fresh.append((old, new, description and described(old.read_bytes(), description)))
+        except (ValueError, IndexError, struct.error) as broken:
+            raise ValueError(f'Zdjęcie {old.name}: {broken}. Nic nie skopiowano.') from None
+    for old, new, ready in fresh:
+        new.write_bytes(ready) if ready else shutil.copyfile(old, new)
         new.chmod(0o644)
     print('Skopiowano zdjęć: ' + str(len(fresh)) + ', było już: ' + str(len(wanted) - len(fresh)))
 

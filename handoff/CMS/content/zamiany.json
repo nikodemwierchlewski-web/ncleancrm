@@ -134,6 +134,26 @@
   [
    "color: #1a7f3c !important; font-size: clamp(1.75rem, 4vw, 2.5rem)",
    "color: #5fd38a !important; font-size: clamp(1.75rem, 4vw, 2.5rem)"
+  ],
+  [
+   "Wyślij zdjęcie kanapy, narożnika, fotela, materaca albo wnętrza auta. Podamy orientacyjną wycenę i ustalimy dogodny termin dojazdu",
+   "Wyślij zdjęcie, a podamy wycenę i najbliższy termin dojazdu"
+  ],
+  [
+   "Kanapa, narożnik, materac, auto albo krzesła tapicerowane — wyślij zdjęcie i sprawdź najbliższy termin.",
+   "Wyślij zdjęcie i sprawdź najbliższy termin."
+  ],
+  [
+   "Narożnik, kanapa, materac, auto albo krzesła tapicerowane — wyślij zdjęcie i sprawdź najbliższy termin.",
+   "Wyślij zdjęcie i sprawdź najbliższy termin."
+  ],
+  [
+   "Auto, kanapa, narożnik, materac albo krzesła tapicerowane — wyślij zdjęcie i sprawdź najbliższy termin.",
+   "Wyślij zdjęcie i sprawdź najbliższy termin."
+  ],
+  [
+   "Kanapa, narożnik, materac, krzesła albo fotele samochodowe — wyślij zdjęcie i sprawdź najbliższy termin.",
+   "Wyślij zdjęcie i sprawdź najbliższy termin."
   ]
  ],
  "drop": [
@@ -166,6 +186,18 @@
     [
      "section",
      "SCENARIUSZE Z BISKUPINA"
+    ],
+    [
+     "details",
+     "Ile schnie narożnik po praniu?"
+    ],
+    [
+     "details",
+     "Czy trzeba przygotować salon przed usługą?"
+    ],
+    [
+     "section",
+     "Czego nie obiecujemy na siłę?"
     ]
    ],
    "replace": [
@@ -180,6 +212,45 @@
     [
      "pranie-tapicerki-biskupin_73b5d5d9.webp\" alt=",
      "pranie-tapicerki-biskupin_73b5d5d9.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ],
+   "photos": {
+    "place": "Biskupin",
+    "title": "Pranie tapicerki na Biskupinie: auto i narożnik przed i po",
+    "text": "Na pierwszym zdjęciu granica biegnie przez środek fotela: po lewej stan przed czyszczeniem, po prawej po nim. Dwa kolejne to ten sam narożnik, najpierw z plamami, potem wyprany. Mebel w domu i auto w garażu załatwiamy przy jednym dojeździe.",
+    "files": [
+     [
+      "pranie-tapicerki-biskupin-fotel-w-aucie-przed-i-po.webp",
+      "pranie-tapicerki-biskupin_73b5d5d9.webp",
+      "Pranie tapicerki Biskupin: fotel w aucie przed czyszczeniem i po nim",
+      "Fotel w aucie, przed i po"
+     ],
+     [
+      "pranie-tapicerki-biskupin-naroznik-przed-praniem.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-srodmiescie_5_753de736.jpg",
+      "Siedzisko szarego narożnika z ciemnymi plamami, przed praniem",
+      "Narożnik przed praniem"
+     ],
+     [
+      "pranie-tapicerki-biskupin-naroznik-po-praniu.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-srodmiescie_9_5eab8e08.jpg",
+      "Siedzisko szarego narożnika bez plam, po praniu",
+      "Ten sam narożnik po praniu"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Jak wygląda nasza wizyta w domu na Biskupinie?",
+     "Po zdjęciach i opisie sytuacji podajemy orientacyjny koszt i ustalamy godzinę. Na miejscu oceniamy tkaninę, wypłukujemy brud z głębi i odsysamy wodę. Na koniec dostajesz zalecenia: jak przyspieszyć wietrzenie pomieszczenia i kiedy można siadać. Jeśli przejście do salonu jest utrudnione, wystarczy poinformować nas o tym przy ustaleniu terminu."
+    ],
+    [
+     "Czy warto prać narożnik, który wygląda jeszcze dobrze?",
+     "Warto. Im dłużej kurz, piasek i okruchy zostają w materiale, tym trudniej uzyskać później idealny efekt. Regularne pranie poprawia higienę i komfort użytkowania. To samo dotyczy krzeseł w jadalni, które łapią brud z ubrań, i fotelików dziecięcych, bo zapach potrafi długo się w nich trzymać."
+    ],
+    [
+     "Co jeśli plama jest stara albo była czyszczona domowym sposobem?",
+     "Powiedz nam o tym przed wizytą. Plama zalana mocną chemią z marketu mogła odbarwić tkaninę, a tego żadne pranie nie cofnie. Nie obiecujemy więc na siłę, że każda znika. Wolimy uczciwie powiedzieć, czego się spodziewać. W większości przypadków mebel i tak odzyskuje świeżość."
     ]
    ]
   },
@@ -212,6 +283,14 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "details",
+     "Jak przygotować auto przed praniem tapicerki?"
+    ],
+    [
+     "div",
+     "Materac po kilku latach użytkowania"
     ]
    ],
    "replace": [
@@ -226,6 +305,41 @@
     [
      "pranie-tapicerki-borek_a2608445.webp\" alt=",
      "pranie-tapicerki-borek_a2608445.webp\" width=\"1080\" height=\"1080\" alt="
+    ]
+   ],
+   "photos": {
+    "place": "Borek",
+    "title": "Pranie tapicerki samochodowej na Borku: Audi przed i po",
+    "text": "Dwa zdjęcia Audi zestawiliśmy z tych samych miejsc: po lewej przed czyszczeniem, po prawej po nim. Szarą kanapę z trzeciego zdjęcia wypraliśmy w mieszkaniu. Auto i mebel można zamówić na jeden dzień.",
+    "files": [
+     [
+      "pranie-tapicerki-borek-audi-przed-i-po.webp",
+      "pranie-tapicerki-borek_a2608445.webp",
+      "Pranie tapicerki samochodowej Borek: Audi od strony kierowcy, przed czyszczeniem i po nim",
+      "Audi, przed i po"
+     ],
+     [
+      "pranie-tapicerki-borek-tunel-audi-przed-i-po.webp",
+      "3435a8f4-4a35-4b4f-9716-2e5d0b989197_82.webp",
+      "Tunel środkowy Audi, po lewej przed czyszczeniem, po prawej po nim",
+      "Tunel, przed i po"
+     ],
+     [
+      "pranie-tapicerki-borek-szara-kanapa.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-fabryczna_7_1c22b825.jpg",
+      "Siedzisko szarej kanapy z weluru",
+      "Szara kanapa"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Czy odświeżacz do auta nie wystarczy?",
+     "Nie na długo, bo tylko przykrywa zapach. Pranie ekstrakcyjne wypłukuje brud, a maszyna odsysa go razem z wodą. Poprawia to higienę i komfort, nawet gdy po kilku latach plam jeszcze nie widać. Stare ślady czyszczone domową chemią bywają odbarwione, wtedy uczciwie mówimy przed rozpoczęciem, czego się spodziewać."
+    ],
+    [
+     "Jak przygotować samochód do prania na Borku?",
+     "Opróżnij schowki, bagażnik i kieszenie drzwi, wtedy łatwiej dojdziemy pod fotele. Jeśli budynek ma ochronę, szlaban albo trudniejszy wjazd do garażu, dopisz to przy adresie. Nie trzeba nigdzie jechać ani czekać w kolejce."
     ]
    ]
   },
@@ -322,8 +436,37 @@
     [
      "pranie-tapicerki-gaj_210ff34e.webp\" alt=",
      "pranie-tapicerki-gaj_210ff34e.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, wentylacji, temperatury w mieszkaniu i stopnia zabrudzenia tapicerki.",
+     "Zwykle kilka godzin. Najdłużej schną szwy i miejsca między siedziskami, dlatego nie zsuwaj od razu poduszek i nie przykrywaj kanapy kocem."
     ]
-   ]
+   ],
+   "photos": {
+    "place": "Gaj",
+    "title": "Pranie tapicerki samochodowej na Gaju: podłoga i kanapa",
+    "text": "Podłoga od strony pasażera i tylna kanapa, po lewej przed czyszczeniem, po prawej po nim. Sól, piasek i okruchy siedzą właśnie tam. Na trzecim zdjęciu szara kanapa z mieszkania, już po praniu.",
+    "files": [
+     [
+      "pranie-tapicerki-gaj-podloga-auta-przed-i-po.webp",
+      "pranie-tapicerki-gaj_210ff34e.webp",
+      "Pranie tapicerki samochodowej Gaj: podłoga auta, po lewej przed czyszczeniem, po prawej po nim",
+      "Podłoga, przed i po"
+     ],
+     [
+      "pranie-tapicerki-gaj-tylna-kanapa-auta-przed-i-po.webp",
+      "4c711eb3-0350-4ee9-afd8-d08800670ce4_86.webp",
+      "Tylna kanapa auta, po lewej zakurzona, po prawej po praniu",
+      "Tył auta, przed i po"
+     ],
+     [
+      "pranie-tapicerki-gaj-kanapa-po-praniu.jpg",
+      "1000352632.jpg",
+      "Szara kanapa z pikowanymi poduszkami po praniu",
+      "Kanapa po praniu"
+     ]
+    ]
+   }
   },
   "pranie-tapicerki-grabiszyn-grabiszynek": {
    "title": [
@@ -350,6 +493,10 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "details",
+     "Czy można połączyć pranie kanapy, materaca i auta?"
     ]
    ],
    "replace": [
@@ -384,6 +531,61 @@
     [
      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_5_bef34194.jpg\" alt=",
      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_5_bef34194.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Tak, jeśli jest miejsce do bezpiecznej pracy przy aucie. Wcześniej ustalamy, gdzie stoi samochód i jaki zakres czyszczenia ma zostać wykonany.",
+     "Tak. Prosimy tylko o miejsce na otwarte drzwi i o gniazdko, na przykład z garażu, piwnicy albo mieszkania na parterze."
+    ],
+    [
+     "W wielu przypadkach tak, szczególnie jeśli źródło zapachu znajduje się w tkaninie. Efekt zależy od rodzaju materiału, czasu zalegania zabrudzenia i wcześniejszych prób czyszczenia.",
+     "Tak, gdy zapach siedzi w tkaninie, na przykład po mokrych spacerach w Parku Grabiszyńskim. Przy bardzo mocnym zapachu proponujemy też ozonowanie."
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od materiału, wentylacji, temperatury i stopnia zabrudzenia. Po usłudze podpowiadamy, jak przyspieszyć schnięcie.",
+     "Zazwyczaj kilka godzin, zależnie od rodzaju materiału i temperatury. W starszych budynkach wentylacja bywa słaba, więc otwórz okno i poczekaj z siadaniem, aż tkanina będzie sucha w dotyku."
+    ],
+    [
+     "Tak. Kanapy, narożniki i fotele czyścimy na miejscu. Wystarczy zapewnić dostęp do mebla i zabrać drobne rzeczy z jego okolicy.",
+     "Tak. Sprzęt przywozimy ze sobą, a mebel zostaje tam, gdzie stał. W ciasnych klatkach i na wyższym piętrze transport kanapy jest po prostu niepraktyczny. Zdejmij z niej poduszki i drobne rzeczy, a o braku windy uprzedź nas przed wizytą."
+    ],
+    [
+     "Materac z czasem traci świeżość, nawet jeśli nie widać dużych plam. Odświeżenie poprawia komfort i higienę snu.",
+     "Z czasem traci świeżość, nawet gdy nie widać dużych plam. Pierzemy go w sypialni, bez wynoszenia z mieszkania."
+    ]
+   ],
+   "photos": {
+    "place": "Grabiszyn i Grabiszynek",
+    "title": "Pranie kanapy na Grabiszynie: cała, w jednym miejscu",
+    "text": "Fioletową kanapę z welurem wypraliśmy tam, gdzie stoi, od frontu i z boków. Takie czyszczenie tapicerki na miejscu oszczędza znoszenia długiego mebla z piętra. Obok tylna kanapa auta z jasnymi wstawkami, przed i po.",
+    "files": [
+     [
+      "pranie-tapicerki-grabiszyn-grabiszynek-kanapa-w-salonie.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_5_bef34194.jpg",
+      "Pranie tapicerki Grabiszyn: fioletowa kanapa w salonie i wąż maszyny do prania",
+      "Kanapa w salonie"
+     ],
+     [
+      "pranie-tapicerki-grabiszyn-grabiszynek-kanapa-z-boku.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_6_bf9091fc.jpg",
+      "Fioletowa kanapa z jasnym pasem, widok z boku",
+      "Ta sama kanapa z boku"
+     ],
+     [
+      "pranie-tapicerki-grabiszyn-grabiszynek-tylna-kanapa-auta-przed-i-po.webp",
+      "68860d3a-9996-4414-aa0c-ae250a1f63ac_84.webp",
+      "Tylna kanapa auta z jasnymi wstawkami, po lewej przed praniem, po prawej po praniu",
+      "Tył auta, przed i po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Co z plamami, które mają kilka lat?",
+     "Próbujemy je usunąć, ale przy starych odbarwieniach i tkaninie wielokrotnie czyszczonej domową chemią efekt bywa ograniczony. Oceniamy to przed rozpoczęciem i uczciwie mówimy, czego się spodziewać. W większości przypadków kanapa wyraźnie zyskuje na wyglądzie."
+    ],
+    [
+     "Co ustalamy przed przyjazdem?",
+     "Zakres prac, piętro, dostęp do klatki i miejsce postoju blisko wejścia. Najlepiej wysłać zdjęcia wszystkich rzeczy naraz. Dzięki temu wizyta przebiega sprawniej i bez niepotrzebnego chaosu w mieszkaniu."
     ]
    ]
   },
@@ -426,8 +628,37 @@
     [
      "pranie-tapicerki-jagodno_d9aad612.jpg\" alt=",
      "pranie-tapicerki-jagodno_d9aad612.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od materiału, wentylacji, temperatury i stopnia zabrudzenia. Po usłudze podpowiadamy, jak przyspieszyć schnięcie.",
+     "Zwykle kilka godzin. W hali garażowej jest chłodniej i wilgotniej niż na dworze, więc auto po praniu lepiej zostawić na zewnątrz albo z uchylonymi szybami."
     ]
-   ]
+   ],
+   "photos": {
+    "place": "Jagodno",
+    "title": "Pranie tapicerki na Jagodnie: kanapa, narożnik i auto",
+    "text": "Szara kanapa z weluru, pikowane siedzisko narożnika i jasne wnętrze BMW po czyszczeniu. Na Jagodnie auto często stoi w hali garażowej, więc wcześniej pytamy o szlaban, wysokość wjazdu i gniazdko.",
+    "files": [
+     [
+      "pranie-tapicerki-jagodno-szara-kanapa.jpg",
+      "pranie-tapicerki-jagodno_d9aad612.jpg",
+      "Pranie tapicerki Jagodno: szara kanapa z weluru",
+      "Szara kanapa z weluru"
+     ],
+     [
+      "pranie-tapicerki-jagodno-siedzisko-naroznika-po-praniu.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-srodmiescie_12_81022aae.jpg",
+      "Pikowane siedzisko narożnika po praniu",
+      "Siedzisko narożnika po praniu"
+     ],
+     [
+      "pranie-tapicerki-jagodno-jasne-wnetrze-bmw.webp",
+      "f0d35e02-79f9-4570-bd2f-8ccab15b3909_89.webp",
+      "Jasne fotele i kokpit BMW po czyszczeniu",
+      "BMW po czyszczeniu"
+     ]
+    ]
+   }
   },
   "pranie-tapicerki-klecina": {
    "title": [
@@ -458,6 +689,18 @@
     [
      "section",
      "Kiedy efekt może nie być idealny?"
+    ],
+    [
+     "details",
+     "Jak przygotować auto lub mieszkanie przed usługą?"
+    ],
+    [
+     "div",
+     "Materac po kilku latach użytkowania"
+    ],
+    [
+     "p",
+     "Najczęściej czyścimy narożniki"
     ]
    ],
    "replace": [
@@ -472,6 +715,49 @@
     [
      "pranie-tapicerki-klecina_9e1c159b.webp\" alt=",
      "pranie-tapicerki-klecina_9e1c159b.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, wentylacji, temperatury oraz stopnia zabrudzenia tapicerki.",
+     "Fotele w aucie i kanapa potrzebują zwykle kilku godzin. W samochodzie zostaw uchylone szyby, w domu okno. Gdy na dworze jest wilgotno, schnięcie trwa dłużej."
+    ]
+   ],
+   "photos": {
+    "place": "Klecina",
+    "title": "Pranie foteli samochodowych na Klecinie: przed i po",
+    "text": "Fotel pasażera złożyliśmy z dwóch ujęć: po lewej przed czyszczeniem, po prawej po nim. Dalej niebieskie auto rodzinne na początku i na końcu wizyty. Pracujemy na podjeździe albo na osiedlowym parkingu.",
+    "files": [
+     [
+      "pranie-tapicerki-klecina-fotel-pasazera-przed-i-po.webp",
+      "pranie-tapicerki-klecina_9e1c159b.webp",
+      "Pranie tapicerki samochodowej Klecina: fotel pasażera, po lewej przed czyszczeniem, po prawej po nim",
+      "Fotel, przed i po"
+     ],
+     [
+      "pranie-tapicerki-klecina-auto-rodzinne-przed.webp",
+      "2d08e76c-d44c-4017-8ca3-58641f58926a_18.webp",
+      "Wnętrze niebieskiego auta z zabrudzoną podłogą, przed czyszczeniem",
+      "Auto rodzinne przed"
+     ],
+     [
+      "pranie-tapicerki-klecina-auto-rodzinne-po.webp",
+      "0509ee73-99ad-4f74-8e67-3dcd683e5c68_19.webp",
+      "Wnętrze niebieskiego auta z czystą podłogą, po czyszczeniu",
+      "To samo auto po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Czym pranie różni się od odświeżacza?",
+     "Nie maskujemy zapachu. Wypłukujemy brud z tkaniny i od razu odsysamy wodę roboczą. Poprawia to komfort i higienę w aucie, które codziennie jeździ do szkoły, na zakupy i na wyjazdy."
+    ],
+    [
+     "Kiedy idealny efekt nie jest możliwy?",
+     "Przy starych odbarwieniach i plamach wielokrotnie czyszczonych chemią. Uczciwie mówimy o tym na początku, żeby było jasne, czego się spodziewać. W większości przypadków fotele i kanapa wyglądają po praniu wyraźnie lepiej."
+    ],
+    [
+     "Co przygotować przed wizytą na Klecinie?",
+     "Opróżnij schowki, bagażnik i miejsce pod fotelami, a z kanapy zabierz drobne rzeczy. Ustalmy też warunki: czy auto stoi w garażu i którędy wejść na klatkę. Dzięki temu szybciej przechodzimy do właściwego prania."
     ]
    ]
   },
@@ -500,6 +786,14 @@
     [
      "section",
      "SCENARIUSZE Z KLECZKOWA"
+    ],
+    [
+     "details",
+     "Czy trzeba przygotować mieszkanie przed usługą?"
+    ],
+    [
+     "section",
+     "Czego nie obiecujemy na siłę?"
     ]
    ],
    "replace": [
@@ -514,6 +808,53 @@
     [
      "pranie-tapicerki-kleczkow_42ada16e.jpg\" alt=",
      "pranie-tapicerki-kleczkow_42ada16e.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Tak, jeśli miejsce pozwala bezpiecznie wykonać usługę. Tapicerkę samochodową możemy czyścić pod blokiem, firmą, garażem albo na parkingu.",
+     "Tak. Potrzebujemy miejsca obok auta i gniazdka w zasięgu przedłużacza, na przykład z piwnicy, garażu albo lokalu."
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, temperatury, wentylacji w mieszkaniu i stopnia zabrudzenia tapicerki.",
+     "Kilka godzin. W mieszkaniach przy ruchliwych ulicach trudno trzymać okno otwarte, dlatego pomaga wentylator ustawiony na siedzisko."
+    ]
+   ],
+   "photos": {
+    "place": "Kleczków",
+    "title": "Pranie tapicerki na Kleczkowie: kanapa z bliska",
+    "text": "Bok szarej kanapy miał zaciek i plamę. Pokazujemy go przed praniem i po nim, a obok samą tkaninę z bliska. Taki mebel zostaje w mieszkaniu, nikt nie znosi go po schodach kamienicy.",
+    "files": [
+     [
+      "pranie-tapicerki-kleczkow-tkanina-kanapy.jpg",
+      "pranie-tapicerki-kleczkow_42ada16e.jpg",
+      "Pranie tapicerki Kleczków: szara tkanina kanapy z bliska",
+      "Tkanina z bliska"
+     ],
+     [
+      "pranie-tapicerki-kleczkow-bok-kanapy-przed-praniem.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-fabryczna_8_9e0c4777.jpg",
+      "Bok szarej kanapy z zaciekiem i plamą, przed praniem",
+      "Bok kanapy przed praniem"
+     ],
+     [
+      "pranie-tapicerki-kleczkow-bok-kanapy-po-praniu.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_d31d68fa.jpg",
+      "Bok szarej kanapy bez zacieku, po praniu",
+      "Bok kanapy po praniu"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Co dzieje się od zdjęcia do czystej kanapy?",
+     "Najpierw prosimy o zdjęcie i krótki opis. Wysyłasz informację, a my ustalamy zakres, orientacyjny koszt i godzinę. Na miejscu przygotowujemy stanowisko, wypłukujemy zabrudzenia i odsysamy brudną wodę. Po praniu mówimy, jak przyspieszyć wietrzenie, żeby w pokoju nie było wilgoci. Drobne rzeczy z siedzisk wystarczy usunąć przed przyjazdem."
+    ],
+    [
+     "Kiedy pranie nie da pełnego efektu?",
+     "Gdy plama była szorowana domową chemią. Mocny środek z marketu może odbarwić tkaninę albo zostawić zaciek na stałe. Są też ślady, które utrwala sam czas, na przykład stara kawa. Wolimy powiedzieć to uczciwie, niż obiecać coś na siłę. W większości przypadków wygląd i komfort kanapy wyraźnie się poprawiają."
+    ],
+    [
+     "Wyprać starą kanapę czy kupić nową?",
+     "Jeśli stelaż jest cały, zwykle warto wyprać. Ciężki i duży mebel trudno z kamienicy wynieść i przewieźć, a rozkręcanie go zwyczajnie nie ma sensu. Pranie potrafi dotrzeć głębiej niż sprzątanie powierzchniowe, także tam, gdzie zapach siedzi od kilku sezonów."
     ]
    ]
   },
@@ -542,6 +883,26 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "details",
+     "Czy można wyprać kanapę bez wynoszenia z bloku?"
+    ],
+    [
+     "div",
+     "Auto na parkingu osiedlowym"
+    ],
+    [
+     "div",
+     "Materac po kilku latach"
+    ],
+    [
+     "div",
+     "Krzesła tapicerowane w jadalni"
+    ],
+    [
+     "p",
+     "Najczęściej czyścimy kanapy"
     ]
    ],
    "replace": [
@@ -580,6 +941,57 @@
     [
      "d75b863e-0a65-4160-ae22-612b34fc6384_13.webp\" alt=",
      "d75b863e-0a65-4160-ae22-612b34fc6384_13.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Tak, jeśli jest miejsce do bezpiecznej pracy przy aucie. Wcześniej ustalamy, gdzie stoi samochód i jaki zakres czyszczenia ma zostać wykonany.",
+     "Tak. Parkingi na Kozanowie bywają pełne, więc wcześniej umawiamy miejsce postoju. Potrzebujemy dojścia z obu stron auta i prądu."
+    ],
+    [
+     "Kanapa używana codziennie szybko łapie przyciemnienia, zapachy i ślady po jedzeniu. Czyścimy ją na miejscu, bez wynoszenia.",
+     "Kanapa rzadko mieści się do windy, więc pierzemy ją w pokoju. Podłogę wokół mebla zabezpieczamy."
+    ],
+    [
+     "Przy meblach usuń drobne rzeczy z okolicy. Przy aucie opróżnij schowki, bagażnik, kieszenie drzwi i przestrzeń pod fotelami.",
+     "Przy aucie opróżnij schowki, bagażnik i kieszenie w drzwiach, żebyśmy mogli od razu rozpocząć czyszczenie. Przy kanapie wystarczy odsunąć stolik i zabrać drobne rzeczy. Napisz też, czy działa winda i gdzie na osiedlu da się wygodnie zaparkować."
+    ],
+    [
+     "Tak, jeśli zakres i czas na to pozwalają. Najlepiej wysłać zdjęcia wszystkich elementów, wtedy przygotujemy sensowną wycenę jednej wizyty.",
+     "Tak. Dopisz, co jeszcze mamy wyprać: fotele samochodowe, materac albo krzesła. Zrobimy kilka elementów przy jednym dojeździe, bez organizowania transportu i odstawiania samochodu."
+    ]
+   ],
+   "photos": {
+    "place": "Kozanów",
+    "title": "Pranie tapicerki na Kozanowie: auto pod blokiem i krzesła z jadalni",
+    "text": "To samo auto: najpierw piach na podłodze i przyszarzały fotel, potem czysta wykładzina i jasna tkanina. Wystarczy miejsce na parkingu i prąd. Krzesła z jadalni pierzemy całym kompletem, żeby miały jeden odcień.",
+    "files": [
+     [
+      "pranie-tapicerki-kozanow-fotel-kierowcy-przed.webp",
+      "73456919-92b6-45be-ae2b-5e8d4666943c_12.webp",
+      "Pranie tapicerki Kozanów: fotel kierowcy i podłoga z piachem, przed czyszczeniem",
+      "Fotel i podłoga przed"
+     ],
+     [
+      "pranie-tapicerki-kozanow-fotel-kierowcy-po.webp",
+      "d75b863e-0a65-4160-ae22-612b34fc6384_13.webp",
+      "Fotel kierowcy i czysta podłoga, po czyszczeniu",
+      "To samo auto po"
+     ],
+     [
+      "pranie-tapicerki-kozanow-krzeslo-po-praniu.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-psie-pole_10_eb27a297.jpg",
+      "Jasnoszare krzesło tapicerowane po praniu",
+      "Krzesło po praniu"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Czy stare plamy z kanapy zejdą?",
+     "Wiele z nich tak, ale są wyjątki. Najtrudniejsze są odbarwienia i miejsca wielokrotnie szorowane domową chemią. Oceniamy je na początku i uczciwie mówimy, czego się spodziewać. W większości przypadków mebel wyraźnie odzyskuje świeżość."
+    ],
+    [
+     "Co zbiera się w aucie, które stoi pod blokiem?",
+     "Okruchy z drogi do szkoły, ślady po napojach i jedzeniu, brud z ubrań i butów. Najbardziej łapie to fotel kierowcy i przestrzeń pod fotelami. Pranie poprawia komfort i higienę. Żeby bezpiecznie pracować, musimy otworzyć drzwi na całą szerokość, dlatego przed przyjazdem ważne jest krótkie ustalenie miejsca."
     ]
    ]
   },
@@ -615,7 +1027,32 @@
      "pranie-tapicerki-meblowej-wroclaw-krzyki_8_e2773ecb.jpg\" alt=",
      "pranie-tapicerki-meblowej-wroclaw-krzyki_8_e2773ecb.jpg\" width=\"1080\" height=\"1080\" alt="
     ]
-   ]
+   ],
+   "photos": {
+    "place": "Krzyki",
+    "title": "Pranie tapicerki meblowej na Krzykach: narożnik na dwie ściany",
+    "text": "Taki narożnik zajmuje pół salonu, więc pierzemy go tam, gdzie stoi, część po części. Wodę od razu odciąga ssawka, więc parkiet pod spodem jest bezpieczny. Na trzecim zdjęciu wnętrze Forda po czyszczeniu.",
+    "files": [
+     [
+      "pranie-tapicerki-krzyki-granatowy-naroznik.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-krzyki_8_e2773ecb.jpg",
+      "Pranie tapicerki meblowej Krzyki: granatowy narożnik na dwie ściany salonu",
+      "Granatowy narożnik"
+     ],
+     [
+      "pranie-tapicerki-krzyki-naroznik-z-boku.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-krzyki_6_26de9c82.jpg",
+      "Granatowy narożnik, widok od podłokietnika",
+      "Ten sam narożnik z boku"
+     ],
+     [
+      "pranie-tapicerki-krzyki-wnetrze-forda.webp",
+      "e1ca88be-7122-4d37-9b2a-b27f497abb74_41.webp",
+      "Wnętrze Forda po czyszczeniu",
+      "Ford po czyszczeniu"
+     ]
+    ]
+   }
   },
   "pranie-tapicerki-lesnica": {
    "title": [
@@ -642,6 +1079,18 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "details",
+     "Czy można połączyć pranie kanapy, materaca i auta?"
+    ],
+    [
+     "div",
+     "Materac po kilku latach użytkowania"
+    ],
+    [
+     "p",
+     "Najczęściej czyścimy kanapy"
     ]
    ],
    "replace": [
@@ -676,6 +1125,61 @@
     [
      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_10_35e7bde4.jpg\" alt=",
      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_10_35e7bde4.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Kanapa używana codziennie łapie przyciemnienia, zapachy i ślady po jedzeniu. Czyścimy ją na miejscu, bez wynoszenia.",
+     "Siedziska ciemnieją powoli, więc długo tego nie widać. Różnicę pokazuje dopiero pierwszy wyprany pas obok reszty kanapy."
+    ],
+    [
+     "Tak. Kanapy, narożniki i fotele czyścimy na miejscu. Wystarczy zapewnić dostęp do mebla i zabrać drobne rzeczy z jego okolicy.",
+     "Tak, dlatego w zachodniej części Wrocławia mobilna usługa jest po prostu wygodniejsza. Nie trzeba organizować przewożenia mebla ani tracić czasu na dojazd. Zdejmij z kanapy poduszki i drobne rzeczy, a nam zapewnij dostęp do prądu i miejsce do parkowania."
+    ],
+    [
+     "Najczęściej kilka godzin. Czas schnięcia zależy od rodzaju materiału, temperatury, wentylacji i stopnia zabrudzenia. Po usłudze podpowiadamy, jak przyspieszyć schnięcie.",
+     "Najczęściej kilka godzin, zależnie od rodzaju materiału i stopnia zabrudzenia. W domu najprościej otworzyć okno na ogród, bo dobra wentylacja przyspiesza schnięcie. Po usłudze powiemy, czego można się spodziewać przy Twojej tkaninie."
+    ],
+    [
+     "Sierść, piasek, zapach i plamy potrafią wejść głęboko w materiał. Pranie ekstrakcyjne pomaga odświeżyć tkaninę.",
+     "Sierść i piasek najpierw odkurzamy, a dopiero potem pranie ekstrakcyjne wyciąga z głębi tkaniny ślady jedzenia i zapach."
+    ],
+    [
+     "Krzesła szybko zbierają ślady po jedzeniu, napojach i kontakcie z ubraniami. Możemy odświeżyć cały komplet.",
+     "Przy stole najszybciej widać ślady po napojach i kontakcie z ubraniami. Cały komplet pierzemy przy okazji kanapy."
+    ]
+   ],
+   "photos": {
+    "place": "Leśnica",
+    "title": "Pranie kanapy w Leśnicy: mebel zostaje w domu",
+    "text": "Beżową kanapę wypraliśmy w salonie, razem z podłokietnikami, które brudzą się pierwsze. Na tym polega nasze czyszczenie tapicerki w Leśnicy: maszyna jedzie do kanapy, a nie kanapa przez całe miasto. Obok tylna kanapa auta, przed i po.",
+    "files": [
+     [
+      "pranie-tapicerki-lesnica-bezowa-kanapa.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_10_35e7bde4.jpg",
+      "Pranie tapicerki Leśnica: beżowa kanapa w salonie",
+      "Beżowa kanapa w salonie"
+     ],
+     [
+      "pranie-tapicerki-lesnica-podlokietnik-kanapy.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_12_596c69b4.jpg",
+      "Podłokietnik i siedzisko beżowej kanapy z bliska",
+      "Podłokietnik z bliska"
+     ],
+     [
+      "pranie-tapicerki-lesnica-tylna-kanapa-auta-przed-i-po.webp",
+      "bbd6dbab-ff55-4e57-9b3a-a9379cf0727b_2.webp",
+      "Tylna kanapa auta, po lewej przed praniem, po prawej po praniu",
+      "Tył auta, przed i po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Kiedy efekt prania może być słabszy?",
+     "Przy odbarwieniach, mocnych zapachach i tapicerce wielokrotnie czyszczonej domową chemią. Oceniamy to na miejscu i uczciwie mówimy przed rozpoczęciem. W większości przypadków wygląd, komfort i higiena wyraźnie się poprawiają, nawet przy dużych zabrudzeniach."
+    ],
+    [
+     "Jak zaplanować dojazd do Leśnicy?",
+     "Napisz, gdzie jest możliwość postoju i jaki jest dostęp do budynku. Godzinę ustalamy wcześniej, bo odległości we Wrocławiu robią różnicę. Dzięki temu wizyta jest przewidywalna, a Ty nie tracisz dnia na logistykę."
     ]
    ]
   },
@@ -704,6 +1208,22 @@
     [
      "section",
      "Kanapy, narożniki i materace czyścimy w mieszkaniu, bez wynoszenia i bez organizowania transportu."
+    ],
+    [
+     "details",
+     "Czy można wyprać kanapę bez wynoszenia z mieszkania?"
+    ],
+    [
+     "div",
+     "Narożnik po dzieciach i psie"
+    ],
+    [
+     "div",
+     "Materac po kilku latach użytkowania"
+    ],
+    [
+     "p",
+     "Najczęściej czyścimy kanapy"
     ]
    ],
    "replace": [
@@ -738,6 +1258,49 @@
     [
      "pranie-tapicerki-meblowej-wroclaw-srodmiescie_9_5eab8e08.jpg\" alt=",
      "pranie-tapicerki-meblowej-wroclaw-srodmiescie_9_5eab8e08.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Kanapa używana codziennie szybko łapie przyciemnienia, zapachy i ślady po jedzeniu. Czyścimy ją na miejscu, bez wynoszenia.",
+     "Mebel zostaje w pokoju. Pierzemy siedziska, oparcia i boki, a nie tylko miejsce z plamą."
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od materiału, temperatury, wentylacji i stopnia zabrudzenia. Po usłudze podpowiadamy, jak przyspieszyć schnięcie.",
+     "Zazwyczaj kilka godzin. Moduły wystawione na podjazd schną na słońcu szybciej niż w pokoju. W mieszkaniu pomaga otwarte okno, bo schnięcie zależy głównie od wentylacji i temperatury."
+    ]
+   ],
+   "photos": {
+    "place": "Muchobór Wielki",
+    "title": "Pranie kanapy na Muchoborze Wielkim: także na podjeździe",
+    "text": "Kanapę z modułów można wystawić na podjazd i wyprać na słońcu, wtedy szybciej schnie. W bloku robimy to samo czyszczenie tapicerki w pokoju. Trzecie zdjęcie to Hyundai i20, po lewej przed czyszczeniem, po prawej po nim.",
+    "files": [
+     [
+      "pranie-tapicerki-muchobor-wielki-kanapa-na-podjezdzie.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_7_50420bec.jpg",
+      "Pranie tapicerki Muchobór Wielki: szara kanapa z modułów na podjeździe",
+      "Kanapa z modułów na podjeździe"
+     ],
+     [
+      "pranie-tapicerki-muchobor-wielki-moduly-kanapy.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-stare-miasto_8_58f01b10.jpg",
+      "Moduły szarej kanapy rozstawione na kostce brukowej",
+      "Pierzemy część po części"
+     ],
+     [
+      "pranie-tapicerki-muchobor-wielki-hyundai-i20-przed-i-po.jpg",
+      "pranie-tapicerki-samochodowej-hyundai-i20-wroclaw-fabryczna-przed-po_c2ed263d.jpg",
+      "Wnętrze Hyundaia i20, po lewej przed czyszczeniem, po prawej po nim",
+      "Hyundai i20, przed i po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Jak zorganizować wizytę na nowym osiedlu?",
+     "Napisz, czy jest szlaban, domofon i winda, oraz podaj klatkę. W nowej zabudowie sporo czasu potrafi zająć samo szukanie wolnego miejsca. Gdy wiemy, gdzie zaparkować, wniesienie sprzętu przebiega sprawniej, a Ty nie musisz organizować transportu."
+    ],
+    [
+     "Czy pranie radzi sobie z sierścią i plamami po psie?",
+     "Sierść i brud potrafią wejść głęboko, nawet gdy na kanapie ich nie widać. Najpierw odkurzamy, potem pranie ekstrakcyjne wyciąga resztę z tkaniny. Zabierz poduszki i koce, a jeśli kanapa była czyszczona domową chemią, warto powiedzieć nam o tym przed rozpoczęciem."
     ]
    ]
   },
@@ -766,6 +1329,14 @@
     [
      "section",
      "SCENARIUSZE Z NADODRZA"
+    ],
+    [
+     "details",
+     "Czy trzeba przygotować mieszkanie przed usługą?"
+    ],
+    [
+     "section",
+     "Czego nie obiecujemy na siłę?"
     ]
    ],
    "replace": [
@@ -780,6 +1351,53 @@
     [
      "pranie-tapicerki-meblowej-wroclaw-nadodrze_4d180e54.jpg\" alt=",
      "pranie-tapicerki-meblowej-wroclaw-nadodrze_4d180e54.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Tak, jeśli warunki techniczne i miejsce pozwalają bezpiecznie wykonać usługę. Tapicerkę samochodową możemy czyścić pod blokiem, firmą, garażem albo na parkingu.",
+     "Tak, także przy pracowni czy lokalu. O wolne miejsce bywa tu trudno, więc przed wizytą ustalamy, gdzie stanie auto."
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, temperatury, wentylacji w mieszkaniu i stopnia zabrudzenia tapicerki.",
+     "Kilka godzin. W wysokich pokojach w kamienicy zwykle wystarczy uchylić okno. Z rozłożeniem kanapy do spania poczekaj, aż tkanina będzie sucha w dotyku."
+    ]
+   ],
+   "photos": {
+    "place": "Nadodrze",
+    "title": "Pranie tapicerki meblowej na Nadodrzu: kanapa bez wynoszenia",
+    "text": "Granatową kanapę pierzemy najpierw bez poduszek, potem w całości. Zostaje w pokoju, a do środka wnosimy tylko maszynę. Trzecie zdjęcie to siedzenie auta: po lewej przed czyszczeniem, po prawej po nim.",
+    "files": [
+     [
+      "pranie-tapicerki-nadodrze-kanapa-po-praniu.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-fabryczna_6_38c8021d.jpg",
+      "Pranie tapicerki Nadodrze: granatowa kanapa i maszyna do prania w mieszkaniu",
+      "Granatowa kanapa po praniu"
+     ],
+     [
+      "pranie-tapicerki-nadodrze-kanapa-bez-poduszek.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-fabryczna_4_fdf3b699.jpg",
+      "Granatowa kanapa z wyjętymi poduszkami",
+      "Ta sama kanapa bez poduszek"
+     ],
+     [
+      "pranie-tapicerki-nadodrze-siedzenie-auta-przed-i-po.webp",
+      "c667876e-4a86-4b9a-92de-f6396666eb7d_77.webp",
+      "Siedzenie auta w prążki, po lewej przed praniem, po prawej po praniu",
+      "Siedzenie auta, przed i po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Jak przebiega pranie kanapy w kamienicy?",
+     "Prosimy o zdjęcie i krótki opis, a potem podajemy orientacyjny koszt. W dniu wizyty zabezpieczamy przestrzeń wokół mebla i oceniamy tkaninę. Wypłukujemy zabrudzenia i od razu odsysamy brudną wodę. Nic nie trzeba nosić po schodach ani odstawiać do punktu stacjonarnego. Jeśli przejście na klatce jest wąskie albo dostęp utrudniony, daj znać przy ustaleniu terminu."
+    ],
+    [
+     "Dlaczego niektórych plam nie da się usunąć?",
+     "Bo część z nich to już nie brud, tylko uszkodzony kolor. Domowa chemia i mocne środki z marketu mogą zostawić zaciek albo odbarwić materiał. Dlatego ważne jest, czym były czyszczone stare plamy. Nie obiecujemy cudów na siłę, za to uczciwie mówimy, czego można się spodziewać. W większości przypadków wygląd i komfort wyraźnie się poprawiają."
+    ],
+    [
+     "Czy pranie pomaga, gdy w mieszkaniu jest pies?",
+     "Zwykle tak. Zapach po zwierzętach potrafi długo trzymać się w głębszych warstwach, więc trzeba usunąć źródło, a nie tylko odświeżyć powierzchnię. Do tego dochodzą jedzenie, kawa i znajomi na kanapie w każdy weekend. Porządne pranie sprawia, że nawet mebel używany od kilku sezonów odzyskuje świeżość."
     ]
    ]
   },
@@ -808,6 +1426,14 @@
     [
      "section",
      "SCENARIUSZE Z OŁBINA"
+    ],
+    [
+     "details",
+     "Czy trzeba przygotować mieszkanie przed usługą?"
+    ],
+    [
+     "section",
+     "Czego nie obiecujemy na siłę?"
     ]
    ],
    "replace": [
@@ -822,6 +1448,61 @@
     [
      "pranie-tapicerki-olbin_ceb1647b.webp\" alt=",
      "pranie-tapicerki-olbin_ceb1647b.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Przyjeżdżamy pod mieszkanie, dom, lokal, firmę, garaż albo parking i czyścimy tapicerkę tam, gdzie realnie jest używana. To wygodne przy kanapach po codziennym użytkowaniu, materacach po wynajmie, fotelach w gabinetach oraz tapicerce samochodowej pod blokiem.",
+     "Kanapę i materac pierzemy w mieszkaniu, fotele w gabinecie, a tapicerkę samochodową na podwórku lub pod blokiem."
+    ],
+    [
+     "Najczęściej pomagamy przy odświeżaniu kanap i narożników w mieszkaniach, praniu materacy przed zmianą lokatora, czyszczeniu foteli w lokalach usługowych oraz praniu tapicerki samochodowej pod blokiem lub na osiedlowym parkingu.",
+     "Wynajmujesz mieszkanie na Ołbinie? Kanapę, materac i krzesła odświeżymy między jednym lokatorem a drugim, podczas jednej wizyty."
+    ],
+    [
+     "Tak, jeśli miejsce pozwala bezpiecznie wykonać usługę. Tapicerkę samochodową możemy czyścić pod blokiem, firmą, garażem albo na parkingu.",
+     "Tak. Gdy pod kamienicą nie ma wolnego miejsca, umawiamy się na podwórku albo na najbliższym parkingu."
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, temperatury, wentylacji w mieszkaniu i stopnia zabrudzenia tapicerki.",
+     "Najczęściej kilka godzin. Grube poduchy potrzebują więcej czasu niż samo siedzisko, więc po praniu najlepiej postawić je pionowo. Po usłudze mówimy, jak przyspieszyć wietrzenie, bo dużo zależy od rodzaju materiału, temperatury i wentylacji."
+    ]
+   ],
+   "photos": {
+    "place": "Ołbin",
+    "title": "Pranie tapicerki na Ołbinie: auto i fotelik dziecka",
+    "text": "Fotelik dziecięcy zbiera okruchy, sok i pot, więc najlepiej wyprać go razem z kanapą auta, na której stoi. Tutaj widać go przed praniem i po nim. Na Ołbinie robimy to na podwórku albo na parkingu.",
+    "files": [
+     [
+      "pranie-tapicerki-olbin-tylna-kanapa-auta.webp",
+      "pranie-tapicerki-olbin_ceb1647b.webp",
+      "Pranie tapicerki Ołbin: pomarańczowa tylna kanapa w aucie z fotelikiem dziecka",
+      "Tylna kanapa w aucie"
+     ],
+     [
+      "pranie-tapicerki-olbin-fotelik-przed-praniem.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-krzyki_4_9f804164.jpg",
+      "Niebieski fotelik dziecięcy z zabrudzonym siedziskiem, przed praniem",
+      "Fotelik przed praniem"
+     ],
+     [
+      "pranie-tapicerki-olbin-fotelik-po-praniu.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-krzyki_5_02add254.jpg",
+      "Niebieski fotelik dziecięcy z czystym siedziskiem, po praniu",
+      "Fotelik po praniu"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Jak wygląda wizyta na Ołbinie krok po kroku?",
+     "Najpierw prosimy o zdjęcia i krótki opis: co to za mebel, czym były plamy i ile mają lat. Wysyłasz informację, a my podajemy orientacyjny koszt i ustalamy godzinę. Na miejscu oceniamy tkaninę, odkurzamy, wypłukujemy brud z głębi i odsysamy wodę, żeby w kanapie zostało jak najmniej wilgoci. Drobne rzeczy wystarczy wcześniej usunąć, a o trudnym dojściu, na przykład przez podwórko, poinformować przy ustalaniu terminu."
+    ],
+    [
+     "Czy po praniu znika każda plama i zapach?",
+     "Nie każda i wolimy powiedzieć to uczciwie, zanim zaczniemy. Kawa sprzed lat albo ślad zalany mocną chemią z marketu potrafią się utrwalić, a odbarwić tkaninę można nawet domowymi środkami. W większości przypadków mebel i tak mocno zyskuje. Zapach po zwierzętach potrafi trzymać się długo, dlatego próbujemy dotrzeć do jego źródła, a nie przykryć go odświeżaczem."
+    ],
+    [
+     "Czy opłaca się prać kanapę przed wynajmem mieszkania?",
+     "Tak, bo kanapa i materac robią pierwsze wrażenie na oglądających. Dużego mebla z kamienicy trudno wynieść i przewieźć, a pranie na miejscu pozwala uniknąć wynoszenia i odstawiania go do punktu stacjonarnego. W biurach i gabinetach fotele łapią ślady od ubrań każdego dnia, więc tam czyszczenie dobrze jest powtarzać."
     ]
    ]
   },
@@ -850,6 +1531,22 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "details",
+     "Czy pranie pomaga na zapach po psie?"
+    ],
+    [
+     "details",
+     "Czy można połączyć pranie narożnika, materaca i auta?"
+    ],
+    [
+     "div",
+     "Krzesła tapicerowane w jadalni"
+    ],
+    [
+     "p",
+     "Najczęściej czyścimy narożniki"
     ]
    ],
    "replace": [
@@ -864,6 +1561,45 @@
     [
      "pranie-tapicerki-oltaszyn_8544f349.webp\" alt=",
      "pranie-tapicerki-oltaszyn_8544f349.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Przy meblach usuń drobne rzeczy z okolicy. Przy aucie opróżnij schowki, bagażnik, kieszenie drzwi i przestrzeń pod fotelami.",
+     "Przestaw lekkie meble, zwiń dywan i zabierz rzeczy z siedzisk. Do auta w garażu potrzebujemy dojścia z obu stron i gniazdka w pobliżu."
+    ]
+   ],
+   "photos": {
+    "place": "Ołtaszyn",
+    "title": "Pranie tapicerki na Ołtaszynie: jasne wnętrze auta",
+    "text": "Jasny fotel pokazuje każdą plamę, ale po praniu odzyskuje kolor. Na pierwszym zdjęciu kokpit: u góry zakurzone plastiki, na dole po czyszczeniu. Auto stoi w tym czasie na Twoim podjeździe.",
+    "files": [
+     [
+      "pranie-tapicerki-oltaszyn-kokpit-przed-i-po.webp",
+      "pranie-tapicerki-oltaszyn_8544f349.webp",
+      "Pranie tapicerki Ołtaszyn: kokpit auta, u góry przed czyszczeniem, na dole po nim",
+      "Kokpit, przed i po"
+     ],
+     [
+      "pranie-tapicerki-oltaszyn-jasny-fotel-przed.webp",
+      "9c2efbff-6188-433a-b7ea-51969893ffb6_6.webp",
+      "Jasny fotel w aucie z przebarwieniem na siedzisku, przed czyszczeniem",
+      "Jasny fotel przed"
+     ],
+     [
+      "pranie-tapicerki-oltaszyn-jasny-fotel-po.webp",
+      "b632f069-a513-4524-8436-52120a59b40a_7.webp",
+      "Jasny fotel w aucie po czyszczeniu",
+      "Jasny fotel po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Czego pranie nie usunie?",
+     "Najtrudniejsze są stare odbarwienia i plamy potraktowane agresywną chemią. Oceniamy je przed rozpoczęciem i uczciwie mówimy, czego się spodziewać. Na brud z drogi do szkoły, z zakupów i wyjazdów pranie zwykle wystarcza, a wnętrze wygląda wyraźnie lepiej."
+    ],
+    [
+     "Dlaczego warto wysłać zdjęcia wszystkich rzeczy naraz?",
+     "Bo szybciej określamy zakres i orientacyjną cenę. Dopisz, że chodzi o jeden dojazd, czy jest podjazd i jak wygodne jest wejście. Krzesła z jadalni i auto zrobimy podczas tej samej wizyty."
     ]
    ]
   },
@@ -896,6 +1632,10 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "div",
+     "Materac po kilku latach użytkowania"
     ]
    ],
    "replace": [
@@ -910,6 +1650,45 @@
     [
      "pranie-tapicerki-oporow_8b26afed.webp\" alt=",
      "pranie-tapicerki-oporow_8b26afed.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Najlepiej opróżnić schowki, bagażnik, kieszenie drzwi i przestrzeń pod fotelami. Dzięki temu możemy dokładniej zająć się tapicerką i podłogą.",
+     "Opróżnij schowki, bagażnik i przestrzeń pod fotelami, a szybciej przejdziemy do właściwego prania. Na podjeździe zostaw miejsce, żeby dało się szeroko otworzyć drzwi z obu stron."
+    ],
+    [
+     "Najczęściej kilka godzin, w zależności od materiału, temperatury, wentylacji i stopnia zabrudzenia. Po usłudze podpowiadamy, jak przyspieszyć schnięcie.",
+     "Kilka godzin, zależnie od materiału i temperatury. Latem wystarczą uchylone szyby, a zimą suchy garaż. Jeśli mocno zalana była też podłoga, po usłudze podpowiadamy, jak przyspieszyć schnięcie wykładziny."
+    ]
+   ],
+   "photos": {
+    "place": "Oporów",
+    "title": "Czyszczenie tapicerki samochodowej na Oporowie: fotel i podłoga",
+    "text": "Fotel z zaschniętymi plamami i podłoga pełna okruchów, a potem to samo miejsce po naszej wizycie. Na koniec zostawiamy w aucie wizytówkę, żeby było wiadomo, do kogo zadzwonić następnym razem.",
+    "files": [
+     [
+      "pranie-tapicerki-oporow-wizytowka-nclean-w-aucie.webp",
+      "pranie-tapicerki-oporow_8b26afed.webp",
+      "Czyszczenie tapicerki samochodowej Oporów: wizytówka NCLEAN w wyczyszczonym aucie",
+      "Nasza wizytówka w aucie"
+     ],
+     [
+      "pranie-tapicerki-oporow-fotel-i-podloga-przed.webp",
+      "6b93c4e8-ea2a-47d2-8275-5f39aa18a47b_25.webp",
+      "Ciemny fotel z plamami i zabrudzona podłoga auta, przed czyszczeniem",
+      "Fotel i podłoga przed"
+     ],
+     [
+      "pranie-tapicerki-oporow-fotel-i-podloga-po.webp",
+      "4b3bc1b9-acda-4c69-aef9-648216049088_24.webp",
+      "Ciemny fotel i podłoga auta po czyszczeniu",
+      "Fotel i podłoga po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Czy stara plama na fotelu zejdzie?",
+     "Zależy, czym była czyszczona. Po użyciu agresywnej chemii materiał bywa odbarwiony i wtedy idealny efekt nie jest możliwy. Uczciwie mówimy o tym przed rozpoczęciem. W innych przypadkach pranie ekstrakcyjne wypłukuje brud, a wygląd i higiena wyraźnie się poprawiają."
     ]
    ]
   },
@@ -938,6 +1717,10 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "p",
+     "Najczęściej czyścimy narożniki"
     ]
    ],
    "replace": [
@@ -952,6 +1735,61 @@
     [
      "pranie-tapicerki-partynice_928fbc4c.webp\" alt=",
      "pranie-tapicerki-partynice_928fbc4c.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Tak, jeśli warunki pozwalają bezpiecznie pracować. Możemy czyścić fotele, tylną kanapę, podłogę i tekstylne elementy auta pod domem, przy garażu lub na parkingu.",
+     "Tak. Wystarczy podjazd i gniazdko w garażu. Pierzemy fotele, tylną kanapę, podłogę i bagażnik."
+    ],
+    [
+     "Sierść, piasek, zapach i ślady jedzenia potrafią wejść głębiej w materiał. Pranie ekstrakcyjne pomaga odświeżyć tkaninę.",
+     "Sierść odkurzamy na sucho, a dopiero potem pierzemy. Inaczej mokre włosy zbijają się w tkaninie."
+    ],
+    [
+     "Tak. Narożniki czyścimy na miejscu, w salonie. Wystarczy przygotować dostęp do mebla i usunąć drobne rzeczy z jego okolicy.",
+     "Tak. Pierzemy go w salonie, element po elemencie. Zdejmij tylko koce i poduszki dekoracyjne."
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, wentylacji, temperatury i stopnia zabrudzenia. Po usłudze podpowiadamy, jak przyspieszyć schnięcie.",
+     "Większość mebli jest sucha po kilku godzinach. W dużym salonie z otwartym tarasem pójdzie szybciej, a przy słabej wentylacji i grubej tkaninie wolniej. Uczciwie powiemy to po obejrzeniu materiału."
+    ],
+    [
+     "Przy meblach usuń drobne rzeczy z okolicy. Przy aucie opróżnij schowki, bagażnik, kieszenie drzwi i przestrzeń pod fotelami.",
+     "Zrób miejsce wokół mebla i usuń drobne rzeczy. W samochodzie opróżnij kieszenie drzwi, schowki i przestrzeń pod fotelami. Większy sprzęt, węże i środki przywozimy ze sobą."
+    ],
+    [
+     "Tak, jeśli czas i zakres prac na to pozwalają. Najlepiej wysłać zdjęcia wszystkich elementów, wtedy przygotujemy sensowną wycenę jednej wizyty.",
+     "Tak. Najlepiej wysłać zdjęcia wszystkich elementów i dopisać, że chodzi o jeden dojazd. Dzięki temu wiemy, ile czasu zarezerwować i jaką metodę dobrać do każdej tkaniny."
+    ]
+   ],
+   "photos": {
+    "place": "Partynice",
+    "title": "Pranie tapicerki na Partynicach: auto po sezonie",
+    "text": "Błoto z butów i piasek wchodzą głęboko w wykładzinę, dlatego najpierw odkurzamy, a dopiero potem pierzemy. Na pierwszym zdjęciu Ford przed i po, na kolejnych podłoga, od której zaczynamy, i Octavia na koniec.",
+    "files": [
+     [
+      "pranie-tapicerki-partynice-wnetrze-forda-przed-i-po.webp",
+      "pranie-tapicerki-partynice_928fbc4c.webp",
+      "Pranie tapicerki Partynice: wnętrze Forda, po lewej przed czyszczeniem, po prawej po nim",
+      "Ford, przed i po"
+     ],
+     [
+      "pranie-tapicerki-partynice-podloga-auta-przed.webp",
+      "284873f7-7731-42d5-b57e-30cbdaa72dbf_75.webp",
+      "Podłoga i dywanik auta z piachem i błotem, przed czyszczeniem",
+      "Podłoga przed"
+     ],
+     [
+      "pranie-tapicerki-partynice-octavia-po-czyszczeniu.webp",
+      "81d04604-3f94-4c6d-b310-7fc8c4f3a222_76.webp",
+      "Czysta podłoga i fotel w Skodzie Octavii, po czyszczeniu",
+      "Octavia po czyszczeniu"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Kiedy efekt jest ograniczony?",
+     "Najtrudniejsze są stare zabrudzenia i miejsca wielokrotnie czyszczone domowymi środkami. Pytamy o wcześniejsze próby, żeby dobrać bezpieczny sposób działania. Jeśli plama ma zostać, informujemy o tym przed praniem. Zwykle wygląd i komfort wyraźnie się poprawiają, także wtedy, gdy zapach zdążył wejść głębiej."
     ]
    ]
   },
@@ -980,6 +1818,14 @@
     [
      "section",
      "SCENARIUSZE Z PLACU GRUNWALDZKIEGO"
+    ],
+    [
+     "details",
+     "Czy trzeba przygotować mieszkanie przed usługą?"
+    ],
+    [
+     "section",
+     "Czego nie obiecujemy na siłę?"
     ]
    ],
    "replace": [
@@ -994,6 +1840,49 @@
     [
      "pranie-tapicerki-plac-grunwaldzki_192cd793.jpg\" alt=",
      "pranie-tapicerki-plac-grunwaldzki_192cd793.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, temperatury, wentylacji w mieszkaniu i stopnia zabrudzenia tapicerki.",
+     "Kilka godzin. Jeśli wynajmujesz pokój albo mieszkanie, zaplanuj pranie rano w dniu zmiany lokatora, wtedy tapicerka zdąży wyschnąć przed wieczorem."
+    ]
+   ],
+   "photos": {
+    "place": "Plac Grunwaldzki",
+    "title": "Pranie tapicerki przy Placu Grunwaldzkim: narożnik do spania",
+    "text": "Narożnik z funkcją spania pierzemy złożony i rozłożony, bo na rozkładanej części ktoś śpi. To ważne w pokojach i mieszkaniach na wynajem. Obok tunel w aucie: u góry przed czyszczeniem, na dole po nim.",
+    "files": [
+     [
+      "pranie-tapicerki-plac-grunwaldzki-naroznik-rozlozony.jpg",
+      "pranie-tapicerki-plac-grunwaldzki_192cd793.jpg",
+      "Pranie tapicerki Plac Grunwaldzki: jasnoszary narożnik z rozłożoną częścią do spania",
+      "Narożnik rozłożony"
+     ],
+     [
+      "pranie-tapicerki-plac-grunwaldzki-naroznik-zlozony.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-srodmiescie_4279d76a.jpg",
+      "Jasnoszary narożnik złożony, z folią ochronną na podłodze",
+      "Ten sam narożnik złożony"
+     ],
+     [
+      "pranie-tapicerki-plac-grunwaldzki-tunel-auta-przed-i-po.webp",
+      "bd65f07e-8763-4ada-8370-f8b81223ac94_88.webp",
+      "Tunel środkowy auta, u góry przed czyszczeniem, na dole po nim",
+      "Tunel w aucie, przed i po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Co dzieje się podczas wizyty?",
+     "Wysyłasz zdjęcie i krótki opis, my odpisujemy z orientacyjnym kosztem i ustalamy godzinę. Na miejscu oceniamy materiał, wypłukujemy zabrudzenia i odsysamy brudną wodę sprzętem, który przywozimy. Mebel zostaje w pokoju, a w biurze nie ma potrzeby wyłączania całej przestrzeni z pracy. Po usłudze mówimy, jak przyspieszyć wietrzenie pomieszczenia."
+    ],
+    [
+     "Czy stara plama po kawie albo imprezie zejdzie?",
+     "Najczęściej tak, jeśli nikt nie zalał jej wcześniej domową chemią. Niektóre środki z marketu mogą zostawić zacieki, utrwalić ślad albo odbarwić tkaninę, a wtedy idealny efekt jest niemożliwy. Wolimy uczciwie powiedzieć o tym przed praniem niż obiecywać meble jak z fabryki."
+    ],
+    [
+     "Kiedy wyprać fotele w biurze?",
+     "Zależy od liczby osób. Krzesła biurowe zbierają kurz i ślady od ubrań codziennie, a zwykłe sprzątanie powierzchniowe nie dociera głębiej. Gdy tkanina ciemnieje albo długo trzyma zapach, czas na pranie. Czyste miejsce do siedzenia mocno wpływa na wygląd gabinetu. Jeśli dostęp do budynku jest utrudniony, warto nas o tym poinformować."
     ]
    ]
   },
@@ -1026,6 +1915,10 @@
     [
      "section",
      "Kiedy efekt może być ograniczony?"
+    ],
+    [
+     "details",
+     "Czy pranie pomaga na zapach po psie?"
     ]
    ],
    "replace": [
@@ -1060,6 +1953,53 @@
     [
      "2284e658-3087-45f0-b14a-66995b2fdb12_74.webp\" alt=",
      "2284e658-3087-45f0-b14a-66995b2fdb12_74.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Kanapa używana codziennie łapie przyciemnienia, zapachy i ślady po jedzeniu. Czyścimy ją na miejscu, bez wynoszenia.",
+     "Po pracy, po obiedzie i po meczu wszyscy siadają w tym samym miejscu. Pierzemy całą kanapę, żeby jeden fragment nie odstawał kolorem."
+    ],
+    [
+     "Tak, jeśli jest miejsce do bezpiecznej pracy przy aucie. Wcześniej ustalamy, gdzie stoi samochód i jaki zakres czyszczenia ma zostać wykonany.",
+     "Tak. Podjedziemy pod blok, dom albo firmę. Wystarczy gniazdko w zasięgu przedłużacza i miejsce na otwarte drzwi."
+    ],
+    [
+     "Najlepiej opróżnić schowki, bagażnik, kieszenie drzwi i przestrzeń pod fotelami. Dzięki temu szybciej i dokładniej przechodzimy do właściwego czyszczenia.",
+     "Zabierz rzeczy z bagażnika, schowków i kieszeni w drzwiach, a fotelik dziecka wyjmij. Jeśli auto stoi w garażu, sprawdź, czy da się pracować przy szeroko otwartych drzwiach."
+    ]
+   ],
+   "photos": {
+    "place": "Psie Pole",
+    "title": "Pranie tapicerki samochodowej na Psim Polu, a przy okazji krzesła",
+    "text": "Czyszczenie tapicerki na Psim Polu to najczęściej auta, jak ten Mercedes z jasnym wnętrzem. Obok krzesło z jadalni, przed praniem i po nim. Komplet krzeseł można latem wystawić na taras, tak jak na zdjęciach. Szybciej wtedy schną, a jadalnia jest wolna.",
+    "files": [
+     [
+      "pranie-tapicerki-psie-pole-jasne-wnetrze-po-czyszczeniu.webp",
+      "2284e658-3087-45f0-b14a-66995b2fdb12_74.webp",
+      "Pranie tapicerki samochodowej Psie Pole: jasne wnętrze Mercedesa po czyszczeniu",
+      "Mercedes po czyszczeniu"
+     ],
+     [
+      "pranie-tapicerki-psie-pole-krzeslo-przed-praniem.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-psie-pole_6_8808a921.jpg",
+      "Szare krzesło z plamami na siedzisku, przed praniem",
+      "Krzesło przed praniem"
+     ],
+     [
+      "pranie-tapicerki-psie-pole-krzeslo-po-praniu.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-psie-pole_11_3bfd990d.jpg",
+      "Szare krzesło z czystym siedziskiem, po praniu",
+      "Krzesło po praniu"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Co może ograniczyć efekt prania?",
+     "Stare plamy, mocne zapachy i miejsca wielokrotnie czyszczone chemią. Oceniamy je na początku i uczciwie mówimy, czego się spodziewać, żeby nie zmieniać planu w połowie pracy. W większości przypadków tapicerka po praniu wygląda wyraźnie lepiej."
+    ],
+    [
+     "Jak umówić dojazd na Psie Pole?",
+     "Wysyłasz zdjęcie, krótko opisujesz problem, a my ustalamy dzień i miejsce. Ważne jest bezpieczne miejsce obok auta i dostęp do prądu, także w garażu. Do mieszkania sprzęt wnosimy sami, wystarczy podać klatkę i piętro."
     ]
    ]
   },
@@ -1088,6 +2028,14 @@
     [
      "section",
      "SCENARIUSZE Z SĘPOLNA"
+    ],
+    [
+     "details",
+     "Czy można wyprać tapicerkę samochodową pod domem lub garażem?"
+    ],
+    [
+     "section",
+     "Czego nie obiecujemy na siłę?"
     ]
    ],
    "replace": [
@@ -1102,6 +2050,73 @@
     [
      "pranie-tapicerki-sepolno_2da01d97.jpg\" alt=",
      "pranie-tapicerki-sepolno_2da01d97.jpg\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Przyjeżdżamy pod dom, mieszkanie, garaż albo parking i czyścimy tapicerkę tam, gdzie faktycznie jest używana. Bez wynoszenia dużego narożnika, bez organizowania transportu i bez oddawania auta na cały dzień.",
+     "Cały sprzęt mieści się w jednym aucie, więc dojedziemy też wąskimi uliczkami osiedla. Narożnik zostaje w salonie, a samochód przed domem."
+    ],
+    [
+     "To wygodne przy dużych narożnikach, tapicerowanych krzesłach, materacach i rodzinnych samochodach, których nie chcesz oddawać na cały dzień do punktu stacjonarnego.",
+     "Tak samo robimy z krzesłami, materacami i samochodem."
+    ],
+    [
+     " Jeśli jesteś na Sępolnie lub w pobliżu, podaj adres i zdjęcie tapicerki — sprawdzimy najbliższy termin.",
+     ""
+    ],
+    [
+     "Najczęściej pomagamy przy praniu dużych narożników, kanap rodzinnych, materacy, foteli, tapicerowanych krzeseł oraz tapicerki samochodowej. To okolica, w której wygodny dojazd pod dom, garaż lub podjazd jest dużą przewagą mobilnej usługi.",
+     "W jednym domu potrafi się zebrać kilka rzeczy: narożnik, dwa materace, komplet krzeseł i auto. Wyceniamy je razem i pierzemy przy jednym dojeździe."
+    ],
+    [
+     "Tak. Duże narożniki i kanapy rodzinne czyścimy na miejscu, bez wynoszenia mebla z domu lub mieszkania.",
+     "Tak. Mebel stoi tam, gdzie stał, a my wnosimy maszynę, środki i węże. Potrzebujemy tylko wolnego dojścia do narożnika."
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, wentylacji, temperatury w pomieszczeniu i stopnia zabrudzenia tapicerki.",
+     "Duży narożnik schnie zazwyczaj kilka godzin. Zależy to od rodzaju materiału i temperatury w pomieszczeniu. Jeśli masz ogród, poduszki i krzesła można po praniu wystawić na powietrze."
+    ],
+    [
+     "Wystarczy usunąć drobne rzeczy z kanapy, okolicy mebla lub auta. Jeśli dostęp jest utrudniony, warto wcześniej przygotować przejście i poinformować nas o warunkach na miejscu.",
+     "Wystarczy odsunąć stolik, usunąć drobne rzeczy z mebla i zostawić nam przejście. Jeśli dostęp do domu jest utrudniony, na przykład przez remont ulicy, warto powiedzieć o tym wcześniej."
+    ]
+   ],
+   "photos": {
+    "place": "Sępolno",
+    "title": "Pranie tapicerki na Sępolnie: kanapa w trakcie pracy",
+    "text": "Równe, mokre pasy na brązowej kanapie to ślad ssawki, która wyciąga z tkaniny wodę razem z brudem. Obok tylna kanapa auta podzielona na pół, przed i po, oraz pikowane siedzisko, na którym kurz zbiera się przy każdym guziku.",
+    "files": [
+     [
+      "pranie-tapicerki-sepolno-kanapa-w-trakcie-prania.jpg",
+      "pranie-tapicerki-sepolno_2da01d97.jpg",
+      "Pranie tapicerki Sępolno: brązowa kanapa w trakcie prania",
+      "Kanapa w trakcie prania"
+     ],
+     [
+      "pranie-tapicerki-sepolno-tylna-kanapa-auta-przed-i-po.webp",
+      "9163dab1-d1aa-4e27-9b52-e5839336e65c_28.webp",
+      "Tylna kanapa w aucie, po lewej przed praniem, po prawej po praniu",
+      "Tył auta, przed i po"
+     ],
+     [
+      "pranie-tapicerki-sepolno-pikowane-siedzisko.jpg",
+      "pranie-tapicerki-meblowej-wroclaw-krzyki_c756467b.jpg",
+      "Ciemne pikowane siedzisko narożnika",
+      "Pikowane siedzisko"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Jak wygląda wizyta od pierwszego zdjęcia?",
+     "Prosimy o zdjęcie i krótki opis sytuacji, a potem podajemy orientacyjny koszt. W ustalonym terminie parkujemy na podjeździe, oceniamy tkaninę, wypłukujemy zabrudzenia i odsysamy wodę. Przed wyjazdem mówimy, jak przyspieszyć wietrzenie. Dużego mebla nie trzeba oddawać do punktu stacjonarnego ani szukać do niego transportu."
+    ],
+    [
+     "Czy uda się usunąć każdą plamę?",
+     "Uczciwie: nie zawsze. Jeśli była zalana mocną chemią z marketu, mogła odbarwić materiał i wtedy trudniej uzyskać idealny efekt. Im szybciej zaczniemy działać, tym lepiej, bo świeży brud nie zdąży wejść głębiej. Zwykle kolor i wygląd mebla mocno zyskują."
+    ],
+    [
+     "Co z autem, którym jeżdżą dzieci i pies?",
+     "Piasek, okruchy i sierść wchodzą w tekstylne elementy, a zapach potrafi trzymać się długo. Fotele, dywaniki i foteliki dziecięce możemy wyprać pod domem, garażem, firmą albo na parkingu obok. Regularne czyszczenie poprawia higienę i komfort jazdy."
     ]
    ]
   },
@@ -1148,6 +2163,41 @@
     [
      "pranie-tapicerki-tarnogaj_f06fa3cd.webp\" alt=",
      "pranie-tapicerki-tarnogaj_f06fa3cd.webp\" width=\"1080\" height=\"1080\" alt="
+    ],
+    [
+     "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, wentylacji, temperatury i stopnia zabrudzenia tapicerki.",
+     "Od kilku godzin, zależnie od tkaniny. Umów pranie na rano, a po południu zwykle można już jechać. Przy słabej wentylacji i dużym stopniu zabrudzenia schnięcie trwa dłużej, dlatego bagażnik zostaw otwarty."
+    ]
+   ],
+   "photos": {
+    "place": "Tarnogaj",
+    "title": "Pranie foteli samochodowych na Tarnogaju: przed i po",
+    "text": "Trzy auta i trzy różne kłopoty: szare smugi na jasnej tkaninie, wysiedziany niebieski fotel i zaplamiony bagażnik. Każde czyszczenie tapicerki pokazujemy tak samo: po lewej stan przed, po prawej po.",
+    "files": [
+     [
+      "pranie-tapicerki-tarnogaj-jasne-fotele-przed-i-po.webp",
+      "pranie-tapicerki-tarnogaj_f06fa3cd.webp",
+      "Pranie tapicerki samochodowej Tarnogaj: jasne fotele, po lewej przed praniem, po prawej po praniu",
+      "Jasne fotele, przed i po"
+     ],
+     [
+      "pranie-tapicerki-tarnogaj-niebieski-fotel-przed-i-po.webp",
+      "20bfd20a-aa3b-4a89-848d-21a333fee34c_38.webp",
+      "Niebieski fotel w aucie, po lewej przed praniem, po prawej po praniu",
+      "Niebieski fotel, przed i po"
+     ],
+     [
+      "pranie-tapicerki-tarnogaj-bagaznik-przed-i-po.webp",
+      "3411b4d2-fc39-4713-bb07-26d0a7ded852_48.webp",
+      "Bagażnik auta, po lewej przed praniem, po prawej po praniu",
+      "Bagażnik, przed i po"
+     ]
+    ]
+   },
+   "questions": [
+    [
+     "Czy usuwacie stare plamy?",
+     "Próbujemy zawsze, ale plama szorowana domową chemią mogła odbarwić tkaninę. Oceniamy to przed rozpoczęciem i uczciwie mówimy, czego się spodziewać. Jeśli wejście na klatkę jest trudne, a windy brak, daj znać wcześniej, bo musimy wnieść sprzęt."
     ]
    ]
   }

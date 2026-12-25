@@ -136,6 +136,11 @@ class PageLookTest {
         var pair=all(PageLook.of(page("<section><h2>Efekt</h2><div class=\"nclean-grid-2\">"+frame+frame+"</div></section>"),null,false,false));
         assertEquals(2,pair.select(".shots img[sizes$=46vw]").size(),pair.html());
         assertTrue(PageLook.article(photo,null).contains("44rem"));
+        // Trzy zdjęcia osiedla: pierwsze na całą szerokość telefonu, dwa pod nim obok siebie. Każde z podpisem.
+        String signed="<div style=\"position: relative;\">"+photo+"<div class=\"nclean-badge\">Kanapa po praniu</div></div>";
+        var three=all(PageLook.of(page("<section><h2>Zdjęcia</h2><div class=\"nclean-grid-3\">"+signed.repeat(3)+"</div></section>"),null,true,false)).selectFirst(".shots");
+        assertEquals(List.of("92vw","46vw","46vw"),three.select("img").stream().map(img->img.attr("sizes").replaceFirst(".*, ","")).toList());
+        assertEquals("Kanapa po praniu",three.select("figcaption").last().text());
     }
 
     @Test void pageWithoutTheKnownLayoutIsShownAsItIs() {

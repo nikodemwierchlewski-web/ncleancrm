@@ -1,0 +1,14 @@
+<!--/* Prawdziwe opinie z Google i Facebooka: wszystkie na stronie głównej, trzy na stronie osiedla. */-->
+<section class="band band--deep onDark" id="Opinie" th:fragment="opinions(title)">
+  <h2 th:text="${title}">Opinie klientów</h2>
+  <!--/* Liczbę potwierdza właściciel. Ta sama jest na stronach usług. */-->
+  <p><a class="proof" href="https://www.google.com/maps?cid=7440394264077176111" target="_blank" rel="noopener"><span class="stars" aria-hidden="true"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></span>Ponad 100 opinii 5★ w Google</a></p>
+  <ul class="rail" tabindex="0" aria-label="Opinie klientów, przewiń w bok" data-szyna>
+    <li class="opinion" th:each="op : ${opinions}">
+      <div class="stars" role="img" aria-label="Ocena 5 na 5"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></div>
+      <blockquote th:text="${op.description}">Opinia</blockquote>
+      <footer><b th:text="${op.author}">Imię</b>, <span th:text="${op.date}">data</span><br />
+        <a th:if="${not #strings.isEmpty(op.link)}" th:href="${op.link}">[[${op.source == 'fb' ? 'Opinia na Facebooku' : 'Opinia w Google'}]]<span class="visually-hidden" th:text="|, ${op.author}|">, Imię</span></a></footer>
+    </li>
+  </ul>
+</section>

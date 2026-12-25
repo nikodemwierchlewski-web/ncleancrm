@@ -13,6 +13,7 @@ import com.example.Ncleanblogapp.models.NcleanAdditionalPages;
 import com.example.Ncleanblogapp.services.FileService;
 import com.example.Ncleanblogapp.services.FormRejected;
 import com.example.Ncleanblogapp.services.NcleanAdditionalPagesService;
+import com.example.Ncleanblogapp.services.Opinions;
 import com.example.Ncleanblogapp.services.PageLook;
 import com.example.Ncleanblogapp.services.Quote;
 import com.example.Ncleanblogapp.services.ServicePages;
@@ -151,7 +152,7 @@ public class NcleanAdditionalPagesController {
                 if (page != null) prices.put(other, ServicePages.prices(page.getPageBody()));
             }
             model.addAttribute("districtPrices", prices).addAttribute("tiles", Quote.tiles(ncleanAdditionalPagesService.priceSections()))
-                .addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS));
+                .addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS)).addAttribute("opinions", Opinions.forPage(documentUrl));
         }
         model.addAttribute("loggedUser", loggedUser);
         return "nclean-additional-page";

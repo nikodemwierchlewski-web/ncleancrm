@@ -250,8 +250,9 @@ public final class PageLook {
             for (Element cell : grid.children()) {
                 if (cell.is("figure")) {
                     kind = "shots";
-                    // Dwa zdjęcia obok siebie, także na telefonie.
-                    cell.select("img[sizes]").attr("sizes", "(min-width: 48rem) 34rem, 46vw");
+                    // Dwa zdjęcia obok siebie, także na telefonie. Przy trzech pierwsze zajmuje tam całą szerokość.
+                    boolean three = grid.childrenSize() == 3;
+                    cell.select("img[sizes]").attr("sizes", three ? "(min-width: 48rem) 24rem, " + (cell.elementSiblingIndex() == 0 ? "92vw" : "46vw") : "(min-width: 48rem) 34rem, 46vw");
                 }
                 else if (cell.is("a") && !style(cell, "border-left").isEmpty()) kind = "linkCards";
                 else if (cards) kind = "cards";

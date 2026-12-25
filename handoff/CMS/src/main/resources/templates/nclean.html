@@ -37,17 +37,7 @@
         <div th:if="${!pricesShown and mostChoosed != null and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
       </section>
 
-      <section class="band band--deep onDark" id="Opinie">
-        <h2>Co mówią o nas nasi klienci</h2>
-        <ul class="rail" tabindex="0" aria-label="Opinie klientów, przewiń w bok" data-szyna>
-          <li class="opinion" th:each="op : ${opinions}">
-            <div class="stars" role="img" aria-label="Ocena 5 na 5"><i class="i i-star" th:each="star : ${#numbers.sequence(1,5)}"></i></div>
-            <blockquote th:text="${op.description}">Opinia</blockquote>
-            <footer><b th:text="${op.author}">Imię</b>, <span th:text="${op.date}">data</span><br />
-              <a th:if="${not #strings.isEmpty(op.link)}" th:href="${op.link}">[[${op.source == 'fb' ? 'Opinia na Facebooku' : 'Opinia w Google'}]]<span class="visually-hidden" th:text="|, ${op.author}|">, Imię</span></a></footer>
-          </li>
-        </ul>
-      </section>
+      <section th:replace="~{fragments/opinions.html :: opinions('Co mówią o nas nasi klienci')}"></section>
 
       <section class="band band--mist" id="JakToDziala">
         <h2>Jak to działa?</h2>
@@ -78,11 +68,12 @@
       <section class="band band--mist" id="Pytania" th:unless="${#lists.isEmpty(homeServices)}">
         <h2>Jak pracujemy i&nbsp;co warto wiedzieć</h2>
         <div class="know">
-          <th:block th:each="service : ${homeServices}"><details th:replace="~{fragments/service.html :: know(${service}, false)}"></details></th:block>
+          <th:block th:each="service : ${homeServices}" th:unless="${service.key() == 'sprzatanie'}"><details th:replace="~{fragments/service.html :: know(${service}, false)}"></details></th:block>
         </div>
       </section>
 
-      <section class="band">
+      <!--/* Wszystko o sprzątaniu jest tutaj. Kafelek usługi prowadzi do tego miejsca. */-->
+      <section class="band" id="Sprzatanie">
         <h2>Sprzątanie domów i firm</h2>
         <div class="cleaning">
           <article id="OfertaIndywidualna">
@@ -96,6 +87,7 @@
             <a class="btn btn--line" data-wycena th:href="@{/(usluga='firma')} + '#Kontakt'" aria-label="Poproś o wycenę dla firmy">Poproś o wycenę</a>
           </article>
         </div>
+        <div class="know" th:each="service : ${homeServices}" th:if="${service.key() == 'sprzatanie'}"><details th:replace="~{fragments/service.html :: know(${service}, false)}"></details></div>
       </section>
 
       <section class="band band--mist" id="Aktualnosci" th:unless="${#lists.isEmpty(posts)}">

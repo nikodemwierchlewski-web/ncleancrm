@@ -1,7 +1,7 @@
 (() => {
   const form=document.querySelector('[data-quote]');
   if(form){
-    const money=cents=>(Number(cents)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
+    const money=cents=>(Number(cents)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0zł';
     function update(){
       let total=0n;
       for(const row of form.querySelectorAll('.quote-line')){
@@ -114,8 +114,8 @@ for(const panel of document.querySelectorAll('[data-proposal]')){
       summary=write(summary,near?lower:full);
       plain=write(plain,full);
       const row=discount?.closest('label');
-      if(row)row.querySelector('[data-near-amount]').textContent=lower;
-      if(row)row.querySelector('[data-full-amount]').textContent=full;
+      if(row)row.querySelector('[data-near-amount]').textContent=lower.replace(' ','\u00a0');
+      if(row)row.querySelector('[data-full-amount]').textContent=full.replace(' ','\u00a0');
     }
     text.value=select.value
       ? summary+'\nProponowany termin · '+select.options[select.selectedIndex].textContent+

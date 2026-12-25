@@ -19,7 +19,12 @@
         </div>
         <th:block th:unless="${#lists.isEmpty(pairs)}"><div th:replace="~{fragments/houses.html :: houses(${pairs}, true)}"></div></th:block>
         <th:block th:if="${tiles != null}"><div th:replace="~{fragments/quote.html :: ask(${tiles})}"></div></th:block>
-        <div th:if="${look.lead() != null}" th:utext="${look.lead()}">Pierwszy akapit</div>
+        <div th:if="${look.lead() != null or area != null and calendarEnabled}">
+          <th:block th:utext="${look.lead()}">Pierwszy akapit</th:block>
+          <!--/* Bez JavaScriptu i bez CRM zostaje sama zasada z linkiem do kalendarza. Datę wpisuje site.js. */-->
+          <p class="deal" th:if="${area != null and calendarEnabled}" data-rabat><i class="i i-calendar"></i><span><b>10% taniej</b>, gdy tego dnia pracujemy w okolicy.
+            <a th:href="@{/(dzielnica=${area})} + '#nc-termin'">Sprawdź dni z rabatem</a></span></p>
+        </div>
       </section>
       <section class="band" th:if="${look.intro() != null}"><div class="intro" th:utext="${look.intro()}">Dalszy ciąg wstępu</div></section>
 
@@ -40,6 +45,8 @@
           </div>
         </div>
       </section>
+
+      <th:block th:unless="${#lists.isEmpty(opinions)}"><section th:replace="~{fragments/opinions.html :: opinions('Opinie klientów NCLEAN')}"></section></th:block>
 
       <th:block th:if="${look.hero() != null}" th:utext="${look.before()}">Treść</th:block>
       <div class="band plain" th:if="${look.hero() == null}" th:utext="${look.before()}">Treść bez wstępu</div>

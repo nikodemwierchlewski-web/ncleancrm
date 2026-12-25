@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -48,6 +49,8 @@ for url in phrases['pages']:
     own = phrases['each'][url]
     body = '<section class="nclean-hero-inner"><h1>Dzielnica</h1></section><div style="font-size: 2rem;">🛋️</div><p>🚗 Auto</p>' + ''.join(f'<p>{old}</p>' for old, _ in phrases['replace'])
     body += ''.join(f'<{tag}><p>Do usunięcia</p>{phrase}</{tag}>' for tag, phrase in own['cut'])
+    body += '<section id="realizacja"><h2>Dawna realizacja</h2><img src="/uploads/wpis.jpg" alt="Dawny opis"></section>' if own.get('photos') else ''
+    body += '<div><details><summary>Dawne pytanie?</summary><p>Dawna odpowiedź.</p></details></div>'
     rows.append('INSERT INTO nclean_additional_pages(show_link_in_footer,document_title,document_description,document_keywords,document_url,page_body) '
                 f"VALUES (true,$t${own['title'][0]}$t$,$t${own['description'][0]}$t$,'test','{url}',$tresc${body}$tresc$);")
 rows.append("INSERT INTO account(is_enabled,id,email,first_name,password) VALUES (true,1,'test@example.invalid','Test','bez hasła');")
@@ -94,6 +97,22 @@ renamed = {new: old for post in new_posts for new, old in post.get('photos', {})
 for new, old in renamed.items():
     (uploads / new).unlink(missing_ok=True)
     (uploads / old).write_bytes(b'test ' + old.encode())
+# Zdjęcia osiedli dostają nową nazwę i nasz opis. Dane z telefonu (tutaj słowo „telefon”) mają zniknąć, a obraz zostać bez zmian.
+districts = {new: (old, alt, own['photos']) for own in phrases['each'].values() if own.get('photos') for new, old, alt, _ in own['photos']['files']}
+
+
+def part(name, data):
+    return name + struct.pack('<I', len(data)) + data + b'\0' * (len(data) & 1)
+
+
+for number, (new, (old, _, _)) in enumerate(districts.items()):
+    (uploads / new).unlink(missing_ok=True)
+    note, picture = b'II*\0\x08\0\0\0\0\0\0\0\0\0telefon', b'\x30\x01\0\x9d\x01\x2a\x40\x01\xf0\0obraz ' + old.encode()
+    if old.endswith('.webp'):
+        whole = part(b'VP8X', b'\x2c\0\0\0\x3f\x01\0\xef\0\0') + part(b'ICCP', b'barwy') + part(b'VP8 ', picture) + part(b'EXIF', note) + part(b'XMP ', b'telefon') if number % 2 else part(b'VP8 ', picture)
+        (uploads / old).write_bytes(b'RIFF' + struct.pack('<I', len(whole) + 4) + b'WEBP' + whole)
+    else:
+        (uploads / old).write_bytes(b'\xff\xd8\xff\xe1' + struct.pack('>H', len(note) + 8) + b'Exif\0\0' + note + b'\xff\xe2\0\x07barwy\xff\xda' + picture + b'\xff\xd9')
 
 with tempfile.TemporaryDirectory() as folder:
     service = Path(folder) / 'service.conf'
@@ -120,6 +139,12 @@ with tempfile.TemporaryDirectory() as folder:
     run('cms_content.py', 'photos', str(uploads))  # drugi raz niczego nie zmienia
     if any((uploads / new).read_bytes() != (uploads / old).read_bytes() for new, old in renamed.items()):
         sys.exit('Zdjęcie wpisu nie jest kopią właściwego pliku')
+    for new, (old, alt, own) in districts.items():
+        copy, picture = (uploads / new).read_bytes(), b'obraz ' + old.encode()
+        if picture not in copy or b'telefon' in copy or alt.encode() not in copy or own['place'].encode() not in copy or b'telefon' not in (uploads / old).read_bytes() and b'barwy' in copy:
+            sys.exit(f'Zdjęcie {new}: zły obraz albo opis')
+        if copy[:4] == b'RIFF' and (copy[12:16] != b'VP8X' or copy[20] & 0x0C != 0x08 or struct.unpack('<I', copy[4:8])[0] != len(copy) - 8 or copy[24:30] != b'\x3f\x01\0\xef\0\0'):
+            sys.exit(f'Zdjęcie {new}: uszkodzony plik WebP')
     run('cms_content.py', 'apply', saved)
     run('check_site.py', base)
     listing = "SELECT string_agg(html_url||'|'||image_alt||'|'||account_id,' ' ORDER BY html_url) FROM post"
@@ -135,6 +160,12 @@ with tempfile.TemporaryDirectory() as folder:
     texts = sql(offer_texts)
     if any(old in texts or new not in texts for old, new in changed) or any(text in texts for text in removed) or 'Usuwa zapachy' not in texts:
         sys.exit('Teksty usług nie zostały poprawione')
+    bodies = {url: sql(f"SELECT page_body FROM nclean_additional_pages WHERE document_url='{url}'") for url in phrases['pages']}
+    for url, own in phrases['each'].items():
+        if own.get('photos') and ('Dawna realizacja' in bodies[url] or 'id="realizacja"' not in bodies[url] or any('/uploads/' + new not in bodies[url] for new, *_ in own['photos']['files'])):
+            sys.exit(f'Strona {url}: brak zdjęć osiedla')
+        if any(bodies[url].count(question) != 1 for question, _ in own.get('questions', ())) or 'Dawne pytanie?' not in bodies[url]:
+            sys.exit(f'Strona {url}: brak własnych pytań osiedla')
     # Jedną stronę można cofnąć osobno. Pozostałe zostają, a cofnięcie całości działa także potem.
     first, second = (phrases['each'][url]['title'] for url in phrases['pages'][:2])
     run('cms_content.py', 'undo', saved, 'nie-ma-takiej-strony', code=1)

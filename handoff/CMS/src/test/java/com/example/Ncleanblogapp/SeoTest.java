@@ -178,6 +178,10 @@ class SeoTest {
         assertTrue(html.contains("<dt>Kanapa</dt><dd>od 120 zł</dd>"),html);
         assertTrue(html.contains("<dt>Fotel</dt><dd>od 70 zł</dd>"),html);
         assertFalse(html.contains("<dt>Dojazd</dt>"));
+        // Trzy prawdziwe opinie, zawsze te same na tej stronie. Bez kalendarza z CRM nie obiecujemy dni z rabatem.
+        assertEquals(4,html.split("<li class=\"opinion\"").length);
+        assertEquals(Opinions.forPage(slug),Opinions.forPage(slug));
+        assertFalse(html.contains("data-rabat"));
         assertTrue(html.contains("href=\"/?usluga=meble#Kontakt\"") && html.contains("href=\"/?usluga=auta#Kontakt\""),html);
         assertFalse(mvc.perform(get("/wroclaw/pranie-tapicerki-meblowej-wroclaw")).andReturn().getResponse().getContentAsString().contains("quoteBox"));
     }

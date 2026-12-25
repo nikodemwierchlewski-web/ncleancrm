@@ -24,10 +24,10 @@ async function check(){
   pick();
   assert.equal(time.value,route.dataset.routeTime);
   assert.equal(time.focused,true);
-  assert.equal(total.textContent,'Razem 334,98 zł');
+  assert.equal(total.textContent,'Razem 334,98\u00a0zł');
   rows[0].fields[0].value='';
   recalc();
-  assert.equal(total.textContent,'Razem 110,00 zł');
+  assert.equal(total.textContent,'Razem 110,00\u00a0zł');
   await click();
   assert.equal(clipboard,'Test');
   delete navigator.clipboard;
