@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const script=fs.readFileSync(__dirname+'/../src/main/resources/static/js/nclean-calendar.js','utf8');
 const source=fs.readFileSync(process.argv[2],'utf8');
-const overview={discount:10,services:[{id:1,label:'Sofa',unit:'szt.',group:'Meble',price:120},{id:3,label:'Fotel',unit:'szt.',group:'Meble',price:70.5},
+const overview={discount:10,minimum:150,services:[{id:1,label:'Sofa',unit:'szt.',group:'Meble',price:120},{id:3,label:'Fotel',unit:'szt.',group:'Meble',price:70.5},
     {id:4,label:'Dywan',unit:'m²',group:'Dywany',price:20},{id:6,label:'Pufa',unit:'szt.',group:'Dywany',price:0}],
   areas:[{id:2,label:'Krzyki',names:['krzyki','oltaszyn','jagodno']},{id:5,label:'Fabryczna',names:['fabryczna']}],
   days:[{date:'2027-01-04',near:[5],state:'open',hours:['08:00','09:00']},{date:'2027-01-05',near:[],state:'full',hours:[]},
@@ -73,12 +73,14 @@ async function run(){
   assert.equal(calls[1],'/crm/rezerwacja/kalendarz?area=2&service=1&qty=1');
   assert.deepEqual(hours(),['10:30']);
   assert.match(one('[data-hint]').textContent,/O 08:00 nie zdążymy/);
-  assert.match(said(one('[data-price]')),/^Cena od 108 zł zamiast 120 zł\./);
+  assert.match(said(one('[data-price]')),/^Cena od 150 zł\. To minimalne zamówienie, .* Dokładną kwotę podamy/);
+  assert.match(one('[data-deal]').textContent,/powyżej 150 zł/);
   form.elements.extra_3.value='2';
   form.elements.extra_3.dispatchEvent(new window.Event('input',{bubbles:true}));
   await tick(500);
   assert.equal(calls[2],'/crm/rezerwacja/kalendarz?area=2&service=1&qty=1&extra_3=2');
-  assert.match(said(one('[data-price]')),/od 234,90 zł zamiast 261 zł/);
+  assert.match(said(one('[data-price]')),/od 234,90 zł zamiast 261 zł\. Dokładną/);
+  assert.match(one('[data-deal]').textContent,/10% mniej/);
   cell('2027-01-04').click();
   assert.ok(one('[data-deal]').hidden);
   assert.match(said(one('[data-price]')),/^Cena od 261 zł\./);

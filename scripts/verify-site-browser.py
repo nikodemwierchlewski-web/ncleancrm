@@ -120,7 +120,8 @@ def quote_window(screen):
     sheet = page.locator('dialog.sheet')
     sheet.locator('.priceRow.picked').first.wait_for()
     total = sheet.locator('[data-suma] output')
-    screen.check(price in total.inner_text(), f'okno: suma „{total.inner_text()}” zamiast ceny z kafelka {price}')
+    # Jedna rzecz bywa tańsza niż minimalne zamówienie.
+    screen.check(str(max(int(price), 150)) in total.inner_text(), f'okno: suma „{total.inner_text()}” zamiast ceny z kafelka {price}')
     # Druga rzecz z cennika dolicza się do sumy.
     sheet.locator('.groups > summary').click()
     sheet.locator('.groups details > summary').first.click()

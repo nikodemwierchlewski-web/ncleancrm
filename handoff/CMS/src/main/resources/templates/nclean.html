@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
   <head>
-    <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki samochodowej i meblowej Wrocław – mobilne czyszczenie | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Wycena tego samego dnia.'}, '/', ${shareImage})}"></th:block>
+    <th:block th:replace="~{fragments/site.html :: headTags('Pranie tapicerki samochodowej i meblowej Wrocław – mobilne czyszczenie | NCLEAN', ${homeDescription ?: 'Pranie tapicerki samochodowej i meblowej we Wrocławiu i okolicach: kanapy, narożniki, materace, dywany i auta. Dojazd gratis. Własny prąd i woda.'}, '/', ${shareImage})}"></th:block>
   </head>
   <body>
     <th:block th:replace="~{fragments/site.html :: top('start', null)}"></th:block>
@@ -9,7 +9,7 @@
       <section class="hero onDark" id="Home">
         <div>
           <h1>Pranie tapicerki Wrocław</h1>
-          <p class="lead">Pierzemy kanapy, sofy, narożniki, materace, dywany i tapicerkę w autach. Usuwamy plamy i&nbsp;zapachy. <strong>Przyjeżdżamy do Ciebie, dojazd gratis.</strong></p>
+          <p class="lead">Pierzemy kanapy, sofy, narożniki, materace, dywany i tapicerkę w autach. Usuwamy plamy i&nbsp;zapachy. <strong>Przyjeżdżamy do Ciebie z&nbsp;całym sprzętem, prądem i&nbsp;wodą. Dojazd we Wrocławiu gratis.</strong></p>
           <div th:replace="~{fragments/quote.html :: ask(${tiles})}"></div>
           <p class="heroAlso">
             <a href="tel:+48696857244"><i class="i i-phone"></i>696 857 244</a>
@@ -23,7 +23,7 @@
       <!--/* Kalendarz z CRM wypełnia to miejsce sam, bez klikania. Bez niego i bez JavaScriptu zostaje zwykły link do rezerwacji. */-->
       <section class="band calendar" id="nc-termin" data-calendar-slot aria-labelledby="nc-heading" th:if="${calendarEnabled}">
         <h2 id="nc-heading">Wolne terminy we Wrocławiu</h2>
-        <p>Dojazd jest zawsze gratis. A gdy danego dnia i tak pracujemy w Twojej dzielnicy, <strong>za usługę płacisz 10% mniej</strong>.</p>
+        <p>Dojazd we Wrocławiu jest gratis. A gdy danego dnia i tak pracujemy w Twojej dzielnicy, <strong>za usługę płacisz 10% mniej</strong>.</p>
         <a class="btn btn--line" href="/crm/rezerwacja" data-load>Pokaż wolne godziny</a>
       </section>
 
@@ -31,8 +31,20 @@
         <h2>Usługi i ceny</h2>
         <div class="services" th:unless="${#lists.isEmpty(homeServices)}">
           <th:block th:each="service, i : ${homeServices}"><article th:replace="~{fragments/service.html :: tile(${service}, ${i.index lt 2})}"></article></th:block>
+          <!--/* Mycia nie ma w usługach z panelu. Cały opis jest na jego stronie. */-->
+          <article class="service service--wide" id="Mycie" th:if="${washPage}">
+            <div class="servicePhoto servicePhoto--icon"><i class="i i-mycie"></i></div>
+            <div class="serviceText">
+              <h3><a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">Mobilne mycie samochodu</a></h3>
+              <p>Z zewnątrz, bez węża i bez myjni. Wystarcza około 10 litrów wody, którą przywozimy.</p>
+            </div>
+            <div class="serviceGo">
+              <a class="btn" data-wycena th:href="@{/(usluga='mycie')} + '#Kontakt'" aria-label="Poproś o wycenę: Mobilne mycie samochodu">Poproś o wycenę</a>
+              <a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}" aria-label="Mobilne mycie samochodu: jak to robimy">Jak to robimy</a>
+            </div>
+          </article>
         </div>
-        <p class="allPrices"><a class="btn btn--line" th:href="@{/cennik}">Zobacz cały cennik</a></p>
+        <p class="allPrices"><a class="btn btn--line" th:href="@{/cennik}">Zobacz cały cennik</a> <span>Minimalne zamówienie: 150&nbsp;zł</span></p>
         <!--/* Sekcja z panelu. Znika, gdy ceny są już na kafelkach usług. */-->
         <div th:if="${!pricesShown and mostChoosed != null and not #strings.isEmpty(mostChoosed.sectionBody)}" th:utext="${mostChoosed.sectionBody}"></div>
       </section>
@@ -52,16 +64,20 @@
           </li>
           <li>
             <h3>Przyjeżdżamy i pierzemy</h3>
-            <p>Do prania potrzebujemy tylko prądu i ciepłej wody.</p>
+            <p>Do auta nic nie szykujesz. W domu wystarczy gniazdko i ciepła woda.</p>
           </li>
         </ol>
       </section>
 
       <section class="band" id="ONas">
-        <h2 id="DlaczegoMy">Dlaczego my?</h2>
+        <h2 id="DlaczegoMy">Dlaczego my? Jesteśmy w pełni mobilni</h2>
         <ul class="why">
-          <li><i class="i i-spark"></i><strong>6 lat doświadczenia</strong> w usługach sprzątających i przeszkoleni pracownicy</li>
-          <li><i class="i i-spark"></i><strong>Profesjonalne detergenty</strong> z atestami, dobrane do materiału i zabrudzenia</li>
+          <li><i class="i i-prad"></i><strong>Własny prąd i woda.</strong> Auto wypierzemy i umyjemy tam, gdzie stoi: pod blokiem, w garażu, na parkingu firmy. A gdy w mieszkaniu nie ma prądu albo wody, też przywozimy swoje.</li>
+          <li><i class="i i-auta"></i><strong>Wszystko za jednym dojazdem.</strong> Kanapa, wnętrze auta, mycie z zewnątrz i reflektory podczas jednej wizyty.</li>
+          <li><i class="i i-polisa"></i><strong>Polisa OC</strong> na wypadek szkody.</li>
+          <li><i class="i i-faktura"></i><strong>BLIK i faktura.</strong> Kart nie obsługujemy.</li>
+          <li><i class="i i-spark"></i><strong>6 lat doświadczenia</strong> w usługach sprzątających i przeszkoleni pracownicy.</li>
+          <li><i class="i i-check"></i><strong>Profesjonalne detergenty</strong> z atestami, dobrane do materiału i zabrudzenia.</li>
         </ul>
       </section>
 
@@ -108,7 +124,7 @@
             <a th:href="${mattressesPage} ? '/wroclaw/pranie-materacy-wroclaw' : '/wroclaw/pranie-tapicerki-meblowej-wroclaw#pranie-materaca'">materace</a>,
             <th:block th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">dywany i wykładziny</a></th:block><th:block th:unless="${carpetsPage}">dywany i wykładziny</th:block>
             oraz <a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">tapicerkę samochodową</a>.
-            <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerujemy też reflektory</a>.
+            <a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerujemy też reflektory</a><th:block th:if="${washPage}"> i <a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">myjemy auta bez wody z węża</a></th:block>.
           </p>
           <h3>Gdzie dojeżdżamy</h3>
           <p>
@@ -117,8 +133,9 @@
             <a th:if="${districtsPage}" th:href="@{/wroclaw/pranie-tapicerki-dzielnice-wroclawia}">Zobacz swoją dzielnicę</a>
           </p>
           <p>
-            <strong>Okolice:</strong> Bielany Wrocławskie, Kobierzyce, Smolec, Długołęka, Kiełczów,
-            Siechnice, Żórawina, Wysoka, Iwiny i Kąty Wrocławskie.
+            <strong>Okolice:</strong> od Muchoboru przez Smolec, Kąty Wrocławskie, Bielany Wrocławskie, Wysoką
+            i Kobierzyce aż po Sobótkę i Ślężę, a także Długołęka, Kiełczów, Siechnice, Żórawina i Iwiny.
+            <a th:if="${suburbsPage}" th:href="@{/wroclaw/pranie-tapicerki-okolice-wroclawia}">Zobacz okolice miasta</a>
           </p>
         </div>
         <div class="mapBox">
@@ -136,6 +153,7 @@
             <h2>Poproś o wycenę</h2>
             <p>Zostaw numer, a wycenę podamy tego samego dnia. Szybciej będzie, jeśli zadzwonisz.</p>
             <a class="callBig" href="tel:+48696857244"><i class="i i-phone"></i>696 857 244</a>
+            <p><a class="btn btn--line" href="https://wa.me/48696857244"><i class="i i-chat"></i>Wyślij zdjęcie na WhatsApp</a></p>
             <p>Codziennie od 9:00, w niedziele do 17:00.</p>
           </div>
           <th:block th:replace="~{fragments/quote.html :: contact('', false)}"></th:block>

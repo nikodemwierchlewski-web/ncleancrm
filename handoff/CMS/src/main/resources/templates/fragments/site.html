@@ -40,6 +40,7 @@
         <li th:if="${sofasPage}"><a th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Kanapy i narożniki</a></li>
         <li><a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}" th:text="${sofasPage} ? 'Tapicerka meblowa' : 'Meble i narożniki'">Meble i narożniki</a></li>
         <li><a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">Tapicerka w aucie</a></li>
+        <li th:if="${washPage}"><a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">Mycie auta</a></li>
         <li th:if="${mattressesPage}"><a th:href="@{/wroclaw/pranie-materacy-wroclaw}">Materace</a></li>
         <li th:if="${carpetsPage}"><a th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}">Dywany i wykładziny</a></li>
         <li><a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Reflektory</a></li>
@@ -78,6 +79,7 @@
     <li><a class="linkCard" th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}"><strong>Pranie tapicerki meblowej</strong> Kanapy, narożniki, fotele i krzesła.</a></li>
     <li th:if="${sofasPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}"><strong>Pranie kanapy i narożnika</strong> Ceny, zdjęcia i czas schnięcia.</a></li>
     <li><a class="linkCard" th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}"><strong>Pranie tapicerki samochodowej</strong> Fotele, tylna kanapa, podłoga i czyszczenie samochodu w środku.</a></li>
+    <li th:if="${washPage}"><a class="linkCard" th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}"><strong>Mobilne mycie samochodu</strong> Z zewnątrz, bez węża i bez myjni.</a></li>
     <li th:if="${mattressesPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-materacy-wroclaw}"><strong>Pranie materacy</strong> Z jednej lub z obu stron.</a></li>
     <li th:if="${carpetsPage}"><a class="linkCard" th:href="@{/wroclaw/pranie-dywanow-i-wykladzin-wroclaw}"><strong>Pranie dywanów i wykładzin</strong> W domu, biurze i lokalu.</a></li>
     <li><a class="linkCard" th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}"><strong>Polerowanie reflektorów</strong> Matowe i żółte lampy bez wymiany.</a></li>
@@ -100,8 +102,10 @@
       <p>Godziny pracy:<br />Poniedziałek–sobota: 9:00–20:00<br />Niedziela: 9:00–17:00</p>
       <ul>
         <li><a href="tel:+48696857244"><i class="i i-phone"></i>+48 696 857 244</a></li>
+        <li><a href="https://wa.me/48696857244"><i class="i i-chat"></i>WhatsApp</a></li>
         <li><a href="mailto:nicodetailingwroclaw@gmail.com"><i class="i i-mail"></i>nicodetailingwroclaw<wbr />@gmail.com</a></li>
         <li><a href="https://www.google.com/maps?cid=7440394264077176111"><i class="i i-pin"></i>Wrocław i okolice</a></li>
+        <li th:if="${suburbsPage}"><a th:href="@{/wroclaw/pranie-tapicerki-okolice-wroclawia}"><i class="i i-pin"></i>Smolec, Kobierzyce, Sobótka</a></li>
         <li><a href="https://www.facebook.com/nicodetaiiing"><i class="i i-facebook"></i>Facebook</a></li>
         <li><a href="https://www.instagram.com/ncleanwroclaw/"><i class="i i-instagram"></i>Instagram</a></li>
         <li><a href="https://www.youtube.com/@nicodetailing5706"><i class="i i-youtube"></i>YouTube</a></li>
@@ -113,6 +117,7 @@
         <li><a th:href="@{/wroclaw/pranie-tapicerki-meblowej-wroclaw}">Pranie tapicerki meblowej</a></li>
         <li th:if="${sofasPage}"><a th:href="@{/wroclaw/pranie-kanapy-i-naroznika-wroclaw}">Pranie kanapy i narożnika</a></li>
         <li><a th:href="@{/wroclaw/pranie-tapicerki-samochodowej-wroclaw}">Czyszczenie samochodu</a></li>
+        <li th:if="${washPage}"><a th:href="@{/wroclaw/mobilne-mycie-samochodu-wroclaw}">Mobilne mycie samochodu</a></li>
         <li><a th:href="@{/wroclaw/Polerowanie-reflektorow-wroclaw}">Polerowanie reflektorów</a></li>
         <li><a th:href="${carpetsPage} ? '/wroclaw/pranie-dywanow-i-wykladzin-wroclaw' : '/#pranie-dywanów-i-wykładzin'">Pranie dywanów i wykładzin</a></li>
         <li><a th:href="@{'/#ozonowanie'}">Ozonowanie</a></li>

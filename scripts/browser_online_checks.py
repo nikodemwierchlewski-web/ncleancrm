@@ -197,18 +197,22 @@ def verify_online(browser, owner, base, output, **context):
     assert guest.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
     # Termin wybrany w kalendarzu na stronie zajmuje jeden wiersz, a cena zmienia się razem z dniem.
+    query = '&'.join(f"{field}={guest.locator(f'#terminy [name={field}]').input_value()}" for field in ('service', 'area'))
+    # Jedna kanapa kosztuje mniej niż minimalne zamówienie, więc rabat widać dopiero przy dwóch.
+    guest.goto(f'{base}/rezerwacja?{query}&qty=2')
     cheap = guest.locator('.slots:has(.deal) [name=slot]:not(:disabled)').last.input_value()
-    query = '&'.join(f"{field}={guest.locator(f'#terminy [name={field}]').input_value()}" for field in ('service', 'area', 'qty'))
-    guest.goto(f'{base}/rezerwacja?{query}&preferred={cheap}#terminy')
+    guest.goto(f'{base}/rezerwacja?{query}&qty=1&preferred={cheap}#terminy')
+    expect(guest.locator('#terminy .price')).to_contain_text(re.compile(r'Cena od 150\szł\. To minimalne'), use_inner_text=True)
+    guest.goto(f'{base}/rezerwacja?{query}&qty=2&preferred={cheap}#terminy')
     when, price = guest.locator('.when'), guest.locator('#terminy .price')
     expect(when.locator('summary')).to_contain_text(cheap[11:])
     expect(guest.locator('#day')).to_be_hidden()
     expect(guest.locator('[name=name]')).to_be_in_viewport()
-    expect(price).to_contain_text(re.compile(r'od 108\szł zamiast 120\szł'), use_inner_text=True)
+    expect(price).to_contain_text(re.compile(r'od 216\szł zamiast 240\szł'), use_inner_text=True)
     when.locator('summary').click()
     guest.check('[value=ask]')
     expect(when.locator('summary')).to_contain_text('Zapytam o inny termin')
-    expect(price).to_contain_text(re.compile(r'Cena od 120\szł\.'), use_inner_text=True)
+    expect(price).to_contain_text(re.compile(r'Cena od 240\szł\.'), use_inner_text=True)
     expect(price).not_to_contain_text('zamiast', use_inner_text=True)
 
     # Klient tylko zapytał. Gdy właściciel ustala z nim dzień w dzielnicy, rabat i gotowy SMS są pod ręką.

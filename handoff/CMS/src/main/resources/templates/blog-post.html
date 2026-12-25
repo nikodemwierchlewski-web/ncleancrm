@@ -40,11 +40,11 @@
             <ul class="prices" th:unless="${#lists.isEmpty(prices)}">
               <li th:each="p : ${prices}">[[${p.name()}]] <strong th:text="${p.amount()}">od 0 zł</strong></li>
             </ul>
-            <p>Przyjeżdżamy do Ciebie, dojazd gratis. Wycena tego samego dnia.</p>
+            <p>Przyjeżdżamy do Ciebie z całym sprzętem, dojazd we Wrocławiu gratis. Wycena tego samego dnia.</p>
           </th:block>
           <th:block th:if="${service == null}">
             <h2 id="oferta">Pranie tapicerki Wrocław</h2>
-            <p>Pierzemy meble, materace, dywany i tapicerkę w autach. Przyjeżdżamy do Ciebie, dojazd gratis. Wycena tego samego dnia.</p>
+            <p>Pierzemy meble, materace, dywany i tapicerkę w autach. Przyjeżdżamy do Ciebie z całym sprzętem, dojazd we Wrocławiu gratis. Wycena tego samego dnia.</p>
           </th:block>
           <a class="btn" data-wycena th:href="${service == null ? '/#Kontakt' : '/?usluga=' + service.key() + '#Kontakt'}">Poproś o wycenę</a>
           <a class="btn btn--line" href="tel:+48696857244"><i class="i i-phone"></i>696 857 244</a>

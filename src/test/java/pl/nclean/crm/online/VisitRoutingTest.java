@@ -49,6 +49,19 @@ class VisitRoutingTest {
         assertFalse(OnlineService.near(new CalendarService.Day(day,List.of(),true),3,List.of(visit(10,3))));
         assertFalse(OnlineService.near(new CalendarService.Day(day,List.of(new CalendarService.District(8,"Krzyki","",false)),true),8,List.of()));
     }
+    @Test void smallOrderCostsTheMinimumUntilTheOwnerAgreesOnAPrice(){
+        var sofa=new Offer(List.of(new Offer.Line(1,"Kanapa / sofa","szt.",BigDecimal.ONE,new BigDecimal("120.00"),new BigDecimal("120.00"))));
+        assertTrue(sofa.belowMinimum() && sofa.nearby().belowMinimum());
+        assertEquals(new BigDecimal("30.00"),sofa.missing());
+        assertEquals(new BigDecimal("150.00"),Offer.atLeast(sofa.nearby().total()));
+        assertEquals(new BigDecimal("150.01"),Offer.atLeast(new BigDecimal("150.01")));
+        assertTrue(sofa.message().contains("Razem 120,00 zł. Minimalne zamówienie to 150 zł"),sofa.message());
+        assertTrue(sofa.nearby().nearSummary().endsWith("coś jeszcze."));
+        var agreed=new Offer(List.of(new Offer.Line(1,"Kanapa / sofa","szt.",BigDecimal.ONE,new BigDecimal("120.00"),new BigDecimal("130.00"))));
+        assertFalse(agreed.belowMinimum());
+        // Without a price in the catalogue there is nothing to compare.
+        assertFalse(new Offer(List.of(new Offer.Line(1,"Mycie","szt.",BigDecimal.ONE,BigDecimal.ZERO,BigDecimal.ZERO))).belowMinimum());
+    }
     @Test void discountIsTenPercentOfEveryPriceUntilTheOwnerChangesIt(){
         var offer=new Offer(List.of(new Offer.Line(1,"Narożnik","szt.",BigDecimal.ONE,new BigDecimal("250.00"),new BigDecimal("250.00")),
             new Offer.Line(2,"Dywan","m²",new BigDecimal("3.5"),new BigDecimal("19.99"),new BigDecimal("19.99"))));
@@ -57,6 +70,7 @@ class VisitRoutingTest {
         assertTrue(cheaper.discounted());
         assertEquals(List.of(new BigDecimal("225.00"),new BigDecimal("17.99")),cheaper.lines().stream().map(Offer.Line::price).toList());
         assertEquals(new BigDecimal("287.97"),cheaper.total());
+        assertFalse(offer.belowMinimum() || cheaper.belowMinimum() || cheaper.summary().contains("Minimalne"));
     }
     @Test void locationHintsAreExplicitAndUnambiguous(){
         var areas=WroclawAreas.options(List.of(

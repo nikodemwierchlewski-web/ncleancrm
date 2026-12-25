@@ -136,6 +136,7 @@ Klient zapłaci <strong data-near-amount th:text="${#pl.zl(q['cheaper'].total())
 <details class="saved-offer" open>
 <summary th:text="${(q['offer'] == null ? 'Zakres z cennika' : (q.revision == 0 ? 'Z cennika' : 'Wycena'))+(q['minutes'] != null ? ' · '+q.minutes+' min' : '')}"></summary>
 <p th:if="${q['offer'] == null}" th:text="${q.service+' · '+#pl.qty(q.quantity)+' '+q.unit}"></p>
+<p class="notice" data-minimum th:if="${q['proposal'] != null and q['proposal'].belowMinimum()}" th:text="${'Poniżej minimum '+minimumOrder+' zł. Dolicz '+#pl.zl(q['proposal'].missing())+' albo zaproponuj coś jeszcze.'}"></p>
 <th:block th:if="${q['offer'] != null}">
 <p th:each="l:${q.offer.lines}" th:text="${l.name+' · '+#pl.qty(l.quantity)+' '+l.unit+' × '+#pl.zl(l.price)+' = '+#pl.zl(l.amount())}"></p>
 </th:block>

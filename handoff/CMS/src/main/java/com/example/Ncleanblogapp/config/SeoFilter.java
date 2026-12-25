@@ -1,7 +1,6 @@
 package com.example.Ncleanblogapp.config;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -38,8 +37,12 @@ public class SeoFilter extends OncePerRequestFilter {
 
     private static final Set<String> OLD_CARPETS = Set.of("/uslugi/pranie-dywanow", "/uslugi/praniedywanow");
 
-    /** Części strony mebli, które dostały własne strony. */
-    private static final List<ServicePages.ServicePage> FROM_FURNITURE = List.of(ServicePages.SOFAS, ServicePages.MATTRESSES);
+    /** Nowe strony, które znikają po cofnięciu treści, i miejsce, w którym ich temat był wcześniej. */
+    private static final Map<String, String> NEWER = Map.of(
+        ServicePages.SOFAS.slug(), FURNITURE,
+        ServicePages.MATTRESSES.slug(), FURNITURE,
+        ServicePages.WASH.slug(), CARS,
+        ServicePages.SUBURBS, "/wroclaw/" + ServicePages.DISTRICTS);
 
     private static final Pattern TRAILING_SLASH = Pattern.compile("^(/(?:blog|wroclaw|uslugi|cennik)(?:/.*[^/])?)/+$");
     private static final Pattern NOT_FOR_SEARCH = Pattern.compile("^/(?:login|account|profile|manage|panel-blog)(?:/.*)?$");
@@ -69,7 +72,7 @@ public class SeoFilter extends OncePerRequestFilter {
             path = temporary ? "/" : ServicePages.CARPETS.path();
         } else if (withdrawn(path)) {
             temporary = true;
-            path = FURNITURE;
+            path = NEWER.get(path.substring(9));
         } else {
             path = MOVED.getOrDefault(path, path);
         }
@@ -86,8 +89,8 @@ public class SeoFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    /** Po cofnięciu treści jedna z tych stron znika. Kto ma jej adres z Google, trafia na stronę mebli, a nie na 404. */
+    /** Po cofnięciu treści jedna z tych stron znika. Kto ma jej adres z Google, trafia na dawną stronę, a nie na 404. */
     private boolean withdrawn(String path) {
-        return FROM_FURNITURE.stream().anyMatch(service -> service.path().equals(path) && !pages.exists(service.slug()));
+        return path.startsWith("/wroclaw/") && NEWER.containsKey(path.substring(9)) && !pages.exists(path.substring(9));
     }
 }

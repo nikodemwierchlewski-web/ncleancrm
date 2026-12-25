@@ -64,7 +64,7 @@ public final class PageLook {
         parts(page, quote);
         if (page.selectFirst(".priceRows") == null) fold(page);
         gaps(page);
-        String[] intro = hero(top);
+        String[] intro = hero(top, priceBox);
         List<Element> bands = bands(page, quote);
         styles(page);
         gaps(page);
@@ -340,12 +340,13 @@ public final class PageLook {
     // ---------- Sekcje ----------
 
     /** Pierwszy ekran: nagłówek, pierwszy akapit, ceny i przyciski. Reszta wstępu idzie niżej. */
-    private static String[] hero(Element top) {
+    private static String[] hero(Element top, boolean priceBox) {
         top.removeAttr("style");
         Element first = new Element("div"), rest = new Element("div");
         Element heading = top.selectFirst("h1"), lead = top.selectFirst("> p:not(.proof, .caption, .small)");
         Element facts = top.selectFirst(".facts"), go = top.selectFirst(".go"), proof = top.selectFirst(".proof"), caption = top.selectFirst(".caption");
-        boolean priced = facts != null && facts.text().contains("zł");
+        // Strona usługi bez kwot w kafelkach, np. mycie auta, też ma swoje przyciski na pierwszym ekranie. Osiedla mają tam okno wyceny.
+        boolean priced = facts != null && (facts.text().contains("zł") || !priceBox && go != null);
         if (caption != null && heading != null) {
             // Podpis nie powtarza tego, co już jest w nagłówku.
             String said = heading.text().toLowerCase(Locale.ROOT);

@@ -295,7 +295,7 @@ class SeoTest {
         when(posts.getByHtmlUrl(url)).thenReturn(Optional.of(post));
         String html=mvc.perform(get("/blog/{url}",url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(html.contains("href=\"/?usluga="+key+"#Kontakt\""));
-        assertTrue(html.contains("Kanapa <strong>od 120 zł</strong>") && html.contains("dojazd gratis"),html);
+        assertTrue(html.contains("Kanapa <strong>od 120 zł</strong>") && html.contains("dojazd we Wrocławiu gratis"),html);
         assertTrue(html.contains("href=\"/blog/inny\"") && !html.contains("href=\"/blog/"+url+"\""),html);
         assertEquals("2026-01-02",graph(html).get(0).get("datePublished").asText());
     }
@@ -309,6 +309,46 @@ class SeoTest {
     @Test void addressOfAWithdrawnPageLeadsBackToFurniture() throws Exception {
         for (String slug : List.of("pranie-kanapy-i-naroznika-wroclaw","pranie-materacy-wroclaw"))
             mvc.perform(get("/wroclaw/"+slug)).andExpect(status().isFound()).andExpect(header().string("Location",FURNITURE));
+        mvc.perform(get("/wroclaw/mobilne-mycie-samochodu-wroclaw")).andExpect(status().isFound()).andExpect(header().string("Location","/wroclaw/pranie-tapicerki-samochodowej-wroclaw"));
+        mvc.perform(get("/wroclaw/pranie-tapicerki-okolice-wroclawia")).andExpect(status().isFound()).andExpect(header().string("Location","/wroclaw/pranie-tapicerki-dzielnice-wroclawia"));
+    }
+
+    /** Menu, karta i stopka prowadzą do nowych stron dopiero, gdy ich treść jest w bazie. */
+    @Test void carWashAndSuburbsAppearWithTheirPages() throws Exception {
+        when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
+        when(repository.findAll(org.mockito.ArgumentMatchers.any(Pageable.class))).thenReturn(Page.empty());
+        String wash="href=\"/wroclaw/mobilne-mycie-samochodu-wroclaw\"", around="href=\"/wroclaw/pranie-tapicerki-okolice-wroclawia\"";
+        String before=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(!before.contains(wash) && !before.contains(around),before);
+        assertTrue(before.contains("https://wa.me/48696857244") && before.contains("polis"));
+        for(String slug:List.of("mobilne-mycie-samochodu-wroclaw","pranie-tapicerki-okolice-wroclawia")){
+            when(pages.exists(slug)).thenReturn(true);
+            var page=page(slug,slug.startsWith("mobilne") ? "Mobilna myjnia samochodowa Wrocław | NCLEAN" : "Pranie tapicerki Smolec | NCLEAN");
+            page.setPageBody(java.nio.file.Files.readString(java.nio.file.Path.of("content/"+slug+".html")));
+            when(pages.getAdditionalPageByDocumentUrl(slug)).thenReturn(page);
+        }
+        String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertTrue(home.contains(wash) && home.contains(around),home);
+        assertTrue(home.contains("<option value=\"Mobilne mycie samochodu\"") || home.contains("Mobilne mycie samochodu"));
+
+        String car=mvc.perform(get("/wroclaw/mobilne-mycie-samochodu-wroclaw")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(car.contains("/?usluga=mycie#Kontakt"),car);
+        assertEquals("Service",graph(car).get(0).get("@type").asText());
+        // Bez ceny w treści nie ma też ceny dla wyszukiwarki.
+        assertFalse(graph(car).get(0).has("hasOfferCatalog"),car);
+        String suburbs=mvc.perform(get("/wroclaw/pranie-tapicerki-okolice-wroclawia")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(suburbs.contains("Sobótka") && suburbs.contains("Koszt dojazdu podajemy"),suburbs);
+    }
+
+    @Test void searchEnginesGetThePricesFromThePageAndTheWholeAreaOfWork() throws Exception {
+        var page=page("pranie-tapicerki-meblowej-wroclaw","Meble | NCLEAN");
+        page.setPageBody(java.nio.file.Files.readString(java.nio.file.Path.of("content/pranie-tapicerki-meblowej-wroclaw.html")));
+        when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(page);
+        var service=graph(mvc.perform(get(FURNITURE)).andReturn().getResponse().getContentAsString()).get(0);
+        String offers=service.get("hasOfferCatalog").toString();
+        assertTrue(offers.contains("Narożnik 3-osobowy") && offers.contains("\"minPrice\":250") && !offers.contains("Impregnacja"),offers);
+        String business=ServicePages.business();
+        assertTrue(business.contains("Sobótka") && business.contains("Kobierzyce") && business.contains("BLIK"),business);
     }
 
     static String card(String name,String note,String badge) {
@@ -340,11 +380,11 @@ class SeoTest {
         assertTrue(html.contains(">Ochrona</h3>") && !html.contains("data-nazwa=\"Ochrona\""));
         assertTrue(html.indexOf("data-usluga=\"Pranie tapicerki meblowej\"")<html.indexOf("data-usluga=\"Pranie dywanów i wykładzin\""));
         assertTrue(html.contains("<link rel=\"canonical\" href=\"https://nclean.pl/cennik\""));
-        assertTrue(html.contains("content=\"Cennik NCLEAN: narożnik od 1 160 zł, dywan od 20 zł/m². Wrocław"),html);
+        assertTrue(html.contains("content=\"Cennik NCLEAN: narożnik od 1 160 zł, dywan od 20 zł/m². Minimalne zamówienie 150 zł, dojazd we Wrocławiu gratis."),html);
         assertEquals("Cennik",graph(html).get(0).get("itemListElement").get(1).get("name").asText());
         assertTrue(html.replaceAll("(?s).*<title>(.*?)</title>.*","$1").length()<=65);
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
-        assertTrue(home.contains("dojazd gratis: narożnik od 1 160 zł, dywan od 20 zł/m². Wycena tego samego dnia.") && home.contains("href=\"/cennik\""),home);
+        assertTrue(home.contains("dojazd gratis: narożnik od 1 160 zł, dywan od 20 zł/m². Zamówienia od 150 zł.") && home.contains("href=\"/cennik\""),home);
         // Okno wyceny to kawałek strony, więc nie trafia do Google.
         String window=mvc.perform(get("/cennik").param("okno","1").param("usluga","naroznik")).andExpect(status().isOk())
             .andExpect(header().string("X-Robots-Tag","noindex")).andReturn().getResponse().getContentAsString();

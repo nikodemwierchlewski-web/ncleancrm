@@ -22,7 +22,8 @@ record PickedServices(Map<String,BigDecimal> amounts,List<String> unmatched) {
     }
     static final Map<String,Match> SERVICES=Map.ofEntries(
         entry("Pranie kanapy lub sofy 2/3 osobowej",new Match("Kanapa / sofa",1)),
-        entry("Narożnik mały",new Match("Narożnik",1)),
+        entry("Narożnik 3-osobowy",new Match("Narożnik",1)),
+        entry("Narożnik mały",new Match("Narożnik",1)), // The earlier name of the same item, still in older messages.
         entry("Narożnik duży",new Match("Narożnik duży",1,"Narożnik")),
         entry("Narożnik w kształcie U",new Match("Narożnik w kształcie U",1,"Narożnik")),
         entry("Fotel",new Match("Fotel",1)),
@@ -40,7 +41,8 @@ record PickedServices(Map<String,BigDecimal> amounts,List<String> unmatched) {
         entry("Kompleksowe czyszczenie wnętrza auta",new Match("Całe wnętrze samochodu",1)),
         entry("Pranie dywanu z krótkim włosiem",new Match("Pranie dywanu",1)),
         entry("Pranie wykładziny",new Match("Pranie wykładziny",1)),
-        entry("Polerowanie reflektorów",new Match("Polerowanie pary reflektorów",1)));
+        entry("Polerowanie reflektorów",new Match("Polerowanie pary reflektorów",1)),
+        entry("Mycie samochodu z zewnątrz",new Match("Mycie samochodu z zewnątrz",1)));
 
     /** Website names of one CRM service with their units, so the calendar on nclean.pl can start from the client's list. */
     static Map<String,Integer> siteNames(String service,Set<String> available){

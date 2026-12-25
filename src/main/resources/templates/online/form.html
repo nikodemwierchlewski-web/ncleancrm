@@ -68,17 +68,18 @@
 <p th:if="${noSlots}">Brak wolnych terminów. Zapytaj o inną datę poniżej.</p>
 <!--/* Lista dni działa tylko ze skryptem. Bez niego każdy dzień ma własny nagłówek. */-->
 <label hidden th:if="${!days.empty}">Dzień<select id="day">
-<option th:each="day:${days}" th:value="${day.key}" th:selected="${suggestion != null and day.key == suggestion.toLocalDate()}" th:text="${#pl.day(day.key)+(day.value[0].near ? ' · −'+discount+'%' : '')}"></option>
+<option th:each="day:${days}" th:value="${day.key}" th:selected="${suggestion != null and day.key == suggestion.toLocalDate()}" th:text="${#pl.day(day.key)+(day.value[0].near and (price == null or nearPrice != price) ? ' · −'+discount+'%' : '')}"></option>
 </select></label>
 <div class="slots" th:each="day:${days}" th:attr="data-date=${day.key}"><b th:text="${#pl.day(day.key)}"></b>
-<p class="deal" th:if="${day.value[0].near}" th:text="${'Tego dnia pracujemy w Twojej dzielnicy. Cena niższa o '+discount+'%.'}"></p>
+<p class="deal" th:if="${day.value[0].near}" th:text="${'Tego dnia pracujemy w Twojej dzielnicy. '+(price != null and nearPrice == price ? 'Rabat '+discount+'% działa od zamówień powyżej '+minimum+' zł.' : 'Cena niższa o '+discount+'%.')}"></p>
 <label th:each="s:${day.value}"><input type="radio" name="slot" required th:value="${s.time}" th:disabled="${!s.free}" th:checked="${s.time == suggestion}"><span th:text="${#temporals.format(s.time,'HH:mm')+(s.free?'':' zajęte')}"></span></label>
 </div>
 <label class="ask"><input type="radio" name="slot" value="ask" th:checked="${suggestion == null}" required> Chcę zapytać o inny termin</label>
 </details>
 <p class="price" th:if="${price != null}">
-<span data-cost="near" th:hidden="${near != true}">Cena <strong th:text="${'od '+#pl.zlShort(nearPrice)}">od 108 zł</strong> zamiast <th:block th:text="${#pl.zlShort(price)}">120 zł</th:block>, bo tego dnia pracujemy w Twojej dzielnicy.</span>
-<span data-cost="usual" th:hidden="${near == true}">Cena <strong th:text="${'od '+#pl.zlShort(price)}">od 120 zł</strong>.</span>
+<span data-cost="near" th:hidden="${near != true}">Cena <strong th:text="${'od '+#pl.zlShort(nearPrice)}">od 225 zł</strong><th:block th:if="${nearPrice != price}" th:text="${' zamiast '+#pl.zlShort(price)+', bo tego dnia pracujemy w Twojej dzielnicy'}"> zamiast 250 zł</th:block>.</span>
+<span data-cost="usual" th:hidden="${near == true}">Cena <strong th:text="${'od '+#pl.zlShort(price)}">od 250 zł</strong>.</span>
+<th:block th:if="${minimum != null}">To minimalne zamówienie, w tej kwocie wyczyścimy coś jeszcze.</th:block>
 Dokładną kwotę podamy po obejrzeniu zdjęcia.</p>
 <h2>Twoje dane</h2>
 <div class="pair"><label>Imię<input name="name" maxlength="120" autocomplete="given-name" th:value="${draft?.name}" required></label>

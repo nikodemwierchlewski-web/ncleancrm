@@ -262,8 +262,12 @@ class DistrictQuotePostgresIT {
             var plain=far.get(far.size()-1);
             for(int again=0;again<2;again++) online.submit(tokens.get(0),"Jan","600000000","Testowa 1",area,service,BigDecimal.ONE,last,new byte[]{1});
             online.submit(tokens.get(1),"Ola","600000001","Testowa 2",area,service,BigDecimal.ONE,plain,new byte[]{1});
-            assertTrue(online.discounted(tokens.get(0)));
+            assertFalse(online.discounted(tokens.get(0)),"100 zł is under the minimum, so the client is not promised a lower price");
             assertFalse(online.discounted(tokens.get(1)));
+            var bigger=UUID.randomUUID();
+            online.submit(bigger,"Ewa","600000002","Testowa 3",area,service,new BigDecimal(2),near.get(0),new byte[]{1});
+            assertTrue(online.discounted(bigger));
+            online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,bigger),true,null,null,null);
             long cheap=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,tokens.get(0));
             long full=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,tokens.get(1));
             assertEquals(new BigDecimal("90.00"),open(cheap).get("amount"));

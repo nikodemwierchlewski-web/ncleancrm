@@ -17,6 +17,16 @@ public record Offer(List<Line> lines) {
     public BigDecimal total(){return lines.stream().map(Line::amount).reduce(BigDecimal.ZERO,BigDecimal::add);}
     /** Percent off when we already work in the customer's district that day. */
     public static final int NEAR_DISCOUNT=10;
+    /** The smallest order in zł, also after the district discount. It stands on the website too. */
+    public static final int MINIMUM=150;
+    /** The amount shown to a client who has not agreed on a price yet. */
+    public static BigDecimal atLeast(BigDecimal amount){return amount.max(BigDecimal.valueOf(MINIMUM).setScale(2));}
+    /** Catalogue prices add up to less than the smallest order. A price agreed by the owner is never questioned. */
+    public boolean belowMinimum(){
+        return total().signum()>0 && total().compareTo(BigDecimal.valueOf(MINIMUM))<0
+            && (discounted() || lines.stream().allMatch(l->l.change().signum()==0));
+    }
+    public BigDecimal missing(){return BigDecimal.valueOf(MINIMUM).subtract(total());}
     private static BigDecimal nearChange(BigDecimal base){
         return base.multiply(BigDecimal.valueOf(NEAR_DISCOUNT)).divide(BigDecimal.valueOf(100),2,RoundingMode.HALF_UP).negate();
     }
@@ -43,7 +53,11 @@ public record Offer(List<Line> lines) {
         return values;
     }
     private static String pl(BigDecimal n){return n.toPlainString().replace('.',',');}
-    public String summary(){
+    public String summary(){return list()+minimum();}
+    private String minimum(){
+        return belowMinimum() ? " Minimalne zamówienie to "+MINIMUM+" zł, więc w tej kwocie wyczyścimy coś jeszcze." : "";
+    }
+    private String list(){
         var text=new StringBuilder("Dzień dobry! Przesyłam wycenę NClean.\n");
         for(var l:lines) text.append("• ").append(l.name()).append(" · ").append(pl(l.quantity().stripTrailingZeros()))
             .append(" ").append(l.unit()).append(" — ").append(pl(l.amount())).append(" zł\n");
@@ -51,7 +65,7 @@ public record Offer(List<Line> lines) {
     }
     /** Text for a quote that got the discount together with the date. */
     public String nearSummary(){
-        return summary()+" To cena z rabatem "+NEAR_DISCOUNT+"%, bo tego dnia pracujemy w Państwa dzielnicy.";
+        return list()+" To cena z rabatem "+NEAR_DISCOUNT+"%, bo tego dnia pracujemy w Państwa dzielnicy."+minimum();
     }
     public String message(){
         return summary()+" Czy akceptują Państwo wycenę? Termin potwierdzimy osobno.";

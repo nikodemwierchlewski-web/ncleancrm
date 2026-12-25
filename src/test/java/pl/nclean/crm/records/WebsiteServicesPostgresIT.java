@@ -10,7 +10,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** V39 adds only what is missing and V41 replaces only example prices. Neither touches prices set by the owner or saved visits. */
+/** V39 and V42 add only what is missing, V41 and V42 replace only untouched prices. Neither touches prices set by the owner or saved visits. */
 class WebsiteServicesPostgresIT {
     private static PostgreSQLContainer<?> pg;
 
@@ -74,7 +74,7 @@ class WebsiteServicesPostgresIT {
 
     /** Clients see both price lists, so the catalogue starts from the prices on the prepared website pages. */
     @Test void examplePricesBecomeTheOnesFromTheWebsite() throws Exception {
-        var db=upgrade("published","40","41",old->{});
+        var db=upgrade("published","40","42",old->{});
         var prices=prices(db);
         var site=new HashMap<String,BigDecimal>();
         for(String page:List.of("pranie-tapicerki-meblowej-wroclaw","pranie-tapicerki-samochodowej-wroclaw","pranie-dywanow-i-wykladzin-wroclaw","Polerowanie-reflektorow-wroclaw")){
@@ -85,12 +85,24 @@ class WebsiteServicesPostgresIT {
                 if(amount.find()) site.putIfAbsent(cards.group(1).strip(),new BigDecimal(amount.group(1)));
             }
         }
-        var pairs=Map.ofEntries(Map.entry("Kanapa / sofa","Pranie kanapy lub sofy 2/3 osobowej"),Map.entry("Narożnik","Narożnik mały"),
+        var pairs=Map.ofEntries(Map.entry("Kanapa / sofa","Pranie kanapy lub sofy 2/3 osobowej"),Map.entry("Narożnik","Narożnik 3-osobowy"),
             Map.entry("Narożnik duży","Narożnik duży"),Map.entry("Narożnik w kształcie U","Narożnik w kształcie U"),Map.entry("Fotel","Fotel"),
             Map.entry("Krzesło tapicerowane","Krzesło tapicerowane"),Map.entry("Materac jednostronnie","Materac jednostronnie / dwustronnie"),
             Map.entry("Fotel samochodowy","Pranie fotela samochodowego"));
         pairs.forEach((service,card)->assertEquals(0,prices.get(service).compareTo(site.getOrDefault(card,BigDecimal.ZERO)),service+": "+prices.get(service)+" i "+site.get(card)));
         assertEquals("150 180",db.queryForObject("SELECT string_agg(minutes::text,' ' ORDER BY price) FROM service_definition WHERE name LIKE 'Narożnik _%'",String.class));
+    }
+
+    @Test void carWashIsQuotedIndividuallyUnlessTheOwnerAlreadyHasOne(){
+        var db=upgrade("wash","41","42",old->{});
+        assertEquals("Mycie samochodów|Mycie samochodu z zewnątrz|0.00|90",db.queryForObject("SELECT c.name||'|'||s.name||'|'||s.price||'|'||s.minutes FROM service_definition s JOIN service_category c ON c.id=s.category_id WHERE s.name LIKE 'Mycie%'",String.class));
+        db=upgrade("washed","41","42",old->{
+            old.update("UPDATE service_definition SET price=280 WHERE name='Narożnik'");
+            old.update("INSERT INTO service_definition(category_id,name,unit,price,minutes,active) SELECT id,'Mycie auta','szt.',99,60,false FROM service_category WHERE name='Tapicerka samochodowa'");
+        });
+        assertEquals(List.of("Mycie auta"),db.queryForList("SELECT name FROM service_definition WHERE name ~* 'myci'",String.class));
+        assertEquals(0,db.queryForObject("SELECT count(*) FROM service_category WHERE name ~* 'myci'",Integer.class));
+        assertEquals(List.of("280.00","300.00","350.00"),db.queryForList("SELECT price::text FROM service_definition WHERE name LIKE 'Narożnik%' ORDER BY price",String.class));
     }
 
     @Test void ownerPricesAndSizesStay(){

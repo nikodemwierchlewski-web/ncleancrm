@@ -10,7 +10,7 @@
       <section class="hero hero--low onDark">
         <div>
           <h1>Cennik prania tapicerki we Wrocławiu</h1>
-          <p class="lead">Dodaj, co mamy wyczyścić, i zostaw numer. Dokładną cenę podamy tego samego dnia. <strong>Dojazd gratis.</strong></p>
+          <p class="lead">Dodaj, co mamy wyczyścić, i zostaw numer. Dokładną cenę podamy tego samego dnia. <strong>Dojazd we Wrocławiu gratis, minimalne zamówienie 150&nbsp;zł.</strong></p>
           <ul class="jumps" th:if="${#lists.size(priceSections) > 1}">
             <li th:each="section : ${priceSections}"><a th:href="${'#cennik-' + section.service().key()}"><i class="i" th:classappend="${section.service().key() == 'meble'} ? 'i-kanapa' : ${'i-' + section.service().key()}"></i>[[${section.service().shortName()}]]</a></li>
           </ul>
@@ -27,17 +27,27 @@
             <h2>Od czego zależy dokładna cena?</h2>
             <p>Od wielkości, materiału, zabrudzenia i plam. Ozonowanie, sprzątanie i zlecenia dla firm wyceniamy osobno. Napisz, czego potrzebujesz.</p>
           </section>
+          <section class="priceBox">
+            <h2>Dojazd, dodatki i płatność</h2>
+            <ul class="terms">
+              <li><strong>Dojazd:</strong> we Wrocławiu gratis, poza miastem koszt podajemy od razu w wycenie.</li>
+              <li><strong>Minimalne zamówienie:</strong> 150 zł.</li>
+              <li><strong>Impregnacja:</strong> +70% ceny prania.</li>
+              <li><strong>Suszenie dmuchawą:</strong> dodatkowo płatne, kwotę podamy w wycenie.</li>
+              <li><strong>Płatność:</strong> BLIK, bez kart. Na życzenie wystawiamy fakturę.</li>
+            </ul>
+          </section>
         </div>
         <section class="pricePanel" id="Kontakt" aria-labelledby="wycena">
           <h2 id="wycena">Poproś o wycenę</h2>
           <p data-pusto>Dodaj rzeczy z cennika albo opisz je w formularzu.</p>
           <ul class="pickedList" data-lista></ul>
-          <p class="sumLine" data-suma hidden><span>Razem</span><output></output><small>Cena orientacyjna, dojazd gratis</small></p>
+          <p class="sumLine" data-suma hidden><span>Razem</span><output></output><small data-uwaga>Cena orientacyjna, dojazd we Wrocławiu gratis</small></p>
           <div th:replace="~{fragments/quote.html :: contact('', true)}"></div>
         </section>
       </div>
       <div class="priceSum" data-suma hidden>
-        <p><output></output><small>Cena orientacyjna, dojazd gratis</small></p>
+        <p><output></output><small data-uwaga>Cena orientacyjna, dojazd we Wrocławiu gratis</small></p>
         <a class="btn" href="#Kontakt">Poproś o wycenę</a>
       </div>
     </main>

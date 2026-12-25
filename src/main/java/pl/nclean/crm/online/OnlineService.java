@@ -242,12 +242,12 @@ public class OnlineService {
         if(near || !extras.isEmpty()) store(id,0,offer);
         return true;
     }
-    /** Whether the request just sent was saved with the lower price. */
+    /** Whether the request just sent got a lower price. An order under the minimum costs the minimum on every day. */
     public boolean discounted(UUID token){
         return !db.queryForList("""
             SELECT 1 FROM online_request q JOIN online_quote_line l ON l.request_id=q.id AND l.revision=0
-            WHERE q.token=? AND l.price<l.base LIMIT 1
-            """,Integer.class,token).isEmpty();
+            WHERE q.token=? GROUP BY q.id HAVING bool_or(l.price<l.base) AND (sum(l.base*l.quantity)>? OR bool_or(l.base=0))
+            """,Integer.class,token,Offer.MINIMUM).isEmpty();
     }
     public int publicOpen(){
         return db.queryForObject("""

@@ -67,6 +67,7 @@ public class HomeController {
         SERVICES.put("fotele", "Pranie foteli i krzeseł");
         SERVICES.put("meble", "Pranie tapicerki meblowej");
         SERVICES.put("auta", "Pranie tapicerki samochodowej");
+        SERVICES.put("mycie", "Mobilne mycie samochodu");
         SERVICES.put("reflektory", "Polerowanie reflektorów");
         SERVICES.put("dywany", "Pranie dywanów i wykładzin");
         SERVICES.put("sprzatanie", "Sprzątanie mieszkań i biur");
@@ -105,7 +106,7 @@ public class HomeController {
         model.addAttribute("priceSections", sections);
         String examples = Quote.examples(sections);
         model.addAttribute("priceDescription", "Cennik NCLEAN" + (examples.isEmpty() ? "" : ": " + examples)
-            + ". Wrocław i okolice, dojazd gratis. Zaznacz, co czyścimy, i poproś o wycenę.");
+            + ". Minimalne zamówienie 150 zł, dojazd we Wrocławiu gratis. Zaznacz, co czyścimy, i poproś o wycenę.");
         model.addAttribute("structuredData", ServicePages.priceListTrail());
         model.addAttribute("shareImage", SitePhotos.share(SitePhotos.home(fileService::has), null, fileService::has));
         model.addAttribute("loggedUser", request.getUserPrincipal());
@@ -140,7 +141,7 @@ public class HomeController {
         model.addAttribute("tiles", Quote.tiles(sections));
         String examples = Quote.examples(sections);
         if (!examples.isEmpty()) model.addAttribute("homeDescription",
-            "Pranie tapicerki samochodowej i meblowej we Wrocławiu, dojazd gratis: " + examples + ". Wycena tego samego dnia.");
+            "Mobilne pranie tapicerki samochodowej i meblowej we Wrocławiu, dojazd gratis: " + examples + ". Zamówienia od 150 zł.");
         model.addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS));
         model.addAttribute("loggedUser", request.getUserPrincipal());
         model.addAttribute("structuredData", ServicePages.business());

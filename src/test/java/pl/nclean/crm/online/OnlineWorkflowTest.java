@@ -214,18 +214,23 @@ class OnlineWorkflowTest {
 
     /** Someone who has just picked an hour in the calendar sees it in one line, with the price of that day. */
     @Test void pickedHourTakesOneLineAndShowsThePriceOfTheDay() throws Exception {
-        when(online.services()).thenReturn(List.of(Map.of("id",1L,"price",new BigDecimal("120.00"),"name","Kanapa","unit","szt","category","Meble")));
+        when(online.services()).thenReturn(List.of(Map.of("id",1L,"price",new BigDecimal("250.00"),"name","Kanapa","unit","szt","category","Meble")));
         when(online.plan(1,BigDecimal.ONE,2)).thenReturn(new OnlineService.Plan(120,List.of(new OnlineService.Slot(time,true,0,true))));
-        when(online.price(1,BigDecimal.ONE,Map.of())).thenReturn(offer("120.00"));
+        when(online.price(1,BigDecimal.ONE,Map.of())).thenReturn(offer("250.00"));
         var form=get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2");
         mvc.perform(form).andExpect(content().string(allOf(not(containsString("class=\"when\"")),containsString("Wybierz godzinę"))));
         mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2").param("preferred",time.toString()))
-            .andExpect(content().string(allOf(containsString("<details class=\"when\">"),containsString(">od 108\u00a0zł</strong> zamiast 120\u00a0zł"),
+            .andExpect(content().string(allOf(containsString("<details class=\"when\">"),containsString(">od 225\u00a0zł</strong> zamiast 250\u00a0zł, bo tego dnia"),not(containsString("minimalne zamówienie")),
                 containsString("data-cost=\"usual\" hidden"),not(containsString("data-cost=\"near\" hidden")))));
         mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2").param("preferred","ask"))
             .andExpect(content().string(allOf(containsString("data-when>Zapytam o inny termin<"),containsString("data-cost=\"near\" hidden"))));
         mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2").param("preferred",time.minusDays(9).toString()))
             .andExpect(content().string(allOf(not(containsString("class=\"when\"")),containsString("jest już niedostępny"))));
+        // An order under the minimum costs the same on every day, so no discount is promised.
+        when(online.price(1,BigDecimal.ONE,Map.of())).thenReturn(offer("120.00"));
+        mvc.perform(get("/rezerwacja").with(user("a").roles("OWNER")).param("service","1").param("area","2").param("preferred",time.toString()))
+            .andExpect(content().string(allOf(containsString(">od 150\u00a0zł</strong>.</span>"),containsString("To minimalne zamówienie"),
+                containsString("działa od zamówień powyżej 150 zł"),not(containsString("zamiast")),not(containsString("Cena niższa")))));
     }
 
     @Test void calendarIsPrivateByDefault() throws Exception {

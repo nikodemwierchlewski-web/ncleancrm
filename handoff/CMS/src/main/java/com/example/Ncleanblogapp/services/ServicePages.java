@@ -11,7 +11,7 @@ import com.example.Ncleanblogapp.models.Post;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-/** Główne strony usług i dane strukturalne dla wyszukiwarek. Bez ocen i cen, bo te zmieniają się w panelu. */
+/** Główne strony usług i dane strukturalne dla wyszukiwarek. Bez ocen, a ceny tylko z cennika zapisanego w panelu. */
 public final class ServicePages {
     public record ServicePage(String key, String slug, String name, String offer) {
         public String path() { return "/wroclaw/" + slug; }
@@ -20,7 +20,7 @@ public final class ServicePages {
         /** Nagłówek w „Jak pracujemy” na stronie głównej. Inne słowa niż na kafelku, bo klienci szukają też tych. */
         public String cleaning() { return CLEANING.get(key); }
     }
-    private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace", "kanapy", "Kanapy i narożniki");
+    private static final Map<String, String> SHORT = Map.of("meble", "Meble", "auta", "Auta", "reflektory", "Reflektory", "dywany", "Dywany", "materac", "Materace", "kanapy", "Kanapy i narożniki", "mycie", "Mycie auta");
     private static final Map<String, String> CLEANING = Map.of("meble", "Pranie kanap, narożników i foteli", "auta", "Czyszczenie samochodu w środku",
         "reflektory", "Regeneracja lamp samochodowych", "dywany", "Czyszczenie dywanów i wykładzin", "materac", "Czyszczenie materacy");
     public record Price(String name, String amount) { }
@@ -32,12 +32,17 @@ public final class ServicePages {
     public static final ServicePage MATTRESSES = new ServicePage("materac", "pranie-materacy-wroclaw", "Pranie materacy", "pranie-materacy");
     /** Część mebli z własną stroną, bo o kanapę i narożnik klienci pytają najczęściej. Zdjęcia i ceny ma wspólne z meblami. */
     public static final ServicePage SOFAS = new ServicePage("kanapy", "pranie-kanapy-i-naroznika-wroclaw", "Pranie kanapy i narożnika", FURNITURE.offer());
+    /** Mycie z zewnątrz bez węża. Nie ma go w usługach z panelu, więc strona główna pokazuje je osobno. */
+    public static final ServicePage WASH = new ServicePage("mycie", "mobilne-mycie-samochodu-wroclaw", "Mobilne mycie samochodu", "mobilne-mycie-samochodu");
     /** Meble przed kanapami: kafelek usługi prowadzi do pierwszej pasującej strony. */
-    private static final List<ServicePage> ALL = List.of(FURNITURE, SOFAS, CARS, HEADLIGHTS, CARPETS, MATTRESSES);
+    private static final List<ServicePage> ALL = List.of(FURNITURE, SOFAS, CARS, WASH, HEADLIGHTS, CARPETS, MATTRESSES);
 
     private static final String SITE = "https://nclean.pl";
     private static final String BUSINESS = SITE + "/#firma";
     public static final String DISTRICTS = "pranie-tapicerki-dzielnice-wroclawia";
+    /** Miejscowości na południowy zachód od miasta, od Smolca po Ślężę. */
+    public static final String SUBURBS = "pranie-tapicerki-okolice-wroclawia";
+    private static final List<String> TOWNS = List.of("Bielany Wrocławskie", "Smolec", "Kąty Wrocławskie", "Kobierzyce", "Sobótka");
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private ServicePages() { }
@@ -72,14 +77,14 @@ public final class ServicePages {
         return null;
     }
 
-    /** Nazwa dzielnicy z tytułu jej strony, np. „Krzyki”. Lista dzielnic i strony usług dają null. */
+    /** Nazwa dzielnicy z tytułu jej strony, np. „Krzyki”. Lista dzielnic, okolice miasta i strony usług dają null. */
     public static String area(NcleanAdditionalPages page) {
-        if (!isDistrict(page.getDocumentUrl()) || DISTRICTS.equals(page.getDocumentUrl())) return null;
+        if (!isDistrict(page.getDocumentUrl()) || DISTRICTS.equals(page.getDocumentUrl()) || SUBURBS.equals(page.getDocumentUrl())) return null;
         String name = shortName(page.getDocumentTitle()).replaceFirst("(?i)^(?:mobilne )?(?:pranie|czyszczenie) tapicerki ", "").replaceFirst("(?i)^wrocław ", "").strip();
         return name.isEmpty() ? null : name;
     }
 
-    /** Strona dzielnicy albo lista dzielnic, a nie strona usługi. */
+    /** Strona dzielnicy, lista dzielnic albo okolice miasta, a nie strona usługi. */
     public static boolean isDistrict(String slug) {
         return slug.startsWith("pranie-tapicerki-") && bySlug(slug) == null;
     }
@@ -105,7 +110,7 @@ public final class ServicePages {
     public record PriceSection(ServicePage service, List<PriceItem> items) { }
 
     /** Kolejność na stronie /cennik. Materace są w cenniku mebli. */
-    public static final List<ServicePage> PRICE_LIST = List.of(FURNITURE, CARS, CARPETS, HEADLIGHTS);
+    public static final List<ServicePage> PRICE_LIST = List.of(FURNITURE, CARS, CARPETS, HEADLIGHTS, WASH);
     private static final String NUMBER = "\\d[\\d ]*(?:,\\d{1,2})?";
     private static final java.util.regex.Pattern AMOUNT = java.util.regex.Pattern.compile("(" + NUMBER + ")(?: ?[–-] ?" + NUMBER + ")? ?zł");
 
@@ -156,11 +161,13 @@ public final class ServicePages {
 
     public static String business() {
         Map<String, Object> data = map("@type", "LocalBusiness", "@id", BUSINESS, "name", "NCLEAN",
-            "description", "Mobilne pranie tapicerki meblowej i samochodowej, dywanów i wykładzin oraz polerowanie reflektorów z dojazdem do klienta.",
+            "description", "Mobilne pranie tapicerki meblowej i samochodowej, dywanów i wykładzin, mycie aut bez wody z węża oraz polerowanie reflektorów. Przyjeżdżamy do klienta z własnym prądem i wodą.",
             "url", SITE + "/", "telephone", "+48696857244", "image", SITE + "/image/logoM.webp");
         data.put("address", map("@type", "PostalAddress", "streetAddress", "Melchiora Wańkowicza 62",
             "postalCode", "54-622", "addressLocality", "Wrocław", "addressCountry", "PL"));
-        data.put("areaServed", map("@type", "City", "name", "Wrocław"));
+        data.put("areaServed", area());
+        data.put("paymentAccepted", "BLIK");
+        data.put("currenciesAccepted", "PLN");
         data.put("openingHoursSpecification", List.of(
             hours(List.of("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"), "20:00"),
             hours(List.of("Sunday"), "17:00")));
@@ -178,10 +185,15 @@ public final class ServicePages {
         path.add(crumb(1, "NCLEAN", SITE + "/"));
         ServicePage service = ALL.stream().filter(s -> s.slug().equals(page.getDocumentUrl())).findFirst().orElse(null);
         if (service != null) {
-            graph.add(map("@type", "Service", "name", service.name() + " Wrocław", "serviceType", service.name(), "url", url,
+            Map<String, Object> data = map("@type", "Service", "name", service.name() + " Wrocław", "serviceType", service.name(), "url", url,
                 "provider", map("@type", "LocalBusiness", "@id", BUSINESS, "name", "NCLEAN", "url", SITE + "/", "telephone", "+48696857244"),
-                "areaServed", map("@type", "City", "name", "Wrocław")));
-        } else if (!DISTRICTS.equals(page.getDocumentUrl())) {
+                "areaServed", area());
+            // Te same kwoty „od”, które klient widzi w cenniku na tej stronie.
+            var offers = priceList(page.getPageBody()).stream().filter(item -> item.from() != null).map(item -> map("@type", "Offer", "name", item.name(),
+                "priceSpecification", map("@type", "UnitPriceSpecification", "minPrice", item.from(), "priceCurrency", "PLN", "unitText", item.unit()))).toList();
+            if (!offers.isEmpty()) data.put("hasOfferCatalog", map("@type", "OfferCatalog", "name", "Cennik: " + service.name(), "itemListElement", offers));
+            graph.add(data);
+        } else if (!DISTRICTS.equals(page.getDocumentUrl()) && !SUBURBS.equals(page.getDocumentUrl())) {
             path.add(crumb(2, "Dzielnice Wrocławia", SITE + "/wroclaw/" + DISTRICTS));
         }
         String name = service != null ? service.name() : page.getDocumentTitle().split(" [–|] ")[0].strip();
@@ -200,6 +212,12 @@ public final class ServicePages {
             article.put("image", SITE + "/images/" + org.springframework.web.util.UriUtils.encodePath(post.getImageFilePath(), java.nio.charset.StandardCharsets.UTF_8));
         return json(List.of(article, map("@type", "BreadcrumbList", "itemListElement", List.of(
             crumb(1, "NCLEAN", SITE + "/"), crumb(2, "Blog", SITE + "/blog"), crumb(3, String.valueOf(post.getTitle()), url)))));
+    }
+
+    private static List<Object> area() {
+        List<Object> places = new ArrayList<>(List.of(map("@type", "City", "name", "Wrocław")));
+        for (String town : TOWNS) places.add(map("@type", "Place", "name", town));
+        return places;
     }
 
     private static Map<String, Object> hours(List<String> days, String closes) {

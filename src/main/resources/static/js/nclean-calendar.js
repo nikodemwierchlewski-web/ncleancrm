@@ -23,7 +23,7 @@
         .some(name=>name && (' '+key+' ').includes(' '+name+' ')));
       if(automatic)area.value='';
       automatic=false;
-      note.textContent=key?'Wybierz dzielnicę ręcznie lub doprecyzuj nazwę osiedla.':'';
+      note.textContent=key?'Wybierz dzielnicę ręcznie lub doprecyzuj nazwę osiedla. Mieszkasz pod Wrocławiem? Poproś o wycenę, dojeżdżamy też tam.':'';
       if(matches.length===1){
         const option=matches[0];
         if(!area.value){
@@ -51,7 +51,7 @@
     section.setAttribute('aria-labelledby','nc-heading');
     section.innerHTML=`
     <h2 id="nc-heading">Wolne terminy we Wrocławiu</h2>
-    <p>Dojazd jest zawsze gratis. A gdy danego dnia i tak pracujemy w Twojej dzielnicy, <strong>za usługę płacisz 10% mniej</strong>.</p>
+    <p>Dojazd we Wrocławiu jest gratis. A gdy danego dnia i tak pracujemy w Twojej dzielnicy, <strong>za usługę płacisz 10% mniej</strong>.</p>
     <a href="${booking}" data-load>Pokaż wolne godziny</a>
     <p><a href="#Kontakt">Poproś o wycenę przez formularz kontaktowy</a></p>`;
     hero.after(section);
@@ -131,7 +131,7 @@
   const percent=()=>catalog.discount+'%';
   const zl=cents=>(cents/100).toLocaleString('pl-PL',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2})+'\u00a0zł';
   const priced=item=>item.label+(item.price>0?' · od '+zl(Math.round(item.price*100))+(item.unit==='m²'?'/m²':''):'');
-  /** Ceny „od” z cennika. Usługa bez ceny jest wyceniana osobno, więc wtedy nie ma sumy. */
+  /** Ceny „od” z cennika, nie niższe niż minimalne zamówienie. Usługa bez ceny jest wyceniana osobno, więc wtedy nie ma sumy. */
   function cost(){
     let usual=0,lower=0;
     for(const item of catalog.services){
@@ -142,7 +142,8 @@
       usual+=Math.round(unit*amount);
       lower+=Math.round((unit-Math.round(unit*catalog.discount/100))*amount);
     }
-    return usual?{usual,lower}:null;
+    const least=(catalog.minimum||0)*100;
+    return usual?{usual:Math.max(usual,least),lower:Math.max(lower,least),small:usual<least}:null;
   }
   function drawPrice(){
     const line=one('[data-price]'),sum=service.value?cost():null,day=catalog.days.find(row=>row.date===chosen);
@@ -150,7 +151,7 @@
     if(!sum)return;
     const deal=day && near(day),amount=document.createElement('strong');
     amount.textContent='od '+zl(deal?sum.lower:sum.usual);
-    line.replaceChildren('Cena ',amount,deal?' zamiast '+zl(sum.usual):'','. Dokładną kwotę podamy po obejrzeniu zdjęcia.');
+    line.replaceChildren('Cena ',amount,deal && sum.lower<sum.usual?' zamiast '+zl(sum.usual):'',sum.small?'. To minimalne zamówienie, w tej kwocie wyczyścimy coś jeszcze.':'','. Dokładną kwotę podamy po obejrzeniu zdjęcia.'.slice(sum.small?1:0));
   }
 
   function drawDays(){
@@ -213,7 +214,8 @@
     one('[data-title]').textContent=day?name(day.date,DAY):'Brak wolnych godzin';
     const deal=one('[data-deal]');
     deal.hidden=!day || !near(day);
-    deal.textContent=deal.hidden?'':'Tego dnia pracujemy w Twojej dzielnicy. Płacisz '+percent()+' mniej.';
+    const sum=service.value?cost():null;
+    deal.textContent=deal.hidden?'':'Tego dnia pracujemy w Twojej dzielnicy. '+(sum && sum.lower===sum.usual?'Rabat '+percent()+' działa od zamówień powyżej '+catalog.minimum+' zł.':'Płacisz '+percent()+' mniej.');
     times.replaceChildren();
     const list=day?hours(day):[];
     if(hour && !list.includes(hour)){

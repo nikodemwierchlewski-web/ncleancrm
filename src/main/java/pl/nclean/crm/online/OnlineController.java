@@ -52,7 +52,7 @@ public class OnlineController {
                 (BigDecimal)s.get("price"),PickedServices.siteNames((String)s.get("name"),names))).toList();
             var areas=WroclawAreas.options(calendar.districts());
             return response.body(Map.of("services",services,"areas",areas,"days",online.overview(),
-                "discount",Offer.NEAR_DISCOUNT,"demo",!publicForm));
+                "discount",Offer.NEAR_DISCOUNT,"minimum",Offer.MINIMUM,"demo",!publicForm));
         }
         try{
             if(service==null || area==null || qty.precision()>6 || qty.scale()<0)
@@ -93,8 +93,9 @@ public class OnlineController {
                 var price=online.price(service,qty,extras);
                 // Without a price in the catalogue the service is quoted individually.
                 if(price.lines().stream().allMatch(l->l.base().signum()>0)){
-                    m.addAttribute("price",price.total());
-                    m.addAttribute("nearPrice",price.nearby().total());
+                    m.addAttribute("price",Offer.atLeast(price.total()));
+                    m.addAttribute("nearPrice",Offer.atLeast(price.nearby().total()));
+                    if(price.belowMinimum()) m.addAttribute("minimum",Offer.MINIMUM);
                 }
                 var days=new LinkedHashMap<LocalDate,List<OnlineService.Slot>>();
                 for(var slot:plan.slots()) days.computeIfAbsent(slot.time().toLocalDate(),k->new ArrayList<>()).add(slot);
@@ -297,6 +298,7 @@ public class OnlineController {
         m.addAttribute("routing",routing);
         m.addAttribute("pairs",online.pairs(routing));
         m.addAttribute("nearDiscount",Offer.NEAR_DISCOUNT);
+        m.addAttribute("minimumOrder",Offer.MINIMUM);
         m.addAttribute("requests",inbox.requests());
         m.addAttribute("hours",inbox.hours());
         m.addAttribute("nothingFree",inbox.hours().stream().anyMatch(OnlineService.Hours::enabled) && online.firstFree().isEmpty());

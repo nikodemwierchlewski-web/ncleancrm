@@ -37,9 +37,10 @@ public final class Quote {
         add(OTHERS, "fotele", null, ServicePages.FURNITURE, "", "^fotel|krzes");
         // Strona kanap i narożników: klient sam wybiera, co ma, więc nic nie jest zaznaczone z góry.
         add(OTHERS, "kanapy", null, ServicePages.FURNITURE, "", "kanap|sof|narożnik");
+        add(OTHERS, "mycie", null, ServicePages.WASH, "", "^mycie samochodu");
         add(OTHERS, "meble", null, ServicePages.FURNITURE, "", "kanap|sof|narożnik|^fotel|materac");
     }
-    private static final Pattern POPULAR = pattern("kanap|sof|narożnik (?:mały|duży)|^fotel$|materac|komplet tapicerki|^polerowanie");
+    private static final Pattern POPULAR = pattern("kanap|sof|narożnik (?:3|duży)|^fotel$|materac|komplet tapicerki|^polerowanie");
 
     private Quote() { }
 
@@ -60,7 +61,7 @@ public final class Quote {
         return tiles;
     }
 
-    /** Trzy ceny do opisu w Google, np. „kanapa od 120 zł, tapicerka auta od 200 zł, narożnik od 120 zł”. */
+    /** Trzy ceny do opisu w Google, np. „kanapa od 120 zł, tapicerka auta od 200 zł, narożnik od 250 zł”. */
     public static String examples(List<PriceSection> sections) {
         return tiles(sections).stream().filter(tile -> tile.amount() != null).limit(3)
             .map(tile -> tile.name().toLowerCase(java.util.Locale.ROOT) + " " + tile.amount()).collect(java.util.stream.Collectors.joining(", "));
@@ -79,7 +80,7 @@ public final class Quote {
         }
         // Usługa, o którą chodzi, na początku pozostałych.
         if (thing != null) rest.sort(Comparator.comparing(section -> section.service() != thing.service()));
-        return new Window(first, thing != null && first.size() == 1 && first.get(0).item().from() != null, rest, first.isEmpty());
+        return new Window(first, thing != null && first.size() == 1, rest, first.isEmpty());
     }
 
     private static List<Row> rows(List<PriceSection> sections, ServicePage service, Pattern names) {

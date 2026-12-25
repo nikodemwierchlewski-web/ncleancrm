@@ -22,10 +22,10 @@ public class FooterLinksAdvice {
     @Value("${nclean.crm.calendar:false}")
     private boolean calendarEnabled;
 
-    /** Linki w stopce oraz do stron kanap, dywanów i materacy, które istnieją dopiero po wgraniu ich treści. */
+    /** Linki w stopce oraz do stron kanap, dywanów, materacy, mycia aut i okolic miasta, które istnieją dopiero po wgraniu ich treści. */
     @ModelAttribute
     public void links(HttpServletRequest request, Model model) {
-        boolean sofas = false, carpets = false, mattresses = false;
+        boolean sofas = false, carpets = false, mattresses = false, wash = false, suburbs = false;
         List<NcleanAdditionalPagesDto> footer = List.of();
         Object error = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         // Strona z błędem 500 nie pyta bazy, bo właśnie baza mogła zawieść.
@@ -34,12 +34,15 @@ public class FooterLinksAdvice {
                 sofas = ncleanAdditionalPagesService.exists(ServicePages.SOFAS.slug());
                 carpets = ncleanAdditionalPagesService.exists(ServicePages.CARPETS.slug());
                 mattresses = ncleanAdditionalPagesService.exists(ServicePages.MATTRESSES.slug());
+                wash = ncleanAdditionalPagesService.exists(ServicePages.WASH.slug());
+                suburbs = ncleanAdditionalPagesService.exists(ServicePages.SUBURBS);
                 footer = ncleanAdditionalPagesService.getPagesForFooter();
             } catch (RuntimeException databaseDown) {
                 // „Nie ma takiej strony” ma własny wygląd i telefon także bez bazy.
                 if (error == null) throw databaseDown;
             }
         }
-        model.addAttribute("calendarEnabled", calendarEnabled).addAttribute("sofasPage", sofas).addAttribute("carpetsPage", carpets).addAttribute("mattressesPage", mattresses).addAttribute("footerLinks", footer);
+        model.addAttribute("calendarEnabled", calendarEnabled).addAttribute("sofasPage", sofas).addAttribute("carpetsPage", carpets).addAttribute("mattressesPage", mattresses)
+            .addAttribute("washPage", wash).addAttribute("suburbsPage", suburbs).addAttribute("footerLinks", footer);
     }
 }

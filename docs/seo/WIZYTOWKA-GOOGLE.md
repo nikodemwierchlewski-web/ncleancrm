@@ -9,15 +9,17 @@ Profil w Google i Mapach działa niezależnie od strony, więc te zmiany możesz
 - **Udogodnienia.** Na profilu są „pętla indukcyjna” i „toaleta dla osób na wózkach”. Pracujesz u klienta, więc jeśli to nieprawda, odznacz je.
 - **Adres firmy.** Google każe ukryć adres, pod który klienci nie przyjeżdżają, i podać sam obszar działania. Jeśli nikt nie przyjeżdża na Wańkowicza, wyłącz pokazywanie adresu i wpisz Wrocław oraz okoliczne gminy, do których naprawdę jeździsz.
 - **Nazwa.** Google dopuszcza tylko prawdziwą nazwę firmy, a za dopisane usługi lub miasto może zawiesić profil. Nie dodawaj do niej „Wrocław”. Jeśli na fakturach i samochodzie masz samo NCLEAN, bezpieczniej usunąć też „mobilne pranie tapicerki”.
-- **Kategorie.** Główna zostaje. Dodatkowe wybierz z listy po wpisaniu „dywan”, „samochod” i „sprzątanie”, tylko te, które robisz.
+- **Obszar działania.** Wpisz: Wrocław, Smolec, Kąty Wrocławskie, Bielany Wrocławskie, Kobierzyce, Sobótka. To te same miejsca, które są na nowej stronie.
+- **Kategorie.** Główna zostaje. Dodatkowe wybierz z listy po wpisaniu „dywan”, „samochod”, „myjnia” i „sprzątanie”, tylko te, które robisz.
+- **Płatności.** Zaznacz płatność telefonem lub mobilną tylko wtedy, gdy na liście jest BLIK. Kart nie zaznaczaj.
 
 ## 2. Opis firmy
 
 Bez linków, których Google zabrania, i bez cen, których w opisie nie zaleca. Mieści się w limicie 750 znaków.
 
 ```text
-NCLEAN to mobilne pranie tapicerki we Wrocławiu i okolicach. Przyjeżdżamy do domu, biura lub pod blok i pierzemy na miejscu kanapy, narożniki, fotele, krzesła, materace, dywany i wykładziny. Czyścimy też wnętrza samochodów, także ciężarowych, polerujemy reflektory i ozonujemy mieszkania oraz auta.
-Najpierw oglądamy materiał i plamy, potem dobieramy metodę. Mówimy wprost, gdy plamy nie da się usunąć całkowicie. Przy meblach i dywanach potrzebujemy tylko prądu i ciepłej wody. Do aut i reflektorów przyjeżdżamy z własnym prądem i wodą.
+NCLEAN to w pełni mobilne pranie tapicerki we Wrocławiu i okolicach, od Muchoboru po Ślężę. Przyjeżdżamy z własnym prądem i wodą. Na miejscu pierzemy kanapy, narożniki, fotele, krzesła, materace, dywany i wykładziny. Czyścimy wnętrza samochodów, myjemy auta z zewnątrz bez węża i bez spłukiwania, polerujemy reflektory i ozonujemy.
+Najpierw oglądamy materiał i plamy, potem dobieramy metodę. Mówimy wprost, gdy plamy nie da się usunąć całkowicie. Mamy polisę OC, wystawiamy faktury.
 Pracujemy dla osób prywatnych i firm: biur, przedszkoli i flot. Wyślij zdjęcie mebla lub auta, a podamy orientacyjną cenę i najbliższy termin.
 ```
 
@@ -28,13 +30,13 @@ Pracujemy dla osób prywatnych i firm: biur, przedszkoli i flot. Wyślij zdjęci
 **Pranie kanapy lub sofy** · od 120 zł
 
 ```text
-Pranie ekstrakcyjne u Ciebie w domu. Trwa 1–2 godziny, kanapa schnie zwykle 6–12 godzin. Potrzebujemy tylko prądu i ciepłej wody. Najpierw sprawdzamy materiał i plamy, potem dobieramy metodę.
+Pranie ekstrakcyjne u Ciebie w domu. Trwa 1–2 godziny, kanapa schnie zwykle 6–12 godzin. Wystarczy gniazdko i ciepła woda, a gdy ich nie ma, przywozimy własne. Najpierw sprawdzamy materiał i plamy, potem dobieramy metodę.
 ```
 
-**Pranie narożnika** · od 120 zł
+**Pranie narożnika** · od 250 zł
 
 ```text
-Mały narożnik (suma boków do 4,5 m), duży albo w kształcie U. Cena zależy od wielkości. Pranie trwa 2–3 godziny, schnięcie 8–24 godziny. Niczego nie trzeba wynosić.
+Standardowy 3-osobowy (suma boków do 4,5 m) od 250 zł, duży od 300 zł, w kształcie U od 350 zł. Pranie trwa 2–3 godziny, schnięcie 8–24 godziny. Niczego nie trzeba wynosić.
 ```
 
 **Pranie fotela** · od 70 zł
@@ -97,6 +99,18 @@ Kabiny samochodów ciężarowych z dojazdem. Dokładną cenę ustalamy indywidua
 Para zmatowiałych lub pożółkłych lamp. Trwa około 1–2 godzin, pod domem, firmą lub na parkingu, bez prądu i wody. Umawiamy się na dzień bez opadów.
 ```
 
+**Mobilne mycie samochodu** · bez ceny
+
+```text
+Mycie auta z zewnątrz tam, gdzie stoi: pod domem, blokiem lub firmą. Metoda No Rinse, około 10 litrów wody, bez węża i bez spłukiwania. Prądu i kranu nie potrzebujemy. Cenę podajemy po zdjęciu.
+```
+
+**Impregnacja tapicerki** · bez ceny
+
+```text
+Po praniu mebla lub fotela w aucie. Kosztuje 70% ceny prania. Rozlany napój wolniej wsiąka w tkaninę.
+```
+
 **Pranie wózka, gondoli lub fotelika** · od 50 zł
 
 ```text
@@ -122,13 +136,25 @@ Jeden wpis co dwa tygodnie wystarczy. Dodaj własne zdjęcie i przycisk. Numeru 
 **Po świętach**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/pranie-tapicerki-meblowej-wroclaw?utm_source=google&utm_medium=mapy`. Po publikacji nowej strony wpisz tu `https://nclean.pl/wroclaw/pranie-kanapy-i-naroznika-wroclaw?utm_source=google&utm_medium=mapy`.
 
 ```text
-Barszcz albo wino na kanapie? Nie trzyj plamy. Odsącz ją papierowym ręcznikiem i wyślij nam zdjęcie. Sprawdzimy materiał, podamy orientacyjną cenę i najbliższy termin. Pierzemy na miejscu we Wrocławiu i okolicach, dojazd gratis.
+Barszcz albo wino na kanapie? Nie trzyj plamy. Odsącz ją papierowym ręcznikiem i wyślij nam zdjęcie. Sprawdzimy materiał, podamy orientacyjną cenę i najbliższy termin. Pierzemy na miejscu, dojazd we Wrocławiu gratis.
 ```
 
 **Auto pod blokiem**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/pranie-tapicerki-samochodowej-wroclaw?utm_source=google&utm_medium=mapy`
 
 ```text
 Fotele, tylną kanapę, podłogę i dywaniki wypierzemy pod Twoim domem albo na firmowym parkingu. Nie potrzebujemy prądu ani wody. Nie każdą plamę da się usunąć całkowicie i mówimy o tym wprost. Wyślij zdjęcia wnętrza, a podamy orientacyjną cenę.
+```
+
+**Mycie auta z dojazdem**, po publikacji nowej strony, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/mobilne-mycie-samochodu-wroclaw?utm_source=google&utm_medium=mapy`. Dodaj własne zdjęcie z mycia.
+
+```text
+Nie jedziesz na myjnię, to myjnia przyjeżdża do Ciebie. Myjemy auto z zewnątrz pod blokiem albo na parkingu firmy, bez węża, na około 10 litrach wody. Przy okazji wypierzemy tapicerkę i wypolerujemy reflektory.
+```
+
+**Pod Wrocławiem**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/pranie-tapicerki-okolice-wroclawia?utm_source=google&utm_medium=mapy`, też po publikacji.
+
+```text
+Smolec, Kąty Wrocławskie, Kobierzyce, Sobótka? Przyjedziemy z całym sprzętem, prądem i wodą. Narożnik w salonie i auto na podjeździe zrobimy podczas jednej wizyty. Koszt dojazdu podajemy od razu w wycenie.
 ```
 
 **Reflektory**, przycisk „Więcej informacji”: `https://nclean.pl/wroclaw/Polerowanie-reflektorow-wroclaw?utm_source=google&utm_medium=mapy`

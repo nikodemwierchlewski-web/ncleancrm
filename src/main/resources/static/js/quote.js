@@ -113,6 +113,10 @@ for(const panel of document.querySelectorAll('[data-proposal]')){
       const [full,lower]=amounts(),write=(words,sum)=>words.replace(/\d+,\d\d zł/g,sum);
       summary=write(summary,near?lower:full);
       plain=write(plain,full);
+      // A price typed by the owner is the agreed one, so the reminder about the smallest order goes away.
+      const agreed=price.value!==price.defaultValue,note=panel.closest('.saved-offer')?.querySelector('[data-minimum]');
+      if(agreed)[summary,plain]=[summary,plain].map(words=>words.replace(/ Minimalne zamówienie to [^.]*\./,''));
+      if(note)note.hidden=agreed;
       const row=discount?.closest('label');
       if(row)row.querySelector('[data-near-amount]').textContent=lower.replace(' ','\u00a0');
       if(row)row.querySelector('[data-full-amount]').textContent=full.replace(' ','\u00a0');

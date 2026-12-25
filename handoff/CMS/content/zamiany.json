@@ -385,7 +385,7 @@
     ],
     [
      "Zadzwoń — prawdopodobnie i tak dojedziemy. NCLEAN działa mobilnie na terenie całego Wrocławia i okolic, a lista dzielnic może być dalej rozwijana.",
-     "Zadzwoń, prawdopodobnie i tak dojedziemy. Działamy w całym Wrocławiu i okolicach."
+     "Zadzwoń, prawdopodobnie i tak dojedziemy. Działamy w całym Wrocławiu i okolicach. Mieszkasz pod miastem? Zobacz <a href=\"/wroclaw/pranie-tapicerki-okolice-wroclawia\">Smolec, Kobierzyce, Sobótkę i okolice</a>."
     ],
     [
      "Jeśli Twojej lokalizacji nie ma jeszcze na stronie, skontaktuj się z nami",
@@ -402,6 +402,10 @@
     [
      "<a style=\"color: #1a7f3c !important; font-weight: 900 !important;\" href",
      "<a style=\"color: #1a7f3c !important; font-weight: 900 !important; display: inline-block; padding: 0.6rem 0.2rem;\" href"
+    ],
+    [
+     "Szczegóły techniczne ustalamy przy umawianiu terminu. W przypadku tapicerki meblowej najczęściej pracujemy w mieszkaniu lub domu, a przy aucie dobieramy warunki do konkretnej lokalizacji.",
+     "Do auta nie: prąd i wodę mamy własne, więc wypierzemy tapicerkę także na parkingu. W mieszkaniu lub domu do tapicerki meblowej wystarczy gniazdko i ciepła woda, a gdy ich nie ma, też przywozimy swoje."
     ]
    ]
   },
@@ -534,7 +538,7 @@
     ],
     [
      "Tak, jeśli jest miejsce do bezpiecznej pracy przy aucie. Wcześniej ustalamy, gdzie stoi samochód i jaki zakres czyszczenia ma zostać wykonany.",
-     "Tak. Prosimy tylko o miejsce na otwarte drzwi i o gniazdko, na przykład z garażu, piwnicy albo mieszkania na parterze."
+     "Tak. Prosimy tylko o miejsce na otwarte drzwi. Gniazdka i kranu nie szukamy, bo prąd i wodę mamy własne."
     ],
     [
      "W wielu przypadkach tak, szczególnie jeśli źródło zapachu znajduje się w tkaninie. Efekt zależy od rodzaju materiału, czasu zalegania zabrudzenia i wcześniejszych prób czyszczenia.",
@@ -637,7 +641,7 @@
    "photos": {
     "place": "Jagodno",
     "title": "Pranie tapicerki na Jagodnie: kanapa, narożnik i auto",
-    "text": "Szara kanapa z weluru, pikowane siedzisko narożnika i jasne wnętrze BMW po czyszczeniu. Na Jagodnie auto często stoi w hali garażowej, więc wcześniej pytamy o szlaban, wysokość wjazdu i gniazdko.",
+    "text": "Szara kanapa z weluru, pikowane siedzisko narożnika i jasne wnętrze BMW po czyszczeniu. Na Jagodnie auto często stoi w hali garażowej, więc wcześniej pytamy o szlaban i wysokość wjazdu. Prąd i wodę przywozimy.",
     "files": [
      [
       "pranie-tapicerki-jagodno-szara-kanapa.jpg",
@@ -811,7 +815,7 @@
     ],
     [
      "Tak, jeśli miejsce pozwala bezpiecznie wykonać usługę. Tapicerkę samochodową możemy czyścić pod blokiem, firmą, garażem albo na parkingu.",
-     "Tak. Potrzebujemy miejsca obok auta i gniazdka w zasięgu przedłużacza, na przykład z piwnicy, garażu albo lokalu."
+     "Tak. Potrzebujemy tylko miejsca obok auta. Przedłużacza z okna nie trzeba, bo prąd i wodę mamy ze sobą."
     ],
     [
      "Zazwyczaj kilka godzin. Czas schnięcia zależy od rodzaju materiału, temperatury, wentylacji w mieszkaniu i stopnia zabrudzenia tapicerki.",
@@ -944,7 +948,7 @@
     ],
     [
      "Tak, jeśli jest miejsce do bezpiecznej pracy przy aucie. Wcześniej ustalamy, gdzie stoi samochód i jaki zakres czyszczenia ma zostać wykonany.",
-     "Tak. Parkingi na Kozanowie bywają pełne, więc wcześniej umawiamy miejsce postoju. Potrzebujemy dojścia z obu stron auta i prądu."
+     "Tak. Parkingi na Kozanowie bywają pełne, więc wcześniej umawiamy miejsce postoju. Potrzebujemy dojścia z obu stron auta. Prąd i wodę mamy swoje."
     ],
     [
      "Kanapa używana codziennie szybko łapie przyciemnienia, zapachy i ślady po jedzeniu. Czyścimy ją na miejscu, bez wynoszenia.",
@@ -962,7 +966,7 @@
    "photos": {
     "place": "Kozanów",
     "title": "Pranie tapicerki na Kozanowie: auto pod blokiem i krzesła z jadalni",
-    "text": "To samo auto: najpierw piach na podłodze i przyszarzały fotel, potem czysta wykładzina i jasna tkanina. Wystarczy miejsce na parkingu i prąd. Krzesła z jadalni pierzemy całym kompletem, żeby miały jeden odcień.",
+    "text": "To samo auto: najpierw piach na podłodze i przyszarzały fotel, potem czysta wykładzina i jasna tkanina. Wystarczy miejsce na parkingu, bo prąd i wodę mamy swoje. Krzesła z jadalni pierzemy całym kompletem, żeby miały jeden odcień.",
     "files": [
      [
       "pranie-tapicerki-kozanow-fotel-kierowcy-przed.webp",
@@ -1132,7 +1136,7 @@
     ],
     [
      "Tak. Kanapy, narożniki i fotele czyścimy na miejscu. Wystarczy zapewnić dostęp do mebla i zabrać drobne rzeczy z jego okolicy.",
-     "Tak, dlatego w zachodniej części Wrocławia mobilna usługa jest po prostu wygodniejsza. Nie trzeba organizować przewożenia mebla ani tracić czasu na dojazd. Zdejmij z kanapy poduszki i drobne rzeczy, a nam zapewnij dostęp do prądu i miejsce do parkowania."
+     "Tak, dlatego w zachodniej części Wrocławia mobilna usługa jest po prostu wygodniejsza. Nie trzeba organizować przewożenia mebla ani tracić czasu na dojazd. Zdejmij z kanapy poduszki i drobne rzeczy, a nam wskaż gniazdko i miejsce do parkowania. Do auta nie potrzebujemy nawet gniazdka."
     ],
     [
      "Najczęściej kilka godzin. Czas schnięcia zależy od rodzaju materiału, temperatury, wentylacji i stopnia zabrudzenia. Po usłudze podpowiadamy, jak przyspieszyć schnięcie.",
@@ -1564,7 +1568,7 @@
     ],
     [
      "Przy meblach usuń drobne rzeczy z okolicy. Przy aucie opróżnij schowki, bagażnik, kieszenie drzwi i przestrzeń pod fotelami.",
-     "Przestaw lekkie meble, zwiń dywan i zabierz rzeczy z siedzisk. Do auta w garażu potrzebujemy dojścia z obu stron i gniazdka w pobliżu."
+     "Przestaw lekkie meble, zwiń dywan i zabierz rzeczy z siedzisk. Do auta w garażu potrzebujemy tylko dojścia z obu stron."
     ]
    ],
    "photos": {
@@ -1738,7 +1742,7 @@
     ],
     [
      "Tak, jeśli warunki pozwalają bezpiecznie pracować. Możemy czyścić fotele, tylną kanapę, podłogę i tekstylne elementy auta pod domem, przy garażu lub na parkingu.",
-     "Tak. Wystarczy podjazd i gniazdko w garażu. Pierzemy fotele, tylną kanapę, podłogę i bagażnik."
+     "Tak. Wystarczy podjazd, resztę razem z prądem i wodą przywozimy. Pierzemy fotele, tylną kanapę, podłogę i bagażnik."
     ],
     [
      "Sierść, piasek, zapach i ślady jedzenia potrafią wejść głębiej w materiał. Pranie ekstrakcyjne pomaga odświeżyć tkaninę.",
@@ -1960,7 +1964,7 @@
     ],
     [
      "Tak, jeśli jest miejsce do bezpiecznej pracy przy aucie. Wcześniej ustalamy, gdzie stoi samochód i jaki zakres czyszczenia ma zostać wykonany.",
-     "Tak. Podjedziemy pod blok, dom albo firmę. Wystarczy gniazdko w zasięgu przedłużacza i miejsce na otwarte drzwi."
+     "Tak. Podjedziemy pod blok, dom albo firmę. Wystarczy miejsce na otwarte drzwi, bo pracujemy na własnym prądzie i wodzie."
     ],
     [
      "Najlepiej opróżnić schowki, bagażnik, kieszenie drzwi i przestrzeń pod fotelami. Dzięki temu szybciej i dokładniej przechodzimy do właściwego czyszczenia.",
@@ -1999,7 +2003,7 @@
     ],
     [
      "Jak umówić dojazd na Psie Pole?",
-     "Wysyłasz zdjęcie, krótko opisujesz problem, a my ustalamy dzień i miejsce. Ważne jest bezpieczne miejsce obok auta i dostęp do prądu, także w garażu. Do mieszkania sprzęt wnosimy sami, wystarczy podać klatkę i piętro."
+     "Wysyłasz zdjęcie, krótko opisujesz problem, a my ustalamy dzień i miejsce. Ważne jest bezpieczne miejsce obok auta, także w garażu. Prąd i wodę przywozimy. Do mieszkania sprzęt wnosimy sami, wystarczy podać klatkę i piętro."
     ]
    ]
   },

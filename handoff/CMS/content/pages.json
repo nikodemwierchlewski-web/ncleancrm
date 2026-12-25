@@ -2,19 +2,19 @@
   {
     "url": "pranie-tapicerki-meblowej-wroclaw",
     "title": "Pranie tapicerki meblowej Wrocław – czyszczenie kanap i narożników",
-    "description": "Pranie kanap i narożników od 120 zł, foteli od 70 zł, materacy od 80 zł. Wrocław i okolice, darmowy dojazd, bez wynoszenia mebli. Poproś o wycenę."
+    "description": "Pranie kanap od 120 zł, narożników od 250 zł, foteli od 70 zł, materacy od 80 zł. Zamówienia od 150 zł, dojazd we Wrocławiu gratis, bez wynoszenia mebli."
   },
   {
     "url": "pranie-kanapy-i-naroznika-wroclaw",
-    "title": "Pranie kanapy i narożnika Wrocław – czyszczenie sof od 120 zł",
-    "description": "Pranie kanapy, sofy, wersalki i narożnika we Wrocławiu od 120 zł, u Ciebie w domu. Schnięcie zwykle 6–12 godzin, dojazd gratis. Wycena tego samego dnia.",
+    "title": "Pranie kanapy i narożnika Wrocław – czyszczenie sof w domu",
+    "description": "Pranie kanapy, sofy i wersalki od 120 zł, narożnika od 250 zł, u Ciebie w domu we Wrocławiu. Zamówienia od 150 zł, dojazd gratis. Schnie zwykle 6–12 godzin.",
     "new": true,
     "keywords": "pranie kanapy wrocław, pranie narożnika wrocław, pranie sofy wrocław"
   },
   {
     "url": "pranie-tapicerki-samochodowej-wroclaw",
-    "title": "Pranie tapicerki samochodowej Wrocław – czyszczenie wnętrz aut",
-    "description": "Pranie foteli od 50 zł, kompletu od 200 zł, całe wnętrze auta od 300 zł. Wrocław i okolice, dojazd gratis, bez prądu i wody. Poproś o wycenę."
+    "title": "Pranie tapicerki samochodowej Wrocław – bez prądu i wody",
+    "description": "Czyszczenie wnętrz aut u klienta: fotele od 50 zł, komplet od 200 zł, całe wnętrze od 300 zł. Mamy własny prąd i wodę. Zamówienia od 150 zł, dojazd gratis."
   },
   {
     "url": "Polerowanie-reflektorow-wroclaw",
@@ -24,15 +24,29 @@
   {
     "url": "pranie-dywanow-i-wykladzin-wroclaw",
     "title": "Pranie dywanów i wykładzin Wrocław – czyszczenie u klienta",
-    "description": "Pranie dywanów od 20 zł/m² i wykładzin od 15 zł/m² we Wrocławiu, na miejscu u klienta. Dojazd gratis. Podaj wymiary i poproś o wycenę.",
+    "description": "Pranie dywanów od 20 zł/m² i wykładzin od 15 zł/m² we Wrocławiu, na miejscu u klienta. Zamówienia od 150 zł, dojazd gratis. Podaj wymiary i poproś o wycenę.",
     "new": true,
     "keywords": "pranie dywanów wrocław, pranie wykładzin wrocław"
   },
   {
     "url": "pranie-materacy-wroclaw",
-    "title": "Pranie materacy Wrocław – czyszczenie w domu od 80 zł",
-    "description": "Pranie materacy we Wrocławiu od 80 zł, u Ciebie w domu, z jednej lub obu stron. Dojazd gratis. Podaj wymiary i poproś o wycenę.",
+    "title": "Pranie materacy Wrocław – czyszczenie materaca w domu",
+    "description": "Pranie materacy we Wrocławiu od 80 zł, u Ciebie w domu, z jednej lub obu stron. Zamówienia od 150 zł, dojazd gratis. Podaj wymiary i poproś o wycenę.",
     "new": true,
     "keywords": "pranie materacy wrocław, pranie materaca wrocław, czyszczenie materaca wrocław"
+  },
+  {
+    "url": "mobilne-mycie-samochodu-wroclaw",
+    "title": "Mobilna myjnia samochodowa Wrocław – mycie auta z dojazdem",
+    "description": "Mycie auta z zewnątrz pod domem, blokiem lub firmą. Bez węża, bez Twojego prądu i wody: metoda No Rinse i około 10 litrów wody. Dojazd we Wrocławiu gratis.",
+    "new": true,
+    "keywords": "mobilna myjnia wrocław, mobilne mycie samochodu wrocław, mycie auta z dojazdem wrocław"
+  },
+  {
+    "url": "pranie-tapicerki-okolice-wroclawia",
+    "title": "Pranie tapicerki Smolec, Kobierzyce, Sobótka – z dojazdem",
+    "description": "Pranie kanap, narożników i tapicerki w autach pod Wrocławiem: od Smolca i Kątów Wrocławskich po Kobierzyce, Sobótkę i Ślężę. Własny prąd i woda.",
+    "new": true,
+    "keywords": "pranie tapicerki smolec, pranie tapicerki kobierzyce, pranie tapicerki sobótka"
   }
 ]

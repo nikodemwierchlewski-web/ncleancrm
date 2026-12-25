@@ -26,7 +26,8 @@
   <h3>Zapytanie wysłane</h3>
   <p>Odezwiemy się z wyceną tego samego dnia. Zdjęcie pomoże nam podać dokładną cenę.</p>
   <ul>
-    <li><a class="btn" href="sms:+48696857244"><i class="i i-photo"></i>Wyślij zdjęcie SMS-em</a></li>
+    <li><a class="btn" href="https://wa.me/48696857244"><i class="i i-chat"></i>Wyślij zdjęcie na WhatsApp</a></li>
+    <li><a class="btn btn--line" href="sms:+48696857244"><i class="i i-photo"></i>Wyślij zdjęcie SMS-em</a></li>
     <li th:if="${calendarEnabled}"><a class="btn btn--line" th:href="@{'/#nc-termin'}"><i class="i i-calendar"></i>Sprawdź termin</a></li>
     <li><a class="btn btn--line" href="tel:+48696857244"><i class="i i-phone"></i>Zadzwoń: 696 857 244</a></li>
   </ul>
@@ -48,7 +49,7 @@
         <ul><th:block th:each="item : ${section.items()}"><li th:replace="~{fragments/quote.html :: row(${item}, ${section.service().name()}, false)}"></li></th:block></ul>
       </details>
     </details>
-    <p class="sumLine" data-suma hidden><span>Razem</span><output></output><small>Cena orientacyjna, dojazd gratis</small></p>
+    <p class="sumLine" data-suma hidden><span>Razem</span><output></output><small data-uwaga>Cena orientacyjna, dojazd we Wrocławiu gratis</small></p>
   </th:block>
   <div>
     <label th:for="${p + 'telephone'}">Numer telefonu</label>

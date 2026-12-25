@@ -59,12 +59,22 @@ class PageLookTest {
         assertEquals(List.of(),after.select("[class*=nclean]").eachAttr("class"),file.toString());
         for(Element call:after.select(".band--deep, .callout")) {
             assertEquals(1,call.select("a[href^=tel:]").size(),call.outerHtml());
-            assertEquals(1,call.select("a.btn[href=/?usluga=auta#Kontakt], a.btn[href*=usluga]").size(),call.outerHtml());
+            // Okolice Wrocławia obejmują wszystkie usługi, więc ich przycisk nie wybiera żadnej.
+            assertEquals(1,call.select(file.endsWith(ServicePages.SUBURBS+".html") ? "a.btn[href=/#Kontakt]" : "a.btn[href*=usluga]").size(),call.outerHtml());
         }
     }
 
     static String page(String rest) {
         return "<div class=\"nclean-page\"><section class=\"nclean-hero-inner\" style=\"background: #111 !important\"><h1>Pranie</h1><p style=\"color: #ffffff !important\">Wstęp.</p></section>"+rest+"</div>";
+    }
+
+    @Test void serviceWithoutPricesKeepsItsButtonsOnTheFirstScreen() throws Exception {
+        String wash=Files.readString(Path.of("content/mobilne-mycie-samochodu-wroclaw.html"));
+        var look=PageLook.of(wash,"mycie",false,true);
+        assertTrue(look.hero().contains("usluga=mycie") && look.hero().contains("około 10 litrów") && look.hero().contains("Nie jedziesz na myjnię"),look.hero());
+        assertNull(look.lead());
+        // Na stronie osiedla w tym miejscu jest okno wyceny.
+        assertFalse(PageLook.of(wash,"mycie",true,true).hero().contains("usluga=mycie"));
     }
 
     @Test void shortSentenceStaysUnderTheButtonsAndTheLongOneGoesLower() throws Exception {

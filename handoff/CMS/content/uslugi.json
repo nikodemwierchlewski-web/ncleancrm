@@ -11,7 +11,11 @@
    ["Tak, pranie ekstrakcyjne trafia głeboko w tapicerkę, czyszcząc ją, zabijając roztocza bakterie oraz wirusy. Wyciąga również brud i kurz.",
     "Pranie ekstrakcyjne działa głęboko w tapicerce. Wypłukuje i wyciąga z niej brud, kurz, roztocza i resztki chemii."],
    ["Niestety nie możemy gwarantować usunięcia wszystkich plam. Szczególnie uciążliwe są stare plamy, plamy z krwi, plamy powstałe w wyniku zapierania tapicerki. Jednakże w 95% przypadków udaje się usunąć wszystkie.",
-    "Niestety nie możemy gwarantować usunięcia wszystkich plam. Szczególnie uciążliwe są stare plamy, plamy z krwi i plamy po zapieraniu tapicerki. Pokaż nam plamę na zdjęciu, a powiemy, czego się spodziewać."]
+    "Niestety nie możemy gwarantować usunięcia wszystkich plam. Szczególnie uciążliwe są stare plamy, plamy z krwi i plamy po zapieraniu tapicerki. Pokaż nam plamę na zdjęciu, a powiemy, czego się spodziewać."],
+   ["Przyjeżdżamy w umówione miejsce. Poprosimy o dostęp do wody i prądu. Resztą się zajmujemy sami.",
+    "Przyjeżdżamy w umówione miejsce z całym sprzętem i środkami. Resztą zajmujemy się sami."],
+   ["Potrzebujemy tylko dostępu do prądu i ciepłej wody.",
+    "Wystarczy gniazdko i ciepła woda. A gdy ich nie ma, przywozimy własny prąd i wodę."]
   ]
  },
  {
@@ -34,7 +38,9 @@
    ["2. Do każdej usługi podchodzimy indywidualnie i dotrzymamy wszelkich starań by usunąć każde zabrudzenie. Niektóre niestety są tak rozległe, że są trudne w usunięciu. Zdeptane runo dywanów podnosimy specjalnymi szczotkami w naszych sprzętach.",
     "2. Do każdej usługi podchodzimy indywidualnie i dokładamy starań, by usunąć każde zabrudzenie. Niektóre są niestety tak rozległe, że trudno je usunąć. Zdeptane runo dywanów podnosimy specjalnymi szczotkami w naszych sprzętach."],
    ["3. Jak odbywa sie usługa prania dywanu?",
-    "3. Jak odbywa się usługa prania dywanu?"]
+    "3. Jak odbywa się usługa prania dywanu?"],
+   ["3. Nasi wykwalifikowani pracownicy w dniu usługi skontaktują się przed przyjazdem do Ciebie. W domu poproszą Cię o dostęp do prądu oraz ciepłej wody. Wszystkie meble powinny zostać usunięte z miejsc, w których klient wymaga prania.",
+    "3. W dniu usługi dzwonimy przed przyjazdem. W domu wystarczy gniazdko i ciepła woda, a gdy ich nie ma, przywozimy własne. Meble zestaw wcześniej z miejsc, które mamy wyprać."]
   ]
  },
  {

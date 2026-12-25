@@ -6,6 +6,8 @@
 (() => {
   'use strict';
   const MOST = 999;
+  // To samo minimum ma kalendarz w CRM (Offer.java) i opis w cenniku.
+  const LEAST = 150;
   const pl = number => number.toLocaleString('pl-PL', { maximumFractionDigits: 2, useGrouping: false });
   const money = number => number.toLocaleString('pl-PL', { minimumFractionDigits: number % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' zł';
   // Zdarzenia dla Google Tag Managera, bez danych klienta. Każde najwyżej raz na otwartą stronę.
@@ -49,10 +51,15 @@
       for (const row of rows) row.classList.toggle('picked', picked.some(item => item.row === row));
       const sum = picked.reduce((all, { row, count }) => all + count * Number(row.dataset.od || 0), 0);
       const open = picked.some(({ row }) => !row.dataset.od);
-      total = sum ? 'od ' + money(sum) + (open ? ' + wycena' : '') : 'Do wyceny';
+      // Mniejsze zamówienie kosztuje tyle, ile minimalne. Z pozycją do wyceny suma i tak jeszcze wzrośnie.
+      const least = sum > 0 && sum < LEAST && !open;
+      total = sum ? 'od ' + money(least ? LEAST : sum) + (open ? ' + wycena' : '') : 'Do wyceny';
       for (const line of root.querySelectorAll('[data-suma]')) {
         line.hidden = !picked.length || (line === bar && formReached);
         line.querySelector('output').textContent = total;
+        const note = line.querySelector('[data-uwaga]');
+        note.dataset.uwaga ||= note.textContent;
+        note.textContent = least ? 'To minimalne zamówienie. Możesz dodać coś jeszcze.' : note.dataset.uwaga;
       }
       list?.replaceChildren(...picked.map(({ row, count }) => {
         const line = document.createElement('li'), price = document.createElement('strong');
