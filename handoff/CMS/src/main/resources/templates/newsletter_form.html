@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pl" th:with="mailing=${count != null}, name=${count != null} ? 'Napisz wiadomość' : 'Wiadomość powitalna'">
+  <head th:replace="~{fragments/panel.html :: head(${name})}"></head>
+  <body>
+    <div th:replace="~{fragments/navbar-nclean.html :: nav_nclean}"></div>
+    <main class="container panel">
+      <nav th:replace="~{fragments/panel.html :: tabs('newsletter')}"></nav>
+      <div th:replace="~{fragments/panel.html :: alerts}"></div>
+      <div class="panel-head">
+        <h1 th:text="${name}">Napisz wiadomość</h1>
+        <a class="btn btn-outline-light" th:href="@{/manage/narco-clients}">Lista osób</a>
+      </div>
+      <p th:unless="${mailing}">Dostaje ją każda osoba zaraz po zapisaniu się na polonarko.com. Strona obiecuje w niej kod rabatowy, więc wpisz go w treści.</p>
+      <p th:if="${mailing and count > 0}">Pójdzie do <strong th:text="${receivers}">312 osób</strong>, które zgodziły się na newsletter. Nikt nie zobaczy cudzych adresów.</p>
+      <p th:if="${mailing and count == 0}">Na liście nie ma jeszcze nikogo, do kogo można wysłać.</p>
+      <form class="panel-form" method="post" th:data-panel="${mailing} ? 'Wysyłam…' : 'Zapisuję…'" th:object="${message}"
+        th:action="${mailing} ? @{/narko-mailing} : @{/narko-newsletter}">
+        <!--/* Enter w polu tytułu naciska pierwszy przycisk formularza. Ten jest wyłączony, więc nic nie wyśle przypadkiem. */-->
+        <button type="submit" hidden disabled th:if="${mailing}"></button>
+        <div th:replace="~{fragments/panel.html :: field('title', 'Tytuł', null, true)}"></div>
+        <div class="mb-3">
+          <label class="form-label" for="body">Treść</label>
+          <textarea class="form-control editor" style="height: 450px" th:field="*{body}"></textarea>
+          <div class="form-text">Pod treścią dopisze się informacja, jak się wypisać. Nadawca: POLONARKO, komityw@polonarko.com.</div>
+        </div>
+        <div class="panel-save">
+          <button class="btn btn-light" type="submit" th:unless="${mailing}">Zapisz</button>
+          <details class="panel-remove" th:if="${mailing and count > 0}">
+            <summary class="btn btn-light" th:text="|Wyślij do ${receivers}|">Wyślij do 312 osób</summary>
+            <p>Wysłać teraz? Wiadomości nie da się cofnąć.</p>
+            <button class="btn btn-light" type="submit">Tak, wyślij</button>
+          </details>
+        </div>
+      </form>
+    </main>
+    <script th:replace="~{fragments/panel.html :: editor}"></script>
+    <th:block th:replace="~{fragments/panel.html :: foot}"></th:block>
+  </body>
+</html>

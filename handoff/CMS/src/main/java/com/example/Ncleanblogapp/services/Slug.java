@@ -9,9 +9,13 @@ final class Slug {
 
     static String of(String text, int max) {
         if (text == null) return "";
-        String plain = Normalizer.normalize(text.replace('ł', 'l').replace('Ł', 'L'), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        String slug = trim(plain.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-"));
+        String slug = trim(plain(text).replaceAll("[^a-z0-9]+", "-"));
         return slug.length() <= max ? slug : trim(slug.substring(0, max));
+    }
+
+    /** Małe litery bez ogonków i kresek, do porównywania tekstów. */
+    static String plain(String text) {
+        return Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł', 'l'), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
     }
 
     private static String trim(String slug) {

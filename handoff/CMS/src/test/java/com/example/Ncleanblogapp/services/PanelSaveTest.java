@@ -133,6 +133,29 @@ class PanelSaveTest {
         assertEquals("Ola", mailingList.findOneByEmail("b@example.invalid").orElseThrow().getName());
     }
 
+    @Autowired NewsletterBodyService welcome;
+
+    @Test void newsletterListAndItsOnlyWelcomeMessage() {
+        for (String table : List.of("narco_delete_requests", "narco_data_request_modify", "email_narco_clients", "newsletter")) db.update("DELETE FROM " + table);
+        assertTrue(welcome.current().isEmpty());
+        long id = welcome.save("Pierwszy", "<p>A</p>").getId();
+        assertEquals(id, welcome.save("Drugi", "<p>B</p>").getId());
+        assertEquals("Drugi", welcome.current().orElseThrow().getTitle());
+        for (String name : List.of("Ala", "Ola")) {
+            var client = new NarcoEmailClients();
+            client.setEmail(name + "@example.invalid");
+            client.setName(name);
+            client.setTelephone("600000001");
+            client.setApproved(name.equals("Ola"));
+            client.setApprovalDate(java.time.LocalDateTime.of(2026, 5, 4, 3, 2));
+            mailingList.save(client);
+        }
+        var people = mailingList.subscribers();
+        assertEquals(List.of("Ola", "Ala"), people.stream().map(Subscriber::name).toList());
+        assertEquals(new Subscriber(people.get(0).id(), "Ola", "Ola@example.invalid", "600000001", true, java.time.LocalDateTime.of(2026, 5, 4, 3, 2)), people.get(0));
+        assertFalse(people.get(1).approved());
+    }
+
     @Test void newPostGetsItsOwnAddressAndPhotos() throws Exception {
         var gallery = new MultipartFile[]{jpg("a.jpg"), NOTHING, jpg("b.jpg")};
         var first = posts.create(form("Pranie łóżka: co i jak?"), jpg("lozko.jpg"), gallery, author);

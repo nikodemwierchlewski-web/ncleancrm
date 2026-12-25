@@ -23,7 +23,7 @@ def blog(p):
  p.click('a[href="/panel-blog"]')
  p.wait_for_selector('a[href="/posts/new"]',state='attached')
  assert '/panel-blog' in p.url
- for path in ['/manage/nclean','/manage/nclean/sites']:
+ for path in ['/manage/nclean','/manage/narco-clients','/manage/nclean/sites']:
   visit(p,'/panel-blog')
   p.locator('nav[aria-label="Panel strony"] a[href="'+path+'"]').click()
   assert p.url==base+path,p.url
@@ -41,7 +41,7 @@ def blog(p):
  p.wait_for_url('**/crm/login?logout')
  r=p.request.get(base+'/panel-blog',max_redirects=0)
  assert r.status==302,r.status
- for path in ['/manage/nclean','/manage/nclean/sites','/manage/nclean/homepage/sections']:
+ for path in ['/manage/nclean','/manage/nclean/sites','/manage/nclean/homepage/sections','/manage/narco-clients','/narko-mailing','/export-to-excel-polo']:
   assert p.request.get(base+path,max_redirects=0).status==302
  print('PASS CMS navigation, local confirmation, owner blog, editor and session revocation')
 def booking(p,o,last=False):

@@ -18,11 +18,8 @@ import org.springframework.stereotype.Controller;
 import com.example.Ncleanblogapp.excel.ExcelGenerator;
 import com.example.Ncleanblogapp.excel.NarcoExcelGenerator;
 import com.example.Ncleanblogapp.models.EmailClients;
-import com.example.Ncleanblogapp.models.NarcoEmailClients;
 import com.example.Ncleanblogapp.services.EmailClientsService;
 import com.example.Ncleanblogapp.services.EmailNarcoClientsService;
-
-import org.springframework.web.bind.annotation.RequestParam;
 
 
 @Controller
@@ -33,7 +30,7 @@ public class ExcelController {
     private EmailNarcoClientsService emailNarcoClientsService;
 
         @GetMapping("/export-to-excel")
-        @PreAuthorize("isAuthenticated()")
+        @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
         public void exportIntoExcelFile(HttpServletResponse response) throws IOException {
         response.setContentType("application/octet-stream");
         DateFormat dateFormatter = new SimpleDateFormat("yyyy-MM-dd_HH:mm:ss");
@@ -48,7 +45,7 @@ public class ExcelController {
     }
 
     @GetMapping("/export-to-excel-polo")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
     public void exportIntoExcelFilePolo(HttpServletResponse response) throws IOException {
         response.setContentType("application/octet-stream");
         DateFormat dateFormatter = new SimpleDateFormat("yyyy-MM-dd_HH:mm:ss");
@@ -57,8 +54,7 @@ public class ExcelController {
         String headerKey = "Content-Disposition";
         String headerValue = "attachment; filename=zainteresowani" + currentDateTime+".xlsx";
         response.setHeader(headerKey, headerValue);
-        List<NarcoEmailClients> listOfEmailNarkoClients = emailNarcoClientsService.getAll();
-        NarcoExcelGenerator generator = new NarcoExcelGenerator(listOfEmailNarkoClients);
+        NarcoExcelGenerator generator = new NarcoExcelGenerator(emailNarcoClientsService.subscribers());
         generator.generateExcelFile(response);
     }
     

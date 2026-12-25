@@ -51,7 +51,8 @@ final class CrmOwnerFilter extends OncePerRequestFilter {
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
         var current = SecurityContextHolder.getContext().getAuthentication();
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        boolean site = siteEnabled && (path.equals("/manage/nclean") || path.startsWith("/manage/nclean/"));
+        boolean site = siteEnabled && (path.equals("/manage/nclean") || path.startsWith("/manage/nclean/")
+                || path.matches("/(manage/narco-clients|narko-clients/delete/[0-9]+|narko-newsletter|narko-mailing|export-to-excel(-polo)?)"));
         boolean blog = path.matches("/(panel-blog|user/posts/[^/]+|posts/(new|[0-9]+(/(edit|delete))?))");
         return ownerId <= 0 || !(blog || site)
                 || (current != null && !(current instanceof org.springframework.security.authentication.AnonymousAuthenticationToken));

@@ -87,9 +87,9 @@
   /** Po długim pisaniu sesja mogła wygasnąć. Sprawdzamy to przed wysłaniem, a nie po stracie tekstu. */
   async function session(form) {
     const answer = await fetch('/panel-blog', { cache: 'no-store' }).catch(() => null);
-    if (!answer) return 'Brak internetu. Tekst został na tej stronie, zapisz ponownie za chwilę.';
+    if (!answer) return 'Brak internetu. Tekst został na tej stronie, spróbuj ponownie za chwilę.';
     if (!answer.ok || new URL(answer.url).pathname !== '/panel-blog')
-      return 'Sesja wygasła. Zaloguj się w nowej karcie, wróć tutaj i zapisz jeszcze raz. Tekst zostaje na tej stronie.';
+      return 'Sesja wygasła. Zaloguj się w nowej karcie, wróć tutaj i spróbuj jeszcze raz. Tekst zostaje na tej stronie.';
     const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
     const token = page.querySelector('input[name=_csrf]'), field = form.querySelector('input[name=_csrf]');
     if (token && field) field.value = token.value;
@@ -97,7 +97,8 @@
   }
 
   for (const form of document.querySelectorAll('form[data-panel]')) {
-    const button = form.querySelector('[type=submit]:not([formaction])');
+    const button = form.querySelector('[type=submit]:not([formaction], [disabled])');
+    if (!button) continue;
     const message = document.createElement('p');
     message.className = 'panel-message';
     message.setAttribute('role', 'status');
@@ -118,7 +119,7 @@
       event.preventDefault();
       if (busy) return;
       busy = true;
-      const problem = await photos(form, say) || (say('Zapisuję…'), await session(form));
+      const problem = await photos(form, say) || (say(form.dataset.panel || 'Zapisuję…'), await session(form));
       if (problem) {
         busy = false;
         say(problem, true);

@@ -113,10 +113,9 @@ public class WebSecurityConfig {
             .requestMatchers(HttpMethod.HEAD, PUBLIC_READ).permitAll()
             .requestMatchers(HttpMethod.POST, MAIL_API).permitAll()
             .requestMatchers(HttpMethod.POST, CustomCsrfAccessDeniedHandler.CONTACT).permitAll()
-            .requestMatchers("/manage/nclean", "/manage/nclean/**").hasAnyRole("ADMIN","CRM_SITE")
-            .requestMatchers("/manage/**", "/narko-clients/**", "/narko-newsletter", "/narko-newsletter/**",
-                "/narko-mailing", "/narko-mailing/**", "/export-to-excel", "/export-to-excel-polo",
-                "/profile/manage").hasRole("ADMIN")
+            .requestMatchers("/manage/nclean", "/manage/nclean/**", "/manage/narco-clients", "/narko-clients/delete/*",
+                "/narko-newsletter", "/narko-mailing", "/export-to-excel", "/export-to-excel-polo").hasAnyRole("ADMIN","CRM_SITE")
+            .requestMatchers("/manage/**", "/profile/manage").hasRole("ADMIN")
             .requestMatchers("/panel-blog", "/user/posts/*", "/posts/**").hasAnyRole("ADMIN","USER","CRM_BLOG")
             .requestMatchers("/profile", "/user/*", "/user/edit/*").hasAnyRole("ADMIN","USER")
             .anyRequest().denyAll());

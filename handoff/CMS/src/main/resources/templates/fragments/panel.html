@@ -14,6 +14,7 @@
       <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
         <a th:href="@{/manage/nclean}" th:aria-current="${here == 'uslugi'} ? 'page'">Usługi</a>
         <a th:href="@{/manage/nclean/sites}" th:aria-current="${here == 'podstrony'} ? 'page'">Podstrony</a>
+        <a th:href="@{/manage/narco-clients}" th:aria-current="${here == 'newsletter'} ? 'page'">Newsletter</a>
       </th:block>
       <a sec:authorize="hasRole('CRM_BLOG')" href="/crm/more">Wróć do CRM</a>
     </nav>

@@ -1,8 +1,6 @@
 package com.example.Ncleanblogapp.services;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
 
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,7 +56,11 @@ public class NcleanEmailService {
     private final com.google.common.cache.Cache<String,Boolean> warned = com.google.common.cache.CacheBuilder.newBuilder()
         .expireAfterWrite(java.time.Duration.ofHours(1)).maximumSize(1000).build();
 
-    private String footerEmail = "<br><br><br><div style="+"font-size:6px;font-weight:200;color:gray"+">Otrzymujesz ta wiadomosc poniewaz jestes subskrybentem POLONARKO. W przypadku, w ktorym nie chcesz juz otrzymywac wiadomosci mozesz odwiedzic link w celu cofniecia subskrypcji: <a href="+"https://polonarko.com/marketingowe-cofanie/"+">Cofnij subskrybcje</a>. W przypadku w ktorym chcesz zmodyfikowac swoje dane wejdz w link: <a href="+"https://polonarko.com/marketingowe-zmiana/"+">Zmien dane osobowe"+"</div>";
+    /** Pod każdą wiadomością POLONARKO: skąd się wzięła i jak się wypisać. */
+    static final String POLO_FOOTER = """
+        <p style="margin-top:32px;font-size:12px;color:#666">Otrzymujesz tę wiadomość, bo ten adres jest zapisany do newslettera POLONARKO. \
+        Możesz <a href="https://polonarko.com/marketingowe-cofanie/">wypisać się</a> \
+        albo <a href="https://polonarko.com/marketingowe-zmiana/">zmienić swoje dane</a>.</p>""";
 
 
     private static final java.util.Map<String,String> SOURCES = java.util.Map.of(
@@ -161,23 +163,12 @@ public class NcleanEmailService {
             String setToMail = email;
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage,"utf-8");
-            List<NewsletterBody> optionalNewsletterBody = newsletterBodyService.getNewsletterBody();
-            // if(!optionalNewsletterBody.isEmpty()){
-            //     String htmlSubject = optionalNewsletterBody.get(0).getTitle();
-            //     String htmlMessage = optionalNewsletterBody.get(0).getBody();
-            //     helper.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
-            //     helper.setText(htmlMessage, true);
-            //     helper.setTo(setToMail);
-            //     helper.setSubject(htmlSubject);
-            //     mailSender.send(mimeMessage);
-            // }
-            if(!optionalNewsletterBody.isEmpty()){
-                String htmlSubject = optionalNewsletterBody.get(0).getTitle();
-                String htmlMessage = optionalNewsletterBody.get(0).getBody();
+            NewsletterBody welcome = newsletterBodyService.current().orElse(null);
+            if(welcome != null){
                 helper.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
                 helper.setTo(setToMail);
-                helper.setSubject(htmlSubject);
-                helper.setText(htmlMessage + footerEmail, true);
+                helper.setSubject(welcome.getTitle());
+                helper.setText(welcome.getBody() + POLO_FOOTER, true);
                 mailSender.send(mimeMessage);
             }
         
@@ -209,7 +200,7 @@ public class NcleanEmailService {
                                         + "W przypadku przekroczenia liczby prób <b>(maksymalnie 3)</b>, zadanie jest blokowane na 24h! W przypadku błędnego działania mechanizmu prosimy o kontakt pod adresem email:<br>" +
                                         "<a href="+"mailto:komityw@polonarko.com"+">Napisz do komitywu</a>"+"<br><br>" + 
                                         "Do tego czasu z fartem mordeczko!<br><br>" +
-                                        "<b>Ekipa POLONARKO</b>" + footerEmail;
+                                        "<b>Ekipa POLONARKO</b>" + POLO_FOOTER;
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage,"utf-8");
             helper.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
@@ -230,7 +221,7 @@ public class NcleanEmailService {
                                    "Gdybyś jednak chciał/chciała do nas powrócić, link do dołączenia jest poniżej:<br><br><br>" +
                                    "<a href=" +"https://polonarko.com/" + ">STRONA POLONARKO</a><br><br>" +
                                    "Do tego czasu z fartem mordeczko!<br><br>" +
-                                   "<b>Ekipa POLONARKO</b>" + footerEmail;
+                                   "<b>Ekipa POLONARKO</b>" + POLO_FOOTER;
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage,"utf-8");
         helper.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
@@ -290,7 +281,7 @@ public class NcleanEmailService {
         + "W przypadku przekroczenia liczby prób <b>(maksymalnie 2)</b>, żądanie jest blokowane na 24h! W przypadku błędnego działania mechanizmu prosimy o kontakt pod adresem email:<br>" +
         "<a href=" + "mailto:komityw@polonarko.com" +">Napisz wiadomość do komitywu</a>" +
         "<br>Do tego czasu z fartem mordeczko!<br><br>" +
-        "<b>Ekipa POLONARKO</b>" + footerEmail;
+        "<b>Ekipa POLONARKO</b>" + POLO_FOOTER;
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage,"utf-8");
         helper.setFrom("\"POLONARKO\" <komityw@polonarko.com>");
@@ -310,7 +301,7 @@ public class NcleanEmailService {
                                    "Gdybyś miał/ miała uwagę co do działania komitywu zawsze możesz napisać do nas z linku poniżej:<br><br><br>" +
                                    "<a href=" + "mailto:komityw@polonarko.com" + ">Napisz do komitywu</a><br><br>" +
                                    "Do tego czasu z fartem mordeczko!<br><br>" +
-                                   "<b>Ekipa POLONARKO</b>" + footerEmail;
+                                   "<b>Ekipa POLONARKO</b>" + POLO_FOOTER;
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage,"utf-8");
         helper.setFrom("\"POLONARKO\" <komityw@polonarko.com>");

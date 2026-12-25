@@ -22,9 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.Ncleanblogapp.errors.NotFoundException;
 import com.example.Ncleanblogapp.models.Account;
-import com.example.Ncleanblogapp.models.NarcoEmailClients;
 import com.example.Ncleanblogapp.services.AccountService;
-import com.example.Ncleanblogapp.services.EmailNarcoClientsService;
 import com.example.Ncleanblogapp.services.PostService;
 
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,9 +40,6 @@ public class AccountController {
 
     @Autowired
     private jakarta.validation.Validator validator;
-
-    @Autowired
-    private EmailNarcoClientsService emailNarcoClientsService;
 
     // Tutaj mamy wyciągnięcie wszystkich rzeczy z modelu Account!
     @GetMapping("/profile")
@@ -66,25 +61,6 @@ public class AccountController {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
         }
     }
-    @GetMapping("/profile/manage")
-    @PreAuthorize("isAuthenticated()")
-    public String manageNclean(HttpServletRequest request,Model model) {
-        Principal loggedUser = request.getUserPrincipal();
-        Optional<Account> optionalAccount = accountService.findByEmail(loggedUser.getName());
-        if(optionalAccount.isPresent()){
-            Account accountPreview = optionalAccount.get();
-            if(loggedUser.getName().equals(accountPreview.getEmail())){
-                model.addAttribute("loggedUser", loggedUser);
-                return "manage";
-            } else {
-                return "unauthorized";
-            }
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
-    }
-    
-
     // Get mapping of konret user Dla wszystkich
     @GetMapping("/user/{id}")
     @PreAuthorize("isAuthenticated()")
@@ -190,28 +166,4 @@ public class AccountController {
     public String oldPostList() {
         return "redirect:/panel-blog";
     }
-
-    @GetMapping("/manage/narco-clients")
-    @PreAuthorize("isAuthenticated()")
-    public String getNarcoClients(Model model, HttpServletRequest request) {
-        Principal loggedUser = request.getUserPrincipal();
-        Optional<Account> optionalAccount = accountService.findByEmail(loggedUser.getName());
-        if (optionalAccount.isPresent()) {
-            Account accountPreview = optionalAccount.get();
-            if (loggedUser.getName().equals(accountPreview.getEmail())) {
-                List<NarcoEmailClients> narcoEmailClients = emailNarcoClientsService.getAll();
-                model.addAttribute("emailNarcoClients", narcoEmailClients);
-                model.addAttribute("accountPrev", accountPreview);
-                model.addAttribute("loggedUser", loggedUser);
-                return "narco-manage";
-            } else {
-                return "unauthorized";
-            }
-
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
-    }
 }
-
-

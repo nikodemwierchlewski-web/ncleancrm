@@ -17,7 +17,9 @@ import org.springframework.data.domain.*;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -25,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @WebMvcTest(properties={"nclean.crm.contacts=false","nclean.crm.site-enabled=true","nclean.crm.owner-id=7","nclean.crm.calendar=true"})
-@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,NcleanHomePageAdmin.class,MyErrorController.class,FooterLinksAdvice.class,ThumbnailService.class})
+@ContextConfiguration(classes={WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,NcleanPostsController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,ExcelController.class,NcleanHomePageAdmin.class,MyErrorController.class,FooterLinksAdvice.class,ThumbnailService.class})
 class CrmBridgeTest {
     @Autowired MockMvc mvc;
     @MockitoBean AccountService accounts;
@@ -38,6 +40,8 @@ class CrmBridgeTest {
     @MockitoBean NcleanAdditionalPagesService pages;
     @MockitoBean NewsletterBodyService newsletter;
     @MockitoBean EmailNarcoClientsService clients;
+    @MockitoBean MultiMailingService mailing;
+    @MockitoBean EmailClientsService inquiries;
     @MockitoBean NcleanHomeMostChoosedService sections;
     @MockitoBean NcleanEmailService mail;
     @MockitoBean OfferService offers;
@@ -241,12 +245,13 @@ class CrmBridgeTest {
     @Test void bulkMailRequiresAdminAndCsrf() throws Exception {
         var admin=org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN");
         var csrf=org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf();
-        mvc.perform(post("/narko-mailing/send").with(admin)).andExpect(redirectedUrl("/login?error=sessionExpired"));
-        mvc.perform(post("/narko-mailing/send").with(csrf)).andExpect(status().is3xxRedirection());
-        mvc.perform(post("/narko-mailing/send").with(csrf)
-            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("editor").roles("USER")))
-            .andExpect(redirectedUrl("/error"));
-        verifyNoInteractions(mail);
+        mvc.perform(post("/narko-mailing").with(admin)).andExpect(redirectedUrl("/login?error=sessionExpired"));
+        mvc.perform(post("/narko-mailing").with(csrf)).andExpect(status().is3xxRedirection());
+        for (String role : java.util.List.of("USER","CRM_BLOG"))
+            mvc.perform(post("/narko-mailing").with(csrf)
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("editor").roles(role)))
+                .andExpect(redirectedUrl("/error"));
+        verifyNoInteractions(mail,mailing);
     }
 
     static Post entry(long id, String title) {
@@ -438,9 +443,7 @@ class CrmBridgeTest {
         page.setId(9L);
         when(pages.all()).thenReturn(java.util.List.of(page));
         when(sections.findOneBySectionName("mostChosed")).thenReturn(new NcleanHomeMostChoosed());
-        var contact=new NarcoEmailClients();
-        contact.setId(10L);
-        when(clients.getAll()).thenReturn(java.util.List.of(contact));
+        when(clients.subscribers()).thenReturn(java.util.List.of(person(10L,"Ala","ala@example.invalid")));
         mvc.perform(get("/panel-blog").cookie(cookie)).andExpect(content().string(containsString("/manage/nclean/sites")));
         mvc.perform(get("/manage/nclean").cookie(cookie)).andExpect(status().isOk())
             .andExpect(content().string(containsString("action=\"/manage/nclean/delete/8\"")))
@@ -453,13 +456,57 @@ class CrmBridgeTest {
         verify(sections).updateNcleanHomeSection("mostChosed","<p>Tekst</p>");
         mvc.perform(get("/user/posts/x").cookie(cookie)).andExpect(redirectedUrl("/panel-blog"));
         mvc.perform(get("/manage/narco-clients").with(user("owner@example.invalid").roles("ADMIN")))
-            .andExpect(content().string(containsString("action=\"/narko-clients/delete/10\"")));
+            .andExpect(content().string(containsString("action=\"/narko-clients/delete/10?page=1&amp;q=\"")));
         mvc.perform(post("/manage/nclean/delete/8").cookie(cookie).with(csrf())).andExpect(redirectedUrl("/manage/nclean"));
         verify(offers).deleteOffer(8L);
-        for(String path : java.util.List.of("/manage/narco-clients","/export-to-excel","/narko-mailing","/profile"))
-            mvc.perform(get(path).cookie(cookie)).andExpect(status().is3xxRedirection());
-        mvc.perform(post("/narko-clients/delete/10").cookie(cookie).with(csrf())).andExpect(status().is3xxRedirection());
-        verify(clients,never()).deleteEmailClient(anyLong());
+        for(String path : java.util.List.of("/profile","/profile/manage","/user/7"))
+            mvc.perform(get(path).cookie(cookie)).andExpect(redirectedUrl("/login"));
+    }
+
+    static Subscriber person(long id, String name, String email) {
+        return new Subscriber(id,name,email,"600000001",true,java.time.LocalDateTime.of(2026,5,4,3,2));
+    }
+
+    @Test void ownerKeepsTheNewsletterAfterCrmLogin() throws Exception {
+        owner();
+        when(clients.subscribers()).thenReturn(java.util.List.of(person(10L,"Łucja <b>","lucja@example.invalid"),person(11L,"Ola","ola@example.invalid"),
+            new Subscriber(12L,"Ewa","ewa@example.invalid",null,false,null)));
+        when(mailing.recipients()).thenReturn(java.util.List.of("lucja@example.invalid","ola@example.invalid"));
+        mvc.perform(get("/panel-blog").cookie(cookie)).andExpect(content().string(containsString("href=\"/manage/narco-clients\"")));
+        mvc.perform(get("/manage/narco-clients").cookie(cookie)).andExpect(status().isOk())
+            .andExpect(content().string(allOf(containsString("3 osoby"),containsString("Łucja &lt;b&gt;"),containsString("600 000 001"),
+                containsString("Zgoda z 04.05.2026"),containsString("Bez zgody, nie dostaje wiadomości."),containsString("/export-to-excel-polo"))));
+        mvc.perform(get("/manage/narco-clients").param("q","lucja").cookie(cookie))
+            .andExpect(content().string(allOf(containsString("lucja@example.invalid"),not(containsString("ola@example.invalid")),containsString("page=1&amp;q=lucja"))));
+        mvc.perform(get("/manage/narco-clients").param("q","nikt").cookie(cookie)).andExpect(content().string(containsString("Nie ma takiej osoby.")));
+        mvc.perform(post("/narko-clients/delete/10").param("q","łu").param("page","2").cookie(cookie).with(csrf()))
+            .andExpect(redirectedUrl("/manage/narco-clients?q=%C5%82u&page=2"));
+        verify(clients).deleteEmailClient(10L);
+
+        var saved=new NewsletterBody();
+        saved.setTitle("Witaj w ekipie");
+        saved.setBody("<p>Kod: START</p>");
+        when(newsletter.current()).thenReturn(Optional.of(saved));
+        mvc.perform(get("/narko-newsletter").cookie(cookie)).andExpect(status().isOk())
+            .andExpect(content().string(allOf(containsString("value=\"Witaj w ekipie\""),containsString("&lt;p&gt;Kod: START&lt;/p&gt;"))));
+        mvc.perform(post("/narko-newsletter").param("id","99").param("title"," Cześć ").param("body","<p>Kod: LATO</p>").cookie(cookie).with(csrf()))
+            .andExpect(redirectedUrl("/narko-newsletter"));
+        verify(newsletter).save("Cześć","<p>Kod: LATO</p>");
+        mvc.perform(post("/narko-newsletter").param("title","Cześć").param("body","<p>&nbsp;</p>").cookie(cookie).with(csrf()))
+            .andExpect(content().string(allOf(containsString("Wpisz treść wiadomości."),containsString("value=\"Cześć\""))));
+
+        when(mailing.executeMail(any())).thenReturn(new MultiMailingService.Sent(2,2,false),new MultiMailingService.Sent(2,0,false));
+        mvc.perform(get("/narko-mailing").cookie(cookie)).andExpect(content().string(containsString("Wyślij do 2 osób")));
+        mvc.perform(post("/narko-mailing").param("title","").param("body","<p>Tekst</p>").cookie(cookie).with(csrf()))
+            .andExpect(content().string(containsString("Wpisz tytuł wiadomości.")));
+        verify(mailing,never()).executeMail(any());
+        mvc.perform(post("/narko-mailing").param("title","Nowość").param("body","<p>Tekst</p>").cookie(cookie).with(csrf()))
+            .andExpect(redirectedUrl("/manage/narco-clients")).andExpect(flash().attribute("success","Wysłane do 2 osób."));
+        mvc.perform(post("/narko-mailing").param("title","Nowość").param("body","<p>Tekst</p>").cookie(cookie).with(csrf()))
+            .andExpect(status().isOk()).andExpect(content().string(allOf(containsString("nikt nie dostał wiadomości"),containsString("value=\"Nowość\""))));
+        for (String path : java.util.List.of("/export-to-excel","/export-to-excel-polo"))
+            mvc.perform(get(path).cookie(cookie)).andExpect(status().isOk()).andExpect(header().string("Content-Disposition",containsString(".xlsx")));
+        mvc.perform(get("/profile/manage").with(user("owner@example.invalid").roles("ADMIN"))).andExpect(redirectedUrl("/manage/narco-clients"));
     }
 
     @Test void contactApiAcceptsNormalPunctuationAndRejectsEmptyMessages() throws Exception {

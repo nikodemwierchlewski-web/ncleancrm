@@ -19,7 +19,7 @@ import static org.mockito.Mockito.*;
 class Stage7hIT {
     @org.springframework.context.annotation.Configuration
     @org.springframework.boot.autoconfigure.EnableAutoConfiguration
-    @org.springframework.context.annotation.Import({WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NcleanHomePageAdmin.class,FooterLinksAdvice.class})
+    @org.springframework.context.annotation.Import({WebSecurityConfig.class,ContactIntake.class,NcleanEmailController.class,AccountController.class,PostController.class,HomeController.class,OfferController.class,NcleanAdditionalPagesController.class,NarkoClientsController.class,ExcelController.class,NcleanHomePageAdmin.class,FooterLinksAdvice.class,ThumbnailService.class})
     static class Config {
         @org.springframework.context.annotation.Bean
         org.springframework.jdbc.core.JdbcTemplate contactDb() {
@@ -37,6 +37,9 @@ class Stage7hIT {
     @MockitoBean PostService posts;
     @MockitoBean NcleanAdditionalPagesService pages;
     @MockitoBean EmailNarcoClientsService clients;
+    @MockitoBean NewsletterBodyService newsletter;
+    @MockitoBean MultiMailingService mailing;
+    @MockitoBean EmailClientsService inquiries;
     @MockitoBean NcleanHomeMostChoosedService sections;
     @MockitoBean NcleanEmailService mail;
     @MockitoBean OfferService offers;

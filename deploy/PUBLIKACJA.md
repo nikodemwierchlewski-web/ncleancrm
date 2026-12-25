@@ -90,7 +90,7 @@ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d nclean_cms < deploy/ops/strona-up
    Od razu zrób jeszcze jedną kopię strony, jak w kroku 1. Drugi plik daje kontu kopii dostęp do nowej tabeli. Bez niego nocne kopie strony przestałyby powstawać.
 4. Nowa wersja strony, na razie bez `NCLEAN_CRM_CONTACTS`. Sprawdź stronę główną, blog, cztery podstrony usług, zdjęcia, `/sitemap.xml` i logowanie.
 5. Połączenia strony z CRM. W `/etc/nclean-crm/secrets.properties` odkomentuj potrzebne części z końca `deploy/secrets.properties.example` i uruchom CRM ponownie. Potem dopisz do ustawień strony `NCLEAN_CRM_CONTACTS=true`. Wyślij jedno zapytanie próbne. Po pół minuty ma być w CRM i w poczcie.
-   Rezerwacje na stronie włącza `NCLEAN_CRM_CALENDAR=true`, po ustawieniu godzin w CRM. Razem z nimi włącz e-mail o nowej rezerwacji (`crm.booking.email` i skrzynka pocztowa), bo bez niego właściciel zobaczy ją dopiero po otwarciu CRM. Wyślij próbną rezerwację i sprawdź, czy e-mail przyszedł. Panel strony bez drugiego logowania opisuje `docs/integracja-blog.md`.
+   Rezerwacje na stronie włącza `NCLEAN_CRM_CALENDAR=true`, po ustawieniu godzin w CRM. Razem z nimi włącz e-mail o nowej rezerwacji (`crm.booking.email` i skrzynka pocztowa), bo bez niego właściciel zobaczy ją dopiero po otwarciu CRM. Wyślij próbną rezerwację i sprawdź, czy e-mail przyszedł. Panel strony bez drugiego logowania opisuje `docs/integracja-blog.md`. Potrzebne są dwie zmienne strony: `NCLEAN_CRM_OWNER_ID` i `NCLEAN_CRM_SITE_ENABLED=true`. Bez drugiej właściciel po wejściu z CRM zobaczy tylko wpisy, bez usług, podstron i newslettera.
 6. Treść podstron i wpisów:
 
 ```bash

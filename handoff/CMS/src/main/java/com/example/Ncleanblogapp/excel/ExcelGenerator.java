@@ -41,7 +41,6 @@ public class ExcelGenerator {
     }
 
     private void createCell(Row row,int columnCount, Object valueOfCell,CellStyle style){
-        sheet.autoSizeColumn(columnCount);
         Cell cell = row.createCell(columnCount);
         if(valueOfCell instanceof Integer){
             cell.setCellValue((Integer) valueOfCell);
@@ -49,8 +48,6 @@ public class ExcelGenerator {
             cell.setCellValue((Long) valueOfCell);
         } else if (valueOfCell instanceof String){
             cell.setCellValue((String) valueOfCell);
-        } else {
-            cell.setCellValue((Boolean) valueOfCell);
         }
         cell.setCellStyle(style);
     }
@@ -74,6 +71,7 @@ public class ExcelGenerator {
     public void generateExcelFile(HttpServletResponse response) throws IOException {
         writeHeader();
         write();
+        for (int column = 0; column < 4; column++) sheet.autoSizeColumn(column);
         ServletOutputStream outputStream = response.getOutputStream();
         workbook.write(outputStream);
         workbook.close();

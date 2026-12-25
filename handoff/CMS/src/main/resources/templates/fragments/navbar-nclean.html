@@ -142,16 +142,11 @@
     <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
       <li><a class="dropdown-item" th:href="@{/manage/nclean}">Usługi</a></li>
       <li><a class="dropdown-item" th:href="@{/manage/nclean/sites}">Podstrony</a></li>
+      <li><a class="dropdown-item" th:href="@{/manage/narco-clients}">Newsletter</a></li>
     </th:block>
     <li sec:authorize="hasRole('CRM_BLOG')"><a class="dropdown-item" href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
     <th:block sec:authorize="!hasRole('CRM_BLOG')">
       <li><a class="dropdown-item" th:href="@{/profile}">Mój profil</a></li>
-      <th:block sec:authorize="hasRole('ADMIN')">
-        <li><a class="dropdown-item" th:href="@{/profile/manage}">Pobieranie list</a></li>
-        <li><a class="dropdown-item" th:href="@{/manage/narco-clients}">Lista newslettera</a></li>
-        <li><a class="dropdown-item" th:href="@{/narko-newsletter}">Treść newslettera</a></li>
-        <li><a class="dropdown-item" th:href="@{/narko-mailing}">Wysyłka maili</a></li>
-      </th:block>
       <li><hr class="dropdown-divider nclean-divider" /></li>
       <li>
         <form th:action="@{/logout}" method="post"><button class="dropdown-item nclean-nav-button" type="submit">Wyloguj</button></form>

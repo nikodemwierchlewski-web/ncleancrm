@@ -56,6 +56,7 @@
           <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
             <li><a th:href="@{/manage/nclean}">Usługi</a></li>
             <li><a th:href="@{/manage/nclean/sites}">Podstrony</a></li>
+            <li><a th:href="@{/manage/narco-clients}">Newsletter</a></li>
           </th:block>
           <li sec:authorize="hasRole('CRM_BLOG')"><a href="/crm/more">Wróć do CRM i opcje wylogowania</a></li>
           <th:block sec:authorize="!hasRole('CRM_BLOG')">

@@ -10,7 +10,8 @@ import org.springframework.scheduling.annotation.Async;
 
 import java.util.*;
 import java.io.IOException;
-import com.example.Ncleanblogapp.models.NarcoEmailClients;
+import java.time.format.DateTimeFormatter;
+import com.example.Ncleanblogapp.models.Subscriber;
 
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,11 +19,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Async
 public class NarcoExcelGenerator {
 
-    private List<NarcoEmailClients> narcoEmailClients;
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    private List<Subscriber> narcoEmailClients;
     private XSSFWorkbook workbook;
     private XSSFSheet sheet;
 
-    public NarcoExcelGenerator(List<NarcoEmailClients> narcoEmailClients){
+    public NarcoExcelGenerator(List<Subscriber> narcoEmailClients){
         this.narcoEmailClients = narcoEmailClients;
         workbook = new XSSFWorkbook();
     }
@@ -38,11 +41,11 @@ public class NarcoExcelGenerator {
         createCell(row,1,"Imię",style);
         createCell(row,2,"Numer Telefonu",style);
         createCell(row,3,"Adres Email",style);
+        createCell(row,4,"Data zgody",style);
 
     }
 
     public void createCell(Row row, int columnCount, Object valueOfCell, CellStyle style){
-        sheet.autoSizeColumn(columnCount);
         Cell cell = row.createCell(columnCount);
         if(valueOfCell instanceof Integer){
             cell.setCellValue((Integer) valueOfCell);
@@ -50,8 +53,6 @@ public class NarcoExcelGenerator {
             cell.setCellValue((Long) valueOfCell);
         } else if (valueOfCell instanceof String){
             cell.setCellValue((String) valueOfCell);
-        } else {
-            cell.setCellValue((Boolean) valueOfCell);
         }
         cell.setCellStyle(style);
     }
@@ -63,13 +64,14 @@ public class NarcoExcelGenerator {
         XSSFFont font = workbook.createFont();
         font.setFontHeight(14);
         style.setFont(font);
-        for(NarcoEmailClients narcoClient : narcoEmailClients){
+        for(Subscriber narcoClient : narcoEmailClients){
             Row row = sheet.createRow(rowCount++);
             int columnCount = 0;
-            createCell(row, columnCount++, narcoClient.getId(), style);
-            createCell(row, columnCount++, narcoClient.getName(), style);
-            createCell(row, columnCount++, narcoClient.getTelephone(), style);
-            createCell(row, columnCount++, narcoClient.getEmail(), style);
+            createCell(row, columnCount++, narcoClient.id(), style);
+            createCell(row, columnCount++, narcoClient.name(), style);
+            createCell(row, columnCount++, narcoClient.telephone(), style);
+            createCell(row, columnCount++, narcoClient.email(), style);
+            createCell(row, columnCount++, !narcoClient.approved() ? "brak" : narcoClient.since() == null ? "" : narcoClient.since().format(DAY), style);
         }
     }
 
@@ -77,6 +79,7 @@ public class NarcoExcelGenerator {
     public void generateExcelFile(HttpServletResponse response) throws IOException{
         writeHeader();
         write();
+        for (int column = 0; column < 5; column++) sheet.autoSizeColumn(column);
         ServletOutputStream outputStream = response.getOutputStream();
         workbook.write(outputStream);
         workbook.close();

@@ -1,45 +1,29 @@
 package com.example.Ncleanblogapp.services;
 
-import java.util.List;
+import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import com.example.Ncleanblogapp.models.NewsletterBody;
 import com.example.Ncleanblogapp.repositories.NewsletterBodyRepository;
 
+import lombok.RequiredArgsConstructor;
+
+/** Wiadomość powitalna newslettera. Jest jedna: pierwszy wiersz tabeli. */
 @Service
-// @Async
+@RequiredArgsConstructor
 public class NewsletterBodyService {
-    
-    @Autowired
-    private NewsletterBodyRepository newsletterBodyRepository;
+    private final NewsletterBodyRepository newsletterBodyRepository;
 
-
-    // Odczytanie obecnego body!
-    public List<NewsletterBody> getNewsletterBody(){
-        return newsletterBodyRepository.findAll();
-    }
-    
-    public NewsletterBody getOneNewsletterBody(Long id){
-        return newsletterBodyRepository.getReferenceById(id);
-    }
-    // Zapis obecnego body
-    public NewsletterBody saveNewsletterBody(NewsletterBody newsletterBody){
-        return newsletterBodyRepository.save(newsletterBody);
+    public Optional<NewsletterBody> current(){
+        return newsletterBodyRepository.findFirstByOrderByIdAsc();
     }
 
-    public NewsletterBody editNewsletterBody(NewsletterBody updatedNewsletterBody){
-        // Pusta tabela: pierwszy zapis zakłada wpis, zamiast kończyć się błędem.
-        NewsletterBody body = updatedNewsletterBody.getId() == null ? new NewsletterBody()
-            : newsletterBodyRepository.findById(updatedNewsletterBody.getId()).orElseGet(NewsletterBody::new);
-        body.setTitle(updatedNewsletterBody.getTitle());
-        body.setBody(updatedNewsletterBody.getBody());
-        return newsletterBodyRepository.save(body);
-    }
-    // Usunięcie obecnego body
-    public void deleteNewsletterBody(Long id){
-         newsletterBodyRepository.deleteById(id);
+    /** Pusta tabela: pierwszy zapis zakłada wpis, zamiast kończyć się błędem. */
+    public NewsletterBody save(String title, String body){
+        NewsletterBody message = current().orElseGet(NewsletterBody::new);
+        message.setTitle(title);
+        message.setBody(body);
+        return newsletterBodyRepository.save(message);
     }
 }
