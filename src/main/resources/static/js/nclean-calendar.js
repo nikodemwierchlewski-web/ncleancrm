@@ -129,7 +129,7 @@
   const near=day=>area.value!=='' && day.near.includes(Number(area.value));
   const label=()=>catalog.areas.find(row=>String(row.id)===area.value)?.label;
   const percent=()=>catalog.discount+'%';
-  const zl=cents=>(cents/100).toLocaleString('pl-PL',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2})+' zł';
+  const zl=cents=>(cents/100).toLocaleString('pl-PL',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2})+'\u00a0zł';
   const priced=item=>item.label+(item.price>0?' · od '+zl(Math.round(item.price*100))+(item.unit==='m²'?'/m²':''):'');
   /** Ceny „od” z cennika. Usługa bez ceny jest wyceniana osobno, więc wtedy nie ma sumy. */
   function cost(){

@@ -223,6 +223,7 @@ def verify_online(browser, owner, base, output, **context):
     card.locator('select[name=time]').select_option(cheap)
     expect(tick).to_be_checked()
     expect(sms).to_have_attribute('href', re.compile(r'108%2C00.*rabatem%2010%25'))
+    expect(card.locator('[data-near-discount]')).to_contain_text('Z adresu nie wynika, jaka to dzielnica')
     tick.uncheck()
     expect(sms).not_to_have_attribute('href', re.compile('rabatem'))
     tick.check()

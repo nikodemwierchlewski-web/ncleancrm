@@ -123,7 +123,8 @@
 <!--/* Wycena powstała przed ustaleniem dnia. Skrypt pokazuje to pole tylko przy dniu z rabatem. */-->
 <label class="near-discount" hidden data-near-discount th:if="${q['cheaper'] != null}"><input type="checkbox" name="nearDiscount" value="true" disabled th:checked="${q['reduced'] != true}">
 <span><th:block th:text="${'Odejmij '+nearDiscount+'%. Tego dnia pracujesz w dzielnicy '+q.district+'.'}"></th:block>
-Klient zapłaci <strong data-near-amount th:text="${#pl.zl(q['cheaper'].total())}"></strong> zamiast <span data-full-amount th:text="${#pl.zl(q['proposal'].total())}"></span>.</span></label>
+Klient zapłaci <strong data-near-amount th:text="${#pl.zl(q['cheaper'].total())}"></strong> zamiast <span data-full-amount th:text="${#pl.zl(q['proposal'].total())}"></span>.
+<th:block th:if="${q['areaKnown'] == false}">Z adresu nie wynika, jaka to dzielnica, więc najpierw ją sprawdź.</th:block></span></label>
 <details><summary th:text="${'Źródło klienta · tylko dla nowej kartoteki'+(q['origin'] != null and q.origin.customerSource() != 'UNKNOWN' ? ' · '+acquisitionSources[q.origin.customerSource()] : '')}"></summary>
 <label>Skąd klient zna NClean?
 <select name="source"><option th:each="src:${acquisitionSources}" th:value="${src.key}" th:text="${src.value}" th:selected="${q['origin'] != null and src.key == q.origin.customerSource()}"></option></select>
