@@ -27,6 +27,7 @@ label small {display:block;margin-top:.35rem;color:var(--soft);font-size:.875rem
 :is(input,select):focus {border-color:var(--deep)}
 select {cursor:pointer}
 form>label:first-of-type,form>p:first-child {margin-top:0}
+form>.pair + label {margin-top:1rem}
 form p {margin-top:.4rem}
 .pair {display:grid;gap:0 1rem;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))}
 button {width:100%;min-height:3.25rem;margin-top:1.25rem;padding:.7rem 1.4rem;border:0;border-radius:10px;background:var(--deep);color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer}

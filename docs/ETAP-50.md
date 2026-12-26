@@ -13,6 +13,7 @@ Klient:
 - Wybór całego cennika razem z najdłuższym opisem był odrzucany. Limit opisu to teraz 2500 znaków.
 - Przy bardzo dużej czcionce w telefonie dolny pasek ucinał słowo „Termin”.
 - Otwarte pytanie o cookies zasłaniało element zaznaczony klawiaturą.
+- W formularzu rezerwacji pole „Adres wizyty” przyklejało się do telefonu. Ma teraz taki sam odstęp jak reszta.
 - SMS z wyceną poniżej minimum pisał „w tej kwocie wyczyścimy coś jeszcze”. Teraz podaje, ile brakuje do 150 zł. Pierwsza wersja tej poprawki podawała na ekranie właściciela złą kwotę. Błąd wyszedł przed zamknięciem etapu, jest poprawiony i pilnuje go test.
 
 Właściciel:
@@ -36,7 +37,7 @@ Google:
 | Psucie formularzy | puste pola, zły numer, brak internetu, dwa dotknięcia, wygasła sesja, bez JavaScriptu |
 | Szerokości | 19 rodzajów stron od 320 do 1920 px, czcionka do 200% |
 | Dostępność | axe: 0 naruszeń na 98 widokach strony, zamówienie samą klawiaturą działa |
-| Szybkość (Lighthouse, telefon) | strona główna 96, cennik 99, siedem innych rodzajów stron 100, LCP do 1,8 s, CLS 0 |
+| Szybkość (Lighthouse, telefon) | strona główna 96, osiem innych rodzajów stron (z cennikiem) 100, LCP do 1,8 s, CLS 0 |
 | SEO wobec etapu 49 | 47 stron, 0 błędów, 1 uwaga: skrócony opis cennika |
 | Panel | 50 zapisów bez zmian nie zmieniło ani jednej strony publicznej |
 | Dostęp bez logowania | 192 adresy panelu i CRM, 31 prób obejścia: nic prywatnego nie wychodzi |
