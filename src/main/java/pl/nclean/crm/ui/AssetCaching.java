@@ -26,7 +26,7 @@ public class AssetCaching implements WebMvcConfigurer {
             handler(registry, folder, "/**", CacheControl.noCache().cachePublic());
         }
         // Scripts also build plain addresses of artwork, so these are refreshed daily.
-        for (String folder : new String[]{"font", "pixel"}) handler(registry, folder, "/**", CacheControl.maxAge(Duration.ofDays(1)).cachePublic());
+        for (String folder : new String[]{"font", "pixel", "pwa"}) handler(registry, folder, "/**", CacheControl.maxAge(Duration.ofDays(1)).cachePublic());
     }
     /** The ETag follows the content: after a return to an older release its older file is served again. */
     private static void handler(ResourceHandlerRegistry registry, String folder, String names, CacheControl cache) {

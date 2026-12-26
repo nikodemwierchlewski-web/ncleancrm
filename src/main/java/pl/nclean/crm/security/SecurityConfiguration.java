@@ -57,9 +57,7 @@ public class SecurityConfiguration {
                                 "/manifest.webmanifest",
                                 "/sw.js",
                                 "/offline.html",
-                                "/pwa/icon-192.png",
-                                "/pwa/icon-512.png",
-                                "/pwa/logo.svg")
+                                "/pwa/**")
                         .permitAll()
                         .anyRequest()
                         .hasRole("OWNER"))

@@ -45,6 +45,15 @@ Przyczyna na stronie: stopka na każdej podstronie wczytywała z bazy całą tre
 
 `logo.svg` narysowane od nowa z wymiarów starego pliku, kształt i kolory bez zmian. Klient pobiera 1,2 KB zamiast 7,6 KB, a znak jest ostry na każdym ekranie. Style nie muszą już ucinać pustych marginesów obrazka. `logo.webp` zostaje w CMS, bo używa go działająca dziś strona. Podgląd linku na Facebooku nadal bierze `logoM.webp`, bo SVG tam nie działa.
 
+## Ikony z domkiem
+
+Zamiast napisu „Nclean” i liter „NC” jest domek z logo: na stronie na niebieskim tle, w CRM na ciemnym, żeby nie myliły się na telefonie. Do karty przeglądarki domek jest większy i grubszy.
+
+- Strona podaje ikonę 48 px i SVG. Wcześniej największa miała 32 px, a wyszukiwarka woli co najmniej 48.
+- Ikona CRM ma wersję `maskable`, więc Android wypełnia nią całe kółko.
+- Formularz rezerwacji, który otwiera klient, ma ikonę strony, a nie CRM.
+- Google wymienia ikonę w wynikach samo, zwykle po kilku dniach lub tygodniach od publikacji. Na telefonie właściciela nowa ikona CRM może wymagać usunięcia skrótu i dodania go od nowa.
+
 ## Jak sprawdzono
 
 - CRM: 443 testy, w tym na prawdziwym PostgreSQL. Strona: 212 testów, w tym nowy test kolejności „innych wpisów”.

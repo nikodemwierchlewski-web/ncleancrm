@@ -10,8 +10,8 @@
   <meta name="description" th:if="${!#strings.isEmpty(description)}" th:content="${description}" />
   <link rel="canonical" th:if="${path != null}" th:href="${'https://nclean.pl' + path}" />
   <link rel="apple-touch-icon" sizes="180x180" th:href="@{/favicon/nclean-apple-touch-icon.png}" />
-  <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/nclean-favicon-32x32.png}" />
-  <link rel="icon" type="image/png" sizes="16x16" th:href="@{/favicon/nclean-favicon-16x16.png}" />
+  <link rel="icon" type="image/png" sizes="48x48" th:href="@{/favicon/nclean-favicon-48x48.png}" />
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon/nclean-favicon.svg}" />
   <meta name="theme-color" content="#0f78b0" />
   <meta name="author" content="FishWeb" />
   <th:block th:if="${path != null}"><th:block th:replace="~{fragments/share.html :: share(${title}, ${description}, ${path}, ${image})}"></th:block></th:block>

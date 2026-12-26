@@ -1484,6 +1484,9 @@ class CalendarPostgresIT {
         var anonymous=app.browser();assertEquals(302,anonymous.get("/session").statusCode());
         assertEquals(200,anonymous.get("/login").statusCode());assertTrue(asset(anonymous.get("/login").body(),"css/tycoon.css"));
         assertEquals(200,anonymous.get("/font/NCLEANPixel.woff2").statusCode());
+        for(String icon:List.of("icon-192.png","icon-512.png","icon.svg","site-icon.svg","logo.svg")){
+            var file=anonymous.get("/pwa/"+icon);assertEquals(200,file.statusCode(),icon);assertTrue(file.headers().firstValue("Cache-Control").orElse("").contains("max-age=86400"),icon);
+        }
         assertEquals(302,anonymous.get("/photos/00000000-0000-0000-0000-000000000001").statusCode());
         var owner=app.browser();owner.login();var session=owner.get("/session");assertEquals(200,session.statusCode());assertTrue(session.headers().firstValue("Cache-Control").orElse("").contains("no-store"));assertTrue(session.body().contains("token"));assertFalse(session.body().contains(PASSWORD));
         assertEquals(403,owner.settings("/customers",Map.of("name","Bez CSRF","phone","500000099"),false).statusCode());

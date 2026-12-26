@@ -1,6 +1,6 @@
 <!doctype html><html xmlns:th="http://www.thymeleaf.org"><head>
 <th:block th:fragment="assets">
-<link rel="icon" type="image/png" href="/pwa/icon-192.png" th:href="@{/pwa/icon-192.png}">
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png" th:href="@{/pwa/icon-192.png}"><link rel="icon" type="image/svg+xml" href="/pwa/icon.svg" th:href="@{/pwa/icon.svg}">
 <link rel="stylesheet" th:href="@{/css/owner.css}">
 <script defer th:src="@{/js/shortcuts.js}"></script><script defer th:src="@{/js/owner.js}"></script><link rel="stylesheet" th:href="@{/css/entity-reminders.css}"><script th:src="@{/js/entity-reminders.js}" defer></script><meta name="crm-base" th:content="@{/}"><script th:src="@{/js/routes.js}"></script><script defer th:src="@{/js/numbers.js}"></script><script defer th:src="@{/js/clock.js}"></script><script th:src="@{/js/editor-drafts.js}"></script><script src="/js/session.js" th:src="@{/js/session.js}"></script><th:block th:if="${pixelTycoon}">
   <link rel="stylesheet" href="/css/tycoon.css" th:href="@{/css/tycoon.css}">

@@ -538,6 +538,7 @@ class SeoTest {
     }
 
     @Test void browsersFindTheIconUnderTheUsualAddress() throws Exception {
+        for(String icon:List.of("nclean-favicon.svg","nclean-favicon-48x48.png","nclean-apple-touch-icon.png")) mvc.perform(get("/favicon/"+icon)).andExpect(status().isOk());
         mvc.perform(get("/favicon.ico")).andExpect(status().isOk()).andExpect(result->assertTrue(result.getResponse().getContentAsByteArray().length>1000));
     }
 
