@@ -120,14 +120,27 @@ public class NoteService {
         db.queryForObject("SELECT id FROM memo_write_guard WHERE id=1 FOR UPDATE", Integer.class);
     }
 
-    private Entry read(Map<String, Object> r) {
-        long id = ((Number) r.get("id")).longValue();
-        var steps = db.query(
-                "SELECT * FROM memo_step WHERE entry_id=? ORDER BY position",
-                (rs, n) -> new Step(rs.getObject("id", UUID.class), rs.getString("text"), rs.getBoolean("done")),
-                id);
+    /** The steps of all listed entries come in one query. */
+    private List<Entry> read(List<Map<String, Object>> rows) {
+        if (rows.isEmpty()) return List.of();
+        var ids = rows.stream().map(r -> r.get("id")).toArray();
+        var steps = new HashMap<Object, List<Step>>();
+        db.query(
+                "SELECT * FROM memo_step WHERE entry_id IN (" + String.join(",", Collections.nCopies(ids.length, "?"))
+                        + ") ORDER BY entry_id,position",
+                rs -> {
+                    steps.computeIfAbsent(rs.getLong("entry_id"), id -> new ArrayList<>())
+                            .add(new Step(rs.getObject("id", UUID.class), rs.getString("text"), rs.getBoolean("done")));
+                },
+                ids);
+        return rows.stream()
+                .map(r -> entry(r, steps.getOrDefault(r.get("id"), List.of())))
+                .toList();
+    }
+
+    private Entry entry(Map<String, Object> r, List<Step> steps) {
         return new Entry(
-                id,
+                ((Number) r.get("id")).longValue(),
                 ((Number) r.get("version")).longValue(),
                 (UUID) r.get("request_token"),
                 (String) r.get("kind"),
@@ -143,14 +156,9 @@ public class NoteService {
     }
 
     public Entry get(long id) {
-        return db.queryForList("SELECT * FROM memo_entry WHERE id=?", id).stream()
+        return read(db.queryForList("SELECT * FROM memo_entry WHERE id=?", id)).stream()
                 .findFirst()
-                .map(this::read)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono wpisu."));
-    }
-
-    public Page list(String state, String query, boolean pinned, int page) {
-        return list(state, query, pinned, false, page);
     }
 
     public Page list(String state, String query, boolean pinned, boolean todayPinned, int page) {
@@ -166,14 +174,10 @@ public class NoteService {
         long total = db.queryForObject("SELECT count(*) FROM memo_entry" + filter, Long.class, args);
         var parameters = new ArrayList<>(Arrays.asList(args));
         parameters.add(page * 50);
-        var entries = db
-                .queryForList(
-                        "SELECT * FROM memo_entry" + filter
-                                + " ORDER BY pinned DESC,due NULLS LAST,updated_at DESC,id DESC LIMIT 50 OFFSET ?",
-                        parameters.toArray())
-                .stream()
-                .map(this::read)
-                .toList();
+        var entries = read(db.queryForList(
+                "SELECT * FROM memo_entry" + filter
+                        + " ORDER BY pinned DESC,due NULLS LAST,updated_at DESC,id DESC LIMIT 50 OFFSET ?",
+                parameters.toArray()));
         return new Page(entries, total, page);
     }
 
@@ -189,14 +193,10 @@ public class NoteService {
     }
 
     public List<Entry> todayPinned(Set<Long> covered) {
-        return db
-                .queryForList(
-                        "SELECT * FROM memo_entry" + todayFilter(covered)
-                                + " ORDER BY due NULLS LAST,updated_at DESC,id DESC LIMIT 3",
-                        covered.toArray())
-                .stream()
-                .map(this::read)
-                .toList();
+        return read(db.queryForList(
+                "SELECT * FROM memo_entry" + todayFilter(covered)
+                        + " ORDER BY due NULLS LAST,updated_at DESC,id DESC LIMIT 3",
+                covered.toArray()));
     }
 
     public long todayPinnedCount() {
@@ -209,27 +209,18 @@ public class NoteService {
     }
 
     public List<Entry> pinned() {
-        return db.queryForList("""
-                        SELECT *
-                        FROM memo_entry
-                        WHERE pinned AND NOT completed AND NOT archived
-                        ORDER BY due NULLS LAST,pinned_at DESC,id DESC
-                        LIMIT 3""").stream().map(this::read).toList();
+        return read(db.queryForList("""
+                SELECT *
+                FROM memo_entry
+                WHERE pinned AND NOT completed AND NOT archived
+                ORDER BY due NULLS LAST,pinned_at DESC,id DESC
+                LIMIT 3"""));
     }
 
-    public Entry pinnedGoal() {
-        return db.queryForList("""
-                        SELECT *
-                        FROM memo_entry
-                        WHERE kind='GOAL' AND pinned AND NOT completed AND NOT archived
-                        ORDER BY due NULLS LAST,pinned_at DESC,id DESC
-                        LIMIT 1""").stream().findFirst().map(this::read).orElse(null);
-    }
     /** The owner selects this explicitly; pinning is independent. */
     public Entry mainGoal() {
-        return db.queryForList("SELECT * FROM memo_entry WHERE main_goal").stream()
+        return read(db.queryForList("SELECT * FROM memo_entry WHERE main_goal")).stream()
                 .findFirst()
-                .map(this::read)
                 .orElse(null);
     }
 

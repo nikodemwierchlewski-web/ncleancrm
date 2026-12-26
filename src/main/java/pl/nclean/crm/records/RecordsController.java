@@ -39,14 +39,11 @@ public class RecordsController {
     }
 
     void common(Model m) {
-        m.addAttribute("frequentServices", data.frequentServices());
-        m.addAttribute("visitDistricts", data.visitDistricts());
         m.addAttribute("categories", data.categories());
         m.addAttribute("services", data.services());
         m.addAttribute("chemicals", data.materials());
         m.addAttribute("recipes", data.recipes());
         m.addAttribute("standardCosts", data.standardCosts());
-        m.addAttribute("usageSuggestions", actualUsage.suggestions());
     }
 
     @GetMapping("/customers")
@@ -163,6 +160,7 @@ public class RecordsController {
     String services(Model m) {
         common(m);
         m.addAttribute("removedCatalogue", data.removedCatalogue());
+        m.addAttribute("usageSuggestions", actualUsage.suggestions());
         return "records/services";
     }
 
@@ -255,6 +253,8 @@ public class RecordsController {
     @GetMapping("/orders")
     String orders(@RequestParam Map<String, String> p, Model m) {
         common(m);
+        m.addAttribute("frequentServices", data.frequentServices());
+        m.addAttribute("visitDistricts", data.visitDistricts());
         m.addAttribute("bookingHistory", "true".equals(p.get("history")));
         m.addAttribute("bookingOrigin", p.getOrDefault("origin", "orders"));
         m.addAttribute("removedOrders", data.removedBookings());
@@ -442,9 +442,7 @@ public class RecordsController {
         if (ex instanceof CrmRecords.ScheduleConflict conflict && request.getParameter("calendar") != null)
             return org.springframework.http.ResponseEntity.badRequest().body(conflict.response());
         if (ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict)
-            return org.springframework.http.ResponseEntity.status(409)
-                    .header("X-Nclean-Replay", conflict.href())
-                    .body(Map.of("message", conflict.getMessage(), "href", conflict.href()));
+            return pl.nclean.crm.ui.Refusal.json(conflict);
         model.addAttribute(
                 "message",
                 ex instanceof DataIntegrityViolationException

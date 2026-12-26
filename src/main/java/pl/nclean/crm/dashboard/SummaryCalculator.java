@@ -15,13 +15,14 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pl.nclean.crm.costs.CostService;
-import pl.nclean.crm.dashboard.DashboardService.Period;
 import pl.nclean.crm.dashboard.DashboardService.Point;
 import pl.nclean.crm.dashboard.DashboardService.Slice;
 import pl.nclean.crm.dashboard.DashboardService.Summary;
 import pl.nclean.crm.dashboard.DashboardService.Trend;
 import pl.nclean.crm.fuel.FuelJournalService;
+import pl.nclean.crm.records.ActualUsageService;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.BusinessDates.Period;
 import pl.nclean.crm.shared.MonthlyAllocation;
 
 /** What a period brought in and what it cost: visits, chemicals, fuel, monthly costs and single expenses. */
@@ -183,14 +184,11 @@ final class SummaryCalculator {
         var missing = new HashSet<Long>();
         var estimated = new HashSet<Long>();
         for (var line : db.queryForList("""
-                SELECT i.booking_id,i.actual_defined,i.actual_source,
+                SELECT i.booking_id,i.actual_source,
                     COALESCE((SELECT SUM(a.amount) FROM booking_actual_chemical a WHERE a.booking_id=i.booking_id
-                    AND a.item_position=i.position),0) actual_cost, EXISTS(SELECT 1 FROM booking_actual_chemical a
-                    WHERE a.booking_id=i.booking_id AND a.item_position=i.position
-                    AND a.amount IS NULL) unknown_price, EXISTS(SELECT 1 FROM booking_chemical c
-                    WHERE c.booking_id=i.booking_id AND c.item_position=i.position AND c.quantity>0
-                    AND NOT EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=c.booking_id
-                    AND a.item_position=c.item_position AND a.chemical_id=c.chemical_id AND a.unit=c.unit)) missing_material
+                    AND a.item_position=i.position),0) actual_cost,
+                    """ + ActualUsageService.MISSING + """
+                     missing
                 FROM booking_item i
                 JOIN booking b ON b.id=i.booking_id
                 WHERE b.removed_at IS NULL AND b.day BETWEEN ? AND ?""", p.start(), p.end())) {
@@ -199,9 +197,7 @@ final class SummaryCalculator {
             if (day == null) continue;
             cost.add(day, (BigDecimal) line.get("actual_cost"));
             if ("STANDARD".equals(line.get("actual_source"))) estimated.add(visit);
-            if (!(Boolean) line.get("actual_defined")
-                    || (Boolean) line.get("unknown_price")
-                    || (Boolean) line.get("missing_material")) missing.add(visit);
+            if ((Boolean) line.get("missing")) missing.add(visit);
         }
         return new Chemistry(cost, missing, estimated);
     }

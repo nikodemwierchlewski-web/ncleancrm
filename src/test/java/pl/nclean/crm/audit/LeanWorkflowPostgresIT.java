@@ -171,7 +171,7 @@ class LeanWorkflowPostgresIT {
         // Confirmed amount and a chemistry standard: nothing is missing, the estimate is said out loud.
         db.update("UPDATE booking SET final_total=total WHERE id=?",id);
         db.update("UPDATE booking_item SET actual_defined=TRUE,actual_source='STANDARD' WHERE booking_id=?",id);
-        var estimated=dashboard.summary(today,"day","actual");assertTrue(estimated.gaps().isEmpty());assertFalse(estimated.financialComplete());
+        var estimated=dashboard.summary(today,"day","actual");assertTrue(estimated.gaps().isEmpty());assertEquals(1,estimated.estimatedChemistry());
         String day=screen("/day-closeout?date="+today);
         assertTrue(day.contains("Dane kompletne, chemia według standardu"));assertFalse(day.contains("Wynik niepełny"));
 

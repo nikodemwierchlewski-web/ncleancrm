@@ -194,9 +194,9 @@ class JobDefaultsPostgresIT {
         long s=service(),chem=chemistry.saveMaterial(null,0,"Pomiar QA "+UUID.randomUUID(),"ml","100","10");
         chemistry.saveRecipe(s,serviceVersion(s),true,Map.of(chem,n("10")));long b=book(s,"1",today);
         complete(b,"17");assertEquals("MANUAL",work.order(b).get("work_time_source"));assertEquals(17,work.order(b).get("work_minutes"));
-        long v=((Number)records.items(b).get(0).get("actual_version")).longValue();actual.record(b,0,v,Map.of(chem,n("3")));complete(b,"17");
+        long v=((Number)records.items(b).get(0).get("actual_version")).longValue();actual.record(b,0,v,Map.of(chem,n("3")),"test");complete(b,"17");
         assertEquals("MEASURED",records.items(b).get(0).get("actual_source"));assertEquals(n("3.000"),records.actuals(b).get(0).get("quantity"));
-        v=((Number)records.items(b).get(0).get("actual_version")).longValue();actual.zero(b,0,v);complete(b,"");assertEquals("NONE",records.items(b).get(0).get("actual_source"));
+        v=((Number)records.items(b).get(0).get("actual_version")).longValue();actual.zero(b,0,v,"test");complete(b,"");assertEquals("NONE",records.items(b).get(0).get("actual_source"));
         long unknown=book(service(),"1",today);complete(unknown,"");assertFalse((Boolean)records.items(unknown).get(0).get("actual_defined"));
     }
     @Test void photoAndTimerTimeHavePriorityOverStandards(){

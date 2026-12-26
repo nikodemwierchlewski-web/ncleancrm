@@ -129,7 +129,7 @@ class AuditFixPostgresIT {
   long sv=db.queryForObject("SELECT version FROM service_definition WHERE id=?",Long.class,s);chemistry.saveRecipe(s,sv,true,Map.of(chemical,n("10")));
   long b=book(UUID.randomUUID(),"100","QA");Visits.complete(work,b,0,"100","30","QA",Map.of(),Map.of(),List.of(),"audit");
   long count=db.queryForObject("SELECT count(*) FROM booking_audit WHERE booking_id=?",Long.class,b);
-  actual.record(b,0,1,Map.of(chemical,n("8")));actual.record(b,0,2,Map.of(chemical,n("9")));
+  actual.record(b,0,1,Map.of(chemical,n("8")),"test");actual.record(b,0,2,Map.of(chemical,n("9")),"test");
   assertEquals(n("9.000"),records.actuals(b).get(0).get("quantity"));assertEquals(count,db.queryForObject("SELECT count(*) FROM booking_audit WHERE booking_id=?",Long.class,b));
   assertEquals(3,db.queryForObject("SELECT count(*) FROM chemical_usage_audit WHERE booking_id=?",Integer.class,b));
   assertEquals("8.000",db.queryForObject("SELECT before_data->'chemicals'->0->>'quantity' FROM chemical_usage_audit WHERE booking_id=? ORDER BY id DESC LIMIT 1",String.class,b));

@@ -9,7 +9,7 @@ import org.springframework.validation.ObjectError;
 
 /** What the owner reads after a refused form. Java's own descriptions, such as „For input string”, stay inside the program. */
 public final class FormError {
-    private static final String OTHER = "Sprawdź dane formularza.";
+    public static final String OTHER = "Sprawdź dane formularza.";
 
     private FormError() {}
 

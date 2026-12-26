@@ -7,6 +7,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import pl.nclean.crm.shared.FormError;
+import pl.nclean.crm.ui.Refusal;
 
 @Controller
 public class NoteController {
@@ -85,7 +86,7 @@ public class NoteController {
                             pl.nclean.crm.notifications.ReminderPlan.parse(p))));
             return ResponseEntity.ok(Map.of("saved", true, "id", saved));
         } catch (IllegalArgumentException | DateTimeException ex) {
-            return error(ex);
+            return Refusal.json(ex, "Sprawdź dane wpisu.");
         }
     }
 
@@ -102,7 +103,7 @@ public class NoteController {
             return ResponseEntity.ok(
                     Map.of("saved", true, "motion", completed ? "goal" : action.equals("step") ? "step" : "updated"));
         } catch (IllegalArgumentException ex) {
-            return error(ex);
+            return Refusal.json(ex, "Sprawdź dane wpisu.");
         }
     }
 
@@ -121,14 +122,6 @@ public class NoteController {
                 LocalTime.parse(FormError.required(p, "reminder_time")),
                 frequency.equals("WEEKDAYS") ? days : 0,
                 frequency.equals("INTERVAL") ? Integer.parseInt(p.get("reminder_interval")) : 1);
-    }
-
-    private static ResponseEntity<?> error(Exception ex) {
-        if (ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict)
-            return ResponseEntity.status(409)
-                    .header("X-Nclean-Replay", conflict.href())
-                    .body(Map.of("message", conflict.getMessage(), "href", conflict.href()));
-        return ResponseEntity.badRequest().body(Map.of("message", FormError.message(ex, "Sprawdź dane wpisu.")));
     }
 
     @ExceptionHandler({IllegalArgumentException.class, DateTimeException.class})

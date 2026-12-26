@@ -142,12 +142,8 @@ public class WorkService {
                     WHEN b.status='DONE' THEN COALESCE(b.final_total,b.total) ELSE 0 END paid,
                     COALESCE((SELECT string_agg(name,', ' ORDER BY position) FROM booking_item WHERE booking_id=b.id),
                     '') service_label,EXISTS(SELECT 1 FROM booking_item i WHERE i.booking_id=b.id
-                    AND (NOT actual_defined OR EXISTS(SELECT 1 FROM booking_actual_chemical a
-                    WHERE a.booking_id=i.booking_id AND a.item_position=i.position AND a.amount IS NULL)
-                    OR EXISTS(SELECT 1 FROM booking_chemical c WHERE c.booking_id=i.booking_id
-                    AND c.item_position=i.position AND c.quantity>0
-                    AND NOT EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=c.booking_id
-                    AND a.item_position=c.item_position AND a.chemical_id=c.chemical_id AND a.unit=c.unit)))) missing_chem
+                    AND """ + ActualUsageService.MISSING + """
+                    ) missing_chem
                 FROM booking b
                 WHERE b.removed_at IS NULL AND day=?
                 ORDER BY starts,id""", date);
@@ -425,13 +421,8 @@ public class WorkService {
                     COUNT(*) FILTER(WHERE i.work_minutes IS NULL) missing_time,SUM(i.final_amount) revenue,
                     SUM(i.work_minutes) minutes,SUM((SELECT COALESCE(SUM(a.amount),0) FROM booking_actual_chemical a
                     WHERE a.booking_id=i.booking_id AND a.item_position=i.position)) chemical_cost,
-                    COUNT(*) FILTER(WHERE NOT i.actual_defined
-                    OR EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=i.booking_id
-                    AND a.item_position=i.position AND a.amount IS NULL)
-                    OR EXISTS(SELECT 1 FROM booking_chemical c WHERE c.booking_id=i.booking_id
-                    AND c.item_position=i.position AND c.quantity>0
-                    AND NOT EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=c.booking_id
-                    AND a.item_position=c.item_position AND a.chemical_id=c.chemical_id AND a.unit=c.unit))) missing_chem
+                    COUNT(*) FILTER(WHERE """ + ActualUsageService.MISSING + """
+                    ) missing_chem
                 FROM booking_item i
                 JOIN booking b ON b.id=i.booking_id
                 WHERE b.removed_at IS NULL AND b.status='DONE' AND b.day BETWEEN ? AND ?

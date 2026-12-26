@@ -339,11 +339,6 @@ public class ContextService {
     }
 
     @Transactional
-    public void contact(long customer, long version, UUID token, LocalDate next, String note) {
-        contact(customer, version, token, next, note, "CONTACT");
-    }
-
-    @Transactional
     public void contact(long customer, long version, UUID token, LocalDate next, String note, String outcome) {
         var today = BusinessDates.today();
         if (!OUTCOMES.containsKey(outcome) || note == null || note.length() > 1000 || token == null)

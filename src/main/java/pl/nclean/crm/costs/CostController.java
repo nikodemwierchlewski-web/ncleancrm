@@ -12,7 +12,7 @@ import pl.nclean.crm.dashboard.DashboardService;
 import pl.nclean.crm.fuel.*;
 import pl.nclean.crm.records.ChemistryService;
 import pl.nclean.crm.shared.BusinessDates;
-import pl.nclean.crm.shared.FormError;
+import pl.nclean.crm.ui.Refusal;
 
 @Controller
 public class CostController {
@@ -124,7 +124,7 @@ public class CostController {
         try {
             return ResponseEntity.ok(Map.of("saved", true, "id", costs.save(p, actor.getName())));
         } catch (IllegalArgumentException | DateTimeException ex) {
-            return error(ex);
+            return Refusal.json(ex);
         }
     }
 
@@ -171,7 +171,7 @@ public class CostController {
             costs.editAsset(id, version, p, actor.getName());
             return ResponseEntity.ok(Map.of("saved", true));
         } catch (IllegalArgumentException | DateTimeException ex) {
-            return error(ex);
+            return Refusal.json(ex);
         }
     }
 
@@ -183,16 +183,8 @@ public class CostController {
             var id = receipts.upload(image);
             return ResponseEntity.ok(Map.of("id", id, "url", request.getContextPath() + "/fuel/receipts/" + id));
         } catch (IllegalArgumentException ex) {
-            return error(ex);
+            return Refusal.json(ex);
         }
-    }
-
-    private static ResponseEntity<?> error(Exception ex) {
-        if (ex instanceof pl.nclean.crm.persistence.RequestReplay.Conflict conflict)
-            return ResponseEntity.status(409)
-                    .header("X-Nclean-Replay", conflict.href())
-                    .body(Map.of("message", conflict.getMessage(), "href", conflict.href()));
-        return ResponseEntity.badRequest().body(Map.of("message", FormError.message(ex)));
     }
 
     @ExceptionHandler({IllegalArgumentException.class, DateTimeException.class})

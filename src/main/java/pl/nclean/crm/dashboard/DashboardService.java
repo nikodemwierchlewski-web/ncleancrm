@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.shared.BusinessDates;
+import pl.nclean.crm.shared.BusinessDates.Period;
 import pl.nclean.crm.shared.DecimalInput;
 
 @Service
@@ -25,29 +26,6 @@ public class DashboardService {
 
     public static LocalDate today() {
         return BusinessDates.today();
-    }
-
-    public record Period(LocalDate start, LocalDate end, String range) {
-        public LocalDate previous() {
-            return switch (range) {
-                case "week" -> start.minusWeeks(1);
-                case "month" -> start.minusMonths(1);
-                default -> start.minusDays(1);
-            };
-        }
-
-        public LocalDate next() {
-            return switch (range) {
-                case "week" -> start.plusWeeks(1);
-                case "month" -> start.plusMonths(1);
-                default -> start.plusDays(1);
-            };
-        }
-    }
-
-    public static Period period(LocalDate date, String range) {
-        var period = BusinessDates.period(date, range);
-        return new Period(period.start(), period.end(), period.range());
     }
 
     public record Slice(String name, String color, BigDecimal amount, BigDecimal percentage) {}
@@ -85,14 +63,6 @@ public class DashboardService {
                             .count()
                     : 0;
         }
-
-        public boolean financialComplete() {
-            return complete() && unconfirmedPrices() == 0 && estimatedChemistry == 0;
-        }
-    }
-
-    public static BigDecimal allocated(BigDecimal amount, LocalDate day) {
-        return pl.nclean.crm.shared.MonthlyAllocation.forDay(amount, day);
     }
 
     public record Point(LocalDate day, BigDecimal revenue, BigDecimal profit) {}
@@ -102,11 +72,13 @@ public class DashboardService {
     public Trend trend(LocalDate date, String range) {
         if (!Set.of("week", "month").contains(range))
             throw new IllegalArgumentException("Wybierz tydzień lub miesiąc.");
-        return summaries.calculate(period(date, range), "actual", true);
+        return summaries.calculate(BusinessDates.period(date, range), "actual", true);
     }
 
     public Summary summary(LocalDate date, String range, String mode) {
-        return summaries.calculate(period(date, range), mode, false).summary();
+        return summaries
+                .calculate(BusinessDates.period(date, range), mode, false)
+                .summary();
     }
 
     public Trend trend(LocalDate focus, String filter, LocalDate from, LocalDate to) {
@@ -209,7 +181,7 @@ public class DashboardService {
             BigDecimal plan,
             BigDecimal actual,
             BigDecimal direct) {
-        period(day, "day");
+        BusinessDates.period(day, "day");
         number(consumption == null ? null : consumption.toPlainString(), 3, new BigDecimal("99999.999"), false);
         number(price == null ? null : price.toPlainString(), 3, new BigDecimal("99999.999"), false);
         for (var km : Arrays.asList(plan, actual))

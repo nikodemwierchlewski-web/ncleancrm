@@ -343,17 +343,20 @@ public class EquipmentService {
     }
 
     public List<Counter> counters(long asset, LocalDate at) {
-        return db
-                .queryForList("SELECT id FROM equipment_counter WHERE asset_id=? ORDER BY id", Long.class, asset)
-                .stream()
-                .map(id -> counter(id, at))
+        return db.queryForList("SELECT * FROM equipment_counter WHERE asset_id=? ORDER BY id", asset).stream()
+                .map(r -> counter(r, at))
                 .toList();
     }
 
     public Counter counter(long id, LocalDate at) {
-        var r = db.queryForList("SELECT * FROM equipment_counter WHERE id=?", id).stream()
+        return db.queryForList("SELECT * FROM equipment_counter WHERE id=?", id).stream()
                 .findFirst()
+                .map(r -> counter(r, at))
                 .orElseThrow(() -> new IllegalArgumentException("Nieznany licznik."));
+    }
+
+    private Counter counter(Map<String, Object> r, LocalDate at) {
+        long id = id(r, "id");
         var actual = reading(id, "ACTUAL", at);
         var estimate = reading(id, "ESTIMATE", at);
         if (r.get("fuel_target") != null) actual = fuel.equipmentMeter((String) r.get("fuel_target"), at);
@@ -460,9 +463,27 @@ public class EquipmentService {
                 INSERT INTO equipment_reading(counter_id,request_token,read_on,value,kind,note,actor)
                 VALUES (?,?,?,?,?,?,?)""", counter, token, day, value, kind, note.strip(), actor);
     }
-    /** Jeden licznik bywa w kilku planach, a jego stan liczymy ze wszystkich zleceń. */
+
+    /** Every asset at once. The state of a counter comes from all visits, so each one is worked out a single time. */
+    public record Overview(Map<Long, List<Counter>> counters, List<Plan> plans, List<Plan> attention) {}
+
+    public Overview overview(LocalDate at) {
+        var known = new HashMap<Long, Counter>();
+        var byAsset = new LinkedHashMap<Long, List<Counter>>();
+        for (var row : db.queryForList("SELECT * FROM equipment_counter ORDER BY id")) {
+            var counter = counter(row, at);
+            known.put(counter.id(), counter);
+            byAsset.computeIfAbsent(counter.assetId(), id -> new ArrayList<>()).add(counter);
+        }
+        var plans = plans(null, at, known);
+        return new Overview(byAsset, plans, attention(plans, at));
+    }
+
     public List<Plan> plans(Long asset, LocalDate at) {
-        var counters = new HashMap<Long, Counter>();
+        return plans(asset, at, new HashMap<>());
+    }
+
+    private List<Plan> plans(Long asset, LocalDate at, Map<Long, Counter> counters) {
         return db.queryForList("""
                         SELECT p.*,a.name asset_name,a.active asset_active
                         FROM equipment_maintenance_plan p
@@ -530,7 +551,11 @@ public class EquipmentService {
     }
 
     public List<Plan> attention(LocalDate at) {
-        return plans(null, at).stream()
+        return attention(plans(null, at), at);
+    }
+
+    private static List<Plan> attention(List<Plan> plans, LocalDate at) {
+        return plans.stream()
                 .filter(p -> p.active()
                         && p.assetActive()
                         && p.rank() <= 2

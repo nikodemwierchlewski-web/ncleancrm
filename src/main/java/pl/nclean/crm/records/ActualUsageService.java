@@ -12,6 +12,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class ActualUsageService {
+    /** A visit item (i) without confirmed use: not filled in, without a price, or without a planned chemical. */
+    public static final String MISSING = """
+            (NOT i.actual_defined
+                OR EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=i.booking_id
+                    AND a.item_position=i.position AND a.amount IS NULL)
+                OR EXISTS(SELECT 1 FROM booking_chemical c WHERE c.booking_id=i.booking_id
+                    AND c.item_position=i.position AND c.quantity>0
+                    AND NOT EXISTS(SELECT 1 FROM booking_actual_chemical a WHERE a.booking_id=c.booking_id
+                        AND a.item_position=c.item_position AND a.chemical_id=c.chemical_id AND a.unit=c.unit)))""";
+
     public static final int MIN_SAMPLES = 5;
     private final JdbcTemplate db;
     private final ChemistryService chemistry;
@@ -19,11 +29,6 @@ public class ActualUsageService {
     public ActualUsageService(JdbcTemplate db, ChemistryService chemistry) {
         this.db = db;
         this.chemistry = chemistry;
-    }
-
-    @Transactional
-    public void zero(long booking, int position, long version) {
-        zero(booking, position, version, "system");
     }
 
     @Transactional
@@ -92,11 +97,6 @@ public class ActualUsageService {
             BigDecimal minimum,
             BigDecimal maximum,
             LocalDate lastDate) {}
-
-    @Transactional
-    public void record(long booking, int position, long version, Map<Long, BigDecimal> quantities) {
-        record(booking, position, version, quantities, "system");
-    }
 
     @Transactional
     public void record(long booking, int position, long version, Map<Long, BigDecimal> quantities, String actor) {
@@ -203,11 +203,6 @@ public class ActualUsageService {
     }
 
     /** Copies immutable booking forecast prices, not today's catalogue prices. */
-    @Transactional
-    public void standard(long booking, int position, Long expectedVersion, boolean force) {
-        standard(booking, position, expectedVersion, force, "system");
-    }
-
     @Transactional
     public void standard(long booking, int position, Long expectedVersion, boolean force, String actor) {
         db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE", Integer.class);

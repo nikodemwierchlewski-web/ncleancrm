@@ -29,22 +29,16 @@ public class EquipmentController {
             @RequestParam(defaultValue = "") String q,
             Model model) {
         var assets = equipment.assets(status, q);
-        var counters = new LinkedHashMap<Long, List<EquipmentService.Counter>>();
+        var overview = equipment.overview(BusinessDates.today());
         var next = new LinkedHashMap<Long, EquipmentService.Plan>();
-        var plans = equipment.plans(null, BusinessDates.today());
-        for (var asset : assets) {
-            counters.put(asset.id(), equipment.counters(asset.id(), BusinessDates.today()));
-            plans.stream()
-                    .filter(p -> p.assetId() == asset.id() && p.active())
-                    .findFirst()
-                    .ifPresent(p -> next.put(asset.id(), p));
-        }
+        for (var plan : overview.plans()) if (plan.active()) next.putIfAbsent(plan.assetId(), plan);
+        assets.forEach(asset -> overview.counters().putIfAbsent(asset.id(), List.of()));
         model.addAttribute("assets", assets);
-        model.addAttribute("counterSummary", counters);
+        model.addAttribute("counterSummary", overview.counters());
         model.addAttribute("nextService", next);
         model.addAttribute("status", status);
         model.addAttribute("q", q);
-        model.addAttribute("attention", equipment.attention(BusinessDates.today()));
+        model.addAttribute("attention", overview.attention());
         model.addAttribute("token", UUID.randomUUID());
         return "equipment/index";
     }
