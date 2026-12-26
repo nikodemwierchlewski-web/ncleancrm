@@ -110,7 +110,9 @@ for(const panel of document.querySelectorAll('[data-proposal]')){
     const near=discount && !discount.disabled && discount.checked && text.dataset.nearSummary;
     let summary=near || text.dataset.summary,plain=text.defaultValue;
     if(price && price.value && price.validity.valid){
-      const [full,lower]=amounts(),write=(words,sum)=>words.replace(/\d+,\d\d zł/g,sum);
+      const [full,lower]=amounts();
+      // The amount missing to the smallest order comes from the server and must not turn into the total.
+      const write=(words,sum)=>words.replace(/(brakujące )?\d+,\d\d zł/g,(all,missing)=>missing?all:sum);
       summary=write(summary,near?lower:full);
       plain=write(plain,full);
       // A price typed by the owner is the agreed one, so the reminder about the smallest order goes away.

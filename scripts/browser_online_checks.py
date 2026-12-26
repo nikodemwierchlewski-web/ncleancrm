@@ -109,6 +109,11 @@ def verify_online(browser, owner, base, output, **context):
     address = image.evaluate('image => image.src')
     assert guest.request.get(address, max_redirects=0).status in (302, 403)
     owner.screenshot(path=str(output / 'online-owner.png'), full_page=True)
+    # Skrypt podmienia w SMS cenę na bieżącą, ale kwota brakująca do minimum nie może stać się całą ceną.
+    cost = float(card.locator('[name=price]').input_value())
+    assert 0 < cost < 150 and cost != 75, cost
+    sms = [f'{amount:.2f} zł'.replace('.', ',') for amount in (cost, 150 - cost)]
+    expect(card.locator('[data-proposal] textarea')).to_have_value(re.compile(f'Razem {sms[0]}.*za brakujące {sms[1]} wyczyścimy', re.S))
     card.get_by_role('button', name='Akceptuj i wpisz do kalendarza').click()
     expect(owner.get_by_text('Zdjęcie ze zgłoszenia ↗')).to_be_visible()
 

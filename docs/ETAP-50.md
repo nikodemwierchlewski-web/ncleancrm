@@ -13,7 +13,7 @@ Klient:
 - Wybór całego cennika razem z najdłuższym opisem był odrzucany. Limit opisu to teraz 2500 znaków.
 - Przy bardzo dużej czcionce w telefonie dolny pasek ucinał słowo „Termin”.
 - Otwarte pytanie o cookies zasłaniało element zaznaczony klawiaturą.
-- SMS z wyceną poniżej minimum pisał „w tej kwocie wyczyścimy coś jeszcze”. Teraz podaje, ile brakuje do 150 zł.
+- SMS z wyceną poniżej minimum pisał „w tej kwocie wyczyścimy coś jeszcze”. Teraz podaje, ile brakuje do 150 zł. Pierwsza wersja tej poprawki podawała na ekranie właściciela złą kwotę. Błąd wyszedł przed zamknięciem etapu, jest poprawiony i pilnuje go test.
 
 Właściciel:
 
