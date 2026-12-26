@@ -80,6 +80,7 @@ class PageLookTest {
     @Test void carModelInACaptionKeepsItsCapitalLetter() throws Exception {
         String paint=PageLook.of(Files.readString(Path.of("content/polerowanie-lakieru-wroclaw.html")),"lakier",false,true).toString();
         assertTrue(paint.contains(">Czarne Audi A7<") && paint.contains(">Biały lakier, Audi Q5<"),paint);
+        assertTrue(paint.contains("8–10 godzin") && paint.contains("2–3 dni") && !paint.contains("zrobione po myciu"),paint);
     }
 
     @Test void shortSentenceStaysUnderTheButtonsAndTheLongOneGoesLower() throws Exception {

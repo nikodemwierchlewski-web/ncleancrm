@@ -24,6 +24,23 @@ class VisitRoutingTest {
         assertTrue(VisitPlanner.openings(day.atTime(7,0),
             new OnlineService.Hours(1,shift.opens(),shift.closes(),false),policy,List.of()).isEmpty());
     }
+    @Test void paintWorkTakesTheWholeDayAlsoWhenTheDayIsShorter(){
+        var hours=java.util.stream.IntStream.rangeClosed(1,7).mapToObj(n->new OnlineService.Hours(n,LocalTime.of(9,0),LocalTime.of(17,0),true)).toList();
+        var areas=List.of(new CalendarService.District(1,"Test","",true));
+        var days=List.of(new CalendarService.Day(day,areas,true),new CalendarService.Day(day.plusDays(1),areas,true));
+        List<Map<String,Object>> services=List.of(service(1,"Korekta lakieru",1440),service(2,"Kanapa / sofa",600));
+        var schedule=new VisitPlanner.Schedule(day.atTime(6,0),days,hours,policy,List.of(visit(15,1)),areas,services);
+        // One start a day and only on a day without other visits. Other work still has to end before closing time.
+        var paint=VisitPlanner.plan(schedule,Offer.calculate(services,Map.of(1L,BigDecimal.ONE),Map.of()),1);
+        assertEquals(2,paint.slots().size());
+        assertEquals(1,paint.free().size());
+        assertEquals(day.plusDays(1),paint.free().get(0).toLocalDate());
+        assertFalse(paint.free().get(0).toLocalTime().isBefore(LocalTime.of(9,0).plusMinutes(policy.setup())));
+        assertTrue(VisitPlanner.plan(schedule,Offer.calculate(services,Map.of(2L,BigDecimal.ONE),Map.of()),1).slots().isEmpty());
+    }
+    private static Map<String,Object> service(long id,String name,int minutes){
+        return Map.of("id",id,"name",name,"unit","szt.","minutes",minutes,"price",BigDecimal.TEN);
+    }
     @Test void clientsDoNotSeeHoursThatStartTooSoon(){
         var now=LocalDateTime.of(2027,3,22,10,45);
         var plan=new OnlineService.Plan(30,java.util.stream.IntStream.rangeClosed(11,15).mapToObj(hour->new OnlineService.Slot(now.toLocalDate().atTime(hour,0),true)).toList());

@@ -21,14 +21,14 @@ Treść nie podaje rzeczy, których właściciel nie potwierdził: czasu pracy, 
 
 ## Zdjęcia
 
-Sześć zdjęć aut w garażu, innych niż na stronie mycia. Tablice są zamazane, pliki mają nazwy i opisy EXIF. Zostały zrobione po myciu, a nie po polerowaniu, i strona o tym pisze. Nie ma ich w repozytorium: są w paczce `zdjecia-aut.zip` razem ze zdjęciami mycia. Zastępuje ona `zdjecia-mycia.zip`.
+Sześć zdjęć aut w garażu, innych niż na stronie mycia. Tablice są zamazane, pliki mają nazwy i opisy EXIF. Nowszy wybór i opisy są w [ETAP-53.md](ETAP-53.md). Nie ma ich w repozytorium: są w paczce `zdjecia-aut.zip` razem ze zdjęciami mycia. Zastępuje ona `zdjecia-mycia.zip`.
 
 ## W CRM
 
 - V44 dodaje kategorię „Polerowanie lakieru” i dwie usługi, od 800 i od 1500 zł. Gdy w katalogu jest już coś z lakierem, także usunięte, nic nie dodaje.
 - Zapytanie ze strony samo wypełnia wycenę właściwą usługą.
 - Tych usług nie ma w kalendarzu do samodzielnej rezerwacji, bo cena i czas zależą od lakieru. Klient najpierw dostaje wycenę, a termin ustala właściciel. Gdy taki klient otworzy kalendarz, zobaczy to wyjaśnienie. Lista jest w `PickedServices.QUOTED_FIRST`.
-- Czas (5 i 9 godzin) to założenie do planowania dnia. Klient go nie widzi. Właściciel poprawi go w katalogu usług.
+- Czas (5 i 9 godzin) był założeniem. Prawdziwy wpisuje V46, opis w [ETAP-53.md](ETAP-53.md).
 - Przypomnienie o kolejnej wizycie po 12 miesiącach, tak jak przy reflektorach. To też założenie.
 
 ## Rynek
@@ -48,6 +48,7 @@ Sześć zdjęć aut w garażu, innych niż na stronie mycia. Tablice są zamazan
 
 ## Do ustalenia z właścicielem
 
-- Ile trwa jeden etap i korekta.
-- Jaka to ceramika i na ile miesięcy wystarcza.
-- Które auta ze zdjęć były polerowane. Zdjęcia przed i po byłyby najlepszym dowodem na tej stronie.
+Czasy i zdjęcia właściciel podał 26.12.2026, opis w [ETAP-53.md](ETAP-53.md). Zostało:
+
+- Jaka to ceramika i na ile miesięcy wystarcza. Na razie strona o tym nie pisze.
+- Zdjęcia przed i po. Byłyby najlepszym dowodem na tej stronie.

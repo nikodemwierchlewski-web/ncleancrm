@@ -54,7 +54,7 @@ public final class SitePhotos {
     /** Kafelki usług, których nie ma w panelu. */
     private static final Map<ServicePage, Art> TILES = Map.of(
         ServicePages.WASH, new Art("mobilne-mycie-samochodu-wroclaw-mazda-cx-5.jpg", "Czerwona Mazda CX-5 po mobilnym myciu", "mycie"),
-        ServicePages.PAINT, new Art("lakier-samochodu-wroclaw-czarne-audi-a7.jpg", "Czarne Audi A7 w garażu, w lakierze odbijają się lampy", "lakier"));
+        ServicePages.PAINT, new Art("lakier-samochodu-wroclaw-czarne-audi-a7.jpg", "Czarne Audi A7 po polerowaniu lakieru, w masce odbijają się lampy", "lakier"));
 
     private static final Pattern PHOTO = Pattern.compile("/(?:uploads|images)/(?:mini/\\d+/)?([^\"'\\s/?#]+)");
 

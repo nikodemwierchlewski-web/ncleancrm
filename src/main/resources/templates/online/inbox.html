@@ -120,6 +120,7 @@
 <option value="" th:if="${q['valid'] == null}">Uzgodnij termin z klientem</option>
 <option th:each="t:${q.times}" th:value="${t}" th:attr="data-near=${q['nearTimes'].contains(t) ? 'true' : null}" th:text="${#temporals.format(t,'dd.MM.yyyy HH:mm')}"></option>
 </select></label>
+<p class="notice" data-days th:if="${q['minutes'] != null and q.minutes >= 1440}">Ta praca trwa 2–3 dni, a CRM zajmie tylko pierwszy. Następne dni zamknij w Kalendarzu.</p>
 <label th:if="${q['offer'] == null}">Cena za jednostkę (zł)<input type="number" inputmode="decimal" name="price" step="0.01" min="0" required th:value="${q.price}" th:attr="data-quantity=${q.quantity},data-discount=${nearDiscount}"><small>To cena „od” z cennika. Zmień ją po obejrzeniu zdjęcia.</small></label>
 <!--/* Wycena powstała przed ustaleniem dnia. Skrypt pokazuje to pole tylko przy dniu z rabatem. */-->
 <label class="near-discount" hidden data-near-discount th:if="${q['cheaper'] != null}"><input type="checkbox" name="nearDiscount" value="true" disabled th:checked="${q['reduced'] != true}">

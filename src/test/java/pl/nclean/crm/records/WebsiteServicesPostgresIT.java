@@ -120,6 +120,13 @@ class WebsiteServicesPostgresIT {
             old->old.update("INSERT INTO service_definition(category_id,name,unit,price,minutes,removed_at) SELECT id,'Korekta lakieru auta','szt.',990,600,now() FROM service_category WHERE name='Tapicerka samochodowa'")).queryForList(paint,String.class));
     }
 
+    @Test void paintPolishingGetsTheTimesFromTheOwnerUnlessSomebodyHasSetThem(){
+        String times="SELECT name||'|'||minutes FROM service_definition WHERE name ~* 'lakier' ORDER BY minutes";
+        assertEquals(List.of("Polerowanie lakieru, jeden etap|600","Korekta lakieru|1440"),upgrade("painttime","45","46",old->{}).queryForList(times,String.class));
+        assertEquals(List.of("Polerowanie lakieru, jeden etap|480","Korekta lakieru|1440"),upgrade("paintown","45","46",
+            old->old.update("UPDATE service_definition SET minutes=480 WHERE name='Polerowanie lakieru, jeden etap'")).queryForList(times,String.class));
+    }
+
     @Test void ownerPricesAndSizesStay(){
         var before=new LinkedHashMap<String,BigDecimal>();
         var db=upgrade("priced","40","41",old->{

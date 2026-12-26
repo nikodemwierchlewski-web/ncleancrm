@@ -141,6 +141,8 @@ final class VisitPlanner {
                     line.quantity().multiply(BigDecimal.valueOf(((Number) item.get("minutes")).longValue())));
         }
         int duration = minutes.setScale(0, RoundingMode.CEILING).intValueExact();
+        // Paint work fills the whole day, also a short one, so the owner is offered one start: the first hour of the day.
+        boolean wholeDay = offer.lines().stream().anyMatch(line -> PickedServices.quotedFirst(line.name()));
         var slots = new ArrayList<Slot>();
         for (var day : schedule.days()) {
             var date = day.date();
@@ -148,12 +150,12 @@ final class VisitPlanner {
             if (!h.enabled() || !open(day)) continue;
             boolean near = near(day, area, schedule.busy());
             var policy = schedule.policy();
-            var close = date.atTime(h.closes());
-            for (var t = date.atTime(h.opens());
-                    !t.plusMinutes(duration + policy.pack()).isAfter(close);
-                    t = t.plusMinutes(30)) {
+            var open = date.atTime(h.opens());
+            var latest = date.atTime(h.closes()).minusMinutes(duration + policy.pack());
+            if (wholeDay) latest = open.plusMinutes((policy.setup() + 29) / 30 * 30);
+            for (var t = open; !t.isAfter(latest); t = t.plusMinutes(30)) {
                 var prep = t.minusMinutes(policy.setup());
-                if (prep.isBefore(date.atTime(h.opens())) || !prep.isAfter(schedule.now())) continue;
+                if (prep.isBefore(open) || !prep.isAfter(schedule.now())) continue;
                 int rank = policy.rank(schedule.busy(), t, duration, area);
                 boolean free = rank >= 0;
                 // Suggest the days of this district first and the days planned elsewhere last.
