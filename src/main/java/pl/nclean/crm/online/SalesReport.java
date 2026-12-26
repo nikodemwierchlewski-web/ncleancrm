@@ -10,30 +10,63 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.shared.BusinessDates;
 
 @Service
-@Transactional(readOnly=true)
+@Transactional(readOnly = true)
 public class SalesReport {
     private final JdbcTemplate db;
-    public SalesReport(JdbcTemplate db){this.db=db;}
 
-    public record Row(String kind,String label,long requests,long waiting,long replies,long declined,long booked,
-                      long planned,long cancelled,long removed,long completed,long unconfirmed,BigDecimal revenue,
-                      long pendingQuotes,long phones){
-        public String conversion(){return percent(booked);}
-        public String completion(){return percent(completed);}
-        private String percent(long n){
-            if(requests==0)return "—";
-            return BigDecimal.valueOf(n).movePointRight(2).divide(BigDecimal.valueOf(requests),1,RoundingMode.HALF_UP)
-                .toPlainString().replace('.',',')+"%";
+    public SalesReport(JdbcTemplate db) {
+        this.db = db;
+    }
+
+    public record Row(
+            String kind,
+            String label,
+            long requests,
+            long waiting,
+            long replies,
+            long declined,
+            long booked,
+            long planned,
+            long cancelled,
+            long removed,
+            long completed,
+            long unconfirmed,
+            BigDecimal revenue,
+            long pendingQuotes,
+            long phones) {
+        public String conversion() {
+            return percent(booked);
+        }
+
+        public String completion() {
+            return percent(completed);
+        }
+
+        private String percent(long n) {
+            if (requests == 0) return "—";
+            return BigDecimal.valueOf(n)
+                            .movePointRight(2)
+                            .divide(BigDecimal.valueOf(requests), 1, RoundingMode.HALF_UP)
+                            .toPlainString()
+                            .replace('.', ',')
+                    + "%";
         }
     }
-    public record Report(Row total,List<Row> channels,List<Row> landings,List<Row> services,List<Row> forms) {}
+
+    public record Report(Row total, List<Row> channels, List<Row> landings, List<Row> services, List<Row> forms) {}
 
     // Each inquiry is one row before grouping. A converted contact keeps its original date and appears only once,
     // and booking_id is unique, so a visit adds its price at most once in every grouping.
-    public Report results(LocalDate from,LocalDate to){
-        if(from==null||to==null||from.isAfter(to)||from.getYear()<2000||to.getYear()>2100||to.isAfter(from.plusDays(365)))
+    public Report results(LocalDate from, LocalDate to) {
+        if (from == null
+                || to == null
+                || from.isAfter(to)
+                || from.getYear() < 2000
+                || to.getYear() > 2100
+                || to.isAfter(from.plusDays(365)))
             throw new IllegalArgumentException("Wybierz zakres od 1 do 366 dni.");
-        var rows=db.query("""
+        var rows = db.query(
+                """
             WITH leads AS (
                 SELECT coalesce(c.submitted_at,q.created_at) AS received,q.state,q.booking_id,CASE WHEN q.erased_at IS NULL THEN right(regexp_replace(q.phone,'[^0-9]','','g'),9) ELSE q.token::text END AS person,q.channel,q.landing,
                        CASE WHEN c.id IS NULL THEN 'Kalendarz terminów' ELSE 'Formularz kontaktowy' END AS form,
@@ -67,24 +100,41 @@ public class SalesReport {
             WHERE q.received>=? AND q.received<?
             GROUP BY k.kind,k.label
             ORDER BY count(*) DESC,k.label NULLS LAST
-            """,(r,i)->new Row(r.getString(1),label(r.getString(1),r.getString(2)),r.getLong(3),r.getLong(4),r.getLong(5),
-                r.getLong(6),r.getLong(7),r.getLong(8),r.getLong(9),r.getLong(10),r.getLong(11),r.getLong(12),
-                r.getBigDecimal(13),r.getLong(14),r.getLong(15)),
+            """,
+                (r, i) -> new Row(
+                        r.getString(1),
+                        label(r.getString(1), r.getString(2)),
+                        r.getLong(3),
+                        r.getLong(4),
+                        r.getLong(5),
+                        r.getLong(6),
+                        r.getLong(7),
+                        r.getLong(8),
+                        r.getLong(9),
+                        r.getLong(10),
+                        r.getLong(11),
+                        r.getLong(12),
+                        r.getBigDecimal(13),
+                        r.getLong(14),
+                        r.getLong(15)),
                 from.atStartOfDay(BusinessDates.WARSAW).toOffsetDateTime(),
                 to.plusDays(1).atStartOfDay(BusinessDates.WARSAW).toOffsetDateTime());
-        var total=select(rows,"all").stream().findFirst()
-            .orElse(new Row("all","Razem",0,0,0,0,0,0,0,0,0,0,BigDecimal.ZERO,0,0));
-        return new Report(total,select(rows,"channel"),select(rows,"landing"),select(rows,"service"),select(rows,"form"));
+        var total = select(rows, "all").stream()
+                .findFirst()
+                .orElse(new Row("all", "Razem", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, BigDecimal.ZERO, 0, 0));
+        return new Report(
+                total, select(rows, "channel"), select(rows, "landing"), select(rows, "service"), select(rows, "form"));
     }
 
-    private static String label(String kind,String value){
-        return switch(kind){
+    private static String label(String kind, String value) {
+        return switch (kind) {
             case "channel" -> Origin.LABELS.get(value);
             case "landing" -> Origin.page(value);
             default -> value;
         };
     }
-    private static List<Row> select(List<Row> rows,String kind){
-        return rows.stream().filter(r->kind.equals(r.kind())).toList();
+
+    private static List<Row> select(List<Row> rows, String kind) {
+        return rows.stream().filter(r -> kind.equals(r.kind())).toList();
     }
 }

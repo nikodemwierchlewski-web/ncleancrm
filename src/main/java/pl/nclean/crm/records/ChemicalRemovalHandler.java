@@ -19,7 +19,8 @@ public class ChemicalRemovalHandler extends JdbcRemovalHandler {
                   +(SELECT count(*) FROM booking_chemical c JOIN booking b ON b.id=c.booking_id
                     WHERE c.chemical_id=? AND b.removed_at IS NULL AND b.status='PLANNED')
                 """, Integer.class, command.id(), command.id()) > 0) {
-            throw new IllegalArgumentException("Środek jest w standardzie lub prognozie zaplanowanej wizyty. Najpierw zmień te powiązania; historia pozostanie zachowana.");
+            throw new IllegalArgumentException(
+                    "Środek jest w standardzie lub prognozie zaplanowanej wizyty. Najpierw zmień te powiązania; historia pozostanie zachowana.");
         }
     }
 }
