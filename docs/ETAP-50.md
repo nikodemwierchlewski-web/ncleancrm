@@ -47,6 +47,18 @@ Google:
 | 40 osób naraz | 1418 odpowiedzi w 12 s, 0 błędów, połowa do 0,34 s |
 | Testy automatyczne | strona 210, CRM 190, 11 zestawów CRM w przeglądarce |
 
+## Porównanie z konkurencją
+
+Strony główne pięciu firm z Wrocławia: uniclean.pl, klinika-czystosci.pl, pogromcyplam.pl, cleantapi.pl i panda-cleaner.pl. Pomiar z 25–26 grudnia 2026 r., automatyczny, z samego kodu strony.
+
+- Pierwsza kwota jest u nas po ok. 650 znakach tekstu. U czterech firm po 3300–7600 znakach, piąta nie podaje kwot na stronie głównej.
+- Strona główna ma u nas 6 plików skryptów. Trzy z tych firm mają ich od 16 do 31, dwie mniej niż my.
+- Trzy firmy mają film na stronie głównej. U nas jest tylko link do kanału YouTube. Panel ma już pole „Film z YouTube” przy każdej usłudze, ale żadna podstrona w próbnej kopii go nie używa. Wystarczy 20–30 sekund z telefonu: brudna woda z odkurzacza albo reflektor przed i po.
+- Trzy firmy nazywają swój sprzęt lub środki na stronie głównej. U nas nie ma na niej nazwy odkurzacza ani chemii do tapicerki.
+- Jedna chwali się 800 opiniami, my ponad 100. Nadrabia się to prośbą o opinię po każdej wizycie. CRM ma do tego przycisk.
+
+Filmu, sprzętu i opinii nie da się wymyślić. Czekają na materiały właściciela.
+
 ## Ograniczenia
 
 - Szybkość mierzona na próbnym komputerze, bez drogi przez internet. Na serwerze może być inna.
