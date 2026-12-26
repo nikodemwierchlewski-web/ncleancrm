@@ -143,7 +143,7 @@ public class HomeController {
         model.addAttribute("tiles", Quote.tiles(sections));
         String examples = Quote.examples(sections);
         if (!examples.isEmpty()) model.addAttribute("homeDescription",
-            "Mobilne pranie tapicerki samochodowej i meblowej we Wrocławiu, dojazd gratis: " + examples + ". Zamówienia od 150 zł.");
+            Character.toUpperCase(examples.charAt(0)) + examples.substring(1) + ", zamówienie od 150 zł. Ponad 100 opinii 5★ w Google. Mobilnie we Wrocławiu, dojazd gratis.");
         model.addAttribute("districtsPage", ncleanAdditionalPagesService.exists(ServicePages.DISTRICTS));
         model.addAttribute("loggedUser", request.getUserPrincipal());
         model.addAttribute("structuredData", ServicePages.business(ncleanHomeMostChoosedService.company()));

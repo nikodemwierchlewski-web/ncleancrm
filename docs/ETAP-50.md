@@ -63,7 +63,7 @@ Filmu, sprzętu i opinii nie da się wymyślić. Czekają na materiały właści
 
 - Szybkość mierzona na próbnym komputerze, bez drogi przez internet. Na serwerze może być inna.
 - Przy 40 osobach naraz 5% odpowiedzi trwało od 0,8 do 2 s. Cel „pół sekundy” spełnia więc typowa odpowiedź, a nie każda. Ten sam komputer udawał wtedy 40 osób i obsługiwał stronę.
-- Edytor tekstu w panelu pochodzi z zewnętrznego serwera, którego środowisko prób nie dopuszcza. Zapis wpisu sprawdzono w zwykłym polu tekstowym.
+- Edytor tekstu w panelu pochodzi z zewnętrznego serwera, którego środowisko prób nie dopuszcza. Po zamknięciu etapu sprawdzono go z tymi samymi plikami z npm (6.8.6), na 390 i 1366 px. Samego pobrania z tamtego serwera nie sprawdzono.
 - Firefoksa nie sprawdzono, choć prompt go wymienia. Testy szły w Chromium i w silniku Safari.
 - Bez bazy nie działa cała strona, zostaje telefon. Tak było też wcześniej.
 - Dwóch klientów może poprosić o tę samą godzinę, dopóki właściciel jednej nie zatwierdzi. To zamierzone.

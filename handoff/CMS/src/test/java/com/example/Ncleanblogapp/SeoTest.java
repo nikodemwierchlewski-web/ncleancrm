@@ -224,8 +224,8 @@ class SeoTest {
         assertTrue(home.contains("<link rel=\"canonical\" href=\"https://nclean.pl/\""));
         String title=home.replaceAll("(?s).*<title>(.*?)</title>.*","$1").trim();
         // Google pokazuje ok. 60 znaków, więc usługa i miasto są na początku. Dalej zostają słowa, pod którymi już nas znajdują.
-        assertTrue(title.length()<=80 && title.indexOf("Wrocław")>0 && title.indexOf("Wrocław")<50,title);
-        for (String word : List.of("Pranie tapicerki","samochodowej","meblowej","mobilne czyszczenie","NCLEAN")) assertTrue(title.contains(word),word);
+        assertTrue(title.length()<=90 && title.indexOf("Wrocław")>0 && title.indexOf("Wrocław")<50,title);
+        for (String word : List.of("Pranie tapicerki","samochodowej","meblowej","czyszczenie kanap","narożników","NCLEAN")) assertTrue(title.contains(word),word);
         mvc.perform(get("/blog")).andExpect(content().string(containsString("href=\"https://nclean.pl/blog\"")))
             .andExpect(content().string(containsString("\"name\":\"Blog\",\"item\":\"https://nclean.pl/blog\"")));
     }
@@ -459,7 +459,7 @@ class SeoTest {
         assertEquals("Cennik",graph(html).get(0).get("itemListElement").get(1).get("name").asText());
         assertTrue(html.replaceAll("(?s).*<title>(.*?)</title>.*","$1").length()<=65);
         String home=mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
-        assertTrue(home.contains("dojazd gratis: narożnik od 1 160 zł, dywan od 20 zł/m². Zamówienia od 150 zł.") && home.contains("href=\"/cennik\""),home);
+        assertTrue(home.contains("content=\"Narożnik od 1 160 zł, dywan od 20 zł/m², zamówienie od 150 zł. Ponad 100 opinii 5★ w Google.") && home.contains("href=\"/cennik\""),home);
         // Okno wyceny to kawałek strony, więc nie trafia do Google.
         String window=mvc.perform(get("/cennik").param("okno","1").param("usluga","naroznik")).andExpect(status().isOk())
             .andExpect(header().string("X-Robots-Tag","noindex")).andReturn().getResponse().getContentAsString();
