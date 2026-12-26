@@ -11,7 +11,11 @@ import pl.nclean.crm.shared.BusinessDates;
 @Service
 @Transactional(readOnly = true)
 public class NoteService {
-    public record Step(UUID id, String text, boolean done) {}
+    public record Step(UUID id, String text, boolean done) {
+        private boolean valid() {
+            return id != null && text != null && !text.isBlank() && text.length() <= 300;
+        }
+    }
 
     public record Entry(
             Long id,
@@ -39,6 +43,10 @@ public class NoteService {
             return completed
                     ? null
                     : steps.stream().filter(s -> !s.done).findFirst().orElse(null);
+        }
+
+        private boolean unfinished() {
+            return steps.stream().anyMatch(s -> !s.done);
         }
 
         public long doneSteps() {
@@ -89,6 +97,9 @@ public class NoteService {
             LocalTime dueTime,
             boolean timePresent,
             pl.nclean.crm.notifications.ReminderPlan.Edit entityReminders) {
+        /** The form did not say anything about these fields, so they stay as they are. */
+        static final Options NONE = new Options(null, null);
+
         public Options(Boolean todayPinned, ReminderSchedule.Config reminder) {
             this(todayPinned, reminder, null, false, null);
         }
@@ -269,37 +280,8 @@ public class NoteService {
                 "SELECT count(*) FROM memo_entry WHERE pinned AND NOT completed AND NOT archived", Long.class);
     }
 
-    @Transactional
-    public long save(
-            Long id,
-            long version,
-            UUID token,
-            String kind,
-            String title,
-            String content,
-            LocalDate due,
-            boolean pinned,
-            List<Step> steps) {
-        return save(id, version, token, kind, title, content, due, pinned, steps, null);
-    }
-    /** Null choice preserves the selection for older clients; false explicitly clears it. */
-    @Transactional
-    public long save(
-            Long id,
-            long version,
-            UUID token,
-            String kind,
-            String title,
-            String content,
-            LocalDate due,
-            boolean pinned,
-            List<Step> steps,
-            Boolean mainChoice) {
-        return save(id, version, token, kind, title, content, due, pinned, steps, mainChoice, null);
-    }
-
-    @Transactional
-    public long save(
+    /** Null main choice keeps the selection, as older clients do not send it; false explicitly clears it. */
+    public record Form(
             Long id,
             long version,
             UUID token,
@@ -311,137 +293,182 @@ public class NoteService {
             List<Step> steps,
             Boolean mainChoice,
             Options options) {
-        if (token == null || !Set.of("NOTE", "TASK", "GOAL").contains(Objects.toString(kind, "")))
-            throw new IllegalArgumentException("Wybierz rodzaj wpisu.");
-        title = title == null ? "" : title.strip();
-        content = content == null ? "" : content;
-        if (title.isBlank() || title.length() > 160 || content.length() > 5000)
-            throw new IllegalArgumentException("Wpisz tytuł do 160 znaków i treść do 5000 znaków.");
-        if (due != null) BusinessDates.period(due, "day");
-        if (steps == null || steps.size() > 30 || (!kind.equals("GOAL") && !steps.isEmpty()))
-            throw new IllegalArgumentException(
-                    "Do celu dodaj maksymalnie 30 kroków. Usuń kroki przed zmianą rodzaju wpisu.");
-        var ids = new HashSet<UUID>();
-        for (var step : steps)
-            if (step.id == null
-                    || !ids.add(step.id)
-                    || step.text == null
-                    || step.text.isBlank()
-                    || step.text.length() > 300)
-                throw new IllegalArgumentException("Kroki muszą mieć różne identyfikatory i tekst od 1 do 300 znaków.");
-        lock();
-        boolean creating = id == null;
-        String requestPayload =
-                replay.payload(Arrays.asList(kind, title, content, due, pinned, steps, mainChoice, options));
-        Entry current = null;
-        if (id == null) {
-            var existing = db.queryForList("SELECT id FROM memo_entry WHERE request_token=?", Long.class, token);
-            if (!existing.isEmpty()) return replay.existing("NOTE", token, requestPayload, existing.get(0));
-        } else {
-            current = get(id);
-            if (current.version != version) throw conflict();
+        public Form {
+            title = title == null ? "" : title.strip();
+            content = content == null ? "" : content;
+            if (options == null) options = Options.NONE;
         }
-        if (Boolean.TRUE.equals(mainChoice))
-            eligibleMain(kind, current != null && current.archived, current != null && current.completed, steps);
-        boolean main = "GOAL".equals(kind)
-                && (current == null || !current.archived)
-                && (mainChoice == null ? current != null && current.mainGoal : mainChoice);
-        if (main) eligibleMain(kind, false, current != null && current.completed, steps);
-        boolean todayPinned = options == null || options.todayPinned == null
-                ? current != null && current.todayPinned
-                : options.todayPinned;
-        if (main) clearMainExcept(id == null ? -1 : id);
-        if (id == null)
-            id = db.queryForObject(
-                    """
-                    INSERT INTO memo_entry(request_token,kind,title,content,due,pinned,pinned_at,main_goal,today_pinned)
-                    VALUES (?,?,?,?,?,?,CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END,?,?)
-                    RETURNING id""", Long.class, token, kind, title, content, due, pinned, pinned, main, todayPinned);
-        else changed(db.update("""
-                    UPDATE memo_entry
-                    SET kind=?,title=?,content=?,due=?,pinned_at=CASE WHEN ? AND NOT pinned THEN CURRENT_TIMESTAMP
-                        ELSE pinned_at END,pinned=?,completed=CASE WHEN ?='NOTE' THEN FALSE ELSE completed END,main_goal=?,
-                        today_pinned=?,version=version+1,updated_at=CURRENT_TIMESTAMP
-                    WHERE id=? AND version=?""", kind, title, content, due, pinned, pinned, kind, main, todayPinned, id, version));
+
+        private void check() {
+            if (token == null || !Set.of("NOTE", "TASK", "GOAL").contains(Objects.toString(kind, "")))
+                throw new IllegalArgumentException("Wybierz rodzaj wpisu.");
+            if (title.isBlank() || title.length() > 160 || content.length() > 5000)
+                throw new IllegalArgumentException("Wpisz tytuł do 160 znaków i treść do 5000 znaków.");
+            if (due != null) BusinessDates.period(due, "day");
+            if (steps == null || steps.size() > 30 || (!kind.equals("GOAL") && !steps.isEmpty()))
+                throw new IllegalArgumentException(
+                        "Do celu dodaj maksymalnie 30 kroków. Usuń kroki przed zmianą rodzaju wpisu.");
+            var ids = new HashSet<UUID>();
+            for (var step : steps)
+                if (!step.valid() || !ids.add(step.id))
+                    throw new IllegalArgumentException(
+                            "Kroki muszą mieć różne identyfikatory i tekst od 1 do 300 znaków.");
+        }
+
+        private List<Object> payload() {
+            return Arrays.asList(
+                    kind, title, content, due, pinned, steps, mainChoice, options == Options.NONE ? null : options);
+        }
+    }
+
+    @Transactional
+    public long save(Form form) {
+        form.check();
+        lock();
+        String payload = replay.payload(form.payload());
+        if (form.id == null) {
+            var saved = db.queryForList("SELECT id FROM memo_entry WHERE request_token=?", Long.class, form.token);
+            if (!saved.isEmpty()) return replay.existing("NOTE", form.token, payload, saved.get(0));
+        }
+        var current = form.id == null ? null : get(form.id);
+        if (current != null && current.version != form.version) throw conflict();
+        boolean main = becomesMain(form, current);
+        boolean today =
+                form.options.todayPinned == null ? current != null && current.todayPinned : form.options.todayPinned;
+        if (main) clearMainExcept(current == null ? -1 : current.id);
+        long id = current == null ? insert(form, main, today) : update(form, main, today);
+        saveSteps(id, form.steps);
+        saveOptions(id, form);
+        if (current == null) replay.remember("NOTE", form.token, payload, id);
+        return id;
+    }
+
+    private static boolean becomesMain(Form form, Entry current) {
+        boolean archived = current != null && current.archived;
+        boolean completed = current != null && current.completed;
+        if (Boolean.TRUE.equals(form.mainChoice)) eligibleMain(form.kind, archived, completed, form.steps);
+        boolean chosen = form.mainChoice == null ? current != null && current.mainGoal : form.mainChoice;
+        if (!chosen || archived || !"GOAL".equals(form.kind)) return false;
+        eligibleMain(form.kind, false, completed, form.steps);
+        return true;
+    }
+
+    private long insert(Form form, boolean main, boolean today) {
+        return db.queryForObject(
+                """
+                INSERT INTO memo_entry(request_token,kind,title,content,due,pinned,pinned_at,main_goal,today_pinned)
+                VALUES (?,?,?,?,?,?,CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END,?,?)
+                RETURNING id""",
+                Long.class,
+                form.token,
+                form.kind,
+                form.title,
+                form.content,
+                form.due,
+                form.pinned,
+                form.pinned,
+                main,
+                today);
+    }
+
+    private long update(Form form, boolean main, boolean today) {
+        changed(db.update(
+                """
+                UPDATE memo_entry
+                SET kind=?,title=?,content=?,due=?,pinned_at=CASE WHEN ? AND NOT pinned THEN CURRENT_TIMESTAMP
+                    ELSE pinned_at END,pinned=?,completed=CASE WHEN ?='NOTE' THEN FALSE ELSE completed END,main_goal=?,
+                    today_pinned=?,version=version+1,updated_at=CURRENT_TIMESTAMP
+                WHERE id=? AND version=?""",
+                form.kind,
+                form.title,
+                form.content,
+                form.due,
+                form.pinned,
+                form.pinned,
+                form.kind,
+                main,
+                today,
+                form.id,
+                form.version));
+        return form.id;
+    }
+
+    private void saveSteps(long id, List<Step> steps) {
         db.update("DELETE FROM memo_step WHERE entry_id=?", id);
-        for (int i = 0; i < steps.size(); i++) {
-            var step = steps.get(i);
+        for (int position = 0; position < steps.size(); position++) {
+            var step = steps.get(position);
             db.update(
                     "INSERT INTO memo_step(entry_id,id,position,text,done) VALUES (?,?,?,?,?)",
                     id,
                     step.id,
-                    i,
+                    position,
                     step.text.strip(),
                     step.done);
         }
-        reminders.configure(id, options == null ? null : options.reminder);
-        if (options != null && options.timePresent) {
-            if (due == null && options.dueTime != null)
+    }
+
+    private void saveOptions(long id, Form form) {
+        var options = form.options;
+        reminders.configure(id, options.reminder);
+        if (options.timePresent) {
+            if (form.due == null && options.dueTime != null)
                 throw new IllegalArgumentException("Podaj datę dla godziny terminu.");
             db.update("UPDATE memo_entry SET due_time=? WHERE id=?", options.dueTime, id);
         }
-        if (options != null && options.entityReminders != null)
-            entityReminders.save("MEMO", id, options.entityReminders);
+        if (options.entityReminders != null) entityReminders.save("MEMO", id, options.entityReminders);
         entityReminders.validateAnchor("MEMO", id);
-        if (creating) replay.remember("NOTE", token, requestPayload, id);
-        return id;
     }
 
+    /** What each button changes. Ticking a step is separate, as it changes the step and not the entry. */
+    private static final Map<String, String> CHANGES = Map.of(
+            "pin", "pinned=TRUE,pinned_at=CURRENT_TIMESTAMP",
+            "unpin", "pinned=FALSE",
+            "today-pin", "today_pinned=TRUE",
+            "today-unpin", "today_pinned=FALSE",
+            "done", "completed=TRUE",
+            "reopen", "completed=FALSE",
+            "archive", "archived=TRUE,main_goal=FALSE",
+            "restore", "archived=FALSE",
+            "main", "main_goal=TRUE",
+            "unmain", "main_goal=FALSE");
+
+    /** True only when the main goal has just been reached, which the screen celebrates. */
     @Transactional
     public boolean action(long id, long version, String action, UUID step, boolean checked) {
-        if (!Set.of(
-                        "pin",
-                        "unpin",
-                        "done",
-                        "reopen",
-                        "archive",
-                        "restore",
-                        "step",
-                        "main",
-                        "unmain",
-                        "today-pin",
-                        "today-unpin")
-                .contains(Objects.toString(action, ""))) throw new IllegalArgumentException("Nieznana czynność.");
+        String change = CHANGES.get(Objects.toString(action, ""));
+        if (change == null && !"step".equals(action)) throw new IllegalArgumentException("Nieznana czynność.");
         lock();
         var entry = get(id);
         if (entry.version != version) throw conflict();
-        if (action.equals("step")) {
-            if (entry.archived || (entry.mainGoal && entry.completed) || !entry.kind.equals("GOAL") || step == null)
-                throw new IllegalArgumentException("Wybierz krok aktywnego celu.");
-            changed(db.update("UPDATE memo_step SET done=? WHERE entry_id=? AND id=?", checked, id, step));
-        } else {
-            if (action.equals("main")) {
-                eligibleMain(entry.kind, entry.archived, entry.completed, entry.steps);
-                clearMainExcept(id);
-            }
-            if (action.equals("done")
-                    && entry.mainGoal
-                    && (entry.completed || entry.steps.stream().anyMatch(s -> !s.done)))
-                throw new IllegalArgumentException(
-                        "Najpierw uzupełnij kroki celu. Ukończony cel możesz przywrócić do aktywnych.");
-            if ((action.equals("done") || action.equals("reopen")) && (entry.kind.equals("NOTE") || entry.archived))
-                throw new IllegalArgumentException("Notatkę możesz zarchiwizować; ukończenie dotyczy zadań i celów.");
-            String set = switch (action) {
-                case "pin" -> "pinned=TRUE,pinned_at=CURRENT_TIMESTAMP";
-                case "unpin" -> "pinned=FALSE";
-                case "today-pin" -> "today_pinned=TRUE";
-                case "today-unpin" -> "today_pinned=FALSE";
-                case "done" -> "completed=TRUE";
-                case "reopen" -> "completed=FALSE";
-                case "archive" -> "archived=TRUE,main_goal=FALSE";
-                case "main" -> "main_goal=TRUE";
-                case "unmain" -> "main_goal=FALSE";
-                case "restore" -> "archived=FALSE";
-                default -> throw new IllegalArgumentException("Nieznana czynność.");
-            };
-            db.update("UPDATE memo_entry SET " + set + " WHERE id=?", id);
+        if (change == null) tick(entry, step, checked);
+        else {
+            checkAction(entry, action);
+            if (action.equals("main")) clearMainExcept(id);
+            db.update("UPDATE memo_entry SET " + change + " WHERE id=?", id);
         }
         changed(db.update(
                 "UPDATE memo_entry SET version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND version=?",
                 id,
                 version));
-        if (action.equals("done") && entry.kind.equals("GOAL")) achievements.goalCompleted(id);
-        return action.equals("done") && entry.mainGoal && !entry.completed;
+        if (!action.equals("done")) return false;
+        if (entry.kind.equals("GOAL")) achievements.goalCompleted(id);
+        return entry.mainGoal && !entry.completed;
+    }
+
+    private void tick(Entry entry, UUID step, boolean checked) {
+        if (entry.archived || (entry.mainGoal && entry.completed) || !entry.kind.equals("GOAL") || step == null)
+            throw new IllegalArgumentException("Wybierz krok aktywnego celu.");
+        changed(db.update("UPDATE memo_step SET done=? WHERE entry_id=? AND id=?", checked, entry.id, step));
+    }
+
+    private static void checkAction(Entry entry, String action) {
+        if (action.equals("main")) eligibleMain(entry.kind, entry.archived, entry.completed, entry.steps);
+        boolean finishing = action.equals("done");
+        if (finishing && entry.mainGoal && (entry.completed || entry.unfinished()))
+            throw new IllegalArgumentException(
+                    "Najpierw uzupełnij kroki celu. Ukończony cel możesz przywrócić do aktywnych.");
+        if ((finishing || action.equals("reopen")) && (entry.kind.equals("NOTE") || entry.archived))
+            throw new IllegalArgumentException("Notatkę możesz zarchiwizować; ukończenie dotyczy zadań i celów.");
     }
 
     private static void changed(int count) {

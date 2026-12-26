@@ -1,5 +1,6 @@
 package pl.nclean.crm.audit;
 
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -42,7 +43,7 @@ class LeanWorkflowPostgresIT {
     @Autowired pl.nclean.crm.fuel.FuelJournalService fuel;
     LocalDate today=BusinessDates.today();
     long service(){return db.queryForObject("SELECT min(id) FROM service_definition",Long.class);}
-    long book(LocalDate day,String name){return records.book(UUID.randomUUID(),day,LocalTime.NOON,null,name,"500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
+    long book(LocalDate day,String name){return Visits.book(records,UUID.randomUUID(),day,LocalTime.NOON,null,name,"500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
 
     @Test void movingToExactBoundaryIsAllowedButOneMinuteEarlierIsBlocked() {
         var day = today.plusDays(2);
@@ -68,7 +69,7 @@ class LeanWorkflowPostgresIT {
         assertEquals(new BigDecimal("80.00"),records.items(id).get(0).get("final_amount"));assertNull(records.booking(id).get("work_minutes"));
         assertFalse((Boolean)records.items(id).get(0).get("actual_defined"));assertTrue(records.actuals(id).isEmpty());
         assertEquals(0,db.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));assertEquals(1,db.queryForObject("SELECT count(*) FROM booking WHERE request_token=?",Integer.class,token));
-        assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->records.book(token,day,LocalTime.of(10,0),null,null,null,null,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),null,"","Znane ustalenia dawnej realizacji",true,null,"90"));
+        assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->Visits.book(records,token,day,LocalTime.of(10,0),null,null,null,null,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),null,"","Znane ustalenia dawnej realizacji",true,null,"90"));
     }
     @Test void bookingRecallsLatestValidVisitArrangements() throws Exception {
         long customer=records.saveCustomer(null,0,"Stały klient QA","500006811","Adres kartoteki QA","",true);
@@ -202,11 +203,11 @@ class LeanWorkflowPostgresIT {
         return mvc.perform(get(url).with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString().replace('\u00a0',' ');
     }
     private long bookPriced(LocalDate day,int hour,String price) {
-        return records.book(UUID.randomUUID(),day,LocalTime.of(hour,0),null,"Klient z przykładu","500006817","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(service(),new BigDecimal(price)),Map.of(),"UNKNOWN","","Ustalenia QA");
+        return Visits.book(records,UUID.randomUUID(),day,LocalTime.of(hour,0),null,"Klient z przykładu","500006817","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(service(),new BigDecimal(price)),Map.of(),"UNKNOWN","","Ustalenia QA");
     }
     private long finish(LocalDate day,int hour,String price,Map<Long,BigDecimal> used) {
         long id=bookPriced(day,hour,price);
-        work.complete(id,0,price,"60","",Map.of(),Map.of(),used.isEmpty()?List.of():List.of(new WorkService.Measurement(0,0,used)),"QA");
+        Visits.complete(work,id,0,price,"60","",Map.of(),Map.of(),used.isEmpty()?List.of():List.of(new WorkService.Measurement(0,0,used)),"QA");
         return id;
     }
     private long spend(LocalDate day,String category,String amount,Map<String,String> more) {
@@ -264,7 +265,7 @@ class LeanWorkflowPostgresIT {
         mvc.perform(get("/orders/day").param("day",today.toString()).with(user("owner").roles("OWNER"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.visits",hasSize(3))).andExpect(jsonPath("$.visits[*].starts",containsInAnyOrder("08:00","09:00","12:00"))).andExpect(jsonPath("$.visits[0].name",is("Klient QA")));
     }
-    long bookService(long customer,LocalDate day,long service,int hour){return records.book(UUID.randomUUID(),day,LocalTime.of(hour,0),customer,null,null,"Adres QA",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
+    long bookService(long customer,LocalDate day,long service,int hour){return Visits.book(records,UUID.randomUUID(),day,LocalTime.of(hour,0),customer,null,null,"Adres QA",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
     @Test void publicAssetsAreCachedByContentWhilePrivatePagesAreNot() throws Exception {
         String page=mvc.perform(get("/crm/today").contextPath("/crm").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control",containsString("no-store"))).andReturn().getResponse().getContentAsString();
@@ -297,12 +298,12 @@ class LeanWorkflowPostgresIT {
     @Test void measuredChemistryBecomesTheMissingStandardOnlyWhenAsked() throws Exception {
         long chemical=db.queryForObject("INSERT INTO chemical(name,package_unit,package_quantity,package_price) VALUES ('Środek QA','l',1,20) RETURNING id",Long.class);
         long service=service();db.update("DELETE FROM service_chemical WHERE service_id=?",service);db.update("UPDATE service_definition SET chemistry_defined=FALSE WHERE id=?",service);
-        long first=records.book(UUID.randomUUID(),today,LocalTime.NOON,null,"Pierwsza QA","500006801","Adres QA",Map.of(service,new BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");
+        long first=Visits.book(records,UUID.randomUUID(),today,LocalTime.NOON,null,"Pierwsza QA","500006801","Adres QA",Map.of(service,new BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");
         long planned=book(today.plusDays(1),"Zaplanowana QA");
         mvc.perform(get("/work/"+first).with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(content().string(containsString("name=\"remember_0\"")));
         finish(first,chemical,"MEASURED","50",false).andExpect(status().isOk());
         assertFalse(defined(service));
-        long second=records.book(UUID.randomUUID(),today,LocalTime.of(14,0),null,"Druga QA","500006802","Adres QA",Map.of(service,new BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");
+        long second=Visits.book(records,UUID.randomUUID(),today,LocalTime.of(14,0),null,"Druga QA","500006802","Adres QA",Map.of(service,new BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");
         finish(second,chemical,"MEASURED","50",true).andExpect(status().isOk());
         assertTrue(defined(service));
         assertEquals(new BigDecimal("25.000"),db.queryForObject("SELECT quantity FROM service_chemical WHERE service_id=? AND chemical_id=?",BigDecimal.class,service,chemical));
@@ -331,18 +332,18 @@ class LeanWorkflowPostgresIT {
     }
     @Test void todayShowsEscapedArrangementsOnlyOnTheNextVisit() throws Exception {
         long customer=records.saveCustomer(null,0,"Klient dnia QA","500006813","Adres QA","",true);
-        records.book(UUID.randomUUID(),today,LocalTime.of(9,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Winda <b>QA</b>");
-        records.book(UUID.randomUUID(),today,LocalTime.of(12,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Późniejsze ustalenia QA");
+        Visits.book(records,UUID.randomUUID(),today,LocalTime.of(9,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Winda <b>QA</b>");
+        Visits.book(records,UUID.randomUUID(),today,LocalTime.of(12,0),customer,null,null,"Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Późniejsze ustalenia QA");
         mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Winda &lt;b&gt;QA&lt;/b&gt;"))).andExpect(content().string(not(containsString("Późniejsze ustalenia QA"))))
                 .andExpect(content().string(containsString("Zlecenia · 2")));
     }
-    long visit(long customer,LocalDate day,String address,String note){return records.book(UUID.randomUUID(),day,LocalTime.NOON,customer,null,null,address,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","",note);}
+    long visit(long customer,LocalDate day,String address,String note){return Visits.book(records,UUID.randomUUID(),day,LocalTime.NOON,customer,null,null,address,Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","",note);}
     @Test void historicalUnknownsRemainUnknownAndOrdinaryBookingsRejectHistoricalPrices() {
-        long id=records.book(UUID.randomUUID(),today.minusDays(1),LocalTime.NOON,null,"","","",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Dane archiwalne",true,null,"");
+        long id=Visits.book(records,UUID.randomUUID(),today.minusDays(1),LocalTime.NOON,null,"","","",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Dane archiwalne",true,null,"");
         assertNull(records.booking(id).get("final_total"));
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),today,LocalTime.NOON,null,"QA","500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,null,"100"));
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),today.minusDays(1),LocalTime.NOON,null,"","","",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN",""," ",true,null,"100"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),today,LocalTime.NOON,null,"QA","500006801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,null,"100"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),today.minusDays(1),LocalTime.NOON,null,"","","",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN",""," ",true,null,"100"));
         assertEquals(1,db.queryForObject("SELECT count(*) FROM booking",Integer.class));
     }
     @Test void focusedCustomerEditorPreservesRejectedFieldsAndVersionConflicts() throws Exception {
@@ -358,7 +359,7 @@ class LeanWorkflowPostgresIT {
         assertEquals("Aktualne ustalenia",records.customer(id).get("notes"));
     }
     @Test void todayPrioritisesPlannedVisitAndKeepsFinishedHistory() throws Exception {
-        long done=book(today,"Wykonany QA");work.complete(done,0,"100","30","Wykonano QA",Map.of(),Map.of(),List.of(),"owner");
+        long done=book(today,"Wykonany QA");Visits.complete(work,done,0,"100","30","Wykonano QA",Map.of(),Map.of(),List.of(),"owner");
         long next=book(today,"Następny QA");
         mvc.perform(get("/today").with(user("owner").roles("OWNER"))).andExpect(status().isOk()).andExpect(model().attribute("nextOrder",hasEntry("id",next)))
                 .andExpect(content().string(containsString("Najbliższa wizyta"))).andExpect(content().string(containsString("Zakończone / anulowane (1)"))).andExpect(content().string(not(containsString("Płatności rozliczysz osobno"))));

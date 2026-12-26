@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -46,7 +47,7 @@ public class CustomerInsights {
 
     private static final class CategoryValues {
         final long id;
-        String name;
+        final String name;
         final List<BigDecimal> values = new ArrayList<>();
         int missing;
 
@@ -62,8 +63,30 @@ public class CustomerInsights {
         if (end.isBefore(start) || ChronoUnit.DAYS.between(start, end) >= 366)
             throw new IllegalArgumentException("Wybierz okres do 366 dni.");
         if (!"ALL".equals(type)) CustomerType.parse(type);
-        // Compute history BEFORE applying the period/type filter. Earlier visits of any type count.
-        var bookings = db.queryForList("""
+        var visits = visits(start, end, type);
+        var lines = lines(start, end, type);
+        var categories = new LinkedHashMap<Long, CategoryValues>();
+        int missingSplit = 0;
+        for (var visit : visits)
+            if (!split(visit, lines.getOrDefault(number(visit, "id"), List.of()), categories)) missingSplit++;
+        return new Report(
+                type,
+                values(visits.stream()
+                        .map(visit -> (BigDecimal) visit.get("value"))
+                        .toList()),
+                categories.values().stream()
+                        .sorted(Comparator.comparing(c -> c.name))
+                        .map(c -> new Category(c.id, c.name, values(c.values), c.missing))
+                        .toList(),
+                missingSplit,
+                without(visits, "final_total"),
+                without(visits, "customer_id"),
+                returns(visits, start));
+    }
+
+    /** History is computed BEFORE applying the period/type filter. Earlier visits of any type count. */
+    private List<Map<String, Object>> visits(LocalDate start, LocalDate end, String type) {
+        return db.queryForList("""
                 WITH history AS (
                   SELECT b.*,MIN(day) OVER(PARTITION BY customer_id) AS first_day,
                          LAG(day) OVER(PARTITION BY customer_id ORDER BY day,starts,id) AS previous_day
@@ -72,92 +95,76 @@ public class CustomerInsights {
                 SELECT *,COALESCE(final_total,total) AS value FROM history
                 WHERE day>=? AND (?='ALL' OR customer_type=?) ORDER BY day,starts,id
                 """, end, start, type, type);
-        var items = db.queryForList("""
+    }
+
+    private Map<Long, List<Map<String, Object>>> lines(LocalDate start, LocalDate end, String type) {
+        return db.queryForList("""
                 SELECT i.*,s.category_id,c.name AS category_name
                 FROM booking_item i JOIN booking b ON b.id=i.booking_id
                 JOIN service_definition s ON s.id=i.service_id JOIN service_category c ON c.id=s.category_id
                 WHERE b.removed_at IS NULL AND b.status='DONE' AND b.day BETWEEN ? AND ?
                   AND (?='ALL' OR b.customer_type=?) ORDER BY b.day,b.starts,b.id,i.position
-                """, start, end, type, type);
-        var byBooking = new HashMap<Long, List<Map<String, Object>>>();
-        for (var i : items)
-            byBooking
-                    .computeIfAbsent(number(i, "booking_id"), k -> new ArrayList<>())
-                    .add(i);
-        var categories = new LinkedHashMap<Long, CategoryValues>();
-        var allValues = new ArrayList<BigDecimal>();
+                """, start, end, type, type).stream()
+                .collect(Collectors.groupingBy(line -> number(line, "booking_id")));
+    }
+
+    private static int without(List<Map<String, Object>> visits, String field) {
+        return (int) visits.stream().filter(visit -> visit.get(field) == null).count();
+    }
+
+    /** Shares the value of a visit between categories. False when it has several and their amounts are not confirmed. */
+    private static boolean split(
+            Map<String, Object> visit, List<Map<String, Object>> lines, Map<Long, CategoryValues> categories) {
+        var groups = new LinkedHashMap<Long, List<Map<String, Object>>>();
+        for (var line : lines) {
+            groups.computeIfAbsent(number(line, "category_id"), id -> new ArrayList<>())
+                    .add(line);
+            categories.computeIfAbsent(
+                    number(line, "category_id"), id -> new CategoryValues(id, (String) line.get("category_name")));
+        }
+        var value = (BigDecimal) visit.get("value");
+        if (groups.size() == 1) {
+            categories.get(groups.keySet().iterator().next()).values.add(value);
+            return true;
+        }
+        boolean confirmed = !groups.isEmpty()
+                && visit.get("final_total") != null
+                && lines.stream().allMatch(line -> line.get("final_amount") != null)
+                && amount(lines).compareTo(value) == 0;
+        groups.forEach((id, rows) -> {
+            if (confirmed) categories.get(id).values.add(amount(rows));
+            else categories.get(id).missing++;
+        });
+        return confirmed;
+    }
+
+    private static BigDecimal amount(List<Map<String, Object>> lines) {
+        return lines.stream()
+                .map(line -> (BigDecimal) line.get("final_amount"))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static Returns returns(List<Map<String, Object>> visits, LocalDate start) {
         var newClients = new HashSet<Long>();
         var returningClients = new HashSet<Long>();
-        var days = new ArrayList<BigDecimal>();
-        BigDecimal repeatRevenue = BigDecimal.ZERO;
-        int unconfirmed = 0, unlinked = 0, missingSplit = 0, repeatVisits = 0;
-        for (var b : bookings) {
-            var value = (BigDecimal) b.get("value");
-            allValues.add(value);
-            if (b.get("final_total") == null) unconfirmed++;
-            if (b.get("customer_id") == null) unlinked++;
-            else {
-                long customer = number(b, "customer_id");
-                if (day(b.get("first_day")).isBefore(start)) returningClients.add(customer);
-                else newClients.add(customer);
-                if (b.get("previous_day") != null) {
-                    repeatVisits++;
-                    repeatRevenue = repeatRevenue.add(value);
-                    days.add(
-                            BigDecimal.valueOf(ChronoUnit.DAYS.between(day(b.get("previous_day")), day(b.get("day")))));
-                }
-            }
-            var lines = byBooking.getOrDefault(number(b, "id"), List.of());
-            var groups = new LinkedHashMap<Long, List<Map<String, Object>>>();
-            for (var line : lines) {
-                long category = number(line, "category_id");
-                var bucket = categories.computeIfAbsent(
-                        category, k -> new CategoryValues(k, (String) line.get("category_name")));
-                bucket.name = (String) line.get("category_name");
-                groups.computeIfAbsent(category, k -> new ArrayList<>()).add(line);
-            }
-            if (groups.size() == 1) {
-                categories.get(groups.keySet().iterator().next()).values.add(value);
-                continue;
-            }
-            boolean complete = groups.size() > 1
-                    && b.get("final_total") != null
-                    && lines.stream().allMatch(i -> i.get("final_amount") != null)
-                    && lines.stream()
-                                    .map(i -> (BigDecimal) i.get("final_amount"))
-                                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                    .compareTo(value)
-                            == 0;
-            if (!complete) {
-                missingSplit++;
-                groups.keySet().forEach(id -> categories.get(id).missing++);
-                continue;
-            }
-            groups.forEach((id, rows) -> categories
-                    .get(id)
-                    .values
-                    .add(rows.stream()
-                            .map(i -> (BigDecimal) i.get("final_amount"))
-                            .reduce(BigDecimal.ZERO, BigDecimal::add)));
+        var gaps = new ArrayList<BigDecimal>();
+        var revenue = BigDecimal.ZERO;
+        for (var visit : visits) {
+            if (visit.get("customer_id") == null) continue;
+            boolean known = day(visit.get("first_day")).isBefore(start);
+            (known ? returningClients : newClients).add(number(visit, "customer_id"));
+            if (visit.get("previous_day") == null) continue;
+            revenue = revenue.add((BigDecimal) visit.get("value"));
+            gaps.add(
+                    BigDecimal.valueOf(ChronoUnit.DAYS.between(day(visit.get("previous_day")), day(visit.get("day")))));
         }
         int clients = newClients.size() + returningClients.size();
-        var returns = new Returns(
-                clients,
-                newClients.size(),
-                returningClients.size(),
-                clients == 0
-                        ? BigDecimal.ZERO
-                        : BigDecimal.valueOf(returningClients.size())
-                                .multiply(BigDecimal.valueOf(100))
-                                .divide(BigDecimal.valueOf(clients), 1, RoundingMode.HALF_UP),
-                repeatVisits,
-                repeatRevenue,
-                median(days, 1));
-        var categoryRows = categories.values().stream()
-                .sorted(Comparator.comparing(c -> c.name))
-                .map(c -> new Category(c.id, c.name, values(c.values), c.missing))
-                .toList();
-        return new Report(type, values(allValues), categoryRows, missingSplit, unconfirmed, unlinked, returns);
+        var share = clients == 0
+                ? BigDecimal.ZERO
+                : BigDecimal.valueOf(100L * returningClients.size())
+                        .divide(BigDecimal.valueOf(clients), 1, RoundingMode.HALF_UP);
+        return new Returns(
+                clients, newClients.size(), returningClients.size(), share, gaps.size(), revenue, median(gaps, 1));
     }
 
     private static long number(Map<String, Object> row, String key) {

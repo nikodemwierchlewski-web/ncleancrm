@@ -1,15 +1,16 @@
 package pl.nclean.crm.costs;
 
-import java.math.*;
-import java.time.*;
+import static pl.nclean.crm.costs.CostEntry.date;
+import static pl.nclean.crm.costs.CostEntry.text;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.persistence.RequestReplay;
-import pl.nclean.crm.shared.BusinessDates;
-import pl.nclean.crm.shared.DecimalInput;
-import pl.nclean.crm.shared.FormError;
 
 @Service
 @Transactional(readOnly = true)
@@ -41,32 +42,6 @@ public class CostService {
 
     private void lock() {
         db.queryForObject("SELECT id FROM fuel_write_guard WHERE id=1 FOR UPDATE", Integer.class);
-    }
-
-    private static String text(Map<String, String> p, String key, int max, boolean required) {
-        String v = p.getOrDefault(key, "").strip();
-        if (v.length() > max || required && v.isBlank())
-            throw new IllegalArgumentException("Sprawdź opis i długość pól.");
-        return v;
-    }
-
-    private static Long id(Map<String, String> p, String key) {
-        String v = p.get(key);
-        return v == null || v.isBlank() ? null : Long.valueOf(v);
-    }
-
-    private static BigDecimal number(String s, int scale, String max, boolean optional) {
-        return DecimalInput.parse(s, scale, new BigDecimal(max), optional);
-    }
-
-    private static LocalDate date(String value, boolean required) {
-        if (value == null || value.isBlank()) {
-            if (required) throw new IllegalArgumentException("Wybierz datę.");
-            return null;
-        }
-        var day = LocalDate.parse(value);
-        BusinessDates.period(day, "day");
-        return day;
     }
 
     public Map<String, Object> entry(long id) {
@@ -247,194 +222,172 @@ public class CostService {
 
     @Transactional
     public long save(Map<String, String> p, String actor) {
-        String category = p.get("category");
-        if (!CATEGORIES.containsKey(Objects.toString(category, "")))
-            throw new IllegalArgumentException(
-                    "Wybierz rodzaj wydatku. Paliwo zapisuj w istniejącym formularzu tankowania.");
-        var day = date(p.get("spent_on"), true);
-        if (day.isAfter(BusinessDates.today()))
-            throw new IllegalArgumentException("Zakup lub rachunek zapisz najwcześniej w dniu zdarzenia.");
-        String title = text(p, "title", 160, true),
-                supplier = text(p, "supplier", 160, false),
-                note = text(p, "note", 2000, false);
-        BigDecimal amount = number(p.get("amount"), 2, "9999999999.99", false),
-                quantity = number(p.get("quantity"), 3, "99999999999.999", true),
-                odo = number(p.get("odometer"), 1, "999999999.9", true);
-        if (quantity != null && quantity.signum() == 0)
-            throw new IllegalArgumentException("Ilość musi być dodatnia lub pusta.");
-        if (odo != null && !category.startsWith("CAR_"))
-            throw new IllegalArgumentException("Przebieg w tym formularzu dotyczy samochodu.");
-        Long id = id(p, "id"), asset = id(p, "asset_id"), chemical = id(p, "chemical_id");
-        long version = Long.parseLong(p.getOrDefault("version", "0"));
-        UUID token = UUID.fromString(Objects.toString(p.get("token"), ""));
-        UUID receipt = p.getOrDefault("receipt_id", "").isBlank() ? null : UUID.fromString(p.get("receipt_id"));
-        String effect = category.equals("EQUIPMENT_PURCHASE")
-                ? "INVESTMENT"
-                : category.equals("CHEMISTRY") ? "PURCHASE_ONLY" : "OPERATING";
-        LocalDate month = null;
-        String covered = null;
-        if (p.containsKey("covered")) {
-            if (!effect.equals("OPERATING"))
-                throw new IllegalArgumentException("Ten zakup nie jest kosztem miesięcznym.");
-            month = YearMonth.parse(FormError.required(p, "covered_month")).atDay(1);
-            BusinessDates.period(month, "day");
-            covered = text(p, "covered_category", 20, true);
-            effect = "COVERED";
-        }
-        String requestPayload = replay.payload(Arrays.asList(
-                day,
-                category,
-                title,
-                supplier,
-                note,
-                amount,
-                quantity,
-                odo,
-                asset,
-                chemical,
-                receipt,
-                effect,
-                month,
-                covered,
-                p.get("asset_category"),
-                p.get("model"),
-                p.get("serial_number"),
-                p.get("warranty_until")));
+        var form = CostEntry.of(p);
+        String payload = replay.payload(form.payload(p));
         lock();
-        if (id == null) {
-            var replay = db.queryForList("SELECT id FROM cost_entry WHERE request_token=?", Long.class, token);
-            if (!replay.isEmpty()) return this.replay.existing("COST", token, requestPayload, replay.get(0));
+        if (form.id() == null) {
+            var saved = db.queryForList("SELECT id FROM cost_entry WHERE request_token=?", Long.class, form.token());
+            if (!saved.isEmpty()) return replay.existing("COST", form.token(), payload, saved.get(0));
         }
-        var old = id == null ? null : entry(id);
-        if (old != null && (((Number) old.get("version")).longValue() != version || (Boolean) old.get("cancelled")))
+        var old = form.id() == null ? null : entry(form.id());
+        if (old != null && (((Number) old.get("version")).longValue() != form.version() || cancelled(old)))
             throw new IllegalArgumentException(
                     "Wpis zmienił się lub jest anulowany. Zachowaj pola i sprawdź aktualny stan.");
-        if (month != null && db.queryForObject("""
-                                SELECT count(*)
-                                FROM dashboard_month m
-                                JOIN dashboard_month_cost c ON c.month=m.month
-                                WHERE m.month=? AND m.configured AND c.category=?""", Integer.class, month, covered) == 0)
+        if (form.month() != null && !monthlyCost(form.month(), form.covered()))
             throw new IllegalArgumentException(
                     "Wybierz skonfigurowany koszt miesięczny tego rodzaju. Nie tworzymy drugiego kosztu.");
-        String chemicalName = null;
-        if (category.equals("CHEMISTRY")) {
-            if (chemical == null) throw new IllegalArgumentException("Wybierz środek z katalogu.");
-            chemicalName = db.queryForList("SELECT name FROM chemical WHERE id=?", String.class, chemical).stream()
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Nieznany środek."));
-        } else if (chemical != null) throw new IllegalArgumentException("Środek dotyczy zakupu chemii.");
-        if (old != null && category.equals("EQUIPMENT_PURCHASE") && !p.containsKey("asset_id"))
-            asset = (Long) old.get("asset_id");
-        boolean equipment = category.equals("EQUIPMENT_PURCHASE")
-                || category.equals("EQUIPMENT_SERVICE")
-                || category.equals("MATERIAL")
-                || category.startsWith("CAR_");
-        if (asset != null && !equipment)
-            throw new IllegalArgumentException("Sprzęt dotyczy zakupu, serwisu lub materiałów eksploatacyjnych.");
-        if (asset != null) {
-            var a = asset(asset);
-            if (category.startsWith("CAR_") && !"CAR".equals(a.get("kind")))
-                throw new IllegalArgumentException("Wydatek samochodu wymaga kartoteki pojazdu.");
-            if (!(Boolean) a.get("active") && (old == null || !Objects.equals(old.get("asset_id"), asset)))
-                throw new IllegalArgumentException(
-                        "Wybierz aktywny sprzęt; historia nieaktywnego pozostaje zachowana.");
-        }
-        if (category.equals("EQUIPMENT_PURCHASE")) {
-            if (quantity == null) quantity = BigDecimal.ONE;
-            if (asset == null) {
-                asset = db.queryForObject(
-                        """
-                        INSERT INTO equipment_item(request_token,name,category,model,serial_number,warranty_until,supplier,note)
-                        VALUES (?,?,?,?,?,?,?,?)
-                        RETURNING id""",
-                        Long.class,
-                        old == null ? token : UUID.randomUUID(),
-                        title,
-                        p.getOrDefault("asset_category", "").isBlank()
-                                ? "Sprzęt"
-                                : text(p, "asset_category", 100, false),
-                        text(p, "model", 160, false),
-                        text(p, "serial_number", 160, false),
-                        date(p.get("warranty_until"), false),
-                        supplier,
-                        note);
-            }
-        }
-        if (category.equals("EQUIPMENT_SERVICE") && asset == null)
+        String chemical = chemicalName(form);
+        boolean kept = old != null && form.purchase() && !p.containsKey("asset_id");
+        var entry = form.with(kept ? (Long) old.get("asset_id") : form.asset());
+        checkAsset(entry, old);
+        if (entry.purchase() && entry.asset() == null) entry = entry.with(addAsset(entry, p));
+        if (entry.category().equals("EQUIPMENT_SERVICE") && entry.asset() == null)
             throw new IllegalArgumentException("Wybierz sprzęt, którego dotyczy serwis.");
-        if (receipt != null) {
-            if (db.queryForObject("SELECT count(*) FROM fuel_receipt WHERE id=?", Integer.class, receipt) != 1)
-                throw new IllegalArgumentException("Zdjęcie nie istnieje lub wygasło. Dodaj je ponownie.");
-            if (db.queryForObject("""
-                            SELECT (SELECT count(*) FROM fuel_purchase WHERE receipt_id=?)+(SELECT count(*) FROM cost_entry
-                                WHERE receipt_id=? AND id<>?)""", Integer.class, receipt, receipt, id == null ? -1 : id) > 0)
-                throw new IllegalArgumentException("Rachunek jest już powiązany z innym wpisem.");
+        checkReceipt(entry);
+
+        if (old == null) {
+            long id = insert(entry, chemical);
+            audit(id, null, null, actor);
+            replay.remember("COST", entry.token(), payload, id);
+            return id;
         }
-        String before = old == null
-                ? null
-                : db.queryForObject("SELECT to_jsonb(e)::text FROM cost_entry e WHERE id=?", String.class, id);
-        if (old == null)
-            id = db.queryForObject(
-                    """
-                    INSERT INTO cost_entry(request_token,spent_on,category,title,amount,effect,quantity,supplier,note,odometer,
-                        asset_id,chemical_id,chemical_name,covered_month,covered_category,receipt_id)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                    RETURNING id""",
-                    Long.class,
-                    token,
-                    day,
-                    category,
-                    title,
-                    amount,
-                    effect,
-                    quantity,
-                    supplier,
-                    note,
-                    odo,
-                    asset,
-                    chemical,
-                    chemicalName,
-                    month,
-                    covered,
-                    receipt);
-        else
-            changed(db.update(
-                    """
-                    UPDATE cost_entry
-                    SET spent_on=?,category=?,title=?,amount=?,effect=?,quantity=?,supplier=?,note=?,odometer=?,asset_id=?,
-                        chemical_id=?,chemical_name=?,covered_month=?,covered_category=?,receipt_id=?,version=version+1
-                    WHERE id=? AND version=?""",
-                    day,
-                    category,
-                    title,
-                    amount,
-                    effect,
-                    quantity,
-                    supplier,
-                    note,
-                    odo,
-                    asset,
-                    chemical,
-                    chemicalName,
-                    month,
-                    covered,
-                    receipt,
-                    id,
-                    version));
-        audit(id, null, before, actor);
-        if (old == null) replay.remember("COST", token, requestPayload, id);
-        return id;
+        String before = snapshot(entry.id());
+        update(entry, chemical);
+        audit(entry.id(), null, before, actor);
+        return entry.id();
+    }
+
+    private static boolean cancelled(Map<String, Object> entry) {
+        return Boolean.TRUE.equals(entry.get("cancelled"));
+    }
+
+    private String snapshot(long entry) {
+        return db.queryForObject("SELECT to_jsonb(e)::text FROM cost_entry e WHERE id=?", String.class, entry);
+    }
+
+    private boolean monthlyCost(Object month, Object category) {
+        return db.queryForObject("""
+                SELECT EXISTS(
+                    SELECT 1
+                    FROM dashboard_month m
+                    JOIN dashboard_month_cost c ON c.month=m.month
+                    WHERE m.month=? AND m.configured AND c.category=?)""", Boolean.class, month, category);
+    }
+
+    private String chemicalName(CostEntry form) {
+        if (!form.category().equals("CHEMISTRY")) {
+            if (form.chemical() != null) throw new IllegalArgumentException("Środek dotyczy zakupu chemii.");
+            return null;
+        }
+        if (form.chemical() == null) throw new IllegalArgumentException("Wybierz środek z katalogu.");
+        return db.queryForList("SELECT name FROM chemical WHERE id=?", String.class, form.chemical()).stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Nieznany środek."));
+    }
+
+    private void checkAsset(CostEntry entry, Map<String, Object> old) {
+        if (entry.asset() == null) return;
+        if (!entry.concernsAsset())
+            throw new IllegalArgumentException("Sprzęt dotyczy zakupu, serwisu lub materiałów eksploatacyjnych.");
+        var asset = asset(entry.asset());
+        if (entry.car() && !"CAR".equals(asset.get("kind")))
+            throw new IllegalArgumentException("Wydatek samochodu wymaga kartoteki pojazdu.");
+        boolean unchanged = old != null && entry.asset().equals(old.get("asset_id"));
+        if (!unchanged && !(Boolean) asset.get("active"))
+            throw new IllegalArgumentException("Wybierz aktywny sprzęt; historia nieaktywnego pozostaje zachowana.");
+    }
+
+    /** Buying something new opens its file at once. A corrected entry has already used its token for the first one. */
+    private long addAsset(CostEntry purchase, Map<String, String> p) {
+        String category = text(p, "asset_category", 100, false);
+        return db.queryForObject(
+                """
+                INSERT INTO equipment_item(request_token,name,category,model,serial_number,warranty_until,supplier,note)
+                VALUES (?,?,?,?,?,?,?,?)
+                RETURNING id""",
+                Long.class,
+                purchase.id() == null ? purchase.token() : UUID.randomUUID(),
+                purchase.title(),
+                category.isBlank() ? "Sprzęt" : category,
+                text(p, "model", 160, false),
+                text(p, "serial_number", 160, false),
+                date(p.get("warranty_until"), false),
+                purchase.supplier(),
+                purchase.note());
+    }
+
+    private void checkReceipt(CostEntry entry) {
+        var receipt = entry.receipt();
+        if (receipt == null) return;
+        if (db.queryForObject("SELECT count(*) FROM fuel_receipt WHERE id=?", Integer.class, receipt) != 1)
+            throw new IllegalArgumentException("Zdjęcie nie istnieje lub wygasło. Dodaj je ponownie.");
+        if (db.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM fuel_purchase WHERE receipt_id=?)
+                    OR EXISTS(SELECT 1 FROM cost_entry WHERE receipt_id=? AND id<>?)""", Boolean.class, receipt, receipt, entry.id() == null ? -1 : entry.id()))
+            throw new IllegalArgumentException("Rachunek jest już powiązany z innym wpisem.");
+    }
+
+    private long insert(CostEntry entry, String chemical) {
+        return db.queryForObject(
+                """
+                INSERT INTO cost_entry(request_token,spent_on,category,title,amount,effect,quantity,supplier,note,odometer,
+                    asset_id,chemical_id,chemical_name,covered_month,covered_category,receipt_id)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                RETURNING id""",
+                Long.class,
+                entry.token(),
+                entry.day(),
+                entry.category(),
+                entry.title(),
+                entry.amount(),
+                entry.effect(),
+                entry.quantity(),
+                entry.supplier(),
+                entry.note(),
+                entry.odometer(),
+                entry.asset(),
+                entry.chemical(),
+                chemical,
+                entry.month(),
+                entry.covered(),
+                entry.receipt());
+    }
+
+    private void update(CostEntry entry, String chemical) {
+        changed(db.update(
+                """
+                UPDATE cost_entry
+                SET spent_on=?,category=?,title=?,amount=?,effect=?,quantity=?,supplier=?,note=?,odometer=?,asset_id=?,
+                    chemical_id=?,chemical_name=?,covered_month=?,covered_category=?,receipt_id=?,version=version+1
+                WHERE id=? AND version=?""",
+                entry.day(),
+                entry.category(),
+                entry.title(),
+                entry.amount(),
+                entry.effect(),
+                entry.quantity(),
+                entry.supplier(),
+                entry.note(),
+                entry.odometer(),
+                entry.asset(),
+                entry.chemical(),
+                chemical,
+                entry.month(),
+                entry.covered(),
+                entry.receipt(),
+                entry.id(),
+                entry.version()));
     }
 
     @Transactional
     public void cancel(long id, long version, String reason, String actor) {
         lock();
         var old = entry(id);
-        if (((Number) old.get("version")).longValue() != version || (Boolean) old.get("cancelled")) throw conflict();
+        if (((Number) old.get("version")).longValue() != version || cancelled(old)) throw conflict();
         reason = reason == null ? "" : reason.strip();
         if (reason.isBlank() || reason.length() > 300)
             throw new IllegalArgumentException("Podaj powód anulowania do 300 znaków.");
-        String before = db.queryForObject("SELECT to_jsonb(e)::text FROM cost_entry e WHERE id=?", String.class, id);
+        String before = snapshot(id);
         changed(db.update(
                 "UPDATE cost_entry SET cancelled=TRUE,cancel_reason=?,version=version+1 WHERE id=? AND version=?",
                 reason,
@@ -447,17 +400,11 @@ public class CostService {
     public void restore(long id, long version, String actor) {
         lock();
         var old = entry(id);
-        if (((Number) old.get("version")).longValue() != version || !Boolean.TRUE.equals(old.get("cancelled")))
-            throw conflict();
-        if (old.get("covered_month") != null
-                && db.queryForObject("""
-                                SELECT count(*)
-                                FROM dashboard_month m
-                                JOIN dashboard_month_cost c ON c.month=m.month
-                                WHERE m.month=? AND m.configured AND c.category=?""", Integer.class, old.get("covered_month"), old.get("covered_category")) == 0)
+        if (((Number) old.get("version")).longValue() != version || !cancelled(old)) throw conflict();
+        if (old.get("covered_month") != null && !monthlyCost(old.get("covered_month"), old.get("covered_category")))
             throw new IllegalArgumentException(
                     "Najpierw przywróć powiązany koszt miesięczny lub popraw powiązanie rachunku.");
-        String before = db.queryForObject("SELECT to_jsonb(e)::text FROM cost_entry e WHERE id=?", String.class, id);
+        String before = snapshot(id);
         changed(db.update(
                 "UPDATE cost_entry SET cancelled=FALSE,cancel_reason='',version=version+1 WHERE id=? AND version=?",
                 id,

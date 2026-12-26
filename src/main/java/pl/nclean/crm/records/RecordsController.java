@@ -368,7 +368,7 @@ public class RecordsController {
                 forecasts.put(service, new ChemistryService.Forecast(mode.equals("defined"), usage));
             }
         }
-        return data.book(
+        return data.book(new NewBooking(
                 UUID.fromString(FormError.required(p, "token")),
                 LocalDate.parse(FormError.required(p, "day")),
                 LocalTime.parse(FormError.required(p, "starts")),
@@ -387,7 +387,7 @@ public class RecordsController {
                         ? new CustomerType.Choice(CustomerType.parse(p.get("customer_type")), id(p, "customer_version"))
                         : null,
                 p.get("history_final_total"),
-                id(p, "route_district"));
+                id(p, "route_district")));
     }
 
     @PostMapping(value = "/orders", params = "calendar", produces = "application/json")

@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.records.*;
 import pl.nclean.crm.shared.BusinessDates;
-import pl.nclean.crm.shared.DecimalInput;
 import pl.nclean.crm.shared.FormError;
 
 @Service
@@ -47,19 +46,7 @@ public class DayReviewService {
         var orders = work.orders(day);
         int complete = 0;
         for (var order : orders) {
-            var missing = new ArrayList<String>();
-            if ("PLANNED".equals(order.get("status"))) missing.add("potwierdź, czy usługa się odbyła");
-            if ("DONE".equals(order.get("status"))) {
-                if (order.get("final_total") == null) missing.add("kwota końcowa");
-                if (Boolean.TRUE.equals(order.get("missing_chem"))) missing.add("rzeczywista chemia");
-                if (!Boolean.TRUE.equals(order.get("has_before"))
-                        && ((String) order.get("photo_before_exception")).isBlank()) missing.add("zdjęcie przed");
-                if (!Boolean.TRUE.equals(order.get("has_after"))
-                        && ((String) order.get("photo_after_exception")).isBlank()) missing.add("zdjęcie po");
-                if (((String) order.get("completion_note")).isBlank()
-                        && !Boolean.TRUE.equals(order.get("completion_no_notes")))
-                    missing.add("notatka po wykonaniu lub Bez uwag");
-            }
+            var missing = missing(order);
             order.put("missing", missing);
             order.put("complete", missing.isEmpty());
             if (missing.isEmpty()) complete++;
@@ -76,6 +63,28 @@ public class DayReviewService {
                 !saved.isEmpty() && fingerprint.equals(saved.get(0).get("fingerprint")) && complete == orders.size();
         return new Review(day, orders, moves, complete, fingerprint, closed, !saved.isEmpty() && !closed);
     }
+
+    private static List<String> missing(Map<String, Object> visit) {
+        var missing = new ArrayList<String>();
+        if ("PLANNED".equals(visit.get("status"))) missing.add("potwierdź, czy usługa się odbyła");
+        if (!"DONE".equals(visit.get("status"))) return missing;
+        if (visit.get("final_total") == null) missing.add("kwota końcowa");
+        if (yes(visit, "missing_chem")) missing.add("rzeczywista chemia");
+        if (!yes(visit, "has_before") && empty(visit, "photo_before_exception")) missing.add("zdjęcie przed");
+        if (!yes(visit, "has_after") && empty(visit, "photo_after_exception")) missing.add("zdjęcie po");
+        if (empty(visit, "completion_note") && !yes(visit, "completion_no_notes"))
+            missing.add("notatka po wykonaniu lub Bez uwag");
+        return missing;
+    }
+
+    private static boolean yes(Map<String, Object> row, String key) {
+        return Boolean.TRUE.equals(row.get(key));
+    }
+
+    private static boolean empty(Map<String, Object> row, String key) {
+        return ((String) row.get(key)).isBlank();
+    }
+
     // Frozen v1 field set: added metadata must not reopen days. Business-field changes need an explicit signature
     // migration.
     private static final String FINGERPRINT_SQL = """
@@ -208,129 +217,139 @@ public class DayReviewService {
     @Transactional
     public void save(long id, LocalDate day, Map<String, String> p, String actor) {
         db.queryForObject("SELECT id FROM work_write_guard WHERE id=1 FOR UPDATE", Integer.class);
-        var b = db.queryForList("SELECT * FROM booking WHERE removed_at IS NULL AND id=? FOR UPDATE", id).stream()
+        var visit = db.queryForList("SELECT * FROM booking WHERE removed_at IS NULL AND id=? FOR UPDATE", id).stream()
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Nieznane zlecenie."));
-        long version = Long.parseLong(p.get("version"));
-        if (((Number) b.get("version")).longValue() != version
-                || !((java.sql.Date) b.get("day")).toLocalDate().equals(day))
+        if (((Number) visit.get("version")).longValue() != Long.parseLong(p.get("version"))
+                || !((java.sql.Date) visit.get("day")).toLocalDate().equals(day))
             throw new IllegalArgumentException(
                     "Zlecenie zmieniło się w innym oknie. Zachowaj dane i odśwież widok przed korektą.");
-        var outcome = p.getOrDefault("outcome", "");
+        String outcome = p.getOrDefault("outcome", "");
         if (!Set.of("DONE", "CANCELLED", "MOVED", "UNKNOWN").contains(outcome))
             throw new IllegalArgumentException("Wybierz, czy zlecenie się odbyło.");
-        if (outcome.equals("UNKNOWN") && !"PLANNED".equals(b.get("status")))
+        if (outcome.equals("UNKNOWN") && !"PLANNED".equals(visit.get("status")))
             throw new IllegalArgumentException("Aby przywrócić wizytę, wybierz zmianę statusu w szczegółach.");
-        String note = limited(p.get("note"), 2000),
-                before = limited(p.get("before_exception"), 300),
-                after = limited(p.get("after_exception"), 300);
-        boolean noNotes = p.containsKey("no_notes");
-        if (noNotes && !note.isBlank()) throw new IllegalArgumentException("Wpisz notatkę albo wybierz Bez uwag.");
+        var remarks = Remarks.of(p);
         String original = db.queryForObject(
                 "SELECT to_jsonb(b)::text FROM booking b WHERE b.removed_at IS NULL AND id=?", String.class, id);
-        if (outcome.equals("DONE")) {
-            CrmRecords.validateCompletionDay(day);
-            var measured = new ArrayList<WorkService.Measurement>();
-            var zero = new ArrayList<int[]>();
-            var standard = new ArrayList<int[]>();
-            var remember = new ArrayList<Integer>();
-            for (var item : records.items(id)) {
-                int pos = ((Number) item.get("position")).intValue();
-                String mode = p.getOrDefault("chem_" + pos, "KEEP");
-                if (!Set.of("KEEP", "MEASURED", "ZERO", "STANDARD").contains(mode))
-                    throw new IllegalArgumentException("Wybierz sposób potwierdzenia chemii.");
-                if (p.containsKey("remember_" + pos) && (mode.equals("MEASURED") || mode.equals("ZERO")))
-                    remember.add(pos);
-                if (mode.equals("STANDARD")) standard.add(new int[] {pos});
-                if (mode.equals("ZERO")) zero.add(new int[] {pos});
-                if (mode.equals("MEASURED")) {
-                    var values = new LinkedHashMap<Long, BigDecimal>();
-                    String prefix = "usage_" + pos + "_";
-                    p.forEach((key, value) -> {
-                        if (key.startsWith(prefix) && !value.isBlank())
-                            values.put(
-                                    Long.parseLong(key.substring(prefix.length())),
-                                    DecimalInput.parse(value, 3, new BigDecimal("99999999999.999"), false));
-                    });
-                    if (values.isEmpty())
-                        throw new IllegalArgumentException("Podaj ilości albo wybierz Nie użyto chemii.");
-                    measured.add(
-                            new WorkService.Measurement(pos, Long.parseLong(p.get("actualVersion_" + pos)), values));
-                }
-            }
-            if ("CANCELLED".equals(b.get("status")))
-                throw new IllegalArgumentException("Przywróć anulowane zlecenie do planu w jego szczegółach.");
-            // Preserve existing allocation and duration; no guessed distribution across services.
-            var prices = new LinkedHashMap<Integer, BigDecimal>();
-            var times = new LinkedHashMap<Integer, Integer>();
-            for (var item : records.items(id)) {
-                int pos = ((Number) item.get("position")).intValue();
-                if (item.get("final_amount") != null) prices.put(pos, (BigDecimal) item.get("final_amount"));
-                if (item.get("work_minutes") != null) times.put(pos, ((Number) item.get("work_minutes")).intValue());
-            }
-            if (p.containsKey("allocations")) {
-                prices.clear();
-                times.clear();
-                for (var item : records.items(id)) {
-                    int pos = ((Number) item.get("position")).intValue();
-                    String amount = p.get("amount_" + pos), minutes = p.get("time_" + pos);
-                    if (amount != null && !amount.isBlank()) prices.put(pos, WorkService.money(amount));
-                    if (minutes != null && !minutes.isBlank()) times.put(pos, WorkService.minutes(minutes));
-                }
-            } else if (b.get("final_total") == null
-                    || WorkService.money(p.get("final_total")).compareTo((BigDecimal) b.get("final_total")) != 0)
-                prices.clear();
-            work.complete(
-                    id,
-                    version,
-                    p.get("final_total"),
-                    b.get("timer_started") != null
-                            ? null
-                            : p.getOrDefault("minutes", Objects.toString(b.get("work_minutes"), "")),
-                    note,
-                    prices,
-                    times,
-                    measured,
-                    actor,
-                    java.util.stream.Stream.concat(zero.stream(), standard.stream())
-                            .map(z -> z[0])
-                            .collect(java.util.stream.Collectors.toSet()));
-            for (var z : zero) actual.zero(id, z[0], Long.parseLong(p.get("actualVersion_" + z[0])), actor);
-            for (var z : standard)
-                actual.standard(id, z[0], Long.parseLong(p.get("actualVersion_" + z[0])), true, actor);
-            for (int position : remember) actual.rememberAsStandard(id, position);
-            db.update(
-                    "UPDATE booking SET completion_no_notes=?,photo_before_exception=?,photo_after_exception=? WHERE id=?",
-                    noNotes,
-                    before,
-                    after,
-                    id);
-        } else {
-            var target = day;
-            var starts = ((java.sql.Time) b.get("starts")).toLocalTime();
-            if (outcome.equals("MOVED")) {
-                target = LocalDate.parse(FormError.required(p, "new_day"));
-                starts = LocalTime.parse(FormError.required(p, "new_starts"));
-                if (target.equals(day) && starts.equals(((java.sql.Time) b.get("starts")).toLocalTime()))
-                    throw new IllegalArgumentException("Wybierz inną godzinę lub dzień.");
-                if (!target.equals(day))
-                    db.update(
-                            "INSERT INTO booking_move(booking_id,from_day,to_day,reason) VALUES (?,?,?,?)",
-                            id,
-                            day,
-                            target,
-                            limited(p.get("reason"), 300));
-            }
-            records.reschedule(id, version, target, starts, outcome.equals("CANCELLED") ? "CANCELLED" : "PLANNED");
-            db.update("UPDATE booking SET review_reason=? WHERE id=?", limited(p.get("reason"), 300), id);
-            if (!note.isBlank() || noNotes)
-                db.update("UPDATE booking SET completion_note=?,completion_no_notes=? WHERE id=?", note, noNotes, id);
-        }
+        if (outcome.equals("DONE")) performed(visit, day, p, remarks, actor);
+        else notPerformed(visit, day, outcome, p, remarks);
         db.update("""
                 INSERT INTO booking_audit(booking_id,before_data,after_data,actor)
                 SELECT ?,?::jsonb,to_jsonb(b),?
                 FROM booking b
                 WHERE b.removed_at IS NULL AND id=?""", id, original, actor, id);
+    }
+
+    private record Remarks(String note, boolean none, String withoutBefore, String withoutAfter) {
+        static Remarks of(Map<String, String> p) {
+            var remarks = new Remarks(
+                    limited(p.get("note"), 2000),
+                    p.containsKey("no_notes"),
+                    limited(p.get("before_exception"), 300),
+                    limited(p.get("after_exception"), 300));
+            if (remarks.none && !remarks.note.isBlank())
+                throw new IllegalArgumentException("Wpisz notatkę albo wybierz Bez uwag.");
+            return remarks;
+        }
+    }
+
+    private void performed(
+            Map<String, Object> visit, LocalDate day, Map<String, String> p, Remarks remarks, String actor) {
+        CrmRecords.validateCompletionDay(day);
+        long id = ((Number) visit.get("id")).longValue();
+        var items = new LinkedHashMap<Integer, Map<String, Object>>();
+        for (var item : records.items(id)) items.put(((Number) item.get("position")).intValue(), item);
+        var chemistry = ChemistryAnswers.of(p, List.copyOf(items.keySet()));
+        if ("CANCELLED".equals(visit.get("status")))
+            throw new IllegalArgumentException("Przywróć anulowane zlecenie do planu w jego szczegółach.");
+        var prices = new LinkedHashMap<Integer, BigDecimal>();
+        var times = new LinkedHashMap<Integer, Integer>();
+        if (p.containsKey("allocations")) typedSplit(p, items.keySet(), prices, times);
+        else savedSplit(visit, p, items, prices, times);
+        boolean measuring = visit.get("timer_started") != null;
+        work.complete(
+                new WorkService.Completion(
+                        id,
+                        ((Number) visit.get("version")).longValue(),
+                        p.get("final_total"),
+                        measuring ? null : p.getOrDefault("minutes", Objects.toString(visit.get("work_minutes"), "")),
+                        remarks.note,
+                        prices,
+                        times,
+                        chemistry.measured(),
+                        chemistry.answered()),
+                actor);
+        for (int position : chemistry.unused()) actual.zero(id, position, ChemistryAnswers.version(p, position), actor);
+        for (int position : chemistry.standard())
+            actual.standard(id, position, ChemistryAnswers.version(p, position), true, actor);
+        for (int position : chemistry.remembered()) actual.rememberAsStandard(id, position);
+        db.update(
+                "UPDATE booking SET completion_no_notes=?,photo_before_exception=?,photo_after_exception=? WHERE id=?",
+                remarks.none,
+                remarks.withoutBefore,
+                remarks.withoutAfter,
+                id);
+    }
+
+    private static void typedSplit(
+            Map<String, String> p,
+            Set<Integer> positions,
+            Map<Integer, BigDecimal> prices,
+            Map<Integer, Integer> times) {
+        for (int position : positions) {
+            String amount = p.getOrDefault("amount_" + position, "");
+            String minutes = p.getOrDefault("time_" + position, "");
+            if (!amount.isBlank()) prices.put(position, WorkService.money(amount));
+            if (!minutes.isBlank()) times.put(position, WorkService.minutes(minutes));
+        }
+    }
+
+    /** Keeps the split saved earlier. After a change of the final price it no longer adds up and nothing is guessed. */
+    private static void savedSplit(
+            Map<String, Object> visit,
+            Map<String, String> p,
+            Map<Integer, Map<String, Object>> items,
+            Map<Integer, BigDecimal> prices,
+            Map<Integer, Integer> times) {
+        var agreed = (BigDecimal) visit.get("final_total");
+        boolean samePrice =
+                agreed != null && WorkService.money(p.get("final_total")).compareTo(agreed) == 0;
+        items.forEach((position, item) -> {
+            if (samePrice && item.get("final_amount") != null)
+                prices.put(position, (BigDecimal) item.get("final_amount"));
+            if (item.get("work_minutes") != null) times.put(position, ((Number) item.get("work_minutes")).intValue());
+        });
+    }
+
+    private void notPerformed(
+            Map<String, Object> visit, LocalDate day, String outcome, Map<String, String> p, Remarks remarks) {
+        long id = ((Number) visit.get("id")).longValue();
+        var planned = ((java.sql.Time) visit.get("starts")).toLocalTime();
+        var target = day;
+        var starts = planned;
+        if (outcome.equals("MOVED")) {
+            target = LocalDate.parse(FormError.required(p, "new_day"));
+            starts = LocalTime.parse(FormError.required(p, "new_starts"));
+            if (target.equals(day) && starts.equals(planned))
+                throw new IllegalArgumentException("Wybierz inną godzinę lub dzień.");
+            if (!target.equals(day))
+                db.update(
+                        "INSERT INTO booking_move(booking_id,from_day,to_day,reason) VALUES (?,?,?,?)",
+                        id,
+                        day,
+                        target,
+                        limited(p.get("reason"), 300));
+        }
+        long version = ((Number) visit.get("version")).longValue();
+        records.reschedule(id, version, target, starts, outcome.equals("CANCELLED") ? "CANCELLED" : "PLANNED");
+        db.update("UPDATE booking SET review_reason=? WHERE id=?", limited(p.get("reason"), 300), id);
+        if (!remarks.note.isBlank() || remarks.none)
+            db.update(
+                    "UPDATE booking SET completion_note=?,completion_no_notes=? WHERE id=?",
+                    remarks.note,
+                    remarks.none,
+                    id);
     }
 
     private static String limited(String value, int max) {

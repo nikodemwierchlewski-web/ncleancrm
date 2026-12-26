@@ -128,8 +128,7 @@ public class DepreciationService {
             throw new IllegalArgumentException("Wybierz miesiąc w latach 2000–2100.");
     }
 
-    @Transactional
-    public long save(Command c, String actor) {
+    private static void check(Command c) {
         money(c.initialValue());
         money(c.residualValue());
         month(c.startMonth());
@@ -138,6 +137,11 @@ public class DepreciationService {
                     "Wartość końcowa nie może przewyższać początkowej; okres od 1 do 1200 miesięcy.");
         month(c.startMonth().plusMonths(c.months() - 1));
         if (c.token() == null) throw new IllegalArgumentException("Otwórz nowy formularz amortyzacji.");
+    }
+
+    @Transactional
+    public long save(Command c, String actor) {
+        check(c);
         db.queryForObject("SELECT id FROM fuel_write_guard WHERE id=1 FOR UPDATE", Integer.class);
         var replay = db.queryForList(
                 "SELECT id,payload=?::jsonb same FROM equipment_depreciation_revision WHERE request_token=?",
@@ -157,42 +161,14 @@ public class DepreciationService {
             throw new IllegalArgumentException(
                     "Pierwszy miesiąc zapisanego planu pozostaje niezmienny. Zmień wartości lub okres od bieżącego miesiąca.");
         var current = YearMonth.from(BusinessDates.today());
-        var effective = old == null ? c.startMonth() : current.isAfter(c.startMonth()) ? current : c.startMonth();
-        var frozen = total(
-                charges(
-                        c.assetId(),
-                        LocalDate.of(2000, 1, 1),
-                        effective.atDay(1).minusDays(1)),
-                LocalDate.of(2000, 1, 1),
-                effective.atDay(1).minusDays(1));
-        var remaining = c.initialValue().subtract(c.residualValue()).subtract(frozen);
-        if (remaining.signum() < 0)
-            throw new IllegalArgumentException(
-                    "Wartość początkowa minus końcowa nie może być niższa niż amortyzacja zachowana za wcześniejsze miesiące: "
-                            + new PolishText().zl(frozen) + ".");
+        var effective = old != null && current.isAfter(c.startMonth()) ? current : c.startMonth();
+        var remaining = remaining(c, effective);
         int monthsLeft =
                 (int) ChronoUnit.MONTHS.between(effective, c.startMonth().plusMonths(c.months()));
         if (c.enabled() && remaining.signum() > 0 && monthsLeft < 1)
             throw new IllegalArgumentException(
                     "Wybrany okres już upłynął. Wydłuż okres albo wyłącz dalszą amortyzację.");
-        long id = db.queryForObject(
-                """
-                INSERT INTO equipment_depreciation_revision(asset_id,version,request_token,payload,effective_month,
-                    start_month,initial_value,residual_value,months,enabled,actor)
-                VALUES (?,?,?,?::jsonb,?,?,?,?,?,?,?)
-                RETURNING id""",
-                Long.class,
-                c.assetId(),
-                old == null ? 0 : old.version() + 1,
-                c.token(),
-                payload(c),
-                effective.atDay(1),
-                c.startMonth().atDay(1),
-                c.initialValue(),
-                c.residualValue(),
-                c.months(),
-                c.enabled(),
-                actor);
+        long id = insert(c, old == null ? 0 : old.version() + 1, effective, actor);
         if (c.enabled() && monthsLeft > 0) {
             var schedule = EconomicDepreciation.schedule(remaining, monthsLeft);
             for (int i = 0; i < schedule.size(); i++)
@@ -203,6 +179,40 @@ public class DepreciationService {
                         schedule.get(i));
         }
         return id;
+    }
+
+    /** What is left to write off. Months that have already passed keep the amounts they were given. */
+    private BigDecimal remaining(Command c, YearMonth effective) {
+        var first = LocalDate.of(2000, 1, 1);
+        var last = effective.atDay(1).minusDays(1);
+        var frozen = total(charges(c.assetId(), first, last), first, last);
+        var remaining = c.initialValue().subtract(c.residualValue()).subtract(frozen);
+        if (remaining.signum() < 0)
+            throw new IllegalArgumentException(
+                    "Wartość początkowa minus końcowa nie może być niższa niż amortyzacja zachowana za wcześniejsze miesiące: "
+                            + new PolishText().zl(frozen) + ".");
+        return remaining;
+    }
+
+    private long insert(Command c, long version, YearMonth effective, String actor) {
+        return db.queryForObject(
+                """
+                INSERT INTO equipment_depreciation_revision(asset_id,version,request_token,payload,effective_month,
+                    start_month,initial_value,residual_value,months,enabled,actor)
+                VALUES (?,?,?,?::jsonb,?,?,?,?,?,?,?)
+                RETURNING id""",
+                Long.class,
+                c.assetId(),
+                version,
+                c.token(),
+                payload(c),
+                effective.atDay(1),
+                c.startMonth().atDay(1),
+                c.initialValue(),
+                c.residualValue(),
+                c.months(),
+                c.enabled(),
+                actor);
     }
     /** Latest effective revision wins, including disabled revisions without scheduled rows. */
     private List<Charge> charges(Long asset, LocalDate from, LocalDate to) {

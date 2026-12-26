@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.*;
 import java.util.*;
+import java.util.stream.Stream;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -91,19 +92,9 @@ public class FullTankService {
         if (earliest != null && when.isAfter(earliest.toLocalDateTime()))
             throw new IllegalArgumentException(
                     "Stan początkowy musi poprzedzać pierwsze zapisane tankowanie do pełna.");
-        String column = column(target);
-        var previous = db.queryForList(
-                "SELECT " + column + " reading FROM fuel_purchase WHERE NOT cancelled AND target=? AND " + column
-                        + " IS NOT NULL AND purchased_at<? ORDER BY purchased_at DESC,id DESC LIMIT 1",
-                target,
-                when);
-        var next = db.queryForList(
-                "SELECT " + column + " reading FROM fuel_purchase WHERE NOT cancelled AND target=? AND " + column
-                        + " IS NOT NULL AND purchased_at>=? ORDER BY purchased_at,id LIMIT 1",
-                target,
-                when);
-        if (!previous.isEmpty() && value.compareTo((BigDecimal) previous.get(0).get("reading")) < 0
-                || !next.isEmpty() && value.compareTo((BigDecimal) next.get(0).get("reading")) > 0)
+        var before = neighbour(target, "<? ORDER BY purchased_at DESC,id DESC", when);
+        var after = neighbour(target, ">=? ORDER BY purchased_at,id", when);
+        if (before != null && value.compareTo(before) < 0 || after != null && value.compareTo(after) > 0)
             throw new IllegalArgumentException("Stan początkowy jest sprzeczny z licznikami zapisanych tankowań.");
         if (old == null)
             db.update(
@@ -122,6 +113,21 @@ public class FullTankService {
                 SELECT 'BASELINE',?,?::jsonb,to_jsonb(b),?
                 FROM fuel_baseline b
                 WHERE target=?""", target, old == null ? null : old.get("previous"), actor, target);
+    }
+
+    /** The meter noted at the nearest purchase before or after the given time. */
+    private BigDecimal neighbour(String target, String side, LocalDateTime when) {
+        String column = column(target);
+        return db
+                .queryForList(
+                        "SELECT " + column + " FROM fuel_purchase WHERE NOT cancelled AND target=? AND " + column
+                                + " IS NOT NULL AND purchased_at" + side + " LIMIT 1",
+                        BigDecimal.class,
+                        target,
+                        when)
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     @Transactional
@@ -182,70 +188,76 @@ public class FullTankService {
             BigDecimal rate,
             boolean complete) {}
 
+    /** Distance and use between two full tanks, newest first. */
     public List<Interval> intervals(LocalDate start, LocalDate end) {
+        return Stream.of("CAR", "GENERATOR")
+                .flatMap(target -> intervals(target, start, end.plusDays(1).atStartOfDay()).stream())
+                .sorted(Comparator.comparing(Interval::end).reversed())
+                .toList();
+    }
+
+    private List<Interval> intervals(String target, LocalDate start, LocalDateTime until) {
         var result = new ArrayList<Interval>();
-        for (String target : List.of("CAR", "GENERATOR")) {
-            var rows =
-                    new ArrayList<>(db.queryForList("""
-                    SELECT *
-                    FROM fuel_purchase
-                    WHERE NOT cancelled AND target=? AND purchased_at<?
-                    ORDER BY purchased_at,id""", target, end.plusDays(1).atStartOfDay()));
-            for (var base : db.queryForList(
-                    "SELECT * FROM fuel_baseline WHERE target=? AND started_at<?",
-                    target,
-                    end.plusDays(1).atStartOfDay())) {
-                var row = new HashMap<String, Object>();
-                row.put("purchased_at", base.get("started_at"));
-                row.put("id", -1L);
-                row.put("baseline", true);
-                row.put(column(target), base.get("reading"));
-                rows.add(row);
-            }
-            rows.sort(Comparator.comparing((Map<String, Object> row) -> time(row, "purchased_at"))
-                    .thenComparingLong(row -> ((Number) row.get("id")).longValue()));
-            Map<String, Object> opening = null;
-            var interval = new ArrayList<Map<String, Object>>();
-            for (var row : rows) {
-                if (Boolean.TRUE.equals(row.get("baseline"))) {
-                    opening = row;
-                    interval.clear();
-                    continue;
-                }
-                if (opening != null) interval.add(row);
-                if (!Boolean.TRUE.equals(row.get("full_tank")) || row.get(column(target)) == null) continue;
-                if (opening != null && !time(row, "purchased_at").toLocalDate().isBefore(start)) {
-                    var distance =
-                            ((BigDecimal) row.get(column(target))).subtract((BigDecimal) opening.get(column(target)));
-                    boolean complete = distance.signum() > 0
-                            && Boolean.TRUE.equals(row.get("records_complete"))
-                            && (Boolean.TRUE.equals(opening.get("baseline"))
-                                    || fuelType(target).equals(opening.get("fuel_type")));
-                    var litres = BigDecimal.ZERO;
-                    for (var part : interval) {
-                        if (part.get("litres") == null || !fuelType(target).equals(part.get("fuel_type")))
-                            complete = false;
-                        else litres = litres.add((BigDecimal) part.get("litres"));
-                    }
-                    var rate = complete
-                            ? litres.multiply(target.equals("CAR") ? new BigDecimal("100") : BigDecimal.ONE)
-                                    .divide(distance, 3, RoundingMode.HALF_UP)
-                            : null;
-                    result.add(new Interval(
-                            ((Number) row.get("id")).longValue(),
-                            target,
-                            time(opening, "purchased_at"),
-                            time(row, "purchased_at"),
-                            distance,
-                            complete ? litres : null,
-                            rate,
-                            complete));
-                }
-                opening = row;
-                interval.clear();
-            }
+        Map<String, Object> opening = null;
+        var poured = new ArrayList<Map<String, Object>>();
+        for (var row : tanks(target, until)) {
+            boolean baseline = Boolean.TRUE.equals(row.get("baseline"));
+            if (!baseline && opening != null) poured.add(row);
+            boolean full = Boolean.TRUE.equals(row.get("full_tank")) && row.get(column(target)) != null;
+            if (!baseline && !full) continue;
+            if (!baseline
+                    && opening != null
+                    && !time(row, "purchased_at").toLocalDate().isBefore(start))
+                result.add(interval(target, opening, row, poured));
+            opening = row;
+            poured.clear();
         }
-        result.sort(Comparator.comparing(Interval::end).reversed());
         return result;
+    }
+
+    /** Purchases in order of time, with the opening state entered by hand put where it belongs. */
+    private List<Map<String, Object>> tanks(String target, LocalDateTime until) {
+        var rows = new ArrayList<>(db.queryForList("""
+                SELECT *
+                FROM fuel_purchase
+                WHERE NOT cancelled AND target=? AND purchased_at<?
+                ORDER BY purchased_at,id""", target, until));
+        for (var base : db.queryForList("SELECT * FROM fuel_baseline WHERE target=? AND started_at<?", target, until))
+            rows.add(Map.of(
+                    "id",
+                    -1L,
+                    "baseline",
+                    true,
+                    "purchased_at",
+                    base.get("started_at"),
+                    column(target),
+                    base.get("reading")));
+        rows.sort(Comparator.comparing((Map<String, Object> row) -> time(row, "purchased_at"))
+                .thenComparingLong(row -> ((Number) row.get("id")).longValue()));
+        return rows;
+    }
+
+    /** Incomplete when anything between the two tanks is unknown; then no use per 100 km or per hour is shown. */
+    private static Interval interval(
+            String target, Map<String, Object> opening, Map<String, Object> closing, List<Map<String, Object>> poured) {
+        String fuel = fuelType(target);
+        var distance = ((BigDecimal) closing.get(column(target))).subtract((BigDecimal) opening.get(column(target)));
+        boolean complete = distance.signum() > 0
+                && Boolean.TRUE.equals(closing.get("records_complete"))
+                && (Boolean.TRUE.equals(opening.get("baseline")) || fuel.equals(opening.get("fuel_type")))
+                && poured.stream().allMatch(row -> row.get("litres") != null && fuel.equals(row.get("fuel_type")));
+        var litres = complete
+                ? poured.stream().map(row -> (BigDecimal) row.get("litres")).reduce(BigDecimal.ZERO, BigDecimal::add)
+                : null;
+        var unit = target.equals("CAR") ? new BigDecimal("100") : BigDecimal.ONE;
+        return new Interval(
+                ((Number) closing.get("id")).longValue(),
+                target,
+                time(opening, "purchased_at"),
+                time(closing, "purchased_at"),
+                distance,
+                litres,
+                complete ? litres.multiply(unit).divide(distance, 3, RoundingMode.HALF_UP) : null,
+                complete);
     }
 }

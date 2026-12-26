@@ -138,8 +138,7 @@ class OnlineWorkflowTest {
         when(online.plan(1,BigDecimal.ONE,2)).thenReturn(new OnlineService.Plan(30,List.of(
             new OnlineService.Slot(time.minusHours(1),true),new OnlineService.Slot(time,true))));
         when(online.price(1,BigDecimal.ONE,Map.of())).thenReturn(offer("120"));
-        doThrow(new IllegalArgumentException("Telefon")).when(online).submit(any(),anyString(),anyString(),
-            anyString(),anyLong(),anyLong(),any(),any(),any(),anyMap(),eq(new Origin("GOOGLE_MAPS","/")));
+        doThrow(new IllegalArgumentException("Telefon")).when(online).submit(argThat(form->form.origin().equals(new Origin("GOOGLE_MAPS","/"))));
         for(String slot:List.of("ask",time.toString())){
             mvc.perform(multipart("/rezerwacja").with(user("a").roles("OWNER")).with(csrf())
                 .param("_z","GOOGLE_MAPS~/").param("token",UUID.randomUUID().toString()).param("slot",slot).param("service","1")
@@ -158,10 +157,11 @@ class OnlineWorkflowTest {
         verifyNoInteractions(online);
         mvc.perform(bookingSent("Sec-Fetch-Site","same-origin")).andExpect(status().is3xxRedirection());
         mvc.perform(bookingSent("Origin","http://localhost")).andExpect(status().is3xxRedirection());
-        verify(online,times(2)).submit(any(),eq("Anna"),eq("600700800"),eq("Test"),eq(2L),eq(1L),any(),isNull(),any(),anyMap(),any());
+        verify(online,times(2)).submit(argThat(form->form.name().equals("Anna")&&form.phone().equals("600700800")
+            &&form.address().equals("Test")&&form.area()==2&&form.service()==1&&form.time()==null&&form.extras()!=null));
         // A form that was already saved does not write to the owner again.
         verifyNoInteractions(notice);
-        when(online.submit(any(),any(),any(),any(),anyLong(),anyLong(),any(),any(),any(),anyMap(),any())).thenReturn(true);
+        when(online.submit(any())).thenReturn(true);
         mvc.perform(bookingSent("Sec-Fetch-Site","same-origin")).andExpect(status().is3xxRedirection());
         verify(notice).received(any());
         // The exception covers one form only; everything behind the login still needs the key.
@@ -175,7 +175,7 @@ class OnlineWorkflowTest {
     }
 
     @Test void photoOverTheServerLimitGivesTheCustomerAPageNotCode() throws Exception {
-        doThrow(new org.springframework.web.multipart.MaxUploadSizeExceededException(1)).when(online).submit(any(),any(),any(),any(),anyLong(),anyLong(),any(),any(),any(),anyMap(),any());
+        doThrow(new org.springframework.web.multipart.MaxUploadSizeExceededException(1)).when(online).submit(any());
         mvc.perform(multipart("/rezerwacja").with(user("a").roles("OWNER")).with(csrf())
             .param("token",UUID.randomUUID().toString()).param("slot","ask").param("service","1").param("area","2")
             .param("qty","1").param("name","Anna").param("phone","600700800")).andExpect(status().isContentTooLarge());

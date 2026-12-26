@@ -1,5 +1,6 @@
 package pl.nclean.crm.online;
 
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -59,19 +60,19 @@ class OnlineQueuePostgresIT {
             var slots=online.plan(service,BigDecimal.ONE,area).free();
             var selected=slots.get(slots.size()-1);
             byte[] photo={1,2};
-            Runnable send=()->online.submit(token,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,photo);
+            Runnable send=()->Requests.submit(online,token,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,photo);
             // An hour can be chosen without a photo, the owner accepts the visit anyway.
             var bare=UUID.randomUUID();
-            online.submit(bare,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,null);
+            Requests.submit(online,bare,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,null);
             assertEquals(false,online.inbox(null).requests().get(0).get("illustrated"));
-            online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,bare),true,null,null,null);
+            Requests.decide(online,db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,bare),true,null,null,null);
             var inquiry=UUID.randomUUID();
-            for(int i=0;i<2;i++) online.submit(inquiry,"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null);
+            for(int i=0;i<2;i++) Requests.submit(online,inquiry,"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null);
             assertEquals(1,online.inbox(null).requests().size());
             assertEquals(false,online.inbox(null).requests().get(0).get("repeated"));
             var notice=new BookingNotice(db,null,"wlasciciel@example.invalid","strona@example.invalid","https://example.invalid/crm/online");
             assertTrue(notice.message(inquiry).getSubject().startsWith("Nowe pytanie o termin · "));
-            online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,inquiry),true,null,null,null);
+            Requests.decide(online,db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,inquiry),true,null,null,null);
             assertNull(notice.message(inquiry));
             send.run();
             var message=notice.message(token);
@@ -103,13 +104,13 @@ class OnlineQueuePostgresIT {
             verify(cal,times(1)).districts();
             verify(cal,atMost(2)).days(any());
             send.run();
-            assertThrows(IllegalArgumentException.class,()->online.submit(token,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,new byte[]{3}));
+            assertThrows(IllegalArgumentException.class,()->Requests.submit(online,token,"Jan","600000000","Test",area,service,BigDecimal.ONE,selected,new byte[]{3}));
             long id=((Number)single.get("id")).longValue();
             assertEquals(new OnlineService.Counts(50,0),online.counts());
             online.awaiting(id,true);
             assertEquals(new OnlineService.Counts(49,1),online.counts());
             assertThrows(IllegalArgumentException.class,()->online.awaiting(id,true));
-            assertThrows(IllegalArgumentException.class,()->online.submit(UUID.randomUUID(),"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null));
+            assertThrows(IllegalArgumentException.class,()->Requests.submit(online,UUID.randomUUID(),"Jan","600000000","Test",area,service,BigDecimal.ONE,null,null));
             online.awaiting(id,false);
             online.awaiting(id,true);
             long card=db.queryForObject("INSERT INTO crm_customer(name,phone) VALUES ('Janek','+48600000000') RETURNING id",Long.class);
@@ -117,22 +118,22 @@ class OnlineQueuePostgresIT {
             var last=online.inbox(null).requests().get(49);
             assertEquals(id,last.get("id"));
             assertEquals(2,((List<?>)last.get("candidates")).size());
-            assertThrows(IllegalArgumentException.class,()->online.decide(id,false,selected,BigDecimal.TEN,null));
-            assertThrows(IllegalArgumentException.class,()->online.decide(id,false,selected,BigDecimal.TEN,card+9999));
+            assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,selected,BigDecimal.TEN,null));
+            assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,selected,BigDecimal.TEN,card+9999));
             verifyNoInteractions(records);
             // Stop at the booking boundary so we can exercise both choices on the same pending row.
-            doThrow(new UnsupportedOperationException()).when(records).book(any(),any(),any(),nullable(Long.class),
-                anyString(),anyString(),anyString(),anyMap(),anyMap(),anyMap(),anyString(),anyString(),anyString());
+            doThrow(new UnsupportedOperationException()).when(records).book(any());
             for(long choice:new long[]{card,0}){
-                assertThrows(UnsupportedOperationException.class,()->online.decide(id,false,selected,BigDecimal.TEN,choice));
-                verify(records).book(any(),any(),any(),eq(choice==0?null:Long.valueOf(choice)),
-                    eq("Jan"),eq("+48600000000"),eq("Test"),anyMap(),anyMap(),anyMap(),anyString(),anyString(),anyString());
+                assertThrows(UnsupportedOperationException.class,()->Requests.decide(online,id,false,selected,BigDecimal.TEN,choice));
+                verify(records).book(argThat(form->Objects.equals(form.customer(),choice==0?null:Long.valueOf(choice))
+                    &&form.name().equals("Jan")&&form.phone().equals("+48600000000")&&form.address().equals("Test")
+                    &&form.source()!=null&&form.referral()!=null&&form.note()!=null));
             }
             db.update("UPDATE crm_customer SET active=false WHERE id=?",card);
-            assertThrows(IllegalArgumentException.class,()->online.decide(id,false,selected,BigDecimal.TEN,card));
-            online.decide(id,true,null,null,null);
+            assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,selected,BigDecimal.TEN,card));
+            Requests.decide(online,id,true,null,null,null);
             assertThrows(IllegalArgumentException.class,()->online.awaiting(id,false));
-            assertThrows(IllegalArgumentException.class,()->online.decide(id,true,null,null,null));
+            assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,true,null,null,null));
             send.run();
             assertEquals(49,online.inbox(null).requests().size());
             var work=new pl.nclean.crm.work.WorkService(db,null,null,null);
@@ -156,12 +157,12 @@ class OnlineQueuePostgresIT {
         var plan=online.plan(a,BigDecimal.ONE,area,extras);
         assertEquals(60,plan.minutes());
         var late=plan.free().get(plan.free().size()-1);
-        Runnable submit=()->online.submit(token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1},extras);
+        Runnable submit=()->Requests.submit(online,token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1},extras);
         submit.run();
-        assertFalse(online.submit(token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1},extras,Origin.UNKNOWN));
+        assertFalse(Requests.submit(online,token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1},extras,Origin.UNKNOWN));
         assertTrue(new BookingNotice(db,null,"a@example.invalid","","").message(token).getText().contains(" i inne usługi, "));
         long id=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,token);
-        assertThrows(IllegalArgumentException.class,()->online.submit(token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1}));
+        assertThrows(IllegalArgumentException.class,()->Requests.submit(online,token,"Test","700000000","Adres",area,a,BigDecimal.ONE,late,new byte[]{1}));
         var amounts=Map.of(a,new BigDecimal("2.50"),b,BigDecimal.ONE);
         var bases=Map.of(a,BigDecimal.valueOf(100),b,BigDecimal.valueOf(100));
         assertThrows(IllegalArgumentException.class,()->online.saveOffer(id,0,amounts,Map.of(),Map.of(a,BigDecimal.ONE)));
@@ -175,15 +176,15 @@ class OnlineQueuePostgresIT {
         assertEquals(new BigDecimal("334.98"),offer.total());
         assertTrue(offer.message().contains("334,98 zł"));
         var time=(LocalDateTime)((List<?>)row.get("times")).get(0);
-        assertThrows(IllegalArgumentException.class,()->online.decide(id,false,late,null,null,1));
-        assertThrows(IllegalArgumentException.class,()->online.decide(id,false,time,null,null,0));
+        assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,late,null,null,1));
+        assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,time,null,null,0));
         db.update("UPDATE service_definition SET price=200 WHERE id=?",a);
-        var booking=online.decide(id,false,time,BigDecimal.ZERO,null,1,"GOOGLE");
+        var booking=Requests.decide(online,id,false,time,BigDecimal.ZERO,null,1,"GOOGLE");
         assertEquals("GOOGLE",db.queryForObject("SELECT c.source FROM booking b JOIN crm_customer c ON c.id=b.customer_id WHERE b.id=?",String.class,booking));
         assertEquals(offer.total(),db.queryForObject("SELECT total FROM booking WHERE id=?",BigDecimal.class,booking));
         assertEquals(2,db.queryForObject("SELECT count(*) FROM booking_item WHERE booking_id=?",Integer.class,booking));
         submit.run();
-        assertThrows(IllegalArgumentException.class,()->online.decide(id,false,time,null,null,1));
+        assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,time,null,null,1));
         db.update("""
             INSERT INTO online_request(token,customer_name,phone,district_id,service_id,quantity)
             SELECT gen_random_uuid(),'Test','+48700000000',?,?,1 FROM generate_series(1,2)
@@ -193,15 +194,15 @@ class OnlineQueuePostgresIT {
         for(var one:again){
             assertEquals(true,one.get("repeated"));
             assertEquals(time,one.get("visit"));
-            online.decide((Long)one.get("id"),true,null,null,null);
+            Requests.decide(online,(Long)one.get("id"),true,null,null,null);
         }
 
         assertEquals(area,db.queryForObject("SELECT route_district_id FROM booking WHERE id=?",Long.class,booking));
         var day=time.toLocalDate().plusDays(4).datesUntil(time.toLocalDate().plusDays(12)).filter(date->PolishHolidays.name(date)==null).findFirst().orElseThrow();
-        long first=records.book(UUID.randomUUID(),day,LocalTime.NOON,null,"Test","700000001","Adres",
+        long first=Visits.book(records,UUID.randomUUID(),day,LocalTime.NOON,null,"Test","700000001","Adres",
             Map.of(a,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test",false,null,null,area);
         assertEquals(area,db.queryForObject("SELECT route_district_id FROM booking WHERE id=?",Long.class,first));
-        long second=records.book(UUID.randomUUID(),day,LocalTime.of(12,30),null,"Test","700000002","Adres",
+        long second=Visits.book(records,UUID.randomUUID(),day,LocalTime.of(12,30),null,"Test","700000002","Adres",
             Map.of(a,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
         records.updateVisitContact(first,0,"Adres","700000001","Test","owner",area);
         online.configure(20,5,5,0,List.of());
@@ -239,10 +240,10 @@ class OnlineQueuePostgresIT {
         assertEquals(lead.message(),active.get("original_message"));
         assertEquals(lead.origin(),active.get("origin"));
         var proposed=(LocalDateTime)((List<?>)active.get("times")).get(0);
-        long job=online.decide(request,false,proposed,null,customer,1,"OLX");
+        long job=Requests.decide(online,request,false,proposed,null,customer,1,"OLX");
         assertEquals("UNKNOWN",db.queryForObject("SELECT source FROM crm_customer WHERE id=?",String.class,customer));
         assertEquals(new BigDecimal("190.00"),db.queryForObject("SELECT total FROM booking WHERE id=?",BigDecimal.class,job));
         assertEquals(customer,db.queryForObject("SELECT customer_id FROM booking WHERE id=?",Long.class,job));
-        assertThrows(IllegalArgumentException.class,()->online.decide(request,false,proposed,null,customer,1));
+        assertThrows(IllegalArgumentException.class,()->Requests.decide(online,request,false,proposed,null,customer,1));
     }
 }

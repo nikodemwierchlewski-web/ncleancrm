@@ -74,7 +74,7 @@ class DistrictQuotePostgresIT {
         return online.convert(lead,0,"600100101",address,area,Map.of(service,BigDecimal.ONE),Map.of(),Map.of(service,BigDecimal.valueOf(100)));
     }
     private void ask(String address){
-        online.submit(UUID.randomUUID(),"Jan","600000000",address,area,service,BigDecimal.ONE,null,null);
+        Requests.submit(online,UUID.randomUUID(),"Jan","600000000",address,area,service,BigDecimal.ONE,null,null);
     }
     private Map<String,Object> open(long id){
         return online.inbox(id).requests().stream().filter(r->r.get("id").equals(id)).findFirst().orElseThrow();
@@ -149,7 +149,7 @@ class DistrictQuotePostgresIT {
             assertNull(row.get("address"));
             assertEquals(new BigDecimal("100.00"),row.get("amount"));
             var time=(LocalDateTime)((List<?>)row.get("times")).get(0);
-            var refused=assertThrows(IllegalArgumentException.class,()->online.decide(id,false,time,null,null,1));
+            var refused=assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,time,null,null,1));
             assertTrue(refused.getMessage().contains("adres"));
             assertEquals(0,db.queryForObject("SELECT count(*) FROM booking",Integer.class));
 
@@ -162,7 +162,7 @@ class DistrictQuotePostgresIT {
             assertEquals("Testowa 5",row.get("address"));
             assertEquals(1,row.get("revision"));
             assertEquals(new BigDecimal("100.00"),((Offer)row.get("offer")).total());
-            long booking=online.decide(id,false,time,null,null,1);
+            long booking=Requests.decide(online,id,false,time,null,null,1);
             assertEquals("Testowa 5",db.queryForObject("SELECT address FROM booking WHERE id=?",String.class,booking));
             assertEquals(other,db.queryForObject("SELECT route_district_id FROM booking WHERE id=?",Long.class,booking));
             assertThrows(IllegalArgumentException.class,()->online.place(id,"Inna 1",area,"Testowa 5",other));
@@ -173,12 +173,12 @@ class DistrictQuotePostgresIT {
         scenario(()->{
             ask(null);
             var token=UUID.randomUUID();
-            for(int i=0;i<2;i++) online.submit(token,"Jan","600000000","",area,service,BigDecimal.ONE,null,null);
+            for(int i=0;i<2;i++) Requests.submit(online,token,"Jan","600000000","",area,service,BigDecimal.ONE,null,null);
             assertEquals(2,online.publicOpen());
-            assertThrows(IllegalArgumentException.class,()->online.submit(token,"Jan","600000000","Inny 1",area,service,BigDecimal.ONE,null,null));
+            assertThrows(IllegalArgumentException.class,()->Requests.submit(online,token,"Jan","600000000","Inny 1",area,service,BigDecimal.ONE,null,null));
             var time=online.plan(service,BigDecimal.ONE,area).free().get(0);
-            assertThrows(IllegalArgumentException.class,()->online.submit(UUID.randomUUID(),"Jan","600000000"," ",area,service,BigDecimal.ONE,time,new byte[]{1}));
-            online.submit(UUID.randomUUID(),"Jan","600000000","Testowa 2",area,service,BigDecimal.ONE,time,new byte[]{1});
+            assertThrows(IllegalArgumentException.class,()->Requests.submit(online,UUID.randomUUID(),"Jan","600000000"," ",area,service,BigDecimal.ONE,time,new byte[]{1}));
+            Requests.submit(online,UUID.randomUUID(),"Jan","600000000","Testowa 2",area,service,BigDecimal.ONE,time,new byte[]{1});
             long id=db.queryForObject("SELECT id FROM online_request WHERE address='Testowa 2'",Long.class);
             assertThrows(IllegalArgumentException.class,()->online.place(id," ",area,"Testowa 2",area));
         });
@@ -229,7 +229,7 @@ class DistrictQuotePostgresIT {
             assertTrue(all.requests().stream().anyMatch(r->r.get("id").equals(first)));
 
             long closed=(Long)all.requests().get(0).get("id");
-            online.decide(closed,true,null,null,null);
+            Requests.decide(online,closed,true,null,null,null);
             assertEquals(49,online.publicOpen());
             assertTrue(online.declined().stream().anyMatch(r->r.get("id").equals(closed)));
             ask("Testowa 51");
@@ -260,14 +260,14 @@ class DistrictQuotePostgresIT {
             var tokens=List.of(UUID.randomUUID(),UUID.randomUUID());
             var last=near.get(near.size()-1);
             var plain=far.get(far.size()-1);
-            for(int again=0;again<2;again++) online.submit(tokens.get(0),"Jan","600000000","Testowa 1",area,service,BigDecimal.ONE,last,new byte[]{1});
-            online.submit(tokens.get(1),"Ola","600000001","Testowa 2",area,service,BigDecimal.ONE,plain,new byte[]{1});
+            for(int again=0;again<2;again++) Requests.submit(online,tokens.get(0),"Jan","600000000","Testowa 1",area,service,BigDecimal.ONE,last,new byte[]{1});
+            Requests.submit(online,tokens.get(1),"Ola","600000001","Testowa 2",area,service,BigDecimal.ONE,plain,new byte[]{1});
             assertFalse(online.discounted(tokens.get(0)),"100 zł is under the minimum, so the client is not promised a lower price");
             assertFalse(online.discounted(tokens.get(1)));
             var bigger=UUID.randomUUID();
-            online.submit(bigger,"Ewa","600000002","Testowa 3",area,service,new BigDecimal(2),near.get(0),new byte[]{1});
+            Requests.submit(online,bigger,"Ewa","600000002","Testowa 3",area,service,new BigDecimal(2),near.get(0),new byte[]{1});
             assertTrue(online.discounted(bigger));
-            online.decide(db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,bigger),true,null,null,null);
+            Requests.decide(online,db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,bigger),true,null,null,null);
             long cheap=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,tokens.get(0));
             long full=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,tokens.get(1));
             assertEquals(new BigDecimal("90.00"),open(cheap).get("amount"));
@@ -275,10 +275,10 @@ class DistrictQuotePostgresIT {
             assertEquals(true,open(cheap).get("near"));
             assertEquals(new BigDecimal("100.00"),open(full).get("amount"));
 
-            long booking=online.decide(cheap,false,last,null,null,0);
+            long booking=Requests.decide(online,cheap,false,last,null,null,0);
             assertEquals(new BigDecimal("90.00"),db.queryForObject("SELECT total FROM booking WHERE id=?",BigDecimal.class,booking));
             // A visit accepted on a day planned elsewhere makes that day cheaper for its neighbours too.
-            online.decide(full,false,plain,new BigDecimal("100.00"),null,0);
+            Requests.decide(online,full,false,plain,new BigDecimal("100.00"),null,0);
             assertTrue(online.plan(service,BigDecimal.ONE,area).slots().stream()
                 .filter(s->s.time().toLocalDate().equals(plain.toLocalDate())).allMatch(OnlineService.Slot::near));
         });
@@ -298,23 +298,23 @@ class DistrictQuotePostgresIT {
             assertFalse(((Set<?>)row.get("nearTimes")).contains(far));
             assertEquals(new BigDecimal("90.00"),((Offer)row.get("cheaper")).total());
             assertEquals(false,row.get("reduced"));
-            assertThrows(IllegalArgumentException.class,()->online.decide(id,false,far,null,null,1,"UNKNOWN",true));
+            assertThrows(IllegalArgumentException.class,()->Requests.decide(online,id,false,far,null,null,1,"UNKNOWN",true));
             assertEquals(0,db.queryForObject("SELECT count(*) FROM booking",Integer.class));
-            long booking=online.decide(id,false,near,null,null,1,"UNKNOWN",true);
+            long booking=Requests.decide(online,id,false,near,null,null,1,"UNKNOWN",true);
             assertEquals("90.00 rabat",db.queryForObject("SELECT total||CASE WHEN work_note LIKE '%rabat 10%' THEN ' rabat' ELSE '' END FROM booking WHERE id=?",String.class,booking));
             assertEquals(new BigDecimal("100.00"),db.queryForObject("SELECT suggested_price FROM booking_item WHERE booking_id=?",BigDecimal.class,booking));
 
             // Without the owner's tick the agreed price stays, and a price that already has the discount never gets a second one.
             long other=quote(lead("600100102"),"Testowa 6");
             var later=online.plan(service,BigDecimal.ONE,area).slots().stream().filter(s->s.free() && s.near()).map(OnlineService.Slot::time).toList();
-            long full=online.decide(other,false,later.get(later.size()-1),null,0L,1);
+            long full=Requests.decide(online,other,false,later.get(later.size()-1),null,0L,1);
             assertEquals(new BigDecimal("100.00"),db.queryForObject("SELECT total FROM booking WHERE id=?",BigDecimal.class,full));
             var token=UUID.randomUUID();
             var third=online.plan(service,BigDecimal.ONE,area).slots().stream().filter(s->s.free() && s.near()).map(OnlineService.Slot::time).reduce((a,b)->b).orElseThrow();
-            online.submit(token,"Jan","600000000","Testowa 7",area,service,BigDecimal.ONE,third,new byte[]{1});
+            Requests.submit(online,token,"Jan","600000000","Testowa 7",area,service,BigDecimal.ONE,third,new byte[]{1});
             long cheap=db.queryForObject("SELECT id FROM online_request WHERE token=?",Long.class,token);
             assertNull(open(cheap).get("cheaper"));
-            assertThrows(IllegalArgumentException.class,()->online.decide(cheap,false,third,null,null,0,"UNKNOWN",true));
+            assertThrows(IllegalArgumentException.class,()->Requests.decide(online,cheap,false,third,null,null,0,"UNKNOWN",true));
         });
     }
 

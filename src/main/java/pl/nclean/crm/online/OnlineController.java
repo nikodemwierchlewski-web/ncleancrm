@@ -142,55 +142,59 @@ public class OnlineController {
         m.addAttribute("qty", qty);
         m.addAttribute("token", UUID.randomUUID());
         m.addAttribute("origin", Origin.parse(params.get("_z")));
-        if (service != null && area != null) {
-            try {
-                var extras = values(params, "extra_");
-                m.addAttribute("extras", extras);
-                Object retry = m.getAttribute("retrySlot");
-                var plan = (extras.isEmpty()
-                                ? online.plan(service, qty, area)
-                                : online.plan(service, qty, area, extras))
-                        .forClient(LocalDateTime.now(BusinessDates.WARSAW), retry == null ? null : retry.toString());
-                m.addAttribute("plan", plan);
-                m.addAttribute("chosen", chosen(service, qty, extras));
-                m.addAttribute(
-                        "conditions",
-                        services.stream()
-                                .filter(s -> s.get("id").equals(service) || extras.containsKey(s.get("id")))
-                                .map(s -> PickedServices.condition((String) s.get("name")))
-                                .filter(Objects::nonNull)
-                                .toList());
-                var price = online.price(service, qty, extras);
-                // Without a price in the catalogue the service is quoted individually.
-                if (price.lines().stream().allMatch(l -> l.base().signum() > 0)) {
-                    m.addAttribute("price", Offer.atLeast(price.total()));
-                    m.addAttribute("nearPrice", Offer.atLeast(price.nearby().total()));
-                    if (price.belowMinimum()) m.addAttribute("minimum", Offer.MINIMUM);
-                }
-                var days = new LinkedHashMap<LocalDate, List<OnlineService.Slot>>();
-                for (var slot : plan.slots())
-                    days.computeIfAbsent(slot.time().toLocalDate(), k -> new ArrayList<>())
-                            .add(slot);
-                m.addAttribute("days", days);
-                var free = plan.free();
-                String requested = retry == null ? params.get("preferred") : retry.toString();
-                var choice = requested == null
-                        ? free.stream().findFirst()
-                        : free.stream()
-                                .filter(t -> t.toString().equals(requested))
-                                .findFirst();
-                if (requested != null && !requested.equals("ask") && choice.isEmpty() && retry == null)
-                    m.addAttribute("slotExpired", true);
-                m.addAttribute("suggestion", choice.orElse(null));
-                m.addAttribute("near", choice.isPresent() && plan.near(choice.get()));
-                // The hour was picked in the calendar a moment ago, so the form starts from the client's details.
-                m.addAttribute("picked", choice.isPresent() && requested != null || "ask".equals(requested));
-                m.addAttribute("noSlots", free.isEmpty());
-            } catch (IllegalArgumentException ex) {
-                m.addAttribute("error", ex.getMessage());
-            }
+        if (service == null || area == null) return "online/form";
+        try {
+            var extras = values(params, "extra_");
+            m.addAttribute("extras", extras);
+            var retry = (String) m.getAttribute("retrySlot");
+            var plan = (extras.isEmpty() ? online.plan(service, qty, area) : online.plan(service, qty, area, extras))
+                    .forClient(LocalDateTime.now(BusinessDates.WARSAW), retry);
+            m.addAttribute("plan", plan);
+            m.addAttribute("chosen", chosen(service, qty, extras));
+            m.addAttribute(
+                    "conditions",
+                    services.stream()
+                            .filter(s -> s.get("id").equals(service) || extras.containsKey(s.get("id")))
+                            .map(s -> PickedServices.condition((String) s.get("name")))
+                            .filter(Objects::nonNull)
+                            .toList());
+            showPrice(m, online.price(service, qty, extras));
+            showHours(m, plan, params.get("preferred"), retry);
+        } catch (IllegalArgumentException ex) {
+            m.addAttribute("error", ex.getMessage());
         }
         return "online/form";
+    }
+
+    /** Without a price in the catalogue the service is quoted individually. */
+    private static void showPrice(Model m, Offer offer) {
+        if (offer.lines().stream().anyMatch(line -> line.base().signum() <= 0)) return;
+        m.addAttribute("price", Offer.atLeast(offer.total()));
+        m.addAttribute("nearPrice", Offer.atLeast(offer.nearby().total()));
+        if (offer.belowMinimum()) m.addAttribute("minimum", Offer.MINIMUM);
+    }
+
+    /** preferred: the hour picked in the calendar. retry: the hour from a form that came back with an error. */
+    private static void showHours(Model m, OnlineService.Plan plan, String preferred, String retry) {
+        m.addAttribute(
+                "days",
+                plan.slots().stream()
+                        .collect(java.util.stream.Collectors.groupingBy(
+                                slot -> slot.time().toLocalDate(),
+                                LinkedHashMap::new,
+                                java.util.stream.Collectors.toList())));
+        var free = plan.free();
+        String requested = retry == null ? preferred : retry;
+        boolean ask = "ask".equals(requested);
+        var choice = free.stream()
+                .filter(time -> requested == null || time.toString().equals(requested))
+                .findFirst();
+        if (preferred != null && retry == null && !ask && choice.isEmpty()) m.addAttribute("slotExpired", true);
+        m.addAttribute("suggestion", choice.orElse(null));
+        m.addAttribute("near", choice.isPresent() && plan.near(choice.get()));
+        // The hour was picked in the calendar a moment ago, so the form starts from the client's details.
+        m.addAttribute("picked", choice.isPresent() && requested != null || ask);
+        m.addAttribute("noSlots", free.isEmpty());
     }
 
     @PostMapping("/rezerwacja")
@@ -211,7 +215,7 @@ public class OnlineController {
             var time = slot.equals("ask") ? null : LocalDateTime.parse(slot);
             var extras = values(params, "extra_");
             byte[] image = photo == null || photo.isEmpty() ? null : photos.normalize(photo);
-            boolean added = online.submit(
+            boolean added = online.submit(new OnlineService.BookingForm(
                     token,
                     name,
                     phone,
@@ -222,7 +226,7 @@ public class OnlineController {
                     time,
                     image,
                     extras,
-                    Origin.parse(params.get("_z")));
+                    Origin.parse(params.get("_z"))));
             if (added && bookingNotice != null) bookingNotice.received(token);
             flash.addFlashAttribute("submitted", true);
             flash.addFlashAttribute("requestedTime", time);
@@ -565,9 +569,12 @@ public class OnlineController {
             HttpServletResponse response) {
         try {
             if (!Set.of("accept", "decline").contains(action)) throw new IllegalArgumentException("Wybierz działanie.");
-            var booking = online.decide(
-                    id, action.equals("decline"), time, price, customerChoice, revision, source, nearDiscount);
-            if (booking != null) return "redirect:/work/" + booking;
+            if (action.equals("accept")) {
+                var choice =
+                        new OnlineService.Acceptance(id, revision, time, price, customerChoice, source, nearDiscount);
+                return "redirect:/work/" + online.accept(choice);
+            }
+            online.decline(id, revision);
             flash.addFlashAttribute("message", "Odrzucono zgłoszenie. Możesz je przywrócić z archiwum.");
             flash.addFlashAttribute("noticeAt", "reservations");
         } catch (IllegalArgumentException ex) {

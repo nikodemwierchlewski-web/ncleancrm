@@ -10,7 +10,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import pl.nclean.crm.records.*;
 import pl.nclean.crm.shared.BusinessDates;
-import pl.nclean.crm.shared.DecimalInput;
 import pl.nclean.crm.shared.FormError;
 
 @Controller
@@ -166,28 +165,20 @@ public class WorkController {
                 String price = p.get("amount_" + pos), time = p.get("time_" + pos);
                 if (price != null && !price.isBlank()) prices.put(pos, WorkService.money(price));
                 if (time != null && !time.isBlank()) times.put(pos, WorkService.minutes(time));
-                if (p.containsKey("confirm_" + pos)) {
-                    var values = new LinkedHashMap<Long, BigDecimal>();
-                    String prefix = "usage_" + pos + "_";
-                    p.forEach((key, value) -> {
-                        if (key.startsWith(prefix) && !value.isBlank())
-                            values.put(
-                                    Long.valueOf(key.substring(prefix.length())),
-                                    DecimalInput.parse(value, 3, new BigDecimal("99999999999.999"), false));
-                    });
-                    measurements.add(
-                            new WorkService.Measurement(pos, Long.parseLong(p.get("actualVersion_" + pos)), values));
-                }
+                if (p.containsKey("confirm_" + pos))
+                    measurements.add(new WorkService.Measurement(
+                            pos, ChemistryAnswers.version(p, pos), ChemistryAnswers.quantities(p, pos)));
             }
             work.complete(
-                    id,
-                    Long.parseLong(p.get("version")),
-                    p.get("final_total"),
-                    p.get("minutes"),
-                    p.getOrDefault("note", ""),
-                    prices,
-                    times,
-                    measurements,
+                    new WorkService.Completion(
+                            id,
+                            Long.parseLong(p.get("version")),
+                            p.get("final_total"),
+                            p.get("minutes"),
+                            p.getOrDefault("note", ""),
+                            prices,
+                            times,
+                            measurements),
                     actor.getName());
             redirect.addFlashAttribute("tycoonSignal", Map.of("kind", "completed", "id", id));
             return "redirect:/work/" + id + "?saved=1";

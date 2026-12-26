@@ -1,5 +1,6 @@
 package pl.nclean.crm.work;
 
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.*;
@@ -42,7 +43,7 @@ class FieldVisitPostgresIT {
         var today=BusinessDates.today();
         var owner=user("owner").roles("OWNER");
         long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
-        long id=records.book(UUID.randomUUID(),today,LocalTime.NOON,null,"Anna","700000000","Test",
+        long id=Visits.book(records,UUID.randomUUID(),today,LocalTime.NOON,null,"Anna","700000000","Test",
             Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
         long customer=(Long)work.order(id).get("customer_id");
         String url="/work/"+id;
@@ -63,7 +64,7 @@ class FieldVisitPostgresIT {
                 .andExpect(redirectedUrl(url+"?followup="+expected+"#aftercare"));
         }
         assertEquals(1,care.history(customer).size());
-        long nextVisit=records.book(UUID.randomUUID(),today.plusDays(2),LocalTime.NOON,customer,null,null,"Test",
+        long nextVisit=Visits.book(records,UUID.randomUUID(),today.plusDays(2),LocalTime.NOON,customer,null,null,"Test",
             Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
         assertNotNull(care.panel(nextVisit,customer).previousReview());
         assertTrue(care.panel(id,customer).reminder().contains("już zaplanowana"));
@@ -120,7 +121,7 @@ class FieldVisitPostgresIT {
         var today=BusinessDates.today();
         var owner=user("owner").roles("OWNER");
         long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
-        long id=records.book(UUID.randomUUID(),today,LocalTime.NOON,null,"Test","700000000","Test",Map.of(service,BigDecimal.ONE),
+        long id=Visits.book(records,UUID.randomUUID(),today,LocalTime.NOON,null,"Test","700000000","Test",Map.of(service,BigDecimal.ONE),
             Map.of(service,BigDecimal.TEN),Map.of(),"UNKNOWN","","Test");
         String url="/work/"+id;
         mvc.perform(get("/today").with(owner)).andExpect(status().isOk()).andExpect(content().string(containsString("Rozpocznij pracę")));
@@ -160,7 +161,7 @@ class FieldVisitPostgresIT {
         long a=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
         long b=db.queryForObject("SELECT max(id) FROM service_definition",Long.class);
         db.update("UPDATE service_definition SET callback_months=6 WHERE id IN (?,?)",a,b);
-        long id=records.book(UUID.randomUUID(),today.minusMonths(4),LocalTime.NOON,null,"Test Powrotu","700000000","Test",
+        long id=Visits.book(records,UUID.randomUUID(),today.minusMonths(4),LocalTime.NOON,null,"Test Powrotu","700000000","Test",
             Map.of(a,BigDecimal.ONE,b,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
         records.reschedule(id,0,today.minusMonths(4),LocalTime.NOON,"DONE");
         long customer=(Long)work.order(id).get("customer_id");
@@ -200,7 +201,7 @@ class FieldVisitPostgresIT {
         assertThrows(IllegalArgumentException.class,()->contacts.contact(customer,3,UUID.randomUUID(),today.plusDays(1),"","CONTACT"));
         contacts.contact(customer,3,UUID.randomUUID(),null,"","RESUME");
         assertEquals(1,contacts.dueCount());
-        long next=records.book(UUID.randomUUID(),today.plusDays(2),LocalTime.NOON,customer,null,null,"Test",
+        long next=Visits.book(records,UUID.randomUUID(),today.plusDays(2),LocalTime.NOON,customer,null,null,"Test",
             Map.of(a,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
         assertEquals(0,contacts.dueCount());
         records.reschedule(next,0,today.plusDays(2),LocalTime.NOON,"CANCELLED");
@@ -225,7 +226,7 @@ class FieldVisitPostgresIT {
         for(int i=0;i<26;i++){
             // Co cztery dni: 30 i 31 marca po pół roku dają ten sam 30 września, a wtedy kolejność ustala numer klienta.
             var day=today.minusMonths(8).minusDays(4*i);
-            long id=records.book(UUID.randomUUID(),day,LocalTime.NOON,null,"Klient "+i,"6000002"+(10+i),"Test",
+            long id=Visits.book(records,UUID.randomUUID(),day,LocalTime.NOON,null,"Klient "+i,"6000002"+(10+i),"Test",
                 Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
             records.reschedule(id,0,day,LocalTime.NOON,"DONE");
         }
@@ -284,7 +285,7 @@ class FieldVisitPostgresIT {
         long customer=records.saveCustomer(null,0,"Anna","700000000","Test","",true);
         db.update("UPDATE crm_customer SET source='GOOGLE' WHERE id=?",customer);
         for(var when:List.of(day.minusDays(1),day,day.plusDays(1))){
-            long id=records.book(UUID.randomUUID(),when,LocalTime.NOON,customer,null,null,"Test",
+            long id=Visits.book(records,UUID.randomUUID(),when,LocalTime.NOON,customer,null,null,"Test",
                 Map.of(a,BigDecimal.ONE,b,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
             db.update("UPDATE booking SET status='DONE',final_total=200,route_district_id=(SELECT min(id) FROM district) WHERE id=?",id);
             db.update("""
@@ -334,9 +335,9 @@ class FieldVisitPostgresIT {
         long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
         long customer=records.saveCustomer(null,0,"Anna","700000009","Test","",true);
         db.update("UPDATE crm_customer SET source='REFERRAL' WHERE id=?",customer);
-        long visit=records.book(UUID.randomUUID(),day,LocalTime.NOON,customer,null,null,"Test",
+        long visit=Visits.book(records,UUID.randomUUID(),day,LocalTime.NOON,customer,null,null,"Test",
             Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
-        long byPhone=records.book(UUID.randomUUID(),day,LocalTime.of(16,0),customer,null,null,"Test",
+        long byPhone=Visits.book(records,UUID.randomUUID(),day,LocalTime.of(16,0),customer,null,null,"Test",
             Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
         db.update("UPDATE booking SET status='DONE',final_total=300 WHERE id IN (?,?)",visit,byPhone);
         var lead=UUID.randomUUID();
@@ -426,7 +427,7 @@ class FieldVisitPostgresIT {
             String request=state;
             if(state.equals("OUTSIDE"))request="WAITING";
             else if(!Set.of("WAITING","AWAITING_REPLY","DECLINED").contains(state)){
-                id=records.book(UUID.randomUUID(),day.plusDays(1),LocalTime.NOON,null,"Test","700000000","Test",
+                id=Visits.book(records,UUID.randomUUID(),day.plusDays(1),LocalTime.NOON,null,"Test","700000000","Test",
                     Map.of(a,BigDecimal.ONE,b,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Test");
                 db.update("UPDATE booking SET status=?,final_total=? WHERE id=?",state.equals("NO_PRICE")?"DONE":state,
                     state.equals("DONE")?new BigDecimal("1250.14"):null,id);

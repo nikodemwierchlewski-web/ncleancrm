@@ -186,7 +186,8 @@ public class ChemistryService {
         return quote(service, serviceQuantity, supplied, recipes(), materials());
     }
 
-    private Quote quote(
+    /** The same quote with the catalogue already read, for a visit with several services. */
+    Quote quote(
             long service,
             BigDecimal serviceQuantity,
             Forecast supplied,

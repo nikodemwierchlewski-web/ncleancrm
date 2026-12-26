@@ -12,7 +12,7 @@ class VisitRoutingTest {
     @Test void openWindowsRespectGridBuffersAndDayBoundaries(){
         var shift=new OnlineService.Hours(1,LocalTime.of(8,0),LocalTime.of(18,0),true);
         var visits=List.of(visit(10,1),visit(12,2),visit(15,1));
-        var windows=OnlineService.openings(day.atTime(8,25),shift,policy,visits);
+        var windows=VisitPlanner.openings(day.atTime(8,25),shift,policy,visits);
         assertEquals(List.of(
             new OnlineService.Opening(LocalTime.of(9,0),LocalTime.of(9,30)),
             new OnlineService.Opening(LocalTime.of(13,30),LocalTime.of(14,30)),
@@ -20,8 +20,8 @@ class VisitRoutingTest {
         for(var w:windows){
             assertTrue(policy.rank(visits,day.atTime(w.start()),(int)w.minutes(),1)>=0);
         }
-        assertTrue(OnlineService.openings(day.atTime(17,15),shift,policy,visits).isEmpty());
-        assertTrue(OnlineService.openings(day.atTime(7,0),
+        assertTrue(VisitPlanner.openings(day.atTime(17,15),shift,policy,visits).isEmpty());
+        assertTrue(VisitPlanner.openings(day.atTime(7,0),
             new OnlineService.Hours(1,shift.opens(),shift.closes(),false),policy,List.of()).isEmpty());
     }
     @Test void clientsDoNotSeeHoursThatStartTooSoon(){
@@ -34,20 +34,20 @@ class VisitRoutingTest {
     @Test void holidaysStayClosedUntilTheOwnerPicksAreas(){
         var krzyki=List.of(new CalendarService.District(8,"Krzyki","",true));
         var christmas=LocalDate.of(2026,12,25);
-        assertFalse(OnlineService.open(new CalendarService.Day(christmas,List.of())));
-        assertTrue(OnlineService.open(new CalendarService.Day(christmas,krzyki,true)));
-        assertFalse(OnlineService.open(new CalendarService.Day(christmas,List.of(),true)));
-        assertTrue(OnlineService.open(new CalendarService.Day(christmas.plusDays(3),List.of())));
-        assertFalse(OnlineService.open(new CalendarService.Day(christmas.plusDays(3),List.of(),true)));
+        assertFalse(VisitPlanner.open(new CalendarService.Day(christmas,List.of())));
+        assertTrue(VisitPlanner.open(new CalendarService.Day(christmas,krzyki,true)));
+        assertFalse(VisitPlanner.open(new CalendarService.Day(christmas,List.of(),true)));
+        assertTrue(VisitPlanner.open(new CalendarService.Day(christmas.plusDays(3),List.of())));
+        assertFalse(VisitPlanner.open(new CalendarService.Day(christmas.plusDays(3),List.of(),true)));
     }
     @Test void onlyThePlanOrAConfirmedVisitMakesADayCheaper(){
         var krzyki=new CalendarService.Day(day,List.of(new CalendarService.District(8,"Krzyki","",true)));
-        assertTrue(OnlineService.near(krzyki,8,List.of()));
-        assertFalse(OnlineService.near(krzyki,3,List.of()));
-        assertTrue(OnlineService.near(krzyki,3,List.of(visit(10,3))));
-        assertFalse(OnlineService.near(new CalendarService.Day(day.plusDays(1),List.of()),3,List.of(visit(10,3))));
-        assertFalse(OnlineService.near(new CalendarService.Day(day,List.of(),true),3,List.of(visit(10,3))));
-        assertFalse(OnlineService.near(new CalendarService.Day(day,List.of(new CalendarService.District(8,"Krzyki","",false)),true),8,List.of()));
+        assertTrue(VisitPlanner.near(krzyki,8,List.of()));
+        assertFalse(VisitPlanner.near(krzyki,3,List.of()));
+        assertTrue(VisitPlanner.near(krzyki,3,List.of(visit(10,3))));
+        assertFalse(VisitPlanner.near(new CalendarService.Day(day.plusDays(1),List.of()),3,List.of(visit(10,3))));
+        assertFalse(VisitPlanner.near(new CalendarService.Day(day,List.of(),true),3,List.of(visit(10,3))));
+        assertFalse(VisitPlanner.near(new CalendarService.Day(day,List.of(new CalendarService.District(8,"Krzyki","",false)),true),8,List.of()));
     }
     @Test void smallOrderCostsTheMinimumUntilTheOwnerAgreesOnAPrice(){
         var sofa=new Offer(List.of(new Offer.Line(1,"Kanapa / sofa","szt.",BigDecimal.ONE,new BigDecimal("120.00"),new BigDecimal("120.00"))));

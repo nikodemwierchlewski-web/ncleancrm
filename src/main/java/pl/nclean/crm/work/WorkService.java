@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.records.ActualUsageService;
+import pl.nclean.crm.records.CrmRecords;
 import pl.nclean.crm.shared.DecimalInput;
 
 @Service
@@ -219,124 +220,143 @@ public class WorkService {
 
     public record Measurement(int position, long version, Map<Long, BigDecimal> values) {}
 
-    @Transactional
-    public void complete(
+    /** Prices and times per service are optional, but when given they must add up to the whole visit. */
+    public record Completion(
             long id,
             long version,
-            String finalPrice,
-            String duration,
+            String price,
+            String minutes,
             String note,
-            Map<Integer, BigDecimal> allocations,
+            Map<Integer, BigDecimal> prices,
             Map<Integer, Integer> times,
             List<Measurement> measured,
-            String actor) {
-        complete(id, version, finalPrice, duration, note, allocations, times, measured, actor, Set.of());
+            Set<Integer> skipStandards) {
+        public Completion(
+                long id,
+                long version,
+                String price,
+                String minutes,
+                String note,
+                Map<Integer, BigDecimal> prices,
+                Map<Integer, Integer> times,
+                List<Measurement> measured) {
+            this(id, version, price, minutes, note, prices, times, measured, Set.of());
+        }
+    }
+
+    /** Working time with its origin; only a time measured by the clock keeps its exact seconds. */
+    private record WorkTime(Integer minutes, String source, long seconds) {
+        WorkTime {
+            if (!"TIMER".equals(source)) seconds = 0;
+        }
     }
 
     @Transactional
-    public void complete(
-            long id,
-            long version,
-            String finalPrice,
-            String duration,
-            String note,
-            Map<Integer, BigDecimal> allocations,
-            Map<Integer, Integer> times,
-            List<Measurement> measured,
-            String actor,
-            Set<Integer> skipStandards) {
+    public void complete(Completion form, String actor) {
         guard();
-        var b = locked(id, version);
-        pl.nclean.crm.records.CrmRecords.validateCompletionDay(((java.sql.Date) b.get("day")).toLocalDate());
-        if ("CANCELLED".equals(b.get("status")))
+        long id = form.id();
+        var visit = locked(id, form.version());
+        CrmRecords.validateCompletionDay(((java.sql.Date) visit.get("day")).toLocalDate());
+        if ("CANCELLED".equals(visit.get("status")))
             throw new IllegalArgumentException("Najpierw przywróć anulowane zlecenie do planu.");
-        var price = money(finalPrice);
-        Integer mins = minutes(duration);
-        if (note == null || note.length() > 2000)
+        var price = money(form.price());
+        var typed = minutes(form.minutes());
+        if (form.note() == null || form.note().length() > 2000)
             throw new IllegalArgumentException("Notatka może mieć do 2000 znaków.");
-        if (mins == null && b.get("timer_started") != null) mins = roundedMinutes(timerSeconds(b));
-        if (mins != null && mins > 10080) throw new IllegalArgumentException("Sprawdź czas pracy.");
-        boolean standardTime = false;
-        if (mins == null
-                && b.get("work_minutes") != null
-                && Set.of("PHOTO", "TIMER").contains((String) b.get("work_time_source")))
-            mins = ((Number) b.get("work_minutes")).intValue();
-        if (mins == null) {
-            mins = defaults.captureTime(id);
-            standardTime = mins != null;
-        }
-        var items = db.queryForList("SELECT position FROM booking_item WHERE booking_id=? ORDER BY position", id);
-        var positions = new HashSet<Integer>();
-        items.forEach(i -> positions.add(((Number) i.get("position")).intValue()));
-        if (items.size() == 1) {
-            allocations = new LinkedHashMap<>(allocations);
-            allocations.put(positions.iterator().next(), price);
-            if (mins != null) {
-                times = new LinkedHashMap<>(times);
-                times.put(positions.iterator().next(), mins);
-            }
-        }
-        if (!allocations.isEmpty()
-                && (!allocations.keySet().equals(positions)
-                        || allocations.values().stream().anyMatch(v -> v == null || v.signum() < 0 || v.scale() > 2)
-                        || allocations.values().stream()
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-                                        .compareTo(price)
-                                != 0))
-            throw new IllegalArgumentException(
-                    "Podaj kwoty wszystkich pozycji sumujące się do ceny końcowej albo pozostaw cały podział pusty.");
-        if (!times.isEmpty()
-                && (!times.keySet().equals(positions)
-                        || mins == null
-                        || times.values().stream().anyMatch(v -> v == null || v < 0)
-                        || times.values().stream().mapToInt(Integer::intValue).sum() != mins))
-            throw new IllegalArgumentException(
-                    "Czasy pozycji muszą sumować się do łącznego czasu. Możesz pozostawić cały podział pusty.");
-        String timeSource = standardTime
-                ? "STANDARD"
-                : b.get("timer_started") != null
-                        ? "TIMER"
-                        : (Objects.equals(mins, b.get("work_minutes"))
-                                ? (String) b.get("work_time_source")
-                                : mins == null ? "UNKNOWN" : "MANUAL");
-        long preciseSeconds = "TIMER".equals(timeSource)
-                ? ((b.get("timer_started") != null && (duration == null || duration.isBlank()))
-                        ? timerSeconds(b)
-                        : Objects.equals(mins, b.get("work_minutes"))
-                                ? ((Number) b.get("timer_seconds")).longValue()
-                                : mins * 60L)
-                : 0;
+        var time = workTime(visit, typed);
+        var positions = db.queryForList(
+                "SELECT position FROM booking_item WHERE booking_id=? ORDER BY position", Integer.class, id);
+        var prices = split(form.prices(), positions, price);
+        var times = split(form.times(), positions, time.minutes());
+        checkPrices(prices, positions, price);
+        checkTimes(times, positions, time.minutes());
+
         String before = before(id);
-        db.update("UPDATE booking SET timer_seconds=? WHERE id=?", preciseSeconds, id);
-        if (!"PHOTO".equals(timeSource) && !Objects.equals(mins, b.get("work_minutes")))
-            db.update("UPDATE booking SET work_started_at=NULL,work_finished_at=NULL WHERE id=?", id);
-        db.update("UPDATE booking SET work_time_source=? WHERE id=?", timeSource, id);
-        db.update("""
+        String note = form.note().strip();
+        boolean photoTimeReplaced =
+                !"PHOTO".equals(time.source()) && !Objects.equals(time.minutes(), visit.get("work_minutes"));
+        db.update(
+                """
                 UPDATE booking
-                SET status='DONE',final_total=?,work_minutes=?,completion_note=?,completion_no_notes=CASE
-                    WHEN ?='' THEN completion_no_notes ELSE FALSE END,timer_started=NULL,version=version+1
-                WHERE id=?""", price, mins, note.strip(), note.strip(), id);
-        db.update("UPDATE booking_item SET final_amount=NULL,work_minutes=NULL WHERE booking_id=?", id);
-        for (var e : allocations.entrySet())
+                SET status='DONE',final_total=?,work_minutes=?,work_time_source=?,timer_seconds=?,timer_started=NULL,
+                    work_started_at=CASE WHEN ? THEN NULL ELSE work_started_at END,
+                    work_finished_at=CASE WHEN ? THEN NULL ELSE work_finished_at END,
+                    completion_note=?,completion_no_notes=completion_no_notes AND ?='',version=version+1
+                WHERE id=?""",
+                price,
+                time.minutes(),
+                time.source(),
+                time.seconds(),
+                photoTimeReplaced,
+                photoTimeReplaced,
+                note,
+                note,
+                id);
+        for (int position : positions)
             db.update(
-                    "UPDATE booking_item SET final_amount=? WHERE booking_id=? AND position=?",
-                    e.getValue(),
+                    "UPDATE booking_item SET final_amount=?,work_minutes=? WHERE booking_id=? AND position=?",
+                    prices.get(position),
+                    times.get(position),
                     id,
-                    e.getKey());
-        for (var e : times.entrySet())
-            db.update(
-                    "UPDATE booking_item SET work_minutes=? WHERE booking_id=? AND position=?",
-                    e.getValue(),
-                    id,
-                    e.getKey());
-        for (var m : measured) actual.record(id, m.position(), m.version(), m.values(), actor);
-        for (var item : items) {
-            int position = ((Number) item.get("position")).intValue();
-            if (!skipStandards.contains(position)) actual.standard(id, position, null, false, actor);
-        }
+                    position);
+        for (var m : form.measured()) actual.record(id, m.position(), m.version(), m.values(), actor);
+        for (int position : positions)
+            if (!form.skipStandards().contains(position)) actual.standard(id, position, null, false, actor);
         audit(id, before, actor);
         achievements.performed(id);
     }
+
+    /** Typed in, measured by the clock, read earlier from photos or, when nothing is known, the standard. */
+    private WorkTime workTime(Map<String, Object> visit, Integer typed) {
+        boolean running = visit.get("timer_started") != null;
+        if (typed == null && running) {
+            long seconds = timerSeconds(visit);
+            return new WorkTime(roundedMinutes(seconds), "TIMER", seconds);
+        }
+        var saved = (Integer) visit.get("work_minutes");
+        var source = (String) visit.get("work_time_source");
+        long seconds = ((Number) visit.get("timer_seconds")).longValue();
+        if (typed != null) {
+            boolean unchanged = typed.equals(saved);
+            String origin = running ? "TIMER" : unchanged ? source : "MANUAL";
+            return new WorkTime(typed, origin, unchanged ? seconds : typed * 60L);
+        }
+        if (saved != null && Set.of("PHOTO", "TIMER").contains(source)) return new WorkTime(saved, source, seconds);
+        var standard = defaults.captureTime(((Number) visit.get("id")).longValue());
+        if (standard != null) return new WorkTime(standard, "STANDARD", 0);
+        return new WorkTime(null, saved == null ? source : "UNKNOWN", seconds);
+    }
+
+    /** A visit with one service needs no splitting: the service takes everything. */
+    private static <T> Map<Integer, T> split(Map<Integer, T> given, List<Integer> positions, T whole) {
+        if (positions.size() != 1 || whole == null) return given;
+        var result = new HashMap<>(given);
+        result.put(positions.get(0), whole);
+        return result;
+    }
+
+    private static void checkPrices(Map<Integer, BigDecimal> prices, List<Integer> positions, BigDecimal whole) {
+        if (prices.isEmpty()) return;
+        if (!prices.keySet().equals(Set.copyOf(positions))
+                || prices.values().stream().anyMatch(v -> v == null || v.signum() < 0 || v.scale() > 2)
+                || prices.values().stream()
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                                .compareTo(whole)
+                        != 0)
+            throw new IllegalArgumentException(
+                    "Podaj kwoty wszystkich pozycji sumujące się do ceny końcowej albo pozostaw cały podział pusty.");
+    }
+
+    private static void checkTimes(Map<Integer, Integer> times, List<Integer> positions, Integer whole) {
+        if (times.isEmpty()) return;
+        if (whole == null
+                || !times.keySet().equals(Set.copyOf(positions))
+                || times.values().stream().anyMatch(v -> v == null || v < 0)
+                || times.values().stream().mapToInt(Integer::intValue).sum() != whole)
+            throw new IllegalArgumentException(
+                    "Czasy pozycji muszą sumować się do łącznego czasu. Możesz pozostawić cały podział pusty.");
+    }
+
     /** Current settlement follows service status; legacy payment rows are read-only history. */
     public BigDecimal paid(long id) {
         return (BigDecimal) order(id).get("paid");

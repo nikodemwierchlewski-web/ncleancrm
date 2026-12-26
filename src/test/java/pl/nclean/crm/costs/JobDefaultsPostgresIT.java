@@ -1,5 +1,6 @@
 package pl.nclean.crm.costs;
 
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -62,9 +63,9 @@ class JobDefaultsPostgresIT {
     }
     long standard(long service,long counter,String minutes){return usage.saveStandard(standardCommand(null,0,service,counter,minutes),"qa");}
     long book(long service,String quantity,LocalDate day){
-        return records.book(UUID.randomUUID(),day,pl.nclean.crm.support.FreeHour.on(db,day,9),null,"","500000901","Adres QA",Map.of(service,n(quantity)),Map.of(),Map.of(),"UNKNOWN","","Testowe ustalenia",false);
+        return Visits.book(records,UUID.randomUUID(),day,pl.nclean.crm.support.FreeHour.on(db,day,9),null,"","500000901","Adres QA",Map.of(service,n(quantity)),Map.of(),Map.of(),"UNKNOWN","","Testowe ustalenia",false);
     }
-    void complete(long booking,String duration){work.complete(booking,version(booking),"250",duration,"Testowe wykonanie",Map.of(),Map.of(),List.of(),"qa");}
+    void complete(long booking,String duration){Visits.complete(work,booking,version(booking),"250",duration,"Testowe wykonanie",Map.of(),Map.of(),List.of(),"qa");}
     EquipmentUsageService.OverrideCommand overrideCommand(long booking,boolean zero,Map<Long,BigDecimal> minutes){
         return new EquipmentUsageService.OverrideCommand(booking,version(booking),usage.job(booking).version(),UUID.randomUUID(),zero,minutes);
     }
@@ -74,12 +75,12 @@ class JobDefaultsPostgresIT {
     @Test void noteIsMandatoryForOrdinaryAndHistoricalCreationWithoutPartialWrites(){
         long s=service();int bookings=db.queryForObject("SELECT count(*) FROM booking",Integer.class),people=db.queryForObject("SELECT count(*) FROM crm_customer",Integer.class);
         for(boolean historical:List.of(false,true))for(String note:Arrays.asList(null,""," \n\t ")){
-            var failure=assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),historical?today.minusDays(1):today,LocalTime.NOON,null,"","500000942","Adres QA",Map.of(s,n("1")),Map.of(),Map.of(),"UNKNOWN","",note,historical));
+            var failure=assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),historical?today.minusDays(1):today,LocalTime.NOON,null,"","500000942","Adres QA",Map.of(s,n("1")),Map.of(),Map.of(),"UNKNOWN","",note,historical));
             assertTrue(failure.getMessage().contains("notatkę"));
         }
         assertEquals(bookings,db.queryForObject("SELECT count(*) FROM booking",Integer.class));assertEquals(people,db.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));
         long b=book(s,"1",today);assertEquals("Testowe ustalenia",records.booking(b).get("work_note"));
-        long named=records.book(UUID.randomUUID(),today,LocalTime.NOON,null,"Klient nieustalony","500000942","Adres QA",Map.of(s,n("1")),Map.of(),Map.of(),"UNKNOWN","","Wyraźnie podana nazwa");
+        long named=Visits.book(records,UUID.randomUUID(),today,LocalTime.NOON,null,"Klient nieustalony","500000942","Adres QA",Map.of(s,n("1")),Map.of(),Map.of(),"UNKNOWN","","Wyraźnie podana nazwa");
         assertEquals("Klient nieustalony",records.booking(named).get("customer_name"));
     }
     @Test void phoneAloneCreatesReadableCustomerAndFrozenVisit(){

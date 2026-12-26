@@ -1,5 +1,6 @@
 package pl.nclean.crm.dashboard;
 
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -49,10 +50,10 @@ class CustomerInsightsPostgresIT {
     long version(long b){return ((Number)records.booking(b).get("version")).longValue();}
     long customerVersion(long c){return ((Number)records.customer(c).get("version")).longValue();}
     long book(Long c,LocalDate day,Map<Long,BigDecimal> quantities,Map<Long,BigDecimal> prices,CustomerType type){
-        return records.book(UUID.randomUUID(),day,LocalTime.of(9,0),c,"","",c==null?"":"Adres QA",quantities,prices,Map.of(),"UNKNOWN","","Syntetyczne ustalenia",c==null,type==null?null:new CustomerType.Choice(type,c==null?null:customerVersion(c)));
+        return Visits.book(records,UUID.randomUUID(),day,LocalTime.of(9,0),c,"","",c==null?"":"Adres QA",quantities,prices,Map.of(),"UNKNOWN","","Syntetyczne ustalenia",c==null,type==null?null:new CustomerType.Choice(type,c==null?null:customerVersion(c)));
     }
     long done(long c,long s,LocalDate day,String price,CustomerType type){long b=book(c,day,Map.of(s,BigDecimal.ONE),Map.of(s,n(price)),type);finish(b,price,Map.of());return b;}
-    void finish(long b,String total,Map<Integer,BigDecimal> split){work.complete(b,version(b),total,"30","Wykonanie QA",split,Map.of(),List.of(),"qa");}
+    void finish(long b,String total,Map<Integer,BigDecimal> split){Visits.complete(work,b,version(b),total,"30","Wykonanie QA",split,Map.of(),List.of(),"qa");}
     CustomerInsights.Report report(String type){return insights.report(today.minusDays(6),today,type);}
     CustomerInsights.Category cat(CustomerInsights.Report r,long id){return r.categories().stream().filter(c->c.id()==id).findFirst().orElseThrow();}
 
@@ -112,14 +113,14 @@ class CustomerInsightsPostgresIT {
         long s=service(category()),c=customer(CustomerType.PRIVATE);var before=records.customer(c);
         assertThrows(IllegalArgumentException.class,()->records.saveCustomerProfile(new CustomerProfileCommand(c,0,"Zmieniona nazwa",(String)before.get("phone"),"Adres QA","",true,false,null,null,"INVALID")));assertEquals(before,records.customer(c));
         records.saveCustomer(c,0,"Nowsza nazwa",(String)before.get("phone"),"Adres QA","",true);
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),today,LocalTime.NOON,c,"","","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,new CustomerType.Choice(CustomerType.BUSINESS,0L)));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),today,LocalTime.NOON,c,"","","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,new CustomerType.Choice(CustomerType.BUSINESS,0L)));
         assertEquals("PRIVATE",records.customer(c).get("customer_type"));assertEquals(0,report("ALL").overall().count());
     }
     @Test void lostResponseRetryDoesNotChangeTypeTwice(){
         long s=service(category()),c=customer(CustomerType.PRIVATE);UUID token=UUID.randomUUID();
         var choice=new CustomerType.Choice(CustomerType.BUSINESS,0L);
-        long b=records.book(token,today,LocalTime.NOON,c,"","","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,choice);
-        assertEquals(b,records.book(token,today,LocalTime.NOON,c,"","","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,choice));assertEquals(1,customerVersion(c));assertEquals("BUSINESS",records.booking(b).get("customer_type"));
+        long b=Visits.book(records,token,today,LocalTime.NOON,c,"","","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,choice);
+        assertEquals(b,Visits.book(records,token,today,LocalTime.NOON,c,"","","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","QA",false,choice));assertEquals(1,customerVersion(c));assertEquals("BUSINESS",records.booking(b).get("customer_type"));
     }
     @Test @Transactional(propagation=Propagation.NOT_SUPPORTED)
     void bookingFailureRollsBackTheProfileTypeChange(){

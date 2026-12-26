@@ -9,20 +9,38 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.nclean.crm.records.CustomerAcquisitionSource;
 
 @Service
-@Transactional(readOnly=true)
+@Transactional(readOnly = true)
 public class SalesBreakdown {
     private final JdbcTemplate db;
-    public SalesBreakdown(JdbcTemplate db){this.db=db;}
 
-    public record Segment(String groupName,String label,long visits,BigDecimal revenue,
-                          BigDecimal remaining,long missing,long estimated,long unpriced,
-                          long clients,long returning,long unlinked) {}
-    public record Report(Segment total,List<Segment> services,List<Segment> districts,List<Segment> sources,
-                         List<Segment> channels) {}
+    public SalesBreakdown(JdbcTemplate db) {
+        this.db = db;
+    }
+
+    public record Segment(
+            String groupName,
+            String label,
+            long visits,
+            BigDecimal revenue,
+            BigDecimal remaining,
+            long missing,
+            long estimated,
+            long unpriced,
+            long clients,
+            long returning,
+            long unlinked) {}
+
+    public record Report(
+            Segment total,
+            List<Segment> services,
+            List<Segment> districts,
+            List<Segment> sources,
+            List<Segment> channels) {}
 
     // Group items before rolling up a visit. Never spread a mixed invoice by catalogue prices.
-    public Report completed(LocalDate from,LocalDate to){
-        var rows=db.query("""
+    public Report completed(LocalDate from, LocalDate to) {
+        var rows = db.query(
+                """
             WITH visits AS (
                 SELECT b.id,b.customer_id,b.final_total,coalesce(c.source,'UNKNOWN') AS source,
                        coalesce(d.name,'Bez dzielnicy') AS district,q.channel,
@@ -73,19 +91,41 @@ public class SalesBreakdown {
             FROM segments k JOIN visits v ON v.id=k.id GROUP BY k.kind,k.label
             ORDER BY k.kind,CASE WHEN k.kind IN ('source','channel') AND count(k.money)=count(*) AND count(k.cost)=count(*)
                 THEN sum(k.money-k.cost) END DESC NULLS LAST,sum(k.money) DESC NULLS LAST,k.label
-            """,(r,i)->{
-                String kind=r.getString("kind"),label=r.getString("label");
-                if("source".equals(kind))label=CustomerAcquisitionSource.LABELS.getOrDefault(label,"Nieustalone");
-                if("channel".equals(kind))label=label==null?"Bez zgłoszenia online":Origin.LABELS.get(label);
-                return new Segment(kind,label,r.getLong("visits"),r.getBigDecimal("revenue"),r.getBigDecimal("remaining"),
-                    r.getLong("missing"),r.getLong("estimated"),r.getLong("unpriced"),r.getLong("clients"),
-                    r.getLong("returning_clients"),r.getLong("unlinked"));
-            },from,from,to);
-        return new Report(rows.stream().filter(r->r.groupName().equals("all")).findFirst().orElse(null),
-            select(rows,"service"),select(rows,"district"),select(rows,"source"),select(rows,"channel"));
+            """,
+                (r, i) -> {
+                    String kind = r.getString("kind"), label = r.getString("label");
+                    if ("source".equals(kind))
+                        label = CustomerAcquisitionSource.LABELS.getOrDefault(label, "Nieustalone");
+                    if ("channel".equals(kind))
+                        label = label == null ? "Bez zgłoszenia online" : Origin.LABELS.get(label);
+                    return new Segment(
+                            kind,
+                            label,
+                            r.getLong("visits"),
+                            r.getBigDecimal("revenue"),
+                            r.getBigDecimal("remaining"),
+                            r.getLong("missing"),
+                            r.getLong("estimated"),
+                            r.getLong("unpriced"),
+                            r.getLong("clients"),
+                            r.getLong("returning_clients"),
+                            r.getLong("unlinked"));
+                },
+                from,
+                from,
+                to);
+        return new Report(
+                rows.stream()
+                        .filter(r -> r.groupName().equals("all"))
+                        .findFirst()
+                        .orElse(null),
+                select(rows, "service"),
+                select(rows, "district"),
+                select(rows, "source"),
+                select(rows, "channel"));
     }
 
-    private static List<Segment> select(List<Segment> rows,String kind){
-        return rows.stream().filter(r->kind.equals(r.groupName())).toList();
+    private static List<Segment> select(List<Segment> rows, String kind) {
+        return rows.stream().filter(r -> kind.equals(r.groupName())).toList();
     }
 }

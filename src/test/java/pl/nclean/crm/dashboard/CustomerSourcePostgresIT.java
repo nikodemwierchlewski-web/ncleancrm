@@ -1,5 +1,6 @@
 package pl.nclean.crm.dashboard;
 
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -50,8 +51,8 @@ class CustomerSourcePostgresIT {
         long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
         boolean historical=customer==null;
         LocalTime starts=pl.nclean.crm.support.FreeHour.on(db,day,8);
-        long b=records.book(UUID.randomUUID(),day,starts,customer,"","",historical?"":"Adres QA",Map.of(service,BigDecimal.ONE),Map.of(service,n(price)),Map.of(),"UNKNOWN","","Syntetyczne ustalenia",historical);
-        if("DONE".equals(status)&&!historical)work.complete(b,version(b),price,"30","QA",Map.of(),Map.of(),List.of(),"qa");
+        long b=Visits.book(records,UUID.randomUUID(),day,starts,customer,"","",historical?"":"Adres QA",Map.of(service,BigDecimal.ONE),Map.of(service,n(price)),Map.of(),"UNKNOWN","","Syntetyczne ustalenia",historical);
+        if("DONE".equals(status)&&!historical)Visits.complete(work,b,version(b),price,"30","QA",Map.of(),Map.of(),List.of(),"qa");
         else if(!historical&&!"PLANNED".equals(status))records.reschedule(b,version(b),day,starts,status);
         return b;
     }
@@ -71,8 +72,8 @@ class CustomerSourcePostgresIT {
     @Test void uniqueCustomersRepeatedVisitsAndMultipleItemsDoNotMultiplyRevenue(){
         long google=customer("GOOGLE"),second=customer("GOOGLE"),facebook=customer("FACEBOOK");
         var ids=db.queryForList("SELECT id FROM service_definition ORDER BY id LIMIT 2",Long.class);
-        long multi=records.book(UUID.randomUUID(),today,LocalTime.NOON,google,"","","Adres QA",Map.of(ids.get(0),BigDecimal.ONE,ids.get(1),BigDecimal.ONE),Map.of(ids.get(0),n("100"),ids.get(1),n("200")),Map.of(),"UNKNOWN","","Dwie usługi QA");
-        work.complete(multi,version(multi),"300","60","QA",Map.of(),Map.of(),List.of(),"qa");
+        long multi=Visits.book(records,UUID.randomUUID(),today,LocalTime.NOON,google,"","","Adres QA",Map.of(ids.get(0),BigDecimal.ONE,ids.get(1),BigDecimal.ONE),Map.of(ids.get(0),n("100"),ids.get(1),n("200")),Map.of(),"UNKNOWN","","Dwie usługi QA");
+        Visits.complete(work,multi,version(multi),"300","60","QA",Map.of(),Map.of(),List.of(),"qa");
         book(google,today,"0","DONE");book(second,today,"100","DONE");book(facebook,today,"500","DONE");
         db.update("INSERT INTO booking_payment(booking_id,request_token,paid_on,amount,method,note) VALUES (?,?,?,999,'CASH','Dawny zapis QA')",multi,UUID.randomUUID(),today);
         var report=report();assertEquals(3,report.clients());assertEquals(4,report.bookings());amount("900",report.revenue());

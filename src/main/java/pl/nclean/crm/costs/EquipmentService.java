@@ -485,69 +485,21 @@ public class EquipmentService {
                 .orElseThrow(() -> new IllegalArgumentException("Nieznany plan serwisu."));
     }
 
-    private static final java.time.format.DateTimeFormatter DAY =
-            java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
-    private static String reading(BigDecimal value) {
-        return value.stripTrailingZeros().toPlainString().replace('.', ',');
-    }
-
-    private static String days(long days) {
-        return days == 1 ? "1 dzień" : days + " dni";
-    }
-
     private Plan plan(Map<String, Object> r, LocalDate at, java.util.function.LongFunction<Counter> counters) {
-        Long cid = (Long) r.get("counter_id");
-        var c = cid == null ? null : counters.apply(cid);
+        Long counterId = (Long) r.get("counter_id");
+        var counter = counterId == null ? null : counters.apply(counterId);
         var due = day(r.get("due_on"));
         var threshold = (BigDecimal) r.get("due_value");
-        var remaining = c == null || c.current() == null || threshold == null ? null : threshold.subtract(c.current());
-        Long days = due == null ? null : ChronoUnit.DAYS.between(at, due);
-        String label;
-        String severity = "neutral";
-        int rank;
-        if (!Boolean.TRUE.equals(r.get("active"))) {
-            label = "Plan zakończony";
-            rank = 9;
-        } else if (days != null && days < 0) {
-            label = "Termin przekroczony o " + days(-days);
-            severity = "danger";
-            rank = 0;
-        } else if (remaining != null && remaining.signum() < 0) {
-            label = "Próg przekroczony o " + reading(remaining.abs()) + " " + c.unit();
-            severity = "danger";
-            rank = 0;
-        } else if (days != null && days == 0 || remaining != null && remaining.signum() == 0) {
-            label = days != null && days == 0 ? "Termin dzisiaj" : "Osiągnięty próg";
-            severity = "warn";
-            rank = 1;
-        } else if (remaining != null && remaining.compareTo((BigDecimal) r.get("warning_value")) <= 0) {
-            label = "Pozostało " + reading(remaining) + " " + c.unit();
-            severity = "warn";
-            rank = 2;
-        } else if (days != null && days <= ((Number) r.get("warning_days")).intValue()) {
-            label = "Termin za " + days(days);
-            severity = "warn";
-            rank = 2;
-        } else if (days == null && remaining == null) {
-            label = "Brak danych do oceny";
-            rank = 4;
-        } else {
-            label = remaining != null
-                    ? "Pozostało " + reading(remaining) + " " + c.unit()
-                    : "Termin: " + DAY.format(due);
-            rank = 3;
-        }
-        if (c != null && c.estimated() && remaining != null) label += " · szacunek";
+        var status = status(r, at, counter);
         return new Plan(
                 id(r, "id"),
                 id(r, "asset_id"),
                 id(r, "version"),
                 (String) r.get("asset_name"),
                 (String) r.get("title"),
-                cid,
-                c == null ? "" : c.unit(),
-                c != null && c.estimated(),
+                counterId,
+                counter == null ? "" : counter.unit(),
+                counter != null && counter.estimated(),
                 due,
                 threshold,
                 (Integer) r.get("interval_days"),
@@ -555,9 +507,26 @@ public class EquipmentService {
                 day(r.get("snoozed_until")),
                 (Boolean) r.get("active"),
                 (Boolean) r.get("asset_active"),
-                label,
-                severity,
-                rank);
+                status.label(),
+                status.severity(),
+                status.rank());
+    }
+
+    private static PlanStatus status(Map<String, Object> r, LocalDate at, Counter counter) {
+        var due = day(r.get("due_on"));
+        var threshold = (BigDecimal) r.get("due_value");
+        var current = counter == null ? null : counter.current();
+        var remaining = current == null || threshold == null ? null : threshold.subtract(current);
+        var status = Boolean.TRUE.equals(r.get("active"))
+                ? PlanStatus.of(
+                        due == null ? null : ChronoUnit.DAYS.between(at, due),
+                        due,
+                        ((Number) r.get("warning_days")).intValue(),
+                        remaining,
+                        (BigDecimal) r.get("warning_value"),
+                        counter == null ? "" : counter.unit())
+                : PlanStatus.finished();
+        return remaining != null && counter.estimated() ? status.estimated() : status;
     }
 
     public List<Plan> attention(LocalDate at) {
@@ -569,8 +538,7 @@ public class EquipmentService {
                 .toList();
     }
 
-    @Transactional
-    public long addPlan(PlanCommand c, String actor) {
+    private static void check(PlanCommand c) {
         text(c.title(), 160, true);
         date(c.dueOn(), false);
         value(c.dueValue(), false);
@@ -580,12 +548,20 @@ public class EquipmentService {
             throw new IllegalArgumentException("Podaj datę lub próg licznika.");
         if (c.dueValue() != null && c.counterId() == null)
             throw new IllegalArgumentException("Próg wymaga wybrania licznika.");
-        if (c.intervalDays() != null && (c.intervalDays() < 1 || c.intervalDays() > 36500 || c.dueOn() == null)
-                || c.warningDays() < 0
-                || c.warningDays() > 36500)
+        boolean everyDays = c.intervalDays() == null || days(c.intervalDays(), 1) && c.dueOn() != null;
+        if (!everyDays || !days(c.warningDays(), 0))
             throw new IllegalArgumentException("Sprawdź interwał dni i pierwszy termin.");
         if (c.intervalValue() != null && (c.intervalValue().signum() == 0 || c.dueValue() == null))
             throw new IllegalArgumentException("Dodatni interwał licznika wymaga pierwszego progu.");
+    }
+
+    private static boolean days(int days, int least) {
+        return days >= least && days <= 36500;
+    }
+
+    @Transactional
+    public long addPlan(PlanCommand c, String actor) {
+        check(c);
         lock();
         var replay = replay(c.token(), "PLAN", c);
         if (replay != null) return replay;
@@ -624,51 +600,16 @@ public class EquipmentService {
         var replay = replay(c.token(), "EXECUTE", c);
         if (replay != null) return replay;
         var plan = plan(c.planId(), BusinessDates.today());
-        available(plan.assetId());
-        if (!plan.active() || plan.version() != c.version())
-            throw new IllegalArgumentException("Plan zmienił się lub wykonanie już zapisano. Sprawdź historię.");
-        var previous = db.queryForObject(
-                "SELECT max(completed_on) FROM equipment_maintenance_execution WHERE plan_id=?",
-                LocalDate.class,
-                plan.id());
-        if (previous != null && c.day().isBefore(previous))
-            throw new IllegalArgumentException("Wykonanie nie może poprzedzać ostatniego wykonania tego planu.");
-        BigDecimal reading = c.reading();
-        Counter counter = plan.counterId() == null ? null : counter(plan.counterId(), c.day());
-        if (counter == null && reading != null) throw new IllegalArgumentException("Plan nie ma licznika.");
-        if (counter != null && counter.fuelTarget() != null) {
-            if (reading != null)
-                throw new IllegalArgumentException(
-                        "Powiązany odczyt zapisz w module paliwa, nie w formularzu serwisu.");
-            reading = counter.actual();
-        }
-        if (plan.intervalValue() != null && reading == null)
-            throw new IllegalArgumentException(
-                    "Kolejny próg wymaga rzeczywistego odczytu z dnia wykonania lub wcześniejszego.");
-        if (plan.intervalValue() != null
-                && counter != null
-                && counter.fuelTarget() != null
-                && !Objects.equals(counter.actualOn(), c.day()))
-            throw new IllegalArgumentException("Dla kolejnego progu zapisz w Paliwie odczyt z dnia wykonania serwisu.");
-        LocalDate nextDay = plan.intervalDays() == null ? null : c.day().plusDays(plan.intervalDays());
+        checkExecutable(plan, c);
+        var counter = plan.counterId() == null ? null : counter(plan.counterId(), c.day());
+        var reading = serviceReading(plan, counter, c);
+        var nextDay = plan.intervalDays() == null ? null : c.day().plusDays(plan.intervalDays());
         date(nextDay, false);
-        BigDecimal nextValue = plan.intervalValue() == null ? null : reading.add(plan.intervalValue());
+        var nextValue = plan.intervalValue() == null ? null : reading.add(plan.intervalValue());
         value(nextValue, false);
-        if (counter != null && counter.fuelTarget() == null && reading != null) {
+        if (reading != null && counter.fuelTarget() == null) {
             insertReading(counter.id(), c.token(), c.day(), reading, "ACTUAL", "Serwis: " + plan.title(), actor);
             db.update("UPDATE equipment_counter SET version=version+1 WHERE id=?", counter.id());
-        }
-        Long cost = null;
-        if (c.cost() != null) {
-            var fields = new HashMap<String, String>();
-            fields.put("token", c.token().toString());
-            fields.put("spent_on", c.day().toString());
-            fields.put("category", asset(plan.assetId()).kind().equals("CAR") ? "CAR_SERVICE" : "EQUIPMENT_SERVICE");
-            fields.put("title", plan.title());
-            fields.put("amount", c.cost().toPlainString());
-            fields.put("asset_id", Long.toString(plan.assetId()));
-            fields.put("note", c.note());
-            cost = costs.save(fields, actor);
         }
         long execution = db.queryForObject(
                 """
@@ -681,7 +622,7 @@ public class EquipmentService {
                 c.token(),
                 c.day(),
                 reading,
-                cost,
+                c.cost() == null ? null : saveCost(plan, c, actor),
                 c.note().strip(),
                 actor);
         boolean recurring = nextDay != null || nextValue != null;
@@ -697,6 +638,46 @@ public class EquipmentService {
                 c.version()));
         audit(c.token(), "EXECUTE", plan.assetId(), execution, c, actor);
         return execution;
+    }
+
+    private void checkExecutable(Plan plan, ExecutionCommand c) {
+        available(plan.assetId());
+        if (!plan.active() || plan.version() != c.version())
+            throw new IllegalArgumentException("Plan zmienił się lub wykonanie już zapisano. Sprawdź historię.");
+        var previous = db.queryForObject(
+                "SELECT max(completed_on) FROM equipment_maintenance_execution WHERE plan_id=?",
+                LocalDate.class,
+                plan.id());
+        if (previous != null && c.day().isBefore(previous))
+            throw new IllegalArgumentException("Wykonanie nie może poprzedzać ostatniego wykonania tego planu.");
+    }
+
+    /** The meter on the day of the service. The car and the generator have theirs in the fuel book, so it is only read. */
+    private static BigDecimal serviceReading(Plan plan, Counter counter, ExecutionCommand c) {
+        if (counter == null && c.reading() != null) throw new IllegalArgumentException("Plan nie ma licznika.");
+        boolean fromFuel = counter != null && counter.fuelTarget() != null;
+        if (fromFuel && c.reading() != null)
+            throw new IllegalArgumentException("Powiązany odczyt zapisz w module paliwa, nie w formularzu serwisu.");
+        var reading = fromFuel ? counter.actual() : c.reading();
+        if (plan.intervalValue() == null) return reading;
+        if (reading == null)
+            throw new IllegalArgumentException(
+                    "Kolejny próg wymaga rzeczywistego odczytu z dnia wykonania lub wcześniejszego.");
+        if (fromFuel && !Objects.equals(counter.actualOn(), c.day()))
+            throw new IllegalArgumentException("Dla kolejnego progu zapisz w Paliwie odczyt z dnia wykonania serwisu.");
+        return reading;
+    }
+
+    private long saveCost(Plan plan, ExecutionCommand c, String actor) {
+        var fields = new HashMap<String, String>();
+        fields.put("token", c.token().toString());
+        fields.put("spent_on", c.day().toString());
+        fields.put("category", asset(plan.assetId()).kind().equals("CAR") ? "CAR_SERVICE" : "EQUIPMENT_SERVICE");
+        fields.put("title", plan.title());
+        fields.put("amount", c.cost().toPlainString());
+        fields.put("asset_id", Long.toString(plan.assetId()));
+        fields.put("note", c.note());
+        return costs.save(fields, actor);
     }
 
     @Transactional

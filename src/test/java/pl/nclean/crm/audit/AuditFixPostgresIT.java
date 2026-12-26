@@ -1,5 +1,7 @@
 package pl.nclean.crm.audit;
 
+import pl.nclean.crm.support.Memos;
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -50,7 +52,7 @@ class AuditFixPostgresIT {
  static BigDecimal n(String s){return new BigDecimal(s);}
  long service(){return db.queryForObject("SELECT min(id) FROM service_definition",Long.class);}
  LocalTime starts(UUID token){return db.queryForList("SELECT starts FROM booking WHERE request_token=?",java.sql.Time.class,token).stream().map(java.sql.Time::toLocalTime).findFirst().orElseGet(()->pl.nclean.crm.support.FreeHour.on(db,today,8));}
- long book(UUID token,String amount,String note){long s=service();return records.book(token,today,starts(token),null,"Audit QA","500009901","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(s,n(amount)),Map.of(),"UNKNOWN","",note);}
+ long book(UUID token,String amount,String note){long s=service();return Visits.book(records,token,today,starts(token),null,"Audit QA","500009901","Adres QA",Map.of(s,BigDecimal.ONE),Map.of(s,n(amount)),Map.of(),"UNKNOWN","",note);}
  void observed(String code,String evidence){System.out.println("AUDIT_OBSERVED "+code+" "+evidence);}
  @Test void changedBookingPayloadIsRejectedAndExactRetryIsSafe(){
   UUID token=UUID.randomUUID();long b=book(token,"100","Pierwsza notatka QA");assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->book(token,"900","Zmieniona notatka QA"));
@@ -69,7 +71,7 @@ class AuditFixPostgresIT {
  void failedChemicalAuditRollsBackQuantitiesAndVersion(){
   long chemical=chemistry.saveMaterial(null,0,"Rollback QA","ml","100","10");
   long b=book(UUID.randomUUID(),"100","Rollback QA");
-  work.complete(b,0,"100","30","QA",Map.of(),Map.of(),List.of(),"audit");
+  Visits.complete(work,b,0,"100","30","QA",Map.of(),Map.of(),List.of(),"audit");
   long version=db.queryForObject("SELECT actual_version FROM booking_item WHERE booking_id=? AND position=0",Long.class,b);
   var before=records.actuals(b);
   db.execute("ALTER TABLE chemical_usage_audit ADD CONSTRAINT qa_reject_actor CHECK(actor<>'reject-audit')");
@@ -80,8 +82,8 @@ class AuditFixPostgresIT {
   } finally {db.execute("ALTER TABLE chemical_usage_audit DROP CONSTRAINT qa_reject_actor");}
  }
  @Test void changedMemoAndCostPayloadsAreRejected(){
-  UUID token=UUID.randomUUID();long note=notes.save(null,0,token,"NOTE","Pierwszy tytuł QA","Treść A",null,false,List.of());
-  assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->notes.save(null,0,token,"NOTE","Zmieniony tytuł QA","Treść B",null,false,List.of()));assertEquals("Pierwszy tytuł QA",notes.get(note).title());
+  UUID token=UUID.randomUUID();long note=Memos.save(notes,null,0,token,"NOTE","Pierwszy tytuł QA","Treść A",null,false,List.of());
+  assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->Memos.save(notes,null,0,token,"NOTE","Zmieniony tytuł QA","Treść B",null,false,List.of()));assertEquals("Pierwszy tytuł QA",notes.get(note).title());
   var fields=new HashMap<String,String>();fields.put("token",UUID.randomUUID().toString());fields.put("spent_on",today.toString());fields.put("category","OTHER");fields.put("title","Koszt QA");fields.put("amount","10");
   long cost=costs.save(fields,"audit");fields.put("amount","90");assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->costs.save(fields,"audit"));assertEquals(n("10.00"),costs.entry(cost).get("amount"));
  }
@@ -125,7 +127,7 @@ class AuditFixPostgresIT {
  @Test void chemistryCorrectionsKeepPriorActualValues(){
   long s=service();long chemical=chemistry.saveMaterial(null,0,"Środek Audit QA","ml","100","10");
   long sv=db.queryForObject("SELECT version FROM service_definition WHERE id=?",Long.class,s);chemistry.saveRecipe(s,sv,true,Map.of(chemical,n("10")));
-  long b=book(UUID.randomUUID(),"100","QA");work.complete(b,0,"100","30","QA",Map.of(),Map.of(),List.of(),"audit");
+  long b=book(UUID.randomUUID(),"100","QA");Visits.complete(work,b,0,"100","30","QA",Map.of(),Map.of(),List.of(),"audit");
   long count=db.queryForObject("SELECT count(*) FROM booking_audit WHERE booking_id=?",Long.class,b);
   actual.record(b,0,1,Map.of(chemical,n("8")));actual.record(b,0,2,Map.of(chemical,n("9")));
   assertEquals(n("9.000"),records.actuals(b).get(0).get("quantity"));assertEquals(count,db.queryForObject("SELECT count(*) FROM booking_audit WHERE booking_id=?",Long.class,b));
@@ -134,7 +136,7 @@ class AuditFixPostgresIT {
   assertFalse(actual.history(b).isEmpty());
  }
  @Autowired pl.nclean.crm.removal.RemovalService removal; @Autowired pl.nclean.crm.calendar.CalendarService calendar;
- long visit(LocalTime at){return records.book(UUID.randomUUID(),today.plusDays(9),at,null,"Przywracanie QA","500000801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
+ long visit(LocalTime at){return Visits.book(records,UUID.randomUUID(),today.plusDays(9),at,null,"Przywracanie QA","500000801","Adres QA",Map.of(service(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia QA");}
  @Test void removedVisitDoesNotReturnToAnOccupiedHour(){
   long removed=visit(LocalTime.of(9,0));removal.change("booking",removed,0,false,"audit");
   long next=visit(LocalTime.of(9,0));
@@ -192,7 +194,7 @@ class AuditFixPostgresIT {
   var at=((java.sql.Time)work.order(b).get("starts")).toLocalTime();records.reschedule(b,v+1,today,at,"CANCELLED");assertEquals(1,work.order(b).get("work_minutes"));
   assertTrue(((Number)work.order(b).get("timer_seconds")).longValue()<60);
   records.reschedule(b,v+2,today,at,"PLANNED");work.timer(b,v+3,true,"audit");db.update("UPDATE booking SET timer_started=CURRENT_TIMESTAMP-INTERVAL '10 seconds' WHERE id=?",b);
-  work.complete(b,v+4,"100",null,"QA",Map.of(),Map.of(),List.of(),"audit");assertEquals(1,work.order(b).get("work_minutes"));
+  Visits.complete(work,b,v+4,"100",null,"QA",Map.of(),Map.of(),List.of(),"audit");assertEquals(1,work.order(b).get("work_minutes"));
  }
  @Test @Transactional(propagation=Propagation.NOT_SUPPORTED)
  void actualPcBackupScriptRestoresAllPublicTablesAndRejectsCorruption() throws Exception {

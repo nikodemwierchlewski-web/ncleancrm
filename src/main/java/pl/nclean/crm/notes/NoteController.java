@@ -66,7 +66,7 @@ public class NoteController {
                             p.containsKey("step_done_" + i)));
             Long id = p.get("id") == null || p.get("id").isBlank() ? null : Long.valueOf(p.get("id"));
             String date = p.get("due");
-            long saved = service.save(
+            long saved = service.save(new NoteService.Form(
                     id,
                     Long.parseLong(p.getOrDefault("version", "0")),
                     UUID.fromString(Objects.toString(p.get("token"), "")),
@@ -82,7 +82,7 @@ public class NoteController {
                             reminder(p, id),
                             p.getOrDefault("due_time", "").isBlank() ? null : LocalTime.parse(p.get("due_time")),
                             p.containsKey("due_time_present"),
-                            pl.nclean.crm.notifications.ReminderPlan.parse(p)));
+                            pl.nclean.crm.notifications.ReminderPlan.parse(p))));
             return ResponseEntity.ok(Map.of("saved", true, "id", saved));
         } catch (IllegalArgumentException | DateTimeException ex) {
             return error(ex);

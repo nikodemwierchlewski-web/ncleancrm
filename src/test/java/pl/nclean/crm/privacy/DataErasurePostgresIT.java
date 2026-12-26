@@ -1,5 +1,6 @@
 package pl.nclean.crm.privacy;
 
+import pl.nclean.crm.support.Visits;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -68,7 +69,7 @@ class DataErasurePostgresIT {
     }
     private long visit(LocalDate day,Long customer,String name,String phone){
         long service=db.queryForObject("SELECT min(id) FROM service_definition",Long.class);
-        return records.book(UUID.randomUUID(),day,LocalTime.NOON,customer,name,phone,"Tajna 7",
+        return Visits.book(records,UUID.randomUUID(),day,LocalTime.NOON,customer,name,phone,"Tajna 7",
             Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Tajna notatka");
     }
     /** Every row of every table as text, so a new column with personal data cannot be forgotten unnoticed. */

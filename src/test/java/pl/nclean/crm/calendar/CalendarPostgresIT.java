@@ -1,5 +1,7 @@
 package pl.nclean.crm.calendar;
 
+import pl.nclean.crm.support.Memos;
+import pl.nclean.crm.support.Visits;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -266,7 +268,7 @@ class CalendarPostgresIT {
         assertEquals("Klient syntetyczny",jdbc.queryForObject("SELECT customer_name FROM booking WHERE id=?",String.class,booking));
         assertEquals(service.get("name"),jdbc.queryForObject("SELECT name FROM booking_item WHERE booking_id=?",String.class,booking));
         long count=jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class);
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie zapisuj","500000010","Adres",Map.of(Long.MAX_VALUE,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie zapisuj","500000010","Adres",Map.of(Long.MAX_VALUE,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
         assertEquals(count,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class));
         assertThrows(IllegalArgumentException.class,()->records.saveCustomer(person,0,"Nie nadpisuj","500000010","","",true));
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);
@@ -281,7 +283,7 @@ class CalendarPostgresIT {
         records.service(null,0,category,"Próba rollback","szt.","9999999999.99",1,true);
         long service=jdbc.queryForObject("SELECT id FROM service_definition WHERE name='Próba rollback'",Long.class);
         long before=jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class);
-        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->records.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Wycofaj","500000010","Adres",Map.of(service,new java.math.BigDecimal("10000")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->Visits.book(records,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Wycofaj","500000010","Adres",Map.of(service,new java.math.BigDecimal("10000")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
         assertEquals(before,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class));
         var browser=app.browser();browser.login();
         assertHtmlBadRequest(browser.settings("/orders",Map.of("day",DAY,"starts","09:00"),true));
@@ -291,7 +293,7 @@ class CalendarPostgresIT {
         long created=jdbc.queryForObject("SELECT id FROM service_category WHERE name='Nowa kategoria'",Long.class);
         records.category(created,"Kategoria zmieniona");
         records.service(service,0,created,"Usługa wyłączona","m²","12.50",20,false);
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie dodawaj","500000010","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie dodawaj","500000010","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
         assertEquals(before,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class));
     }
 
@@ -307,7 +309,7 @@ class CalendarPostgresIT {
         var browser=app.browser();browser.login();
         long person=data.saveCustomer(null,0,"Klient kalendarza","500000020","Adres domyślny","",true);
         long service=((Number)data.services().get(0).get("id")).longValue();
-        for(int hour=15;hour>=8;hour--)data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.of(hour,0),person,null,null,"Adres wizyty",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        for(int hour=15;hour>=8;hour--)Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.of(hour,0),person,null,null,"Adres wizyty",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
         var month=data.monthBookings(java.time.YearMonth.of(2026,10));assertEquals(8,month.size());
         assertEquals("08:00:00",month.get(0).get("starts").toString());
         var page=browser.get(calendarPath(DAY));assertEquals(200,page.statusCode());assertTrue(page.body().contains("+6 kolejnych"));
@@ -490,10 +492,10 @@ class CalendarPostgresIT {
         chemistry.saveRecipe(service,0,true,Map.of(liquid,new java.math.BigDecimal("50")));
         assertEquals(0,new java.math.BigDecimal("0.04").compareTo(chemistry.materials().stream().filter(m->m.id()==powder).findFirst().orElseThrow().unitCost()));
         var forecast=new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of(liquid,new java.math.BigDecimal("20"),powder,new java.math.BigDecimal("10")));
-        long booking=data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Ręczna prognoza","500000071","Adres",Map.of(service,new java.math.BigDecimal("2")),Map.of(),Map.of(service,forecast),"UNKNOWN","","Ustalenia testowej wizyty");
+        long booking=Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Ręczna prognoza","500000071","Adres",Map.of(service,new java.math.BigDecimal("2")),Map.of(),Map.of(service,forecast),"UNKNOWN","","Ustalenia testowej wizyty");
         assertEquals(2,data.chemicals(booking).size());assertEquals(0,new java.math.BigDecimal("1.40").compareTo(jdbc.queryForObject("SELECT chemical_cost FROM booking WHERE id=?",java.math.BigDecimal.class,booking)));
         var zero=chemistry.quote(service,java.math.BigDecimal.ONE,new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of()));assertTrue(zero.defined());assertEquals(0,zero.cost().signum());
-        long zeroBooking=data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Prognoza zero","500000079","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(service,new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of())),"UNKNOWN","","Ustalenia testowej wizyty");
+        long zeroBooking=Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Prognoza zero","500000079","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(service,new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of())),"UNKNOWN","","Ustalenia testowej wizyty");
         assertTrue((Boolean)data.items(zeroBooking).get(0).get("forecast_defined"));assertEquals(0,jdbc.queryForObject("SELECT chemical_cost FROM booking WHERE id=?",java.math.BigDecimal.class,zeroBooking).signum());
         var unknown=chemistry.quote(service,java.math.BigDecimal.ONE,new pl.nclean.crm.records.ChemistryService.Forecast(false,Map.of()));assertFalse(unknown.defined());assertNull(unknown.cost());
         assertThrows(IllegalArgumentException.class,()->chemistry.saveMaterial(liquid,0,"Płyn","kg","1","50"));
@@ -504,12 +506,12 @@ class CalendarPostgresIT {
     @Test
     void missingStandardDoesNotBlockBookingAndInvalidForecastRollsBack() {
         var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long service=estimateService("Usługa bez standardu");
-        long id=data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Bez prognozy","500000072","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        long id=Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Bez prognozy","500000072","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
         assertNull(jdbc.queryForObject("SELECT chemical_cost FROM booking WHERE id=?",java.math.BigDecimal.class,id));assertFalse((Boolean)data.items(id).get(0).get("forecast_defined"));
         long before=jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class);
-        assertThrows(IllegalArgumentException.class,()->data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie zapisz","500000073","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(service,new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of(Long.MAX_VALUE,java.math.BigDecimal.ONE))),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie zapisz","500000073","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(service,new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of(Long.MAX_VALUE,java.math.BigDecimal.ONE))),"UNKNOWN","","Ustalenia testowej wizyty"));
         assertEquals(before,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class));
-        assertThrows(IllegalArgumentException.class,()->data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie zapisz ceny","500000074","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(service,new java.math.BigDecimal("-1")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Nie zapisz ceny","500000074","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(service,new java.math.BigDecimal("-1")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
         assertEquals(before,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Long.class));
     }
 
@@ -520,7 +522,7 @@ class CalendarPostgresIT {
         chemistry.saveRecipe(service,0,true,Map.of(liquid,new java.math.BigDecimal("50"),other,new java.math.BigDecimal("20")));
         var ids=new java.util.ArrayList<Long>();
         for(int index=0;index<7;index++){
-            long id=data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Klient próby obserwacji","500000091","Adres próby",Map.of(service,new java.math.BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+            long id=Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Klient próby obserwacji","500000091","Adres próby",Map.of(service,new java.math.BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
             data.reschedule(id,0,java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,index==6?"CANCELLED":"DONE");ids.add(id);
         }
         assertTrue(actual.suggestions().isEmpty(),"Forecasts and completion alone are not observations");
@@ -544,7 +546,7 @@ class CalendarPostgresIT {
     void actualUsageRejectsUnfinishedInvalidAndStaleWritesAndBlankMeansUnknown() {
         var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var chemistry=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);var actual=app.context().getBean(pl.nclean.crm.records.ActualUsageService.class);
         long service=estimateService("Usługa walidacji pomiarów");long material=chemistry.saveMaterial(null,0,"Środek rzeczywisty","l","1","40");
-        long booking=data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Klient pomiarów","500000092","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        long booking=Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Klient pomiarów","500000092","Adres",Map.of(service,java.math.BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
         assertThrows(IllegalArgumentException.class,()->actual.record(booking,0,0,Map.of(material,java.math.BigDecimal.ONE)));
         data.reschedule(booking,0,java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,"DONE");
         assertThrows(IllegalArgumentException.class,()->actual.record(booking,0,0,Map.of(material,new java.math.BigDecimal("-1"))));
@@ -564,7 +566,7 @@ class CalendarPostgresIT {
         var browser=app.browser();browser.login();
         long first=0;
         for(int index=0;index<6;index++){
-            long id=data.book(UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Klient jednostek","500000093","Adres",Map.of(service,new java.math.BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+            long id=Visits.book(data,UUID.randomUUID(),java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,null,"Klient jednostek","500000093","Adres",Map.of(service,new java.math.BigDecimal("2")),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
             data.reschedule(id,0,java.time.LocalDate.parse(DAY),java.time.LocalTime.NOON,"DONE");if(index==0)first=id;
             if(index<5){
                 String path="/orders/"+id+"/items/0/actual";
@@ -604,9 +606,9 @@ class CalendarPostgresIT {
         var dashboard=app.context().getBean(DashboardService.class);var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var chemistry=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);var actual=app.context().getBean(pl.nclean.crm.records.ActualUsageService.class);
         var date=DashboardService.today();long service=estimateService("Dashboard fotel");long liquid=chemistry.saveMaterial(null,0,"Płukanka dashboard","l","1","50");
         chemistry.saveRecipe(service,0,true,Map.of(liquid,new BigDecimal("100")));
-        long first=data.book(UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("200")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
-        long second=data.book(UUID.randomUUID(),date,java.time.LocalTime.of(15,0),null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("300")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
-        long cancelled=data.book(UUID.randomUUID(),date,java.time.LocalTime.of(18,0),null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        long first=Visits.book(data,UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("200")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        long second=Visits.book(data,UUID.randomUUID(),date,java.time.LocalTime.of(15,0),null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("300")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        long cancelled=Visits.book(data,UUID.randomUUID(),date,java.time.LocalTime.of(18,0),null,"Klient dashboard","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
         data.reschedule(first,0,date,java.time.LocalTime.NOON,"DONE");data.reschedule(cancelled,0,date,java.time.LocalTime.of(18,0),"CANCELLED");
         dashboard.saveMonth(YearMonth.from(date),-1,List.of(new DashboardService.Cost("Reklama","MARKETING",new BigDecimal("300")),new DashboardService.Cost("Telefon","PHONE",new BigDecimal("150"))));
         dashboard.saveFuel(date,-1,new BigDecimal("8"),new BigDecimal("6"),new BigDecimal("100"),new BigDecimal("50"),null);
@@ -639,7 +641,7 @@ class CalendarPostgresIT {
         jdbc.update("INSERT INTO dashboard_month_cost(month,name,category,amount) VALUES ('2026-12-01','Grudzień','MARKETING',310),('2027-01-01','Styczeń','OTHER',620)");
         var week=dashboard.summary(LocalDate.of(2026,12,31),"week","plan");assertEquals(new BigDecimal("40.00"),week.marketing());assertEquals(new BigDecimal("60.00"),week.fixed());assertEquals(0,week.missingMonths());
         var historyDay=DashboardService.today().minusDays(1);var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long service=estimateService("Bez historycznej wyceny");var chemistry=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);long chemical=chemistry.saveMaterial(null,0,"Stary pomiar","ml","1000","50");
-        long id=data.book(UUID.randomUUID(),historyDay,java.time.LocalTime.NOON,null,"Klient próbny","500000095","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");data.reschedule(id,0,historyDay,java.time.LocalTime.NOON,"DONE");
+        long id=Visits.book(data,UUID.randomUUID(),historyDay,java.time.LocalTime.NOON,null,"Klient próbny","500000095","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");data.reschedule(id,0,historyDay,java.time.LocalTime.NOON,"DONE");
         jdbc.update("UPDATE booking_item SET actual_defined=TRUE WHERE booking_id=?",id);jdbc.update("INSERT INTO booking_actual_chemical(booking_id,item_position,chemical_id,name,unit,quantity) VALUES (?,0,?,'Stary pomiar','ml',100)",id,chemical);
         assertEquals(1,dashboard.summary(historyDay,"day","actual").missingChemistry());
     }
@@ -681,7 +683,7 @@ class CalendarPostgresIT {
     void dashboardPartialMeasurementsAndInvalidCostsRemainExplicit() {
         var dashboard=app.context().getBean(DashboardService.class);var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var chemistry=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);var actual=app.context().getBean(pl.nclean.crm.records.ActualUsageService.class);var date=DashboardService.today();
         long service=estimateService("Częściowy pomiar");long a=chemistry.saveMaterial(null,0,"Środek A","l","1","50"),b=chemistry.saveMaterial(null,0,"Środek B","l","1","50");chemistry.saveRecipe(service,0,true,Map.of(a,new BigDecimal("100"),b,new BigDecimal("100")));
-        long booking=data.book(UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient próbny","500000099","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");data.reschedule(booking,0,date,java.time.LocalTime.NOON,"DONE");actual.record(booking,0,0,Map.of(a,new BigDecimal("100")));
+        long booking=Visits.book(data,UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient próbny","500000099","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");data.reschedule(booking,0,date,java.time.LocalTime.NOON,"DONE");actual.record(booking,0,0,Map.of(a,new BigDecimal("100")));
         assertEquals(1,dashboard.summary(date,"day","actual").missingChemistry());actual.record(booking,0,1,Map.of(a,new BigDecimal("100"),b,BigDecimal.ZERO));assertEquals(0,dashboard.summary(date,"day","actual").missingChemistry());
         assertThrows(IllegalArgumentException.class,()->dashboard.saveMonth(YearMonth.from(date),-1,List.of(new DashboardService.Cost("Zły koszt",null,BigDecimal.ONE))));assertEquals(-1,dashboard.monthVersion(YearMonth.from(date)));
         assertThrows(IllegalArgumentException.class,()->dashboard.saveFuel(date,-1,new BigDecimal("-1"),BigDecimal.ONE,null,null,null));assertEquals(-1,((Number)dashboard.fuel(date).get("version")).longValue());
@@ -697,7 +699,7 @@ class CalendarPostgresIT {
     }
     @Test void fullTankOctoberExpensesReduceProfitOnceAndFollowCorrectionsAndRestarts() throws Exception {
         var october=LocalDate.of(2026,10,12);var full=app.context().getBean(pl.nclean.crm.fuel.FullTankService.class);var fuel=app.context().getBean(pl.nclean.crm.fuel.FuelJournalService.class);var dashboard=app.context().getBean(DashboardService.class);
-        long job=workBooking("Październik",october.minusDays(2));app.context().getBean(pl.nclean.crm.work.WorkService.class).complete(job,0,"1000","60","",Map.of(),Map.of(),List.of(),OWNER);
+        long job=workBooking("Październik",october.minusDays(2));Visits.complete(app.context().getBean(pl.nclean.crm.work.WorkService.class),job,0,"1000","60","",Map.of(),Map.of(),List.of(),OWNER);
         full.saveBaseline("CAR",-1,UUID.randomUUID(),october.minusDays(11).atStartOfDay(),"1000",OWNER);full.saveBaseline("GENERATOR",-1,UUID.randomUUID(),october.minusDays(11).atStartOfDay(),"100",OWNER);
         var car=fullTankInput("CAR",october,"1500","40","200");long carId=full.save(car,OWNER);assertEquals(carId,full.save(car,OWNER));
         long generator=full.save(fullTankInput("GENERATOR",october,"110","10","50"),OWNER);
@@ -824,17 +826,17 @@ class CalendarPostgresIT {
     }
     private long workBooking(String name,LocalDate day) {
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long service=estimateService(name);
-        return records.book(UUID.randomUUID(),day,pl.nclean.crm.support.FreeHour.on(jdbc,day,9),null,"Klient dnia","500000098","Adres wizyty",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("200")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        return Visits.book(records,UUID.randomUUID(),day,pl.nclean.crm.support.FreeHour.on(jdbc,day,9),null,"Klient dnia","500000098","Adres wizyty",Map.of(service,BigDecimal.ONE),Map.of(service,new BigDecimal("200")),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
     }
     @Test void completionAutomaticallySettlesAndPriceCorrectionsSurviveRestart() throws Exception {
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var date=DashboardService.today();long id=workBooking("Usługa domknięcia",date);
         assertEquals(0,work.paid(id).signum());
-        work.complete(id,0,"180","60","Notatka",Map.of(),Map.of(),List.of(),OWNER);
+        Visits.complete(work,id,0,"180","60","Notatka",Map.of(),Map.of(),List.of(),OWNER);
         assertEquals(new BigDecimal("200.00"),work.order(id).get("total"));assertEquals(new BigDecimal("180.00"),work.paid(id));
         assertTrue(work.payments(id).isEmpty());
-        work.complete(id,1,"170","60","Korekta",Map.of(),Map.of(),List.of(),OWNER);
+        Visits.complete(work,id,1,"170","60","Korekta",Map.of(),Map.of(),List.of(),OWNER);
         assertEquals(new BigDecimal("170.00"),work.paid(id));
-        assertThrows(IllegalArgumentException.class,()->work.complete(id,1,"160","60","Stara wersja",Map.of(),Map.of(),List.of(),OWNER));
+        assertThrows(IllegalArgumentException.class,()->Visits.complete(work,id,1,"160","60","Stara wersja",Map.of(),Map.of(),List.of(),OWNER));
         assertEquals(0,work.finance(date,date,new BigDecimal("170"),new BigDecimal("150"),true).outstanding().signum());
         assertEquals(new BigDecimal("170.00"),work.finance(date,date,new BigDecimal("170"),new BigDecimal("150"),true).received());
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);assertEquals(new BigDecimal("170.00"),app.context().getBean(pl.nclean.crm.work.WorkService.class).paid(id));
@@ -849,17 +851,17 @@ class CalendarPostgresIT {
     }
     @Test void closingBundleNeedsExplicitBalancedAllocationAndActualConfirmation() {
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var chem=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);var date=DashboardService.today();long a=estimateService("Pakiet A"),b=estimateService("Pakiet B"),material=chem.saveMaterial(null,0,"Płyn do pakietu","l","1","50");
-        var quantities=new LinkedHashMap<Long,BigDecimal>();quantities.put(a,BigDecimal.ONE);quantities.put(b,BigDecimal.ONE);long id=records.book(UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient pakietu","500000097","Adres",quantities,Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
-        assertThrows(IllegalArgumentException.class,()->work.complete(id,0,"300","90","",Map.of(0,new BigDecimal("100")),Map.of(),List.of(),OWNER));
-        work.complete(id,0,"300","90","",Map.of(),Map.of(),List.of(),OWNER);assertNull(records.items(id).get(0).get("final_amount"));assertTrue(records.actuals(id).isEmpty());
-        work.complete(id,1,"300","90","",Map.of(0,new BigDecimal("100"),1,new BigDecimal("200")),Map.of(0,30,1,60),List.of(new pl.nclean.crm.work.WorkService.Measurement(0,0,Map.of(material,BigDecimal.ZERO))),OWNER);
+        var quantities=new LinkedHashMap<Long,BigDecimal>();quantities.put(a,BigDecimal.ONE);quantities.put(b,BigDecimal.ONE);long id=Visits.book(records,UUID.randomUUID(),date,java.time.LocalTime.NOON,null,"Klient pakietu","500000097","Adres",quantities,Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        assertThrows(IllegalArgumentException.class,()->Visits.complete(work,id,0,"300","90","",Map.of(0,new BigDecimal("100")),Map.of(),List.of(),OWNER));
+        Visits.complete(work,id,0,"300","90","",Map.of(),Map.of(),List.of(),OWNER);assertNull(records.items(id).get(0).get("final_amount"));assertTrue(records.actuals(id).isEmpty());
+        Visits.complete(work,id,1,"300","90","",Map.of(0,new BigDecimal("100"),1,new BigDecimal("200")),Map.of(0,30,1,60),List.of(new pl.nclean.crm.work.WorkService.Measurement(0,0,Map.of(material,BigDecimal.ZERO))),OWNER);
         assertEquals(new BigDecimal("100.00"),records.items(id).get(0).get("final_amount"));assertEquals(0,((BigDecimal)records.actuals(id).get(0).get("amount")).signum());assertFalse((Boolean)records.items(id).get(1).get("actual_defined"));
         var stats=work.analytics(date,date);assertEquals(2,stats.size());assertTrue(stats.stream().anyMatch(row->new BigDecimal("100.00").equals(row.get("net"))));
     }
     @Test void settlementUsesServiceDayAndIgnoresLegacyLedgerWithoutDestroyingIt() throws Exception {
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var today=DashboardService.today();var yesterday=today.minusDays(1);long id=workBooking("Wczorajsza usługa",yesterday);
         jdbc.update("INSERT INTO booking_payment(booking_id,request_token,paid_on,amount,method,note) VALUES (?,?,?,?,?,?)",id,UUID.randomUUID(),today,new BigDecimal("100"),"CARD","Dawny zapis");
-        var legacy=work.payments(id);work.complete(id,0,"200","60","",Map.of(),Map.of(),List.of(),OWNER);
+        var legacy=work.payments(id);Visits.complete(work,id,0,"200","60","",Map.of(),Map.of(),List.of(),OWNER);
         assertEquals(new BigDecimal("200.00"),work.finance(yesterday,yesterday,new BigDecimal("200"),BigDecimal.ZERO,false).received());
         assertEquals(0,work.finance(today,today,BigDecimal.ZERO,BigDecimal.ZERO,false).received().signum());
         assertEquals(legacy,work.payments(id));
@@ -894,9 +896,9 @@ class CalendarPostgresIT {
         var photos=context.photos(id);context.delete(id,(UUID)photos.get(0).get("id"),OWNER);assertNull(context.time(id).minutes());
     }
     @Test void customerSourceNotesSearchAndCallbacksPreserveHistory() {
-        var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var context=app.context().getBean(pl.nclean.crm.context.ContextService.class);var day=DashboardService.today().minusMonths(7);long service=estimateService("Usługa powrotu");long id=data.book(UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"Anna Źródło","500000096","Adres szukany",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"REFERRAL","Od Ewy","Piętro 3, jest winda");var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);long person=((Number)work.order(id).get("customer_id")).longValue();data.reschedule(id,0,day,java.time.LocalTime.NOON,"DONE");assertEquals("REFERRAL",jdbc.queryForObject("SELECT source FROM crm_customer WHERE id=?",String.class,person));assertEquals("Piętro 3, jest winda",work.order(id).get("work_note"));assertEquals(2,context.search("500000096").size());assertEquals(2,context.search("zrodlo ANNA").size());assertEquals(2,context.search("+48 500-000-096").size());assertTrue(context.search("zrodlo ewa").isEmpty());assertEquals(1,data.customerPage("anna  ZRODLO",0,false).size());assertEquals(2,context.search("szukany").size());assertTrue(context.search("x").isEmpty());assertTrue(context.callbacks(0).stream().anyMatch(c->((Number)c.get("id")).longValue()==person));
+        var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var context=app.context().getBean(pl.nclean.crm.context.ContextService.class);var day=DashboardService.today().minusMonths(7);long service=estimateService("Usługa powrotu");long id=Visits.book(data,UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"Anna Źródło","500000096","Adres szukany",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"REFERRAL","Od Ewy","Piętro 3, jest winda");var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);long person=((Number)work.order(id).get("customer_id")).longValue();data.reschedule(id,0,day,java.time.LocalTime.NOON,"DONE");assertEquals("REFERRAL",jdbc.queryForObject("SELECT source FROM crm_customer WHERE id=?",String.class,person));assertEquals("Piętro 3, jest winda",work.order(id).get("work_note"));assertEquals(2,context.search("500000096").size());assertEquals(2,context.search("zrodlo ANNA").size());assertEquals(2,context.search("+48 500-000-096").size());assertTrue(context.search("zrodlo ewa").isEmpty());assertEquals(1,data.customerPage("anna  ZRODLO",0,false).size());assertEquals(2,context.search("szukany").size());assertTrue(context.search("x").isEmpty());assertTrue(context.callbacks(0).stream().anyMatch(c->((Number)c.get("id")).longValue()==person));
         var token=UUID.randomUUID();context.contact(person,0,token,DashboardService.today().plusMonths(1),"Rozmawiałem");context.contact(person,0,token,DashboardService.today().plusMonths(1),"Ponowienie");assertEquals(1,context.contacts(person).size());assertTrue(context.callbacks(0).isEmpty());
-        jdbc.update("UPDATE crm_customer SET contact_due=CURRENT_DATE-1 WHERE id=?",person);data.book(UUID.randomUUID(),DashboardService.today().plusDays(2),java.time.LocalTime.NOON,person,null,null,"Inny adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");assertTrue(context.callbacks(0).isEmpty());assertEquals("REFERRAL",jdbc.queryForObject("SELECT source FROM crm_customer WHERE id=?",String.class,person));
+        jdbc.update("UPDATE crm_customer SET contact_due=CURRENT_DATE-1 WHERE id=?",person);Visits.book(data,UUID.randomUUID(),DashboardService.today().plusDays(2),java.time.LocalTime.NOON,person,null,null,"Inny adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");assertTrue(context.callbacks(0).isEmpty());assertEquals("REFERRAL",jdbc.queryForObject("SELECT source FROM crm_customer WHERE id=?",String.class,person));
     }
 
 
@@ -987,20 +989,20 @@ class CalendarPostgresIT {
     @Test void cancellationAndReopeningPreserveLegacyPaymentsAndUpdateSettlement() throws Exception {
         var day=DashboardService.today();long id=workBooking("Anulowanie z historią",day);var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);
         jdbc.update("INSERT INTO booking_payment(booking_id,request_token,paid_on,amount,method,note) VALUES (?,?,?,?,?,?)",id,UUID.randomUUID(),day,new BigDecimal("250"),"TRANSFER","Archiwalna wpłata");
-        var history=work.payments(id);work.complete(id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);
+        var history=work.payments(id);Visits.complete(work,id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);
         records.reschedule(id,1,day,java.time.LocalTime.NOON,"CANCELLED");assertEquals(0,work.paid(id).signum());assertEquals(0,work.revenue(day,day,"actual").signum());
         assertEquals(history,work.payments(id));records.reschedule(id,2,day,java.time.LocalTime.NOON,"PLANNED");assertEquals(0,work.paid(id).signum());
         records.reschedule(id,3,day,java.time.LocalTime.NOON,"DONE");assertEquals(new BigDecimal("180.00"),work.paid(id));assertEquals(history,work.payments(id));
     }
     @Test void auditConcurrentBookingReplayReturnsSameIdAndOneCustomer() throws Exception {
         var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long service=estimateService("Jedna rezerwacja");var token=UUID.randomUUID();var day=DashboardService.today();var gate=new java.util.concurrent.CountDownLatch(1);var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
-        try{java.util.concurrent.Callable<Long> create=()->{gate.await();return data.book(token,day,java.time.LocalTime.NOON,null,"Próba równoczesna","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");};var a=pool.submit(create);var b=pool.submit(create);gate.countDown();assertEquals(a.get(20,java.util.concurrent.TimeUnit.SECONDS),b.get(20,java.util.concurrent.TimeUnit.SECONDS));assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM booking",Integer.class));assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));}finally{pool.shutdownNow();}
+        try{java.util.concurrent.Callable<Long> create=()->{gate.await();return Visits.book(data,token,day,java.time.LocalTime.NOON,null,"Próba równoczesna","500000096","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");};var a=pool.submit(create);var b=pool.submit(create);gate.countDown();assertEquals(a.get(20,java.util.concurrent.TimeUnit.SECONDS),b.get(20,java.util.concurrent.TimeUnit.SECONDS));assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM booking",Integer.class));assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM crm_customer",Integer.class));}finally{pool.shutdownNow();}
     }
     @Test void auditKnownCostsDoNotConfirmUnconfirmedFinalPrice() {
         var day=DashboardService.today();long id=workBooking("Cena niepotwierdzona",day);var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);records.reschedule(id,0,day,java.time.LocalTime.NOON,"DONE");app.context().getBean(pl.nclean.crm.records.ActualUsageService.class).zero(id,0,0);
         var dashboard=app.context().getBean(DashboardService.class);dashboard.saveMonth(YearMonth.from(day),-1,List.of());dashboard.saveFuel(day,-1,BigDecimal.ONE,BigDecimal.ONE,BigDecimal.ZERO,BigDecimal.ZERO,BigDecimal.ZERO);
         var s=dashboard.summary(day,"day","actual");assertTrue(s.complete());assertFalse(s.financialComplete());assertEquals(1,s.unconfirmedPrices());
-        var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);work.complete(id,1,"100","60","",Map.of(),Map.of(),List.of(),OWNER);assertTrue(dashboard.summary(day,"day","actual").financialComplete());
+        var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);Visits.complete(work,id,1,"100","60","",Map.of(),Map.of(),List.of(),OWNER);assertTrue(dashboard.summary(day,"day","actual").financialComplete());
     }
     @Test void auditExplicitNoChemistryHasKnownZeroServiceCost() {
         long id=workBooking("Jawne zero chemii",DashboardService.today());var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);var f=reviewFields(id);f.put("final_total","120");review.save(id,DashboardService.today(),f,OWNER);var analytics=app.context().getBean(pl.nclean.crm.work.WorkService.class).analytics(DashboardService.today(),DashboardService.today());assertEquals(new BigDecimal("120.00"),analytics.get(0).get("net"));assertEquals(0,((BigDecimal)analytics.get(0).get("chemical_cost")).signum());
@@ -1010,30 +1012,30 @@ class CalendarPostgresIT {
     }
 
     @Test void auditOrdinaryPriceCorrectionPreservesExplicitNoNotes() {
-        var day=DashboardService.today();long id=workBooking("Korekta bez uwag",day);app.context().getBean(pl.nclean.crm.work.DayReviewService.class).save(id,day,reviewFields(id),OWNER);var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);work.complete(id,1,"100","","",Map.of(),Map.of(),List.of(),OWNER);assertTrue((Boolean)work.order(id).get("completion_no_notes"));work.complete(id,2,"100","","Nowa uwaga",Map.of(),Map.of(),List.of(),OWNER);assertFalse((Boolean)work.order(id).get("completion_no_notes"));assertEquals("Nowa uwaga",work.order(id).get("completion_note"));
+        var day=DashboardService.today();long id=workBooking("Korekta bez uwag",day);app.context().getBean(pl.nclean.crm.work.DayReviewService.class).save(id,day,reviewFields(id),OWNER);var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);Visits.complete(work,id,1,"100","","",Map.of(),Map.of(),List.of(),OWNER);assertTrue((Boolean)work.order(id).get("completion_no_notes"));Visits.complete(work,id,2,"100","","Nowa uwaga",Map.of(),Map.of(),List.of(),OWNER);assertFalse((Boolean)work.order(id).get("completion_no_notes"));assertEquals("Nowa uwaga",work.order(id).get("completion_note"));
     }
 
     @Test void notesPersistAndPinsAreLimitedAndSharedAcrossPeriods() throws Exception {
-        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var token=UUID.randomUUID();long id=notes.save(null,0,token,"NOTE","Luźna myśl","Treść\nDrugi wiersz",null,true,List.of());assertEquals(id,notes.save(null,0,token,"NOTE","Luźna myśl","Treść\nDrugi wiersz",null,true,List.of()));
-        for(int n=0;n<4;n++)notes.save(null,0,UUID.randomUUID(),"TASK","Zadanie "+n,"",DashboardService.today().plusDays(n),true,List.of());assertEquals(3,notes.pinned().size());assertEquals(5,notes.pinnedCount());assertEquals("TASK",notes.pinned().get(0).kind());
+        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var token=UUID.randomUUID();long id=Memos.save(notes,null,0,token,"NOTE","Luźna myśl","Treść\nDrugi wiersz",null,true,List.of());assertEquals(id,Memos.save(notes,null,0,token,"NOTE","Luźna myśl","Treść\nDrugi wiersz",null,true,List.of()));
+        for(int n=0;n<4;n++)Memos.save(notes,null,0,UUID.randomUUID(),"TASK","Zadanie "+n,"",DashboardService.today().plusDays(n),true,List.of());assertEquals(3,notes.pinned().size());assertEquals(5,notes.pinnedCount());assertEquals("TASK",notes.pinned().get(0).kind());
         var browser=app.browser();browser.login();for(String range:List.of("day","week","month")){var response=browser.get("/dashboard?range="+range);assertEquals(200,response.statusCode());assertTrue(response.body().contains("Pokaż wszystkie przypięte (5)"));}
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);assertTrue(notes.list("active","mysl LUZNA",false,0).entries().stream().anyMatch(e->e.id()==id)||notes.list("done","mysl LUZNA",false,0).entries().stream().anyMatch(e->e.id()==id)||notes.list("archived","mysl LUZNA",false,0).entries().stream().anyMatch(e->e.id()==id));assertEquals(0,notes.list("active","mysl zielona",false,0).total());assertEquals("Treść\nDrugi wiersz",notes.get(id).content());assertEquals(5,notes.pinnedCount());
     }
     @Test void notesArchiveRestoreKeepCompletionAndDoNotChangeDayClosure() {
-        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);var day=DashboardService.today();review.close(day,review.review(day).fingerprint(),OWNER);long id=notes.save(null,0,UUID.randomUUID(),"TASK","Zadanie do odhaczenia","",null,true,List.of());notes.action(id,0,"done",null,false);assertTrue(notes.pinned().isEmpty());assertTrue(notes.get(id).completed());notes.action(id,1,"archive",null,false);notes.action(id,2,"restore",null,false);assertTrue(notes.get(id).completed());assertFalse(notes.get(id).archived());notes.action(id,3,"reopen",null,false);assertEquals(1,notes.pinnedCount());notes.action(id,4,"unpin",null,false);assertTrue(notes.pinned().isEmpty());assertEquals(1,notes.list("active","",false,0).total());assertTrue(review.review(day).closed());
+        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);var day=DashboardService.today();review.close(day,review.review(day).fingerprint(),OWNER);long id=Memos.save(notes,null,0,UUID.randomUUID(),"TASK","Zadanie do odhaczenia","",null,true,List.of());notes.action(id,0,"done",null,false);assertTrue(notes.pinned().isEmpty());assertTrue(notes.get(id).completed());notes.action(id,1,"archive",null,false);notes.action(id,2,"restore",null,false);assertTrue(notes.get(id).completed());assertFalse(notes.get(id).archived());notes.action(id,3,"reopen",null,false);assertEquals(1,notes.pinnedCount());notes.action(id,4,"unpin",null,false);assertTrue(notes.pinned().isEmpty());assertEquals(1,notes.list("active","",false,0).total());assertTrue(review.review(day).closed());
     }
     @Test void goalsHaveManualCompletionAndVersionedSteps() {
-        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var step=UUID.randomUUID();long id=notes.save(null,0,UUID.randomUUID(),"GOAL","Cel","",DashboardService.today().minusDays(1),true,List.of(new pl.nclean.crm.notes.NoteService.Step(step,"Pierwszy krok",false)));assertTrue(notes.get(id).overdue());notes.action(id,0,"step",step,true);assertEquals(1,notes.get(id).doneSteps());assertFalse(notes.get(id).completed());assertThrows(IllegalArgumentException.class,()->notes.action(id,0,"done",null,false));notes.action(id,1,"done",null,false);assertTrue(notes.get(id).completed());assertFalse(notes.get(id).overdue());
-        long empty=notes.save(null,0,UUID.randomUUID(),"GOAL","Cel bez kroków","",null,false,List.of());assertTrue(notes.get(empty).steps().isEmpty());
-        long memo=notes.save(null,0,UUID.randomUUID(),"NOTE","Data notatki","",DashboardService.today().minusDays(1),false,List.of());assertFalse(notes.get(memo).overdue());assertThrows(IllegalArgumentException.class,()->notes.action(memo,0,"done",null,false));
+        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var step=UUID.randomUUID();long id=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Cel","",DashboardService.today().minusDays(1),true,List.of(new pl.nclean.crm.notes.NoteService.Step(step,"Pierwszy krok",false)));assertTrue(notes.get(id).overdue());notes.action(id,0,"step",step,true);assertEquals(1,notes.get(id).doneSteps());assertFalse(notes.get(id).completed());assertThrows(IllegalArgumentException.class,()->notes.action(id,0,"done",null,false));notes.action(id,1,"done",null,false);assertTrue(notes.get(id).completed());assertFalse(notes.get(id).overdue());
+        long empty=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Cel bez kroków","",null,false,List.of());assertTrue(notes.get(empty).steps().isEmpty());
+        long memo=Memos.save(notes,null,0,UUID.randomUUID(),"NOTE","Data notatki","",DashboardService.today().minusDays(1),false,List.of());assertFalse(notes.get(memo).overdue());assertThrows(IllegalArgumentException.class,()->notes.action(memo,0,"done",null,false));
     }
     @Test void notesValidateEscapeAndPreserveStaleEditor() throws Exception {
-        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var token=UUID.randomUUID();assertThrows(IllegalArgumentException.class,()->notes.save(null,0,token,"NOTE"," ","",null,false,List.of()));assertThrows(IllegalArgumentException.class,()->notes.save(null,0,token,"NOTE","Tytuł","x".repeat(5001),null,false,List.of()));var many=new ArrayList<pl.nclean.crm.notes.NoteService.Step>();for(int n=0;n<31;n++)many.add(new pl.nclean.crm.notes.NoteService.Step(UUID.randomUUID(),"Krok",false));assertThrows(IllegalArgumentException.class,()->notes.save(null,0,token,"GOAL","Cel","",null,false,many));
-        long id=notes.save(null,0,token,"NOTE","<script>alert(1)</script>","needle memo",null,false,List.of());notes.save(id,0,token,"NOTE","<script>alert(1)</script>","needle changed",null,false,List.of());assertThrows(IllegalArgumentException.class,()->notes.save(id,0,token,"NOTE","Stara karta","stare",null,false,List.of()));assertEquals("needle changed",notes.get(id).content());assertEquals(1,notes.list("active","NEEDLE",false,0).total());var browser=app.browser();browser.login();var response=browser.get("/notes");assertEquals(200,response.statusCode());assertTrue(response.body().contains("&lt;script&gt;alert(1)&lt;/script&gt;"));assertEquals(200,browser.get("/notes/editor?id="+id).statusCode());assertEquals(403,browser.settings("/notes/"+id+"/action",Map.of("version",1,"action","archive"),false).statusCode());assertEquals(302,app.browser().get("/notes").statusCode());
+        var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var token=UUID.randomUUID();assertThrows(IllegalArgumentException.class,()->Memos.save(notes,null,0,token,"NOTE"," ","",null,false,List.of()));assertThrows(IllegalArgumentException.class,()->Memos.save(notes,null,0,token,"NOTE","Tytuł","x".repeat(5001),null,false,List.of()));var many=new ArrayList<pl.nclean.crm.notes.NoteService.Step>();for(int n=0;n<31;n++)many.add(new pl.nclean.crm.notes.NoteService.Step(UUID.randomUUID(),"Krok",false));assertThrows(IllegalArgumentException.class,()->Memos.save(notes,null,0,token,"GOAL","Cel","",null,false,many));
+        long id=Memos.save(notes,null,0,token,"NOTE","<script>alert(1)</script>","needle memo",null,false,List.of());Memos.save(notes,id,0,token,"NOTE","<script>alert(1)</script>","needle changed",null,false,List.of());assertThrows(IllegalArgumentException.class,()->Memos.save(notes,id,0,token,"NOTE","Stara karta","stare",null,false,List.of()));assertEquals("needle changed",notes.get(id).content());assertEquals(1,notes.list("active","NEEDLE",false,0).total());var browser=app.browser();browser.login();var response=browser.get("/notes");assertEquals(200,response.statusCode());assertTrue(response.body().contains("&lt;script&gt;alert(1)&lt;/script&gt;"));assertEquals(200,browser.get("/notes/editor?id="+id).statusCode());assertEquals(403,browser.settings("/notes/"+id+"/action",Map.of("version",1,"action","archive"),false).statusCode());assertEquals(302,app.browser().get("/notes").statusCode());
     }
     @Test void concurrentNoteCreationIsIdempotentAndEditorsCannotOverwriteActions() throws Exception {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var token=UUID.randomUUID();var gate=new java.util.concurrent.CountDownLatch(1);var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
-        try{java.util.concurrent.Callable<Long> save=()->{gate.await();return notes.save(null,0,token,"TASK","Jedno zadanie","",null,true,List.of());};var a=pool.submit(save);var b=pool.submit(save);gate.countDown();long id=a.get(20,java.util.concurrent.TimeUnit.SECONDS);assertEquals(id,b.get(20,java.util.concurrent.TimeUnit.SECONDS));notes.action(id,0,"done",null,false);assertThrows(IllegalArgumentException.class,()->notes.save(id,0,token,"TASK","Stary edytor","",null,true,List.of()));assertTrue(notes.get(id).completed());assertEquals(1,notes.list("done","",false,0).total());}finally{pool.shutdownNow();}
+        try{java.util.concurrent.Callable<Long> save=()->{gate.await();return Memos.save(notes,null,0,token,"TASK","Jedno zadanie","",null,true,List.of());};var a=pool.submit(save);var b=pool.submit(save);gate.countDown();long id=a.get(20,java.util.concurrent.TimeUnit.SECONDS);assertEquals(id,b.get(20,java.util.concurrent.TimeUnit.SECONDS));notes.action(id,0,"done",null,false);assertThrows(IllegalArgumentException.class,()->Memos.save(notes,id,0,token,"TASK","Stary edytor","",null,true,List.of()));assertTrue(notes.get(id).completed());assertEquals(1,notes.list("done","",false,0).total());}finally{pool.shutdownNow();}
     }
 
     private Map<String,String> expense(String category,String title,String amount){var p=new LinkedHashMap<String,String>();p.put("token",UUID.randomUUID().toString());p.put("version","0");p.put("category",category);p.put("title",title);p.put("amount",amount);p.put("spent_on",DashboardService.today().toString());return p;}
@@ -1044,7 +1046,7 @@ class CalendarPostgresIT {
         repair.put("id",Long.toString(id));repair.put("amount","250");costs.save(repair,OWNER);assertEquals(new BigDecimal("250.00"),costs.operating(day,day));costs.cancel(id,1,"Błędny rachunek",OWNER);assertEquals(0,costs.operating(day,day).signum());assertEquals(new BigDecimal("-60.00"),app.context().getBean(DashboardService.class).summary(day,"day","actual").remaining());assertTrue((Boolean)costs.entry(id).get("cancelled"));assertEquals(3,costs.audit(id).size());
     }
     @Test void chemistryPurchasesDoNotChangeHistoricalCostsOrCatalogue() {
-        var costs=app.context().getBean(pl.nclean.crm.costs.CostService.class);var chem=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);long liquid=chem.saveMaterial(null,0,"Płyn","l","1","40");long id=workBooking("Pomiar",DashboardService.today());var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);work.complete(id,0,"200","60","",Map.of(),Map.of(),List.of(new pl.nclean.crm.work.WorkService.Measurement(0,0,Map.of(liquid,new BigDecimal("100")))),OWNER);var p=expense("CHEMISTRY","Nowa butelka","80");p.put("chemical_id",Long.toString(liquid));p.put("quantity","2");costs.save(p,OWNER);assertEquals(new BigDecimal("40.00"),chem.materials().get(0).packagePrice());assertEquals(new BigDecimal("4.00"),app.context().getBean(DashboardService.class).summary(DashboardService.today(),"day","actual").chemistry());assertEquals(new BigDecimal("80.00"),costs.totals(DashboardService.today(),DashboardService.today()).get("chemistry"));assertEquals(0,costs.operating(DashboardService.today(),DashboardService.today()).signum());assertEquals(1,costs.usage(DashboardService.today(),DashboardService.today()).size());
+        var costs=app.context().getBean(pl.nclean.crm.costs.CostService.class);var chem=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);long liquid=chem.saveMaterial(null,0,"Płyn","l","1","40");long id=workBooking("Pomiar",DashboardService.today());var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);Visits.complete(work,id,0,"200","60","",Map.of(),Map.of(),List.of(new pl.nclean.crm.work.WorkService.Measurement(0,0,Map.of(liquid,new BigDecimal("100")))),OWNER);var p=expense("CHEMISTRY","Nowa butelka","80");p.put("chemical_id",Long.toString(liquid));p.put("quantity","2");costs.save(p,OWNER);assertEquals(new BigDecimal("40.00"),chem.materials().get(0).packagePrice());assertEquals(new BigDecimal("4.00"),app.context().getBean(DashboardService.class).summary(DashboardService.today(),"day","actual").chemistry());assertEquals(new BigDecimal("80.00"),costs.totals(DashboardService.today(),DashboardService.today()).get("chemistry"));assertEquals(0,costs.operating(DashboardService.today(),DashboardService.today()).signum());assertEquals(1,costs.usage(DashboardService.today(),DashboardService.today()).size());
     }
     @Test void monthlyReceiptDoesNotDuplicateCostAndCannotLoseItsLink() {
         var day=DashboardService.today();var dashboard=app.context().getBean(DashboardService.class);var costs=app.context().getBean(pl.nclean.crm.costs.CostService.class);dashboard.saveMonth(YearMonth.from(day),-1,List.of(new DashboardService.Cost("Reklama","MARKETING",new BigDecimal("300"))));var p=expense("MARKETING","Rachunek za reklamę","300");p.put("covered","on");p.put("covered_month",YearMonth.from(day).toString());p.put("covered_category","MARKETING");long id=costs.save(p,OWNER);assertEquals(0,costs.operating(day,day).signum());assertEquals(new BigDecimal("300.00"),costs.totals(day,day).get("all"));assertEquals(new BigDecimal("300.00"),dashboard.summary(day,"month","actual").marketing());assertThrows(IllegalArgumentException.class,()->dashboard.saveMonth(YearMonth.from(day),0,List.of()));var once=expense("MARKETING","Ulotki","50");costs.save(once,OWNER);assertEquals(new BigDecimal("350.00"),dashboard.summary(day,"month","actual").marketing());assertEquals(0,dashboard.summary(day,"month","actual").operating().signum());
@@ -1136,13 +1138,13 @@ class CalendarPostgresIT {
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);
         var day=DashboardService.today();long id=workBooking("Pierwsza odznaka",day);
-        assertThrows(IllegalArgumentException.class,()->work.complete(id,0,"-1","60","",Map.of(),Map.of(),List.of(),OWNER));
+        assertThrows(IllegalArgumentException.class,()->Visits.complete(work,id,0,"-1","60","",Map.of(),Map.of(),List.of(),OWNER));
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
         var tx=new org.springframework.transaction.support.TransactionTemplate(app.context().getBean(org.springframework.transaction.PlatformTransactionManager.class));
-        tx.executeWithoutResult(t->{work.complete(id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);t.setRollbackOnly();});
+        tx.executeWithoutResult(t->{Visits.complete(work,id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);t.setRollbackOnly();});
         assertEquals("PLANNED",work.order(id).get("status"));assertEquals(0,awards.performedCount());
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
-        work.complete(id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);awards.performed(id);
+        Visits.complete(work,id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);awards.performed(id);
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
         assertEquals("EVENT",jdbc.queryForObject("SELECT origin FROM tycoon_award",String.class));
         for(int n=1;n<10;n++){long next=workBooking("Licznik "+n,day);records.reschedule(next,0,day,java.time.LocalTime.NOON,"DONE");}
@@ -1162,7 +1164,7 @@ class CalendarPostgresIT {
 
     @Test void tycoonNotificationIsClaimedOnceAcrossTabsAndRestart() throws Exception {
         long id=workBooking("Jedna wiadomość",DashboardService.today());
-        app.context().getBean(pl.nclean.crm.work.WorkService.class).complete(id,0,"120","30","",Map.of(),Map.of(),List.of(),OWNER);
+        Visits.complete(app.context().getBean(pl.nclean.crm.work.WorkService.class),id,0,"120","30","",Map.of(),Map.of(),List.of(),OWNER);
         var awards=app.context().getBean(pl.nclean.crm.tycoon.AchievementService.class);
         assertTrue(awards.badges().stream().anyMatch(b->Boolean.TRUE.equals(b.get("pending"))));
         var pool=java.util.concurrent.Executors.newFixedThreadPool(2);var gate=new java.util.concurrent.CountDownLatch(1);
@@ -1186,8 +1188,8 @@ class CalendarPostgresIT {
 
     @Test void todayPinsAreIndependentAndMainGoalIsNotDuplicated() throws Exception {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);
-        long main=notes.save(null,0,UUID.randomUUID(),"GOAL","Cel główny","",null,true,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(true,null));
-        long memo=notes.save(null,0,UUID.randomUUID(),"NOTE","Notatka na dziś","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(true,null));
+        long main=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Cel główny","",null,true,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(true,null));
+        long memo=Memos.save(notes,null,0,UUID.randomUUID(),"NOTE","Notatka na dziś","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(true,null));
         assertEquals(1,notes.todayPinnedCount());assertEquals(memo,notes.todayPinned().get(0).id());assertEquals(main,notes.mainGoal().id());assertTrue(notes.get(main).todayPinned());
         var browser=app.browser();browser.login();var page=browser.get("/today");assertEquals(200,page.statusCode());assertTrue(page.body().contains("data-finance-chart"));assertTrue(page.body().contains("Notatka na dziś"));assertFalse(page.body().contains("area-labels"));
         notes.action(memo,0,"today-unpin",null,false);assertEquals(0,notes.todayPinnedCount());assertEquals(1,notes.pinnedCount());
@@ -1198,7 +1200,7 @@ class CalendarPostgresIT {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var reminders=app.context().getBean(pl.nclean.crm.notes.ReminderService.class);
         var day=DashboardService.today();var now=day.atTime(12,0).atZone(pl.nclean.crm.shared.BusinessDates.WARSAW).toInstant();
         var schedule=new pl.nclean.crm.notes.ReminderSchedule.Config("DAILY",day,java.time.LocalTime.of(9,0),0,1);
-        long id=notes.save(null,0,UUID.randomUUID(),"TASK","Codzienna kontrola","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(true,schedule));
+        long id=Memos.save(notes,null,0,UUID.randomUUID(),"TASK","Codzienna kontrola","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(true,schedule));
         assertEquals(1,reminders.pending(now).size());assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM memo_reminder_event",Integer.class));
         assertTrue(reminders.action(id,1,day,"snooze",60,now));assertTrue(reminders.pending(now.plusSeconds(3599)).isEmpty());
         assertEquals(1,reminders.pending(now.plusSeconds(3600)).size());assertTrue(reminders.action(id,1,day,"done",60,now.plusSeconds(3600)));assertFalse(reminders.action(id,1,day,"done",60,now.plusSeconds(3600)));
@@ -1210,10 +1212,10 @@ class CalendarPostgresIT {
     @Test void reminderClaimIsOnceAcrossTabsAndEditingContentDoesNotResetTheSchedule() throws Exception {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var reminders=app.context().getBean(pl.nclean.crm.notes.ReminderService.class);var day=DashboardService.today();var now=day.atTime(12,0).atZone(pl.nclean.crm.shared.BusinessDates.WARSAW).toInstant();
         var schedule=new pl.nclean.crm.notes.ReminderSchedule.Config("DAILY",day,java.time.LocalTime.of(9,0),0,1);
-        long id=notes.save(null,0,UUID.randomUUID(),"NOTE","Nie zapomnij","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(false,schedule));
+        long id=Memos.save(notes,null,0,UUID.randomUUID(),"NOTE","Nie zapomnij","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(false,schedule));
         var pool=java.util.concurrent.Executors.newFixedThreadPool(2);var gate=new java.util.concurrent.CountDownLatch(1);
         try{java.util.concurrent.Callable<Boolean> claim=()->{gate.await();return reminders.action(id,1,day,"seen",60,now);};var a=pool.submit(claim);var b=pool.submit(claim);gate.countDown();assertNotEquals(a.get(10,java.util.concurrent.TimeUnit.SECONDS),b.get(10,java.util.concurrent.TimeUnit.SECONDS));}finally{pool.shutdownNow();}
-        notes.save(id,0,notes.get(id).token(),"NOTE","Nowy tytuł","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(true,schedule));
+        Memos.save(notes,id,0,notes.get(id).token(),"NOTE","Nowy tytuł","",null,false,List.of(),false,new pl.nclean.crm.notes.NoteService.Options(true,schedule));
         assertEquals(1L,jdbc.queryForObject("SELECT revision FROM memo_reminder WHERE entry_id=?",Long.class,id));assertTrue(reminders.pending(now).get(0).seen());
         notes.action(id,1,"archive",null,false);assertTrue(reminders.pending(now).isEmpty());assertFalse(reminders.action(id,1,day,"seen",60,now));
     }
@@ -1221,10 +1223,10 @@ class CalendarPostgresIT {
     @Test void reminderConfigurationChangeInvalidatesStaleActionsAndDisablingKeepsHistory() {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var reminders=app.context().getBean(pl.nclean.crm.notes.ReminderService.class);var day=DashboardService.today();var now=day.atTime(12,0).atZone(pl.nclean.crm.shared.BusinessDates.WARSAW).toInstant();
         var schedule=new pl.nclean.crm.notes.ReminderSchedule.Config("DAILY",day,java.time.LocalTime.of(9,0),0,1);
-        long id=notes.save(null,0,UUID.randomUUID(),"GOAL","Cel cykliczny","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(false,schedule));reminders.action(id,1,day,"seen",60,now);
-        var updated=new pl.nclean.crm.notes.ReminderSchedule.Config("DAILY",day,java.time.LocalTime.of(10,0),0,1);notes.save(id,0,notes.get(id).token(),"GOAL","Cel cykliczny","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(false,updated));
+        long id=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Cel cykliczny","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(false,schedule));reminders.action(id,1,day,"seen",60,now);
+        var updated=new pl.nclean.crm.notes.ReminderSchedule.Config("DAILY",day,java.time.LocalTime.of(10,0),0,1);Memos.save(notes,id,0,notes.get(id).token(),"GOAL","Cel cykliczny","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(false,updated));
         assertThrows(IllegalArgumentException.class,()->reminders.action(id,1,day,"snooze",60,now));assertEquals(2,reminders.pending(now).get(0).revision());
-        notes.save(id,1,notes.get(id).token(),"GOAL","Cel cykliczny","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(false,new pl.nclean.crm.notes.ReminderSchedule.Config("NONE",day,java.time.LocalTime.of(10,0),0,1)));
+        Memos.save(notes,id,1,notes.get(id).token(),"GOAL","Cel cykliczny","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(false,new pl.nclean.crm.notes.ReminderSchedule.Config("NONE",day,java.time.LocalTime.of(10,0),0,1)));
         assertTrue(reminders.pending(now).isEmpty());assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM memo_reminder_event",Integer.class));assertTrue(notes.mainGoal().id()==id);
     }
 
@@ -1242,9 +1244,9 @@ class CalendarPostgresIT {
     @Test void entityGoalDeadlineAndPlanCommitTogetherAndSurviveRestart() {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var day=DashboardService.today();var spec=new pl.nclean.crm.notifications.ReminderPlan.Spec(UUID.randomUUID(),120L,null);var edit=new pl.nclean.crm.notifications.ReminderPlan.Edit(0,List.of(spec));
         var options=new pl.nclean.crm.notes.NoteService.Options(true,null,java.time.LocalTime.NOON,true,edit);
-        long id=notes.save(null,0,UUID.randomUUID(),"GOAL","Termin celu","",day,false,List.of(),true,options);assertEquals(java.time.LocalTime.NOON,notes.dueTime(id));
+        long id=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Termin celu","",day,false,List.of(),true,options);assertEquals(java.time.LocalTime.NOON,notes.dueTime(id));
         var now=day.atTime(10,0).atZone(pl.nclean.crm.shared.BusinessDates.WARSAW).toInstant();var service=app.context().getBean(pl.nclean.crm.notifications.EntityReminderService.class);assertEquals(1,service.due(now).size());
-        assertThrows(IllegalArgumentException.class,()->notes.save(id,0,notes.get(id).token(),"GOAL","Błędna zmiana","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(true,null,null,true,null)));
+        assertThrows(IllegalArgumentException.class,()->Memos.save(notes,id,0,notes.get(id).token(),"GOAL","Błędna zmiana","",null,false,List.of(),true,new pl.nclean.crm.notes.NoteService.Options(true,null,null,true,null)));
         assertEquals("Termin celu",notes.get(id).title());assertEquals(0,notes.get(id).version());
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);var restarted=app.context().getBean(pl.nclean.crm.notifications.EntityReminderService.class);assertEquals(1,restarted.plan("MEMO",id).reminders().size());assertEquals(1,restarted.due(now).size());
         app.context().getBean(pl.nclean.crm.notes.NoteService.class).action(id,0,"done",null,false);assertTrue(restarted.due(now).isEmpty());
@@ -1289,7 +1291,7 @@ class CalendarPostgresIT {
 
     @Test void revenueAndProfitBarsReconcileExactlyAndPurchasesNeverDoubleChargeFuel() {
         var dashboard=app.context().getBean(DashboardService.class);var day=DashboardService.today();long done=workBooking("Wykres wykonane",day),planned=workBooking("Wykres plan",day),cancelled=workBooking("Wykres anulowane",day);jdbc.update("UPDATE booking SET status='CANCELLED' WHERE id=?",cancelled);
-        app.context().getBean(pl.nclean.crm.work.WorkService.class).complete(done,0,"120","30","",Map.of(),Map.of(),List.of(),OWNER);
+        Visits.complete(app.context().getBean(pl.nclean.crm.work.WorkService.class),done,0,"120","30","",Map.of(),Map.of(),List.of(),OWNER);
         dashboard.saveMonth(YearMonth.from(day),-1,List.of(new DashboardService.Cost("Marketing","MARKETING",new BigDecimal("100.01")),new DashboardService.Cost("Telefon","PHONE",new BigDecimal("200.02"))));
         var costs=app.context().getBean(pl.nclean.crm.costs.CostService.class);costs.save(expense("MARKETING","Jednorazowa reklama","25"),OWNER);costs.save(expense("CAR_SERVICE","Przegląd","15"),OWNER);
         var before=dashboard.trend(day,"month");assertEquals(new BigDecimal("120.00"),before.summary().revenue());
@@ -1307,7 +1309,7 @@ class CalendarPostgresIT {
 
     @Test void mainGoalIsExplicitIndependentOfPinningAndPersistsAcrossRestart() throws Exception {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var step=UUID.randomUUID();
-        long id=notes.save(null,0,UUID.randomUUID(),"GOAL","Główny cel","",null,true,List.of(new pl.nclean.crm.notes.NoteService.Step(step,"Zdjęcia oferty",false)));
+        long id=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Główny cel","",null,true,List.of(new pl.nclean.crm.notes.NoteService.Step(step,"Zdjęcia oferty",false)));
         assertNull(notes.mainGoal());notes.action(id,0,"main",null,false);assertEquals(id,notes.mainGoal().id());
         notes.action(id,1,"unpin",null,false);assertEquals(id,notes.mainGoal().id());assertFalse(notes.get(id).pinned());
         var browser=app.browser();browser.login();var response=browser.get("/notes/main-goal");assertEquals(200,response.statusCode());assertTrue(response.body().contains("\"percent\":0"));
@@ -1323,28 +1325,28 @@ class CalendarPostgresIT {
 
     @Test void selectingMainGoalIsAtomicAndOldFormsCannotClearSelectionOrReplayIt() {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var token=UUID.randomUUID();
-        long a=notes.save(null,0,token,"GOAL","Cel A","",null,false,List.of(),true);
-        long b=notes.save(null,0,UUID.randomUUID(),"GOAL","Cel B","",null,true,List.of());
+        long a=Memos.save(notes,null,0,token,"GOAL","Cel A","",null,false,List.of(),true);
+        long b=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Cel B","",null,true,List.of());
         notes.action(b,0,"main",null,false);assertFalse(notes.get(a).mainGoal());assertEquals(1,notes.get(a).version());
-        assertThrows(IllegalArgumentException.class,()->notes.save(a,0,token,"GOAL","Stara karta","",null,false,List.of(),true));assertEquals(b,notes.mainGoal().id());
-        assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->notes.save(null,0,token,"GOAL","Powtórzenie","",null,false,List.of(),true));assertEquals(a,notes.save(null,0,token,"GOAL","Cel A","",null,false,List.of(),true));assertEquals(b,notes.mainGoal().id());
-        notes.save(b,1,notes.get(b).token(),"GOAL","Cel po edycji","",null,true,List.of());assertTrue(notes.get(b).mainGoal());assertNull(notes.mainGoalView().percent());
-        notes.save(b,2,notes.get(b).token(),"GOAL","Cel po edycji","",null,true,List.of(),false);assertNull(notes.mainGoal());
-        long task=notes.save(null,0,UUID.randomUUID(),"TASK","Zadanie","",null,false,List.of());
+        assertThrows(IllegalArgumentException.class,()->Memos.save(notes,a,0,token,"GOAL","Stara karta","",null,false,List.of(),true));assertEquals(b,notes.mainGoal().id());
+        assertThrows(pl.nclean.crm.persistence.RequestReplay.Conflict.class,()->Memos.save(notes,null,0,token,"GOAL","Powtórzenie","",null,false,List.of(),true));assertEquals(a,Memos.save(notes,null,0,token,"GOAL","Cel A","",null,false,List.of(),true));assertEquals(b,notes.mainGoal().id());
+        Memos.save(notes,b,1,notes.get(b).token(),"GOAL","Cel po edycji","",null,true,List.of());assertTrue(notes.get(b).mainGoal());assertNull(notes.mainGoalView().percent());
+        Memos.save(notes,b,2,notes.get(b).token(),"GOAL","Cel po edycji","",null,true,List.of(),false);assertNull(notes.mainGoal());
+        long task=Memos.save(notes,null,0,UUID.randomUUID(),"TASK","Zadanie","",null,false,List.of());
         assertThrows(IllegalArgumentException.class,()->notes.action(task,0,"main",null,false));assertNull(notes.mainGoal());
     }
 
     @Test void archivingOrChangingKindClearsMainGoalWithoutDeletingStepsAndRestoringDoesNotSelect() {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var steps=List.of(new pl.nclean.crm.notes.NoteService.Step(UUID.randomUUID(),"Historia",true));
-        long id=notes.save(null,0,UUID.randomUUID(),"GOAL","Cel","",null,true,steps,true);
+        long id=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Cel","",null,true,steps,true);
         notes.action(id,0,"archive",null,false);assertNull(notes.mainGoal());assertEquals(steps,notes.get(id).steps());
         notes.action(id,1,"restore",null,false);assertNull(notes.mainGoal());notes.action(id,2,"main",null,false);
-        notes.save(id,3,notes.get(id).token(),"NOTE","Myśl zamiast celu","",null,false,List.of());assertNull(notes.mainGoal());assertEquals("NOTE",notes.get(id).kind());
+        Memos.save(notes,id,3,notes.get(id).token(),"NOTE","Myśl zamiast celu","",null,false,List.of());assertNull(notes.mainGoal());assertEquals("NOTE",notes.get(id).kind());
     }
 
     @Test void concurrentSelectionsLeaveExactlyOneMainGoalAndCompletionSignalIsNotReplayed() throws Exception {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);
-        long a=notes.save(null,0,UUID.randomUUID(),"GOAL","A","",null,false,List.of());long b=notes.save(null,0,UUID.randomUUID(),"GOAL","B","",null,false,List.of());
+        long a=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","A","",null,false,List.of());long b=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","B","",null,false,List.of());
         var pool=java.util.concurrent.Executors.newFixedThreadPool(2);var gate=new java.util.concurrent.CountDownLatch(1);
         try{var one=pool.submit(()->{gate.await();try{notes.action(a,0,"main",null,false);}catch(IllegalArgumentException ignored){}return true;});var two=pool.submit(()->{gate.await();try{notes.action(b,0,"main",null,false);}catch(IllegalArgumentException ignored){}return true;});gate.countDown();one.get(10,java.util.concurrent.TimeUnit.SECONDS);two.get(10,java.util.concurrent.TimeUnit.SECONDS);}finally{pool.shutdownNow();}
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM memo_entry WHERE main_goal",Integer.class));
@@ -1366,7 +1368,7 @@ class CalendarPostgresIT {
 
     @Test void tycoonGoalUsesExistingStepsAndExplicitCompletion() {
         var notes=app.context().getBean(pl.nclean.crm.notes.NoteService.class);var step=UUID.randomUUID();
-        long id=notes.save(null,0,UUID.randomUUID(),"GOAL","Cel z krokami","",null,true,List.of(new pl.nclean.crm.notes.NoteService.Step(step,"Krok",false)));
+        long id=Memos.save(notes,null,0,UUID.randomUUID(),"GOAL","Cel z krokami","",null,true,List.of(new pl.nclean.crm.notes.NoteService.Step(step,"Krok",false)));
         notes.action(id,0,"step",step,true);assertEquals(1,notes.pinnedGoal().doneSteps());
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
         assertThrows(IllegalArgumentException.class,()->notes.action(id,0,"done",null,false));
@@ -1374,7 +1376,7 @@ class CalendarPostgresIT {
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM tycoon_award WHERE code='FIRST_GOAL'",Integer.class));
         notes.action(id,2,"reopen",null,false);assertEquals(id,notes.pinnedGoal().id());
         notes.action(id,3,"done",null,false);assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
-        long task=notes.save(null,0,UUID.randomUUID(),"TASK","Zadanie","",null,true,List.of());notes.action(task,0,"done",null,false);
+        long task=Memos.save(notes,null,0,UUID.randomUUID(),"TASK","Zadanie","",null,true,List.of());notes.action(task,0,"done",null,false);
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
     }
 
@@ -1418,7 +1420,7 @@ class CalendarPostgresIT {
     }
 
     @Test void leanNavigationSeparatesWorkFromSettingsAndUsesAuthoritativeDayReview() throws Exception {
-        long id=workBooking("Lean braki dokumentacji",DashboardService.today());var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);work.complete(id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);
+        long id=workBooking("Lean braki dokumentacji",DashboardService.today());var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);Visits.complete(work,id,0,"180","60","",Map.of(),Map.of(),List.of(),OWNER);
         var browser=app.browser();browser.login();assertEquals(302,app.browser().get("/more").statusCode());
         var more=browser.get("/more");assertEquals(200,more.statusCode());assertTrue(more.body().contains("href=\"/dashboard\""));assertTrue(more.body().contains("href=\"/costs\""));
         var settings=browser.get("/settings");assertEquals(200,settings.statusCode());assertFalse(settings.body().contains("<h2>Podsumowanie</h2>"));assertTrue(settings.body().contains("href=\"/settings/services\""));
@@ -1431,7 +1433,7 @@ class CalendarPostgresIT {
 
     @Test void sharedCompletionRetainsOptionalAllocationsAndRejectsInvalidSumAtomically() {
         var day=DashboardService.today();var data=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long first=estimateService("Lean pakiet A"),second=estimateService("Lean pakiet B");
-        long id=data.book(UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"Pakiet testowy","500000093","Adres pakietu",Map.of(first,BigDecimal.ONE,second,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
+        long id=Visits.book(data,UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"Pakiet testowy","500000093","Adres pakietu",Map.of(first,BigDecimal.ONE,second,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");
         var fields=reviewFields(id);fields.put("final_total","300");fields.put("minutes","90");fields.put("allocations","1");fields.put("amount_0","100");fields.put("amount_1","200");fields.put("time_0","30");fields.put("time_1","60");
         var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);review.save(id,day,fields,OWNER);assertEquals(new BigDecimal("100.00"),data.items(id).get(0).get("final_amount"));assertEquals(90,app.context().getBean(pl.nclean.crm.work.WorkService.class).order(id).get("work_minutes"));
         var before=jdbc.queryForMap("SELECT * FROM booking WHERE id=?",id);fields.put("version","1");fields.put("amount_1","500");assertThrows(IllegalArgumentException.class,()->review.save(id,day,fields,OWNER));assertEquals(before,jdbc.queryForMap("SELECT * FROM booking WHERE id=?",id));
@@ -1448,7 +1450,7 @@ class CalendarPostgresIT {
         assertEquals(before,jdbc.queryForMap("SELECT * FROM booking WHERE id=?",id));assertEquals(items,records.items(id));
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM booking_audit WHERE booking_id=?",Integer.class,id));assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM tycoon_award",Integer.class));
         for(var valid:List.of(day.minusDays(1),day)){
-            long past=workBooking("Dozwolone wykonanie "+valid,valid);work.complete(past,0,"100","45","",Map.of(),Map.of(),List.of(),OWNER);
+            long past=workBooking("Dozwolone wykonanie "+valid,valid);Visits.complete(work,past,0,"100","45","",Map.of(),Map.of(),List.of(),OWNER);
             var completed=jdbc.queryForMap("SELECT * FROM booking WHERE id=?",past);
             assertThrows(IllegalArgumentException.class,()->records.reschedule(past,1,day.plusDays(1),java.time.LocalTime.NOON,"DONE"));
             assertEquals(completed,jdbc.queryForMap("SELECT * FROM booking WHERE id=?",past));
@@ -1531,8 +1533,8 @@ class CalendarPostgresIT {
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);
         var day=DashboardService.today().minusMonths(8);long service=estimateService("Dawna kanapa");
         var token=UUID.randomUUID();
-        long id=records.book(token,day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Archiwum",true);
-        assertEquals(id,records.book(token,day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Archiwum",true));
+        long id=Visits.book(records,token,day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Archiwum",true);
+        assertEquals(id,Visits.book(records,token,day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Archiwum",true));
         var row=jdbc.queryForMap("SELECT * FROM booking WHERE id=?",id);
         assertNull(row.get("customer_id"));assertEquals("Klient nieustalony",row.get("customer_name"));
         assertEquals("",row.get("phone"));assertEquals("DONE",row.get("status"));
@@ -1555,7 +1557,7 @@ class CalendarPostgresIT {
         var day=LocalDate.of(2026,10,10);
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);
         long service=estimateService("Archiwalna kanapa");
-        long id=records.book(UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Znane informacje o dawnej realizacji",true);
+        long id=Visits.book(records,UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Znane informacje o dawnej realizacji",true);
         var browser=app.browser();browser.login();
         String panel=browser.get("/work/"+id).body();
         assertTrue(Pattern.compile("<details[^>]*class=\"photo-exceptions\"[^>]*\\bopen(?:=|[ >])").matcher(panel).find());
@@ -1587,7 +1589,7 @@ class CalendarPostgresIT {
         var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);
         review.save(ordinary,day,reviewFields(ordinary),OWNER);review.close(day,review.review(day).fingerprint(),OWNER);
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long service=estimateService("Dopisane archiwum");
-        long history=records.book(UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Znane informacje o dawnej realizacji",true);
+        long history=Visits.book(records,UUID.randomUUID(),day,java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Znane informacje o dawnej realizacji",true);
         var guide=app.context().getBean(pl.nclean.crm.help.GuideService.class);
         assertFalse(guide.context(DashboardService.today(),null).containsKey("reminder"));
         assertFalse(guide.context(day,null).containsKey("reminder"));
@@ -1598,8 +1600,8 @@ class CalendarPostgresIT {
 
     @Test void historicalModeRejectsTodayAndDoesNotWeakenOrdinaryBookingValidation() {
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);long service=estimateService("Walidacja historii");
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","",true));
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"","","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"","","",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","",true));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"","","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM booking",Integer.class));
     }
 
@@ -1692,7 +1694,7 @@ class CalendarPostgresIT {
         var day=DashboardService.today();long id=workBooking("Usunięcie pomyłki",day);
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var remove=app.context().getBean(pl.nclean.crm.removal.RemovalService.class);
         var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var review=app.context().getBean(pl.nclean.crm.work.DayReviewService.class);
-        work.complete(id,0,"180","45","Notatka historyczna",Map.of(),Map.of(),List.of(),OWNER);
+        Visits.complete(work,id,0,"180","45","Notatka historyczna",Map.of(),Map.of(),List.of(),OWNER);
         var items=jdbc.queryForList("SELECT * FROM booking_item WHERE booking_id=?",id);var snapshot=jdbc.queryForMap("SELECT * FROM booking WHERE id=?",id);
         assertEquals(new BigDecimal("180.00"),work.revenue(day,day,"actual"));
         assertEquals(2L,remove.change("booking",id,1,false,OWNER).version());
@@ -1701,10 +1703,10 @@ class CalendarPostgresIT {
         assertEquals(0,work.revenue(day,day,"actual").signum());assertTrue(app.context().getBean(pl.nclean.crm.dashboard.DashboardService.class).summary(day,"day","actual").orders().isEmpty());
         assertTrue(app.context().getBean(pl.nclean.crm.context.ContextService.class).search("500000098").stream().noneMatch(r->r.type().equals("order")));
         assertFalse(app.context().getBean(pl.nclean.crm.help.GuideService.class).context(day,null).containsKey("reminder"));
-        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->work.complete(id,2,"180","45","",Map.of(),Map.of(),List.of(),OWNER));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->Visits.complete(work,id,2,"180","45","",Map.of(),Map.of(),List.of(),OWNER));
         assertThrows(IllegalStateException.class,()->remove.change("booking",id,0,true,OWNER));
         assertEquals(items,jdbc.queryForList("SELECT * FROM booking_item WHERE booking_id=?",id));
-        assertThrows(IllegalArgumentException.class,()->records.book((UUID)snapshot.get("request_token"),day,java.time.LocalTime.NOON,null,"Ponowienie","500000098","Adres",Map.of(((Number)items.get(0).get("service_id")).longValue(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,(UUID)snapshot.get("request_token"),day,java.time.LocalTime.NOON,null,"Ponowienie","500000098","Adres",Map.of(((Number)items.get(0).get("service_id")).longValue(),BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM booking",Integer.class));
         app.close();app=RunningApp.start();jdbc=app.context().getBean(JdbcTemplate.class);
         assertTrue(app.context().getBean(pl.nclean.crm.records.CrmRecords.class).monthBookings(YearMonth.from(day)).isEmpty());
@@ -1726,9 +1728,9 @@ class CalendarPostgresIT {
         var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var remove=app.context().getBean(pl.nclean.crm.removal.RemovalService.class);
         records.category(null,"ZZZ Kategoria usuwania");long category=jdbc.queryForObject("SELECT max(id) FROM service_category",Long.class);
         records.service(null,0,category,"ZZZ Usługa próbna","szt.","123",45,true);long service=jdbc.queryForObject("SELECT max(id) FROM service_definition",Long.class);
-        long id=records.book(UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"Klient testowy","500000099","Adres testowy",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");var snapshot=records.items(id);
+        long id=Visits.book(records,UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"Klient testowy","500000099","Adres testowy",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty");var snapshot=records.items(id);
         remove.change("service",service,0,false,OWNER);assertTrue(records.services().stream().noneMatch(s->s.get("id").equals(service)));assertEquals(snapshot,records.items(id));
-        assertThrows(IllegalArgumentException.class,()->records.book(UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"Nowy","500000099","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
+        assertThrows(IllegalArgumentException.class,()->Visits.book(records,UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"Nowy","500000099","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(),"UNKNOWN","","Ustalenia testowej wizyty"));
         remove.change("category",category,0,false,OWNER);assertTrue(records.categories().stream().noneMatch(c->c.get("id").equals(category)));assertThrows(IllegalArgumentException.class,()->remove.change("service",service,1,true,OWNER));
         remove.change("category",category,1,true,OWNER);remove.change("service",service,1,true,OWNER);assertEquals(Boolean.TRUE,jdbc.queryForObject("SELECT active FROM service_definition WHERE id=?",Boolean.class,service));assertEquals(snapshot,records.items(id));
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM booking_item WHERE booking_id=? AND price<>123",Integer.class,id));
@@ -1743,8 +1745,8 @@ class CalendarPostgresIT {
 
     @Test void archivedChemicalRemainsEditableInItsHistoricalVisitWithSnapshotPrice() throws Exception {
         var chemistry=app.context().getBean(pl.nclean.crm.records.ChemistryService.class);var records=app.context().getBean(pl.nclean.crm.records.CrmRecords.class);var actual=app.context().getBean(pl.nclean.crm.records.ActualUsageService.class);var work=app.context().getBean(pl.nclean.crm.work.WorkService.class);var remove=app.context().getBean(pl.nclean.crm.removal.RemovalService.class);
-        long material=chemistry.saveMaterial(null,0,"Historyczny środek","ml","1000","50");long service=estimateService("Historia usuniętej chemii");long id=records.book(UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"Klient testowy","500000099","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(service,new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of(material,new BigDecimal("10")))),"UNKNOWN","","Ustalenia testowej wizyty");
-        work.complete(id,0,"100","30","",Map.of(),Map.of(),List.of(),OWNER);assertEquals("STANDARD",records.items(id).get(0).get("actual_source"));actual.record(id,0,1,Map.of(material,new BigDecimal("8")));var before=records.actuals(id);remove.change("chemical",material,0,false,OWNER);assertTrue(chemistry.materials().isEmpty());assertEquals(material,chemistry.materialsForBooking(id).get(0).id());actual.record(id,0,2,Map.of(material,new BigDecimal("8")));var after=records.actuals(id);before.forEach(row->row.remove("recorded_at"));after.forEach(row->row.remove("recorded_at"));assertEquals(before,after);var browser=app.browser();browser.login();assertTrue(browser.get("/work/"+id).body().contains("Historyczny środek"));
+        long material=chemistry.saveMaterial(null,0,"Historyczny środek","ml","1000","50");long service=estimateService("Historia usuniętej chemii");long id=Visits.book(records,UUID.randomUUID(),DashboardService.today(),java.time.LocalTime.NOON,null,"Klient testowy","500000099","Adres",Map.of(service,BigDecimal.ONE),Map.of(),Map.of(service,new pl.nclean.crm.records.ChemistryService.Forecast(true,Map.of(material,new BigDecimal("10")))),"UNKNOWN","","Ustalenia testowej wizyty");
+        Visits.complete(work,id,0,"100","30","",Map.of(),Map.of(),List.of(),OWNER);assertEquals("STANDARD",records.items(id).get(0).get("actual_source"));actual.record(id,0,1,Map.of(material,new BigDecimal("8")));var before=records.actuals(id);remove.change("chemical",material,0,false,OWNER);assertTrue(chemistry.materials().isEmpty());assertEquals(material,chemistry.materialsForBooking(id).get(0).id());actual.record(id,0,2,Map.of(material,new BigDecimal("8")));var after=records.actuals(id);before.forEach(row->row.remove("recorded_at"));after.forEach(row->row.remove("recorded_at"));assertEquals(before,after);var browser=app.browser();browser.login();assertTrue(browser.get("/work/"+id).body().contains("Historyczny środek"));
     }
 
     @Test void expensesAndFuelRemoveAndRestoreOnceWithoutLosingHistory() {
