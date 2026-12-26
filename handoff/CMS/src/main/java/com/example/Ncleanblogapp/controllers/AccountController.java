@@ -4,152 +4,93 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
-
-
-import jakarta.servlet.http.HttpServletRequest;
-import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.Ncleanblogapp.errors.NotFoundException;
 import com.example.Ncleanblogapp.models.Account;
 import com.example.Ncleanblogapp.services.AccountService;
 import com.example.Ncleanblogapp.services.PostService;
 
-import org.springframework.web.bind.annotation.PostMapping;
+import jakarta.validation.Validator;
+import lombok.RequiredArgsConstructor;
 
-
+/** Konta osób piszących na blogu: strona autora, zmiana swoich danych i lista swoich wpisów. */
 @Controller
-@Slf4j
+@RequiredArgsConstructor
 public class AccountController {
+    private final AccountService accountService;
+    private final PostService postService;
+    private final Validator validator;
 
-    @Autowired
-    private AccountService accountService;
-
-    @Autowired
-    private PostService postService;
-
-    @Autowired
-    private jakarta.validation.Validator validator;
-
-    // Tutaj mamy wyciągnięcie wszystkich rzeczy z modelu Account!
     @GetMapping("/profile")
     @PreAuthorize("isAuthenticated()")
-    public String getUser(HttpServletRequest request,Model model) {
-        Principal loggedUser = request.getUserPrincipal();
-        Optional<Account> optionalAccount = accountService.findByEmail(loggedUser.getName());
-        if (optionalAccount.isPresent()) {
-            Account accountPreview = optionalAccount.get();
-            if (loggedUser.getName().equals(accountPreview.getEmail())) {
-                model.addAttribute("accountPrev", accountPreview);
-                model.addAttribute("loggedUser", loggedUser);
-                return "nclean-user-profile";
-            } else {
-                return "unauthorized";
-            }
-
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
+    public String getUser(Principal user, Model model) {
+        return profile(accountService.findByEmail(user.getName()), user, model);
     }
-    // Get mapping of konret user Dla wszystkich
+
     @GetMapping("/user/{id}")
     @PreAuthorize("isAuthenticated()")
-    public String getUserProfile(@PathVariable Long id, Model model, HttpServletRequest request) {
-        Optional<Account> optionalAccount = accountService.getById(id);
-        Principal loggedUser = request.getUserPrincipal();
+    public String getUserProfile(@PathVariable Long id, Principal user, Model model) {
+        return profile(accountService.getById(id), user, model);
+    }
 
-        if (optionalAccount.isPresent()) {
-            Account accountPreview = optionalAccount.get();
-            model.addAttribute("accountPrev", accountPreview);
-            model.addAttribute("loggedUser", loggedUser);
-            return "nclean-user-profile";
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
-    }
-    
+    /** Strona autora wpisów, także dla gości. */
     @GetMapping("/account/{firstName}")
-    public String getUserByUsername(@PathVariable String firstName,Model model, HttpServletRequest request) {
-        Optional<Account> optionalAccount = accountService.findByFirstName(firstName);
-        Principal loggedUser = request.getUserPrincipal();
-        if(optionalAccount.isPresent()){
-            Account accountPreview = optionalAccount.get();
-            model.addAttribute("accountPrev", accountPreview);
-            model.addAttribute("loggedUser", loggedUser);
-            return "nclean-user-profile";
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
+    public String getUserByUsername(@PathVariable String firstName, Principal user, Model model) {
+        return profile(accountService.findByFirstName(firstName), user, model);
     }
-    
+
+    private static String profile(Optional<Account> account, Principal user, Model model) {
+        model.addAttribute("accountPrev", found(account)).addAttribute("loggedUser", user);
+        return "nclean-user-profile";
+    }
 
     @GetMapping("/user/edit/{id}")
     @PreAuthorize("isAuthenticated()")
-    public String editUserProfile(@PathVariable Long id, Account account, HttpServletRequest request, Model model) {
-        Optional<Account> optionalAccount = accountService.getById(id);
-        Principal loggedUser = request.getUserPrincipal();
-        if (optionalAccount.isPresent()) {
-            Account accountEdit = optionalAccount.get();
-            if (accountEdit.getEmail().equals(loggedUser.getName())) {
-                model.addAttribute("accountEdit", accountEdit);
-                model.addAttribute("loggedUser", loggedUser);
-                return "profile_edit";
-            } else {
-                return "unauthorized";
-            }
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
+    public String editUserProfile(@PathVariable Long id, Principal user, Model model) {
+        Account account = found(accountService.getById(id));
+        return account.getEmail().equals(user.getName()) ? form(account, user, model) : "unauthorized";
     }
 
-    // Editing account!
     @PostMapping("/user/{id}")
     @PreAuthorize("isAuthenticated()")
-    public String udpateUserProfile(@PathVariable Long id, Account account,
-            Model model, HttpServletRequest request) {
-        Optional<Account> optionalAccount = accountService.getById(id);
-        Principal loggedUser = request.getUserPrincipal();
-        if (optionalAccount.isPresent()) {
-            Account exisitingAccount = optionalAccount.get();
-            if (exisitingAccount.getEmail().equals(loggedUser.getName())) {
-                var errors = new BeanPropertyBindingResult(account, "accountEdit");
-                for (String field : List.of("firstName", "lastName"))
-                    for (var wrong : validator.validateProperty(account, field)) errors.rejectValue(field, "invalid", wrong.getMessage());
-                if (errors.hasErrors()) {
-                    account.setId(id);
-                    model.addAttribute("accountEdit", account);
-                    model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "accountEdit", errors);
-                    model.addAttribute("loggedUser", loggedUser);
-                    return "profile_edit";
-                }
-                if (account.getEmail() != null && !account.getEmail().isBlank()) exisitingAccount.setEmail(account.getEmail());
-                exisitingAccount.setFirstName(account.getFirstName());
-                exisitingAccount.setLastName(account.getLastName());
-                exisitingAccount.setAccountBio(account.getAccountBio());
-
-
-                // accountService.save(exisitingAccount);
-                accountService.updateProfile(exisitingAccount);
-                // model.addAttribute("loggedUser", loggedUser);
-                return "redirect:/profile";
-            } else {
-                return "unauthorized";
-
-            }
-
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+    public String updateUserProfile(@PathVariable Long id, Account typed, Principal user, Model model) {
+        Account account = found(accountService.getById(id));
+        if (!account.getEmail().equals(user.getName())) return "unauthorized";
+        var errors = new BeanPropertyBindingResult(typed, "accountEdit");
+        for (String field : List.of("firstName", "lastName"))
+            for (var wrong : validator.validateProperty(typed, field)) errors.rejectValue(field, "invalid", wrong.getMessage());
+        if (errors.hasErrors()) {
+            typed.setId(id);
+            model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "accountEdit", errors);
+            return form(typed, user, model);
         }
+        if (typed.getEmail() != null && !typed.getEmail().isBlank()) account.setEmail(typed.getEmail());
+        account.setFirstName(typed.getFirstName());
+        account.setLastName(typed.getLastName());
+        account.setAccountBio(typed.getAccountBio());
+        accountService.updateProfile(account);
+        return "redirect:/profile";
+    }
+
+    private static String form(Account account, Principal user, Model model) {
+        model.addAttribute("accountEdit", account).addAttribute("loggedUser", user);
+        return "profile_edit";
+    }
+
+    private static Account found(Optional<Account> account) {
+        return account.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     // Panel: wpisy zalogowanej osoby, od najnowszego.

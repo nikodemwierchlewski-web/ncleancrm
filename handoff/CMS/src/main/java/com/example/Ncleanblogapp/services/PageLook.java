@@ -1,15 +1,15 @@
 package com.example.Ncleanblogapp.services;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Comment;
@@ -17,6 +17,8 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Node;
 import org.jsoup.nodes.TextNode;
+
+import static com.example.Ncleanblogapp.services.InlineStyle.*;
 
 /**
  * Wygląd podstron usług i dzielnic. Treść w bazie zostaje taka, jaką zapisał panel, ze stylami wpisanymi w znaczniki.
@@ -32,9 +34,6 @@ public final class PageLook {
      */
     public record Look(String hero, String lead, String intro, String before, String after, boolean mistPrices, boolean mistGallery) { }
 
-    private static final Pattern LABEL_SPLIT = Pattern.compile("\\s*[•·|]\\s*");
-    /** Bez oznaczeń z cyfrą, np. „Q5” i „CX-5”: tam wielkie litery są częścią nazwy. */
-    private static final Pattern WORD = Pattern.compile("\\p{L}++(?:-\\p{L}++)*+(?!-?\\d)");
     /** Etykiety, które nic nie mówią ani klientowi, ani wyszukiwarce. */
     private static final Set<String> EMPTY_LABELS = Set.of("zakres usług", "proces czyszczenia", "korzyści dla klienta", "zobacz także", "nclean");
     private static final String EFFECT = "Efekt przed i po";
@@ -65,12 +64,12 @@ public final class PageLook {
         parts(page, quote);
         if (page.selectFirst(".priceRows") == null) fold(page);
         gaps(page);
-        String[] intro = hero(top, priceBox);
+        Intro intro = intro(top, priceBox);
         List<Element> bands = bands(page, quote);
-        styles(page);
+        tidy(page);
         gaps(page);
         StringBuilder before = new StringBuilder(), after = new StringBuilder();
-        boolean passed = false, mist = intro[2] != null, mistPrices = mist;
+        boolean passed = false, mist = intro.rest() != null, mistPrices = mist;
         // Galeria realizacji wchodzi zaraz za sekcją „Efekt przed i po”, a gdy strona jej nie ma, to za cennikiem.
         boolean effect = page.text().contains(EFFECT);
         if (priceBox) mist = !mist;
@@ -87,7 +86,7 @@ public final class PageLook {
                 if (passed && gallery) mist = !mist;
             }
         }
-        return new Look(intro[0], intro[1], intro[2], before.toString(), after.toString(), mistPrices, mistGallery);
+        return new Look(intro.hero(), intro.lead(), intro.rest(), before.toString(), after.toString(), mistPrices, mistGallery);
     }
 
     /** Treść wpisu na blogu w jednej kolumnie. Tytuł wpisu jest jedynym H1, więc nagłówki H1 z treści schodzą o poziom niżej. */
@@ -99,13 +98,13 @@ public final class PageLook {
         for (Element heading : body.select("h1")) heading.tagName("h2");
         parts(body, quote);
         for (Element section : body.select("section")) {
-            if (dark(section)) callToAction(section.attr("class", "callout onDark").removeAttr("style"), quote);
+            if (dark(section)) callToAction(dress(section, "callout onDark"), quote);
             else if (!section.select("h2, h3, p, .cards, .points, .linkCards, .qa, .shot").isEmpty()) section.removeAttr("class").removeAttr("style");
         }
         // Ramka z edytora wokół wszystkich sekcji nic nie wnosi.
         for (Element frame : body.select("> div:has(> section)")) if (background(frame).isEmpty()) frame.unwrap();
         for (Element table : body.select("table")) table.wrap("<div class=\"tableBox\" tabindex=\"0\"></div>");
-        styles(body);
+        tidy(body);
         gaps(body);
         return body.html();
     }
@@ -127,41 +126,63 @@ public final class PageLook {
 
     /** Rozpoznane fragmenty dostają klasy. Sekcje zostają na swoim miejscu. */
     private static void parts(Element page, String quote) {
-        // Etykieta bez klasy z edytora: krótki tekst na kolorowym tle.
-        for (Element box : page.select("div[style]")) {
-            if (box.childrenSize() == 0 && !box.text().isBlank() && !background(box).isEmpty() && box.closest(".nclean-price-grid") == null
-                && (style(box, "display").equals("inline-block") || style(box, "position").equals("absolute"))) box.addClass("nclean-badge");
-        }
+        for (Element box : page.select("div[style]")) if (isLabel(box)) box.addClass("nclean-badge");
         Labels labels = new Labels(page);
-        for (Element mark : page.select("div, span")) if (mark.childrenSize() == 0 && mark.text().equals("✓")) mark.remove();
-        for (Element box : page.select("div")) for (TextNode text : box.textNodes()) if (text.text().strip().equals("✓")) text.remove();
-        for (Element empty : page.select("p, h1, h2, h3")) if (empty.childrenSize() == 0 && empty.text().replace('\u00a0', ' ').isBlank()) empty.remove();
-        prices(page, quote);
+        litter(page);
+        PageCards.prices(page, quote);
         shots(page, labels);
-        grids(page, labels);
-        links(page);
-        buttons(page);
+        PageCards.grids(page);
+        PageCards.links(page);
+        PageCards.buttons(page);
         for (Element label : page.select("div.nclean-badge")) label(label, labels);
-        for (Element box : page.select("div")) if (!box.hasClass("note") && background(box).equals("#e6f7ed") && !dark(box)) box.attr("class", "note").removeAttr("style");
-        for (Element list : page.select("div:has(> details)")) {
-            list.attr("class", "qa").removeAttr("style");
-            // Pytanie jest nagłówkiem, więc widać je w spisie strony, choć odpowiedź jest zwinięta.
-            for (Element question : list.select("> details > summary")) if (question.selectFirst("h2, h3, h4") == null) question.html("<h3>" + question.html() + "</h3>");
-        }
+        for (Element box : page.select("div:not(.note)")) if (background(box).equals("#e6f7ed")) dress(box, "note");
+        for (Element list : page.select("div:has(> details)")) questions(dress(list, "qa"));
         for (Element small : page.select("p.nclean-small-text")) small.attr("class", "small");
         for (Element line : page.select("p")) {
-            if (line.childrenSize() == 1 && line.child(0).attr("href").startsWith("tel:") && line.ownText().isBlank()) {
+            if (isPhone(line)) {
                 line.attr("class", "callLine");
-                line.child(0).attr("class", "callBig").removeAttr("style").prepend("<i class=\"i i-phone\"></i>");
-            } else if (line.childrenSize() > 0 && line.ownText().replaceAll("[•\\s\\u00a0]", "").isEmpty() && (line.ownText().contains("•") || line.parent().hasClass("card"))
-                    && line.children().stream().allMatch(child -> child.is("a[href^=/wroclaw/]"))) {
+                dress(line.child(0), "callBig").prepend("<i class=\"i i-phone\"></i>");
+            } else if (isDistricts(line)) {
                 line.attr("class", "chips");
                 line.children().removeAttr("style");
                 line.textNodes().forEach(Node::remove);
             }
         }
-        for (Element box : page.select("div")) if (dark(box)) callToAction(box.attr("class", "callout onDark").removeAttr("style"), quote);
-        for (Element link : page.select("a")) link.forEachNode(node -> { if (node instanceof TextNode text) text.text(text.text().replaceFirst("\\s*→\\s*$", "")); });
+        for (Element box : page.select("div")) if (dark(box)) callToAction(dress(box, "callout onDark"), quote);
+        for (Element link : page.select("a"))
+            link.forEachNode(node -> { if (node instanceof TextNode text) text.text(text.text().replaceFirst("\\s*→\\s*$", "")); });
+    }
+
+    /** Etykieta bez klasy z edytora: krótki tekst na kolorowym tle. */
+    private static boolean isLabel(Element box) {
+        return box.childrenSize() == 0 && !box.text().isBlank() && !background(box).isEmpty() && box.closest(".nclean-price-grid") == null
+            && (style(box, "display").equals("inline-block") || style(box, "position").equals("absolute"));
+    }
+
+    /** Sam numer telefonu w akapicie. */
+    private static boolean isPhone(Element line) {
+        return line.childrenSize() == 1 && line.child(0).attr("href").startsWith("tel:") && line.ownText().isBlank();
+    }
+
+    /** Nazwy osiedli jedna za drugą, rozdzielone kropkami albo same w karcie. */
+    private static boolean isDistricts(Element line) {
+        return line.childrenSize() > 0 && line.ownText().replaceAll("[•\\s\\u00a0]", "").isEmpty()
+            && (line.ownText().contains("•") || line.parent().hasClass("card"))
+            && line.children().stream().allMatch(child -> child.is("a[href^=/wroclaw/]"));
+    }
+
+    /** Znaczki „✓” rysuje arkusz stylów, a puste akapity z edytora robiły odstępy. */
+    private static void litter(Element page) {
+        for (Element mark : page.select("div, span")) if (mark.childrenSize() == 0 && mark.text().equals("✓")) mark.remove();
+        for (Element box : page.select("div")) for (TextNode text : box.textNodes()) if (text.text().strip().equals("✓")) text.remove();
+        for (Element line : page.select("p, h1, h2, h3"))
+            if (line.childrenSize() == 0 && line.text().replace('\u00a0', ' ').isBlank()) line.remove();
+    }
+
+    /** Pytanie jest nagłówkiem, więc widać je w spisie strony, choć odpowiedź jest zwinięta. */
+    private static void questions(Element list) {
+        for (Element question : list.select("> details > summary"))
+            if (question.selectFirst("h2, h3, h4") == null) question.html("<h3>" + question.html() + "</h3>");
     }
 
     /** Na stronach dzielnic cztery i więcej kart z samym opisem zwija się do listy. Nagłówki widać od razu, opis otwiera dotknięcie. */
@@ -175,22 +196,6 @@ public final class PageLook {
                 card.child(0).wrap("<summary></summary>");
             }
         }
-    }
-
-    // ---------- Rozpoznawanie po stylu ----------
-
-    private static String style(Element element, String property) {
-        Matcher found = Pattern.compile("(?:^|;)\\s*" + property + "\\s*:\\s*([^;!]+)").matcher(element.attr("style").toLowerCase(Locale.ROOT));
-        return found.find() ? found.group(1).strip() : "";
-    }
-
-    private static String background(Element element) {
-        return style(element, "background(?:-color)?").replace(" ", "");
-    }
-
-    private static boolean dark(Element element) {
-        String color = background(element);
-        return !element.hasClass("nclean-badge") && element.selectFirst("h2, h3") != null && (color.equals("#111") || color.equals("#1a7f3c"));
     }
 
     // ---------- Zdjęcia ----------
@@ -223,103 +228,7 @@ public final class PageLook {
         }
     }
 
-    // ---------- Cennik, karty i zalety ----------
-
-    private static void prices(Element page, String quote) {
-        for (Element grid : page.select(".nclean-price-grid")) {
-            for (Element card : grid.children()) {
-                var item = ServicePages.priceItem(card);
-                if (item == null) continue;
-                Element row = new Element("div").attr("class", "priceRow");
-                Element about = row.appendElement("div");
-                about.appendElement("h3").text(item.name());
-                if (!item.note().isEmpty()) about.appendElement("p").text(item.note());
-                about.appendElement("strong").attr("class", "priceAmount").text(item.amount());
-                // Dodanie otwiera okno wyceny z tą pozycją. Bez JavaScriptu prowadzi do formularza.
-                if (item.canPick()) row.appendElement("a").attr("class", "priceAdd").attr("href", quote).attr("data-wycena", "")
-                    .attr("data-pozycja", item.name()).attr("aria-label", "Dodaj do wyceny: " + item.name()).append("<i class=\"i i-plus\"></i>Dodaj");
-                card.replaceWith(row);
-            }
-            grid.attr("class", "priceRows").removeAttr("style");
-        }
-    }
-
-    private static void grids(Element page, Labels labels) {
-        for (Element grid : page.select("div[class^=nclean-grid], .nclean-service-grid, .nclean-facts, div[style*=grid]:not(:has(> details))")) {
-            boolean facts = grid.hasClass("nclean-facts"), cards = grid.children().stream().anyMatch(cell -> cell.is("div") && !style(cell, "border-left").isEmpty());
-            String kind = null;
-            for (Element cell : grid.children()) {
-                if (cell.is("figure")) {
-                    kind = "shots";
-                    // Dwa zdjęcia obok siebie, także na telefonie. Przy trzech pierwsze zajmuje tam całą szerokość.
-                    boolean three = grid.childrenSize() == 3;
-                    cell.select("img[sizes]").attr("sizes", three ? "(min-width: 48rem) 24rem, " + (cell.elementSiblingIndex() == 0 ? "92vw" : "46vw") : "(min-width: 48rem) 34rem, 46vw");
-                }
-                else if (cell.is("a") && !style(cell, "border-left").isEmpty()) kind = "linkCards";
-                else if (cards) kind = "cards";
-                else if (!background(cell).isEmpty()) kind = facts ? "facts" : "points";
-                else continue;
-                String single = Map.of("shots", "shot", "linkCards", "linkCard", "cards", "card", "facts", "fact", "points", "point").get(kind);
-                cell.attr("class", single).removeAttr("style");
-                // Tytuł i opis stoją jeden pod drugim, ale w tekście strony nadal dzieli je odstęp.
-                for (Element line : cell.select("> br")) line.replaceWith(new TextNode(" "));
-                Element name = cell.selectFirst("strong, h3");
-                if (single.equals("point") && name != null && name.childrenSize() == 0 && name.text().matches("\\d+\\. .*")) {
-                    // Numer rysuje arkusz stylów.
-                    cell.addClass("point--step");
-                    name.text(name.text().replaceFirst("^\\d+\\. ", ""));
-                }
-                if (single.equals("linkCard") && name == null) for (TextNode text : cell.textNodes()) if (!text.isBlank()) {
-                    text.replaceWith(new Element("strong").text(text.text().strip()));
-                    break;
-                }
-                if (single.equals("card")) {
-                    var links = cell.select("> a, > p > a[href*=#Kontakt]");
-                    if (!links.isEmpty()) {
-                        Element row = cell.appendElement("div").attr("class", "go");
-                        for (Element link : links) row.appendChild(link.removeAttr("style").attr("class", link.attr("href").contains("#Kontakt") ? "btn" : "more"));
-                    }
-                }
-            }
-            if (kind != null) grid.attr("class", kind).removeAttr("style");
-        }
-        // Cena w pierwszym ekranie od razu otwiera wycenę tej rzeczy, a nie przewija do opisu.
-        for (Element fact : page.select(".fact")) {
-            if (!fact.text().contains("zł")) continue;
-            Element described = fact.attr("href").startsWith("#") ? page.getElementById(fact.attr("href").substring(1)) : null;
-            Element quote = described == null ? page.selectFirst("a[href*=usluga]") : described.selectFirst("a[href*=usluga]");
-            if (quote != null) fact.tagName("a").attr("href", quote.attr("href")).attr("data-wycena", "");
-        }
-    }
-
-    /** Same linki jeden pod drugim, na przykład „Zobacz także”: lista z miejscem na palec. */
-    private static void links(Element page) {
-        for (Element section : page.select("section")) {
-            List<Element> rows = section.children().stream().filter(part -> !part.is("h2, h3, .nclean-badge")).toList();
-            List<Element> links = rows.stream().filter(part -> part.is("a[href^=/]")).toList();
-            if (links.size() < 2 || !section.ownText().isBlank() || rows.stream().anyMatch(part -> !part.is("a, br")) || links.size() != rows.stream().filter(part -> part.is("a")).count()) continue;
-            Element list = new Element("div").attr("class", "linkCards");
-            for (Element link : links) list.appendElement("a").attr("class", "linkCard").attr("href", link.attr("href")).appendElement("strong").text(link.text());
-            rows.forEach(Element::remove);
-            section.appendChild(list);
-        }
-    }
-
-    // ---------- Przyciski i etykiety ----------
-
-    private static void buttons(Element page) {
-        for (Element button : page.select("a")) {
-            if (button.hasClass("btn") || button.hasClass("linkCard") || button.hasClass("fact")) continue;
-            boolean call = button.attr("href").startsWith("tel:"), quote = button.attr("href").contains("#Kontakt");
-            if (!button.hasClass("nclean-button") && (style(button, "display").isEmpty() || background(button).isEmpty())) continue;
-            // Zielony przycisk zawsze oznacza wycenę, telefon jest obrysowany, a skok niżej na stronie to zwykły link.
-            button.attr("class", quote ? "btn" : button.attr("href").startsWith("#") ? "more" : "btn btn--line").removeAttr("style");
-            if (call) button.prepend("<i class=\"i i-phone\"></i>");
-            Element row = button.parent();
-            if (row.is("div") && style(row, "display").equals("flex")) row.attr("class", "go").removeAttr("style");
-        }
-        for (Element quote : page.select("a[href*=#Kontakt]")) quote.attr("data-wycena", "");
-    }
+    // ---------- Etykiety ----------
 
     private static void label(Element label, Labels labels) {
         String text = label.text().strip();
@@ -340,40 +249,59 @@ public final class PageLook {
 
     // ---------- Sekcje ----------
 
+    /** hero: pierwszy ekran, lead: akapit pod kafelkami, rest: dalszy ciąg wstępu. */
+    private record Intro(String hero, String lead, String rest) { }
+
     /** Pierwszy ekran: nagłówek, pierwszy akapit, ceny i przyciski. Reszta wstępu idzie niżej. */
-    private static String[] hero(Element top, boolean priceBox) {
+    private static Intro intro(Element top, boolean priceBox) {
         top.removeAttr("style");
-        Element first = new Element("div"), rest = new Element("div");
         Element heading = top.selectFirst("h1"), lead = top.selectFirst("> p:not(.proof, .caption, .small)");
-        Element facts = top.selectFirst(".facts"), go = top.selectFirst(".go"), proof = top.selectFirst(".proof"), caption = top.selectFirst(".caption");
+        Element facts = top.selectFirst(".facts"), go = top.selectFirst(".go"), proof = top.selectFirst(".proof");
+        Element caption = caption(top.selectFirst(".caption"), heading);
         // Strona usługi bez kwot w kafelkach, np. mycie auta, też ma swoje przyciski na pierwszym ekranie. Osiedla mają tam okno wyceny.
         boolean priced = facts != null && (facts.text().contains("zł") || !priceBox && go != null);
-        if (caption != null && heading != null) {
-            // Podpis nie powtarza tego, co już jest w nagłówku.
-            String said = heading.text().toLowerCase(Locale.ROOT);
-            String left = java.util.Arrays.stream(caption.text().split(", ")).filter(part -> !said.contains(part.toLowerCase(Locale.ROOT)))
-                .collect(java.util.stream.Collectors.joining(", "));
-            if (left.isEmpty()) caption = null;
-            else caption.text(left.substring(0, 1).toUpperCase(Locale.ROOT) + left.substring(1));
-        }
         if (lead != null) lead.addClass("lead");
-        for (Element part : new Element[] {heading, caption, priced ? lead : null, priced ? facts : null, priced ? go : null}) if (part != null) first.appendChild(part);
+        Element first = new Element("div"), rest = new Element("div");
+        move(first, heading, caption);
+        if (priced) move(first, lead, facts, go);
         top.select("> .caption").remove();
-        styles(top);
-        String leadBelow = !priced && lead != null ? lead.outerHtml() : null;
-        if (leadBelow != null) lead.remove();
+        tidy(top);
+        String leadBelow = null;
+        if (!priced && lead != null) {
+            leadBelow = lead.outerHtml();
+            lead.remove();
+        }
         if (proof != null) proof.remove();
         for (Node node : new ArrayList<>(top.childNodes())) rest.appendChild(node);
         top.remove();
-        // Krótkie zdania zostają pod przyciskami. Dłuższy akapit idzie do osobnej sekcji niżej.
+        if (priced) shortLines(rest, first);
+        move(first, proof);
+        tidy(first);
+        tidy(rest);
+        return new Intro(first.html(), leadBelow, rest.text().isBlank() ? null : rest.html());
+    }
+
+    private static void move(Element target, Element... parts) {
+        for (Element part : parts) if (part != null) target.appendChild(part);
+    }
+
+    /** Podpis nie powtarza tego, co już jest w nagłówku. Gdy nic nie wnosi, nie ma go wcale. */
+    private static Element caption(Element caption, Element heading) {
+        if (caption == null || heading == null) return caption;
+        String said = heading.text().toLowerCase(Locale.ROOT);
+        String left = Arrays.stream(caption.text().split(", ")).filter(part -> !said.contains(part.toLowerCase(Locale.ROOT)))
+            .collect(Collectors.joining(", "));
+        return left.isEmpty() ? null : caption.text(left.substring(0, 1).toUpperCase(Locale.ROOT) + left.substring(1));
+    }
+
+    /** Krótkie zdania zostają pod przyciskami. Dłuższy akapit idzie do osobnej sekcji niżej. */
+    private static void shortLines(Element rest, Element first) {
         int room = 200;
-        while (priced && !rest.children().isEmpty() && rest.child(0).is("p") && (room -= rest.child(0).text().length()) > 0) {
+        while (!rest.children().isEmpty() && rest.child(0).is("p")) {
+            room -= rest.child(0).text().length();
+            if (room <= 0) return;
             first.appendChild(rest.child(0).attr("class", "small"));
         }
-        if (proof != null) first.appendChild(proof);
-        styles(first);
-        styles(rest);
-        return new String[] {first.html(), leadBelow, rest.text().isBlank() ? null : rest.html()};
     }
 
     private static List<Element> bands(Element page, String quote) {
@@ -384,29 +312,35 @@ public final class PageLook {
             // Biała ramka w środku sekcji nic nie wnosi, jej zawartość należy do sekcji.
             for (Element frame : section.select("div:not([class]):not([id])"))
                 if (background(frame).equals("#ffffff") && style(frame, "border-left").isEmpty()) frame.unwrap();
-            if (!deep && previous != null && !previous.hasClass("band--deep") && section.selectFirst("h1, h2") == null) {
-                Element part = section.hasAttr("id") ? previous.appendElement("div").attr("id", section.id()) : previous;
-                for (Node node : new ArrayList<>(section.childNodes())) part.appendChild(node);
-                previous.removeClass("band--split");
-                continue;
-            }
-            if (!section.is("section")) section = section.wrap("<section></section>").parent();
-            section.attr("class", deep ? "band band--deep onDark" : "band").removeAttr("style");
-            if (deep) callToAction(section, quote);
-            if (section.children().stream().allMatch(part -> part.is("h2, p")) && section.select("> h2").size() == 1) section.addClass("band--split");
-            bands.add(section);
+            boolean continues = !deep && previous != null && !previous.hasClass("band--deep") && section.selectFirst("h1, h2") == null;
+            if (continues) join(previous, section);
+            else bands.add(band(section, deep, quote));
         }
-        // Nagłówek po lewej, akapity po prawej. Dopiero teraz wiadomo, które sekcje to sam tekst.
-        for (Element band : bands) {
-            if (!band.hasClass("band--split") || band.hasClass("band--deep")) {
-                band.removeClass("band--split");
-                continue;
-            }
-            Element head = new Element("div"), text = new Element("div");
-            for (Element part : new ArrayList<>(band.children())) (part.is("h2, .caption") ? head : text).appendChild(part);
-            band.empty().appendChild(head).appendChild(text);
-        }
+        // Dopiero teraz wiadomo, które sekcje to sam tekst.
+        for (Element band : bands) if (band.hasClass("band--split")) columns(band);
         return bands;
+    }
+
+    /** Sekcja bez nagłówka to dalszy ciąg poprzedniej. */
+    private static void join(Element previous, Element section) {
+        Element part = section.hasAttr("id") ? previous.appendElement("div").attr("id", section.id()) : previous;
+        for (Node node : new ArrayList<>(section.childNodes())) part.appendChild(node);
+        previous.removeClass("band--split");
+    }
+
+    private static Element band(Element section, boolean deep, String quote) {
+        Element band = section.is("section") ? section : section.wrap("<section></section>").parent();
+        dress(band, deep ? "band band--deep onDark" : "band");
+        if (deep) callToAction(band, quote);
+        else if (band.children().stream().allMatch(part -> part.is("h2, p")) && band.select("> h2").size() == 1) band.addClass("band--split");
+        return band;
+    }
+
+    /** Nagłówek po lewej, akapity po prawej. */
+    private static void columns(Element band) {
+        Element head = new Element("div"), text = new Element("div");
+        for (Element part : new ArrayList<>(band.children())) (part.is("h2, .caption") ? head : text).appendChild(part);
+        band.empty().appendChild(head).appendChild(text);
     }
 
     /** Wezwanie zawsze ma wycenę i telefon, każde raz. */
@@ -425,67 +359,5 @@ public final class PageLook {
         }
         if (section.selectFirst("a[data-wycena]") == null) row.prepend("<a class=\"btn\" href=\"" + quote + "\" data-wycena>Poproś o wycenę</a>");
         if (big != null) row.after(big);
-    }
-
-    /** Dwa linki obok siebie albo tytuł i opis bez odstępu byłyby jednym słowem dla czytnika ekranu i wyszukiwarki. */
-    private static void gaps(Element root) {
-        for (Element element : root.select("a + a, strong + span, strong + strong"))
-            if (element.previousSibling() == element.previousElementSibling()) element.before(new TextNode(" "));
-    }
-
-    /** Style wpisane w tekst znikają. Nierozpoznana ramka z własnym tłem zostaje taka, jak ją zapisano, razem z zawartością. */
-    private static void styles(Element root) {
-        Set<Element> kept = new HashSet<>();
-        for (Element element : root.select("[style]")) {
-            if (element.parents().stream().anyMatch(kept::contains)) continue;
-            String color = background(element);
-            if (!color.isEmpty() && !color.equals("#ffffff") && !color.equals("transparent")) {
-                kept.add(element);
-                continue;
-            }
-            String left = java.util.Arrays.stream(element.attr("style").split(";")).map(String::strip)
-                .filter(rule -> !rule.isEmpty() && !rule.contains("!important") && !rule.startsWith("line-height")).collect(java.util.stream.Collectors.joining("; "));
-            if (left.isEmpty()) element.removeAttr("style");
-            else element.attr("style", left);
-        }
-    }
-
-    // ---------- Wersaliki na zwykłe litery ----------
-
-    /** „REALIZACJA NCLEAN • KRZYKI” → „Realizacja NCLEAN, Krzyki”. Wielkość liter bierzemy z tekstu tej samej strony. */
-    static final class Labels {
-        private final Set<String> forms = new HashSet<>();
-
-        Labels(Element page) {
-            Element text = page.clone();
-            text.select(".nclean-badge").remove();
-            // Pierwsze słowo zdania ma wielką literę z innego powodu, więc go nie liczymy.
-            for (Element block : (Collection<Element>) text.select("p, li, span, strong, h1, h2, h3")) {
-                Matcher words = WORD.matcher(block.text().replaceAll("(?:^|[.!?:–—]\\s+|\\s-\\s)\\p{L}+", " "));
-                while (words.find()) forms.add(words.group());
-            }
-        }
-
-        String sentence(String label) {
-            StringBuilder all = new StringBuilder();
-            for (String part : LABEL_SPLIT.split(label.strip())) {
-                if (part.isBlank()) continue;
-                if (!all.isEmpty()) all.append(", ");
-                all.append(WORD.matcher(part).replaceAll(word -> Matcher.quoteReplacement(form(word.group()))));
-            }
-            return all.isEmpty() ? "" : all.substring(0, 1).toUpperCase(Locale.ROOT) + all.substring(1);
-        }
-
-        private String form(String word) {
-            if (!word.equals(word.toUpperCase(Locale.ROOT))) return word;
-            String lower = word.toLowerCase(Locale.ROOT), title = lower.substring(0, 1).toUpperCase(Locale.ROOT) + lower.substring(1);
-            if (word.equals("NCLEAN") || word.equals("FAQ") || word.equals("TIR")) return word;
-            if (forms.contains(lower)) return lower;
-            if (forms.contains(title) || lower.startsWith("wrocław")) return title;
-            // „BISKUPINA”, gdy w tekście jest „Biskupin” albo „Biskupinie”: ta sama nazwa w innym przypadku.
-            String stem = lower.substring(0, Math.max(Math.min(5, lower.length()), lower.length() - 3));
-            return lower.length() > 4 && forms.stream().anyMatch(known -> known.toLowerCase(Locale.ROOT).startsWith(stem))
-                && forms.stream().noneMatch(known -> known.startsWith(stem)) ? title : lower;
-        }
     }
 }

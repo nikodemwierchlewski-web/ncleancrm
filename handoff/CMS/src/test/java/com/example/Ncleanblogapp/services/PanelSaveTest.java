@@ -94,6 +94,7 @@ class PanelSaveTest {
     @Autowired NarcoDataRequestsHistoryService archive;
     @Autowired NarcoEmailClientsRepository mailingList;
     @org.springframework.test.context.bean.override.mockito.MockitoBean NcleanEmailService mail;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean PoloNarcoMailService newsletterMail;
     @Autowired NcleanHomeMostChoosedService sections;
     Account author;
 

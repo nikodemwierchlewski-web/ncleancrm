@@ -10,7 +10,6 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.example.Ncleanblogapp.models.FishWebEmail;
 import com.example.Ncleanblogapp.models.NcleanEmail;
 import com.example.Ncleanblogapp.services.EmailClientsService;
 import com.example.Ncleanblogapp.services.NcleanEmailService;
@@ -27,17 +26,11 @@ class OwnerMailTest {
         ReflectionTestUtils.setField(service,"emailClientsService",mock(EmailClientsService.class));
         return service;
     }
-    FishWebEmail from(String ip){
-        var warning=new FishWebEmail();
-        warning.setIp(ip);
-        warning.setAccessNumbers(10);
-        return warning;
-    }
 
     @Test void ownerGetsOneWarningPerAddress(){
         var service=service("wlasciciel@example.invalid");
-        for(int i=0;i<5;i++) service.sendWarningMessage(from("198.51.100.7"));
-        service.sendWarningMessage(from("198.51.100.8"));
+        for(int i=0;i<5;i++) service.sendWarningMessage("198.51.100.7",10);
+        service.sendWarningMessage("198.51.100.8",10);
         var sent=ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(sender,times(2)).send(sent.capture());
         assertArrayEquals(new String[]{"wlasciciel@example.invalid"},sent.getValue().getTo());
@@ -98,7 +91,7 @@ class OwnerMailTest {
     }
 
     @Test void missingAddressSendsNothing(){
-        service("").sendWarningMessage(from("198.51.100.7"));
+        service("").sendWarningMessage("198.51.100.7",10);
         verify(sender,never()).send(any(SimpleMailMessage.class));
     }
 }

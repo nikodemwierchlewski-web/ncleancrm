@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 import com.example.Ncleanblogapp.models.Enums.NarcoRemovingStatus;
 
-import jakarta.annotation.Generated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

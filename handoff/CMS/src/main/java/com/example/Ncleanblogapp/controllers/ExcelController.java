@@ -1,61 +1,43 @@
 package com.example.Ncleanblogapp.controllers;
 
-import jakarta.servlet.http.HttpServletResponse;
-
-import org.springframework.web.bind.annotation.GetMapping;
-
-
 import java.io.IOException;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 
-import com.example.Ncleanblogapp.excel.ExcelGenerator;
-import com.example.Ncleanblogapp.excel.NarcoExcelGenerator;
-import com.example.Ncleanblogapp.models.EmailClients;
+import com.example.Ncleanblogapp.excel.ExcelSheet;
 import com.example.Ncleanblogapp.services.EmailClientsService;
 import com.example.Ncleanblogapp.services.EmailNarcoClientsService;
 
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 
+/** Pobieranie list z panelu jako plik Excela. */
 @Controller
+@RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
 public class ExcelController {
-    @Autowired
-    private EmailClientsService emailClientsService;
-    @Autowired
-    private EmailNarcoClientsService emailNarcoClientsService;
+    private static final DateTimeFormatter NOW = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH:mm:ss");
 
-        @GetMapping("/export-to-excel")
-        @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-        public void exportIntoExcelFile(HttpServletResponse response) throws IOException {
-        response.setContentType("application/octet-stream");
-        DateFormat dateFormatter = new SimpleDateFormat("yyyy-MM-dd_HH:mm:ss");
-        String currentDateTime = dateFormatter.format(new Date());
+    private final EmailClientsService clients;
+    private final EmailNarcoClientsService subscribers;
 
-        String headerKey = "Content-Disposition";
-        String headerValue = "attachment; filename=klienci" + currentDateTime+".xlsx";
-        response.setHeader(headerKey, headerValue);
-        List <EmailClients> listOfEmailClients = emailClientsService.getAll();
-        ExcelGenerator generator = new ExcelGenerator(listOfEmailClients);
-        generator.generateExcelFile(response);
+    @GetMapping("/export-to-excel")
+    public void clients(HttpServletResponse response) throws IOException {
+        download(response, "klienci", ExcelSheet.clients(clients.getAll()));
     }
 
     @GetMapping("/export-to-excel-polo")
-    @PreAuthorize("hasAnyRole('ADMIN','CRM_SITE')")
-    public void exportIntoExcelFilePolo(HttpServletResponse response) throws IOException {
-        response.setContentType("application/octet-stream");
-        DateFormat dateFormatter = new SimpleDateFormat("yyyy-MM-dd_HH:mm:ss");
-        String currentDateTime = dateFormatter.format(new Date());
-
-        String headerKey = "Content-Disposition";
-        String headerValue = "attachment; filename=zainteresowani" + currentDateTime+".xlsx";
-        response.setHeader(headerKey, headerValue);
-        NarcoExcelGenerator generator = new NarcoExcelGenerator(emailNarcoClientsService.subscribers());
-        generator.generateExcelFile(response);
+    public void subscribers(HttpServletResponse response) throws IOException {
+        download(response, "zainteresowani", ExcelSheet.subscribers(subscribers.subscribers()));
     }
-    
+
+    private static void download(HttpServletResponse response, String name, ExcelSheet sheet) throws IOException {
+        response.setContentType("application/octet-stream");
+        response.setHeader("Content-Disposition", "attachment; filename=" + name + LocalDateTime.now().format(NOW) + ".xlsx");
+        sheet.write(response);
+    }
 }

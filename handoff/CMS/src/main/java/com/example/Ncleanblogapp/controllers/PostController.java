@@ -1,12 +1,13 @@
 package com.example.Ncleanblogapp.controllers;
 
 import java.security.Principal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.Ncleanblogapp.errors.UnauthorizedException;
@@ -28,80 +30,62 @@ import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.services.AccountService;
 import com.example.Ncleanblogapp.services.FileService;
 import com.example.Ncleanblogapp.services.FormRejected;
-import com.example.Ncleanblogapp.services.PostService;
+import com.example.Ncleanblogapp.services.NcleanAdditionalPagesService;
 import com.example.Ncleanblogapp.services.PageLook;
+import com.example.Ncleanblogapp.services.PostService;
 import com.example.Ncleanblogapp.services.ServicePages;
 import com.example.Ncleanblogapp.services.SitePhotos;
+import com.example.Ncleanblogapp.services.ThumbnailService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
-// Controller for showing declared post by the user in the web browser!
+/** Wpisy: strona wpisu na blogu i formularz w panelu. */
 @Controller
+@RequiredArgsConstructor
 public class PostController {
+    private final PostService postService;
+    private final AccountService accountService;
+    private final FileService fileService;
+    private final ThumbnailService thumbnails;
+    private final NcleanAdditionalPagesService pages;
 
-    @Autowired
-    private PostService postService;
-
-    @Autowired
-    private AccountService accountService;
-
-    @Autowired
-    private FileService fileService;
-
-    @Autowired
-    private com.example.Ncleanblogapp.services.ThumbnailService thumbnails;
-
-    @Autowired
-    private com.example.Ncleanblogapp.services.NcleanAdditionalPagesService pages;
- // Show the template post for individual one post!
     @GetMapping("/blog/{htmlUrl}")
-    public String getPostByHtmlUrl(@PathVariable String htmlUrl, Model model, HttpServletRequest request) {
-        Optional<Post> optionalPost = postService.getByHtmlUrl(htmlUrl);     
-        Principal principal = request.getUserPrincipal();
-        if (optionalPost.isPresent()) {
-            Post post = optionalPost.get();
-            model.addAttribute("post", post);
-            model.addAttribute("structuredData", ServicePages.post(post));
-            var topic = ServicePages.related(post);
-            var service = pages.published(topic);
-            // Cennik aut nie dotyczy kabin ciężarówek.
-            var servicePage = service == null || htmlUrl.contains("ciężarow") ? null : pages.getAdditionalPageByDocumentUrl(service.slug());
-            model.addAttribute("service", service);
-            model.addAttribute("prices", servicePage == null ? List.of() : ServicePages.prices(pages.body(servicePage)));
+    public String getPostByHtmlUrl(@PathVariable String htmlUrl, Model model, Principal user) {
+        Post post = found(postService.getByHtmlUrl(htmlUrl));
+        var topic = ServicePages.related(post);
+        var service = pages.published(topic);
+        // Cennik aut nie dotyczy kabin ciężarówek.
+        var servicePage = service == null || htmlUrl.contains("ciężarow") ? null : pages.getAdditionalPageByDocumentUrl(service.slug());
+        model.addAttribute("structuredData", ServicePages.post(post)).addAttribute("service", service)
+            .addAttribute("prices", servicePage == null ? List.of() : ServicePages.prices(pages.body(servicePage)))
             // Najpierw wpisy o tej samej usłudze, potem najnowsze.
-            model.addAttribute("morePosts", postService.getAll().stream().filter(other -> !other.getId().equals(post.getId()))
-                .sorted(java.util.Comparator.comparing((Post other) -> ServicePages.related(other) != topic)
-                    .thenComparing(Post::getId, java.util.Comparator.reverseOrder())).limit(3).toList());
-            model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", PageLook.article(thumbnails.sized(post.getBody()), service == null ? null : service.key()))
-                .addAttribute("coverSize", thumbnails.size(post.getImageFilePath())).addAttribute("coverSizes", SitePhotos.sizes(post.getImageFilePath()))
-                .addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
-            model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
-            return "blog-post";
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
+            .addAttribute("morePosts", postService.getAll().stream().filter(other -> !other.getId().equals(post.getId()))
+                .sorted(Comparator.comparing((Post other) -> ServicePages.related(other) != topic)
+                    .thenComparing(Post::getId, Comparator.reverseOrder())).limit(3).toList());
+        return show(post, service == null ? null : service.key(), model, user);
     }
 
-   // Show the template post for individual one post!
+    /** Podgląd wpisu z panelu. */
     @GetMapping("/posts/{id}")
     @PreAuthorize("isAuthenticated()")
-    public String getPost(@PathVariable Long id, Model model, HttpServletRequest request) {
-        Optional<Post> optionalPost = postService.getById(id);
-        Principal principal = request.getUserPrincipal();
-        if (optionalPost.isPresent()) {
-            Post post = optionalPost.get();
-            model.addAttribute("post", post);
-            model.addAttribute("loggedUser", principal);
-            model.addAttribute("postBody", PageLook.article(thumbnails.sized(post.getBody()), null))
-                .addAttribute("coverSize", thumbnails.size(post.getImageFilePath())).addAttribute("coverSizes", SitePhotos.sizes(post.getImageFilePath()))
-                .addAttribute("postDate", new PostDto(post).getFormattedCreatedAt());
-            model.addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
-            return "blog-post";
-        } else {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
-        }
+    public String getPost(@PathVariable Long id, Model model, Principal user) {
+        return show(found(postService.getById(id)), null, model, user);
+    }
+
+    private String show(Post post, String service, Model model, Principal user) {
+        model.addAttribute("post", post).addAttribute("loggedUser", user)
+            .addAttribute("postBody", PageLook.article(thumbnails.sized(post.getBody()), service))
+            .addAttribute("coverSize", thumbnails.size(post.getImageFilePath()))
+            .addAttribute("coverSizes", SitePhotos.sizes(post.getImageFilePath()))
+            .addAttribute("postDate", new PostDto(post).getFormattedCreatedAt())
+            .addAttribute("gallery", post.getImages() == null ? List.of() : post.getImages().stream().filter(fileService::has).toList());
+        return "blog-post";
+    }
+
+    private static Post found(Optional<Post> post) {
+        return post.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     // Numer, adres, autor i data wpisu nigdy nie pochodzą z formularza.

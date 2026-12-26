@@ -169,7 +169,6 @@ public class WebSecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedHeaders(List.of("*")); 
         configuration.setAllowedOrigins(Arrays.asList("https://nclean.pl/","https://polonarko.com/"));
-        // configuration.setAllowedOrigins(Arrays.asList("http://nclean.localhost/","http://polonarko.localhost/","http://blog.nclean.localhost/","http:/localhost:9000/","http://localhost:5173/"));
         configuration.setAllowedMethods(Arrays.asList("POST","GET","OPTIONS","PUT","DELETE"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

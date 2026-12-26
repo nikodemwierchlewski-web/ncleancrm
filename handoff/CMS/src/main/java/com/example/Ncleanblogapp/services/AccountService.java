@@ -1,35 +1,24 @@
 package com.example.Ncleanblogapp.services;
 
-
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.Ncleanblogapp.models.Account;
 import com.example.Ncleanblogapp.repositories.AccountRepository;
 
-
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class AccountService {
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private AccountRepository accountRepository;
-
+    private final PasswordEncoder passwordEncoder;
+    private final AccountRepository accountRepository;
 
     public Account save(Account account) {
-        // if(accountRepository.findAll().size() == 0){
-             account.setPassword(passwordEncoder.encode(account.getPassword()));
-         return accountRepository.save(account);
-        // } else {
-            // return null;
-        // }
-       
+        account.setPassword(passwordEncoder.encode(account.getPassword()));
+        return accountRepository.save(account);
     }
 
     public Account updateProfile(Account account) {
@@ -43,9 +32,8 @@ public class AccountService {
     public Optional<Account> getById(Long id) {
         return accountRepository.findById(id);
     }
+
     public Optional<Account> findByFirstName(String firstName) {
         return accountRepository.findFirstByFirstNameOrderById(firstName);
     }
-
 }
-

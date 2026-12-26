@@ -4,13 +4,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.example.Ncleanblogapp.excel.ExcelGenerator;
-import com.example.Ncleanblogapp.excel.NarcoExcelGenerator;
+import com.example.Ncleanblogapp.excel.ExcelSheet;
 import com.example.Ncleanblogapp.models.EmailClients;
 import com.example.Ncleanblogapp.models.NewsletterBody;
 import com.example.Ncleanblogapp.models.Subscriber;
 import com.example.Ncleanblogapp.services.EmailNarcoClientsService;
 import com.example.Ncleanblogapp.services.MultiMailingService;
+import com.example.Ncleanblogapp.services.NewsletterBodyService;
+import com.example.Ncleanblogapp.services.PoloNarcoMailService;
 import jakarta.mail.Address;
 import jakarta.mail.Message;
 import jakarta.mail.SendFailedException;
@@ -18,6 +19,7 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.*;
@@ -25,13 +27,12 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /** Newsletter bez prawdziwej poczty: kto dostaje wiadomość i co wiadomo, gdy poczta odmówi. */
 class NewsletterTest {
     JavaMailSender sender = mock(JavaMailSender.class);
     EmailNarcoClientsService list = mock(EmailNarcoClientsService.class);
-    MultiMailingService mailing = new MultiMailingService();
+    MultiMailingService mailing = new MultiMailingService(sender, list);
 
     static Subscriber person(String name, String email, String telephone, boolean approved) {
         return new Subscriber(1L, name, email, telephone, approved, null);
@@ -45,8 +46,6 @@ class NewsletterTest {
     }
 
     @BeforeEach void setUp() {
-        ReflectionTestUtils.setField(mailing, "javaMailSender", sender);
-        ReflectionTestUtils.setField(mailing, "emailNarcoClientsService", list);
         when(sender.createMimeMessage()).thenAnswer(call -> new MimeMessage((jakarta.mail.Session) null));
     }
 
@@ -95,7 +94,7 @@ class NewsletterTest {
     @Test void excelKeepsPeopleWithoutPhoneAndShowsConsent() throws Exception {
         var since = java.time.LocalDateTime.of(2026, 5, 4, 3, 2);
         var response = new org.springframework.mock.web.MockHttpServletResponse();
-        new NarcoExcelGenerator(List.of(new Subscriber(7L, "Żaneta", "z@example.invalid", null, true, since), new Subscriber(8L, null, "b@example.invalid", "600000001", false, since))).generateExcelFile(response);
+        ExcelSheet.subscribers(List.of(new Subscriber(7L, "Żaneta", "z@example.invalid", null, true, since), new Subscriber(8L, null, "b@example.invalid", "600000001", false, since))).write(response);
         try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(response.getContentAsByteArray()))) {
             var rows = book.getSheetAt(0);
             var format = new org.apache.poi.ss.usermodel.DataFormatter();
@@ -103,8 +102,33 @@ class NewsletterTest {
             assertEquals(List.of(List.of("ID", "Imię", "Numer Telefonu", "Adres Email", "Data zgody"), List.of("7", "Żaneta", "", "z@example.invalid", "04.05.2026"), List.of("8", "", "600000001", "b@example.invalid", "brak")), text);
         }
         var contacts = new org.springframework.mock.web.MockHttpServletResponse();
-        new ExcelGenerator(List.of(new EmailClients(1L, "Ala", "a@example.invalid", null))).generateExcelFile(contacts);
+        ExcelSheet.clients(List.of(new EmailClients(1L, "Ala", "a@example.invalid", null))).write(contacts);
         assertTrue(contacts.getContentAsByteArray().length > 0);
+    }
+
+    @Test void everyMessageGoesToTheRightPersonAndSaysHowToLeave() throws Exception {
+        var welcome = mock(NewsletterBodyService.class);
+        when(welcome.current()).thenReturn(Optional.of(message()));
+        var mail = new PoloNarcoMailService(sender, welcome);
+        mail.sendWelcome("ala@example.invalid");
+        mail.sendDeleteCode("ala@example.invalid", "123456");
+        mail.sendDeleted("ala@example.invalid");
+        mail.sendChangeCode("ala@example.invalid", "654321");
+        mail.sendChanged("ala@example.invalid");
+        var sent = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(sender, times(5)).send(sent.capture());
+        for (var one : sent.getAllValues()) {
+            assertArrayEquals(new Address[]{new InternetAddress("ala@example.invalid")}, one.getAllRecipients());
+            assertTrue(text(one.getContent()).contains("https://polonarko.com/marketingowe-cofanie/"), one.getSubject());
+        }
+        assertTrue(text(sent.getAllValues().get(1).getContent()).contains("<b>123456</b>"));
+        assertTrue(text(sent.getAllValues().get(3).getContent()).contains("<b>654321</b>"));
+        mail.sendDeletedToAdmin("ala@example.invalid");
+        verify(sender, times(6)).send(sent.capture());
+        assertArrayEquals(new Address[]{new InternetAddress("komityw@polonarko.com")}, sent.getValue().getAllRecipients());
+        when(welcome.current()).thenReturn(Optional.empty());
+        mail.sendWelcome("ala@example.invalid");
+        verify(sender, times(6)).send(any(MimeMessage.class));
     }
 
     @Test void searchIgnoresPolishLettersAndPhoneSpacing() {

@@ -1,13 +1,10 @@
 package com.example.Ncleanblogapp.controllers;
-import java.util.HashMap;
+
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,147 +16,78 @@ import com.example.Ncleanblogapp.models.PoloNarcoDataChangeRequest;
 import com.example.Ncleanblogapp.models.PoloNarcoDataDelete;
 import com.example.Ncleanblogapp.models.PoloNarcoDataDeleteConfirm;
 import com.example.Ncleanblogapp.models.PoloNarcoMail;
-import com.example.Ncleanblogapp.services.*;
-import jakarta.mail.MessagingException;
-import jakarta.validation.ConstraintViolationException;
+import com.example.Ncleanblogapp.services.ContactIntake;
+import com.example.Ncleanblogapp.services.NarcoEmailRemoveRequestService;
+import com.example.Ncleanblogapp.services.NarcoHelperDataService;
+import com.example.Ncleanblogapp.services.NarcoModifyRequestService;
+
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
-
-// @Validated
+/** Adresy dla strony polonarko.com i dawny adres formularza NCLEAN. Błędy zamienia na odpowiedzi RestGlobalExceptionHandler. */
 @RestController
-@RequestMapping("mail")
+@RequestMapping("mail/api")
 @CrossOrigin
+@RequiredArgsConstructor
 public class NcleanEmailController {
+    private static final String WRONG_DATA = "Niepoprawne dane wejściowe", CHECK_MAIL = "Obserwuj swoją skrzynkę!";
 
-    @Autowired
-    private NarcoHelperDataService narcoHelperDataService;
+    private final NarcoHelperDataService newsletter;
+    private final NarcoModifyRequestService changes;
+    private final NarcoEmailRemoveRequestService removals;
+    private final ContactIntake intake;
 
-    @Autowired
-	private NarcoModifyRequestService narcoModifyRequestService;
-
-    @Autowired
-    NarcoEmailRemoveRequestService narcoEmailRemoveRequestService;
-
-    @Autowired
-    private com.example.Ncleanblogapp.services.ContactIntake intake;
-
-    // NcleanEmailController(services.NarcoEmailRemoveRequestService narcoEmailRemoveRequestService) {
-    //     this.narcoEmailRemoveRequestService = narcoEmailRemoveRequestService;
-    // }
-
-    @PostMapping("/api/nclean-send-email")
-    public ResponseEntity<String> sendEmail(@Valid @RequestBody NcleanEmail emailStructure, BindingResult bindingResult) {
-        if(bindingResult.hasErrors()){
-            return ResponseEntity.badRequest().body("Błąd walidacji!");
-        }
+    @PostMapping("/nclean-send-email")
+    public ResponseEntity<String> sendEmail(@Valid @RequestBody NcleanEmail form, BindingResult errors) {
+        if (errors.hasErrors()) return ResponseEntity.badRequest().body("Błąd walidacji!");
         try {
-            intake.receive(emailStructure);
+            intake.receive(form);
             return ResponseEntity.ok("Przyjęto zgłoszenie.");
         } catch (RuntimeException failure) {
             return ResponseEntity.status(503).body("Nie udało się przyjąć zgłoszenia. Spróbuj ponownie.");
         }
     }
 
-    @PostMapping("/api/polo-send-email")
-    public ResponseEntity<Map<String, String>> sendNarcoEmail(@RequestBody @Valid PoloNarcoMail narcoEmailClients, BindingResult bindingResult) throws MessagingException {
-        if(bindingResult.hasErrors()){
-            Map<String,String> errorResponse = new HashMap<>();
-            errorResponse.put("message",String.valueOf(bindingResult.getFieldError().getDefaultMessage()));
-            return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON).body(errorResponse);
-        }
-
-        narcoHelperDataService.saveNarcoEmailClient(narcoEmailClients);
-        // mailService.sendPoloNarcoMail(narcoEmailClients);
-        // String stringOk = "Succesfully sent the email!!!";
-        Map<String,String> successResponse = new HashMap<>();
-        successResponse.put("message", "Wiadomość z kodem rabatowym została wysłana na twoją skrzynkę e-mail!");
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(successResponse);
+    @PostMapping("/polo-send-email")
+    public ResponseEntity<Map<String, String>> join(@Valid @RequestBody PoloNarcoMail form, BindingResult errors) {
+        if (errors.hasErrors()) return refused(errors.getFieldError().getDefaultMessage());
+        newsletter.saveNarcoEmailClient(form);
+        return done("Wiadomość z kodem rabatowym została wysłana na twoją skrzynkę e-mail!");
     }
 
-    // Składanie requestu do usuwania danych
-    @PostMapping("/api/polo-user-data-delete")
-    public ResponseEntity<Map<String, String>>deleteUserData(@RequestBody @Valid PoloNarcoDataDelete poloNarcoDataDelete, BindingResult bindingResult) {
-
-        // narcoEmailRemoveRequestService.processDeleteRequest(poloNarcoDataDelete.getEmail());
-        // return ResponseEntity.ok().body("Usunięto dane");
-            if (bindingResult.hasErrors()) {
-        Map<String, String> errorResponse = new HashMap<>();
-        errorResponse.put("message", "Niepoprawne dane wejściowe");
-        return ResponseEntity.badRequest()
-                             .contentType(MediaType.APPLICATION_JSON)
-                             .body(errorResponse);
+    @PostMapping("/polo-user-data-delete")
+    public ResponseEntity<Map<String, String>> askToLeave(@Valid @RequestBody PoloNarcoDataDelete form, BindingResult errors) {
+        if (errors.hasErrors()) return refused(WRONG_DATA);
+        removals.processDeleteRequest(form.getEmail());
+        return done(CHECK_MAIL);
     }
 
-    narcoEmailRemoveRequestService.processDeleteRequest(poloNarcoDataDelete.getEmail());
-
-    Map<String, String> successResponse = new HashMap<>();
-    successResponse.put("message", "Obserwuj swoją skrzynkę!");
-    return ResponseEntity.ok()
-                         .contentType(MediaType.APPLICATION_JSON)
-                         .body(successResponse);
-
+    @PostMapping("/polo-user-data-delete-confirmation")
+    public ResponseEntity<Map<String, String>> leave(@Valid @RequestBody PoloNarcoDataDeleteConfirm form, BindingResult errors) {
+        if (errors.hasErrors()) return refused(WRONG_DATA);
+        newsletter.confirmDeleteRequest(form.getAuthCode());
+        return done("Operacja zostala potwierdzona pomyslnie. Dane zostaly usuniete!");
     }
-    // Potwierdzenie operacji usuwania danych
-    @PostMapping("/api/polo-user-data-delete-confirmation")
-    public ResponseEntity<Map<String, String>> confirmDeleteUserData(@RequestBody @Valid PoloNarcoDataDeleteConfirm poloNarcoDataDeleteConfirm, BindingResult bindingResult){
-	
-        if (bindingResult.hasErrors()) {
-            Map<String, String> errorResponse = new HashMap<>();
-            errorResponse.put("message", "Niepoprawne dane wejściowe");
-            return ResponseEntity.badRequest()
-                                 .contentType(MediaType.APPLICATION_JSON)
-                                 .body(errorResponse);
-        }
-	narcoHelperDataService.confirmDeleteRequest(poloNarcoDataDeleteConfirm.getAuthCode());
-    Map<String, String> successResponse = new HashMap<>();
-    successResponse.put("message", "Operacja zostala potwierdzona pomyslnie. Dane zostaly usuniete!");
-    return ResponseEntity.ok()
-    .contentType(MediaType.APPLICATION_JSON)
-    .body(successResponse);
-}
 
-
-// do przyjecia requesta o zmianie danych
-@PostMapping("/api/polo-user-data-change-request")
-public ResponseEntity<Map<String, String>> getUserChangeDataRequest(@RequestBody @Valid PoloNarcoDataChangeRequest poloNarcoDataChangeRequest, BindingResult bindingResult){
-    if (bindingResult.hasErrors()) {
-        Map<String, String> errorResponse = new HashMap<>();
-        errorResponse.put("message", "Niepoprawne dane wejściowe");
-        return ResponseEntity.badRequest()
-                             .contentType(MediaType.APPLICATION_JSON)
-                             .body(errorResponse);
+    @PostMapping("/polo-user-data-change-request")
+    public ResponseEntity<Map<String, String>> askToChange(@Valid @RequestBody PoloNarcoDataChangeRequest form, BindingResult errors) {
+        if (errors.hasErrors()) return refused(WRONG_DATA);
+        changes.processUserChangeData(form.getEmail());
+        return done(CHECK_MAIL);
     }
-	
-	// Handler dla procesu zmiany danych
-	narcoModifyRequestService.processUserChangeData(poloNarcoDataChangeRequest.getEmail());
-    Map<String, String> successResponse = new HashMap<>();
-    successResponse.put("message", "Obserwuj swoją skrzynkę!");
-    return ResponseEntity.ok()
-    .contentType(MediaType.APPLICATION_JSON)
-    .body(successResponse);
-}
 
-// Do zmiany danych i autoryzacji
-@PostMapping("/api/polo-user-data-change-auth")
-public ResponseEntity<Map<String, String>>  authorizeAndModifyUserData(@RequestBody @Valid PoloNarcoDataChangeAuth poloNarcoDataChangeAuth, BindingResult bindingResult){
-    if (bindingResult.hasErrors()) {
-        Map<String, String> errorResponse = new HashMap<>();
-        errorResponse.put("message", "Niepoprawne dane wejściowe");
-        return ResponseEntity.badRequest()
-                             .contentType(MediaType.APPLICATION_JSON)
-                             .body(errorResponse);
+    @PostMapping("/polo-user-data-change-auth")
+    public ResponseEntity<Map<String, String>> change(@Valid @RequestBody PoloNarcoDataChangeAuth form, BindingResult errors) {
+        if (errors.hasErrors()) return refused(WRONG_DATA);
+        newsletter.authorizeAndModifyUserData(form);
+        return done("Dane zostaly zmienione!");
     }
-	
-	narcoHelperDataService.authorizeAndModifyUserData(poloNarcoDataChangeAuth);
-    Map<String, String> successResponse = new HashMap<>();
-    successResponse.put("message", "Dane zostaly zmienione!");
-    return ResponseEntity.ok()
-    .contentType(MediaType.APPLICATION_JSON)
-    .body(successResponse);
-}
 
+    private static ResponseEntity<Map<String, String>> done(String message) {
+        return ResponseEntity.ok(Map.of("message", message));
+    }
 
-    
-    
-    
+    private static ResponseEntity<Map<String, String>> refused(String message) {
+        return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
 }

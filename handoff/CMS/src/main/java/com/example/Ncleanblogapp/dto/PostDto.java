@@ -7,18 +7,14 @@ import org.jsoup.Jsoup;
 import com.example.Ncleanblogapp.models.Post;
 import com.example.Ncleanblogapp.services.SitePhotos;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import lombok.*;
 
-@Entity
 @Getter
 @Setter
 @NoArgsConstructor
 @ToString
 @AllArgsConstructor
 public class PostDto {
-    @Id
     private Long id;
     private String title;
     private String body;
@@ -27,16 +23,12 @@ public class PostDto {
     private String imageFilePath;
     private String htmlUrl;
     private List<String> images;
-    @jakarta.persistence.Transient
     private String imageAlt;
-    @jakarta.persistence.Transient
     private String summary;
     
     public PostDto(Post post) {
         this.id = post.getId();
         this.title = post.getTitle();
-        // this.body = post.getBody().substring(0, 200);
-        // this.body = Jsoup.parse(post.getBody()).text().substring(0,200);
         String plainText = Jsoup.parse(post.getBody()).text();
         this.body = plainText.length() > 200 ? plainText.substring(0, 200) : plainText;
         this.htmlUrl = post.getHtmlUrl();

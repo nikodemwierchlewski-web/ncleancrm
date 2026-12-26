@@ -3,16 +3,17 @@ package com.example.Ncleanblogapp.services;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.Ncleanblogapp.models.NarcoDataReqeustModify;
-import com.example.Ncleanblogapp.models.NarcoDataRequestHistoryTransfer;
 import com.example.Ncleanblogapp.models.NarcoDataRequestsHistory;
+import com.example.Ncleanblogapp.models.NarcoDataRequestsHistory.NarcoDataRequestsHistoryBuilder;
+import com.example.Ncleanblogapp.models.NarcoEmailClients;
 import com.example.Ncleanblogapp.models.NarcoEmailRemoveRequest;
 import com.example.Ncleanblogapp.models.Enums.NarcoModifyRequestStatus;
 import com.example.Ncleanblogapp.models.Enums.NarcoRemovingStatus;
@@ -20,71 +21,41 @@ import com.example.Ncleanblogapp.repositories.NarcoDataRequestModifyRepository;
 import com.example.Ncleanblogapp.repositories.NarcoDataRequestsHistoryRepository;
 import com.example.Ncleanblogapp.repositories.NarcoEmailRemoveRequestRepository;
 
+import lombok.RequiredArgsConstructor;
+
+/** W nocy zakończone i zablokowane prośby z newslettera przechodzą do historii. Po zablokowaniu na dobę można prosić od nowa. */
 @Service
+@RequiredArgsConstructor
 public class NarcoDataRequestsHistoryService {
-	@Autowired
-	private NarcoEmailRemoveRequestRepository narcoEmailRemoveRequestRepository;
-	
-	@Autowired
-	private NarcoDataRequestModifyRepository narcoDataRequestModifyRepository;
+    private static final int LIMIT = 3;
 
-	@Autowired
-	private NarcoDataRequestsHistoryRepository narcoDataRequestsHistoryRepository;
-	
-	// Funkcja ktora bedzie przegladac rekordy i je dodawac
-	@Async
-	@org.springframework.transaction.annotation.Transactional
-	@Scheduled(cron = "0 0 1 * * *" ,zone = "Europe/Warsaw") // => Codziennie o 1:00
-	public void refreshAndArchiveRequestsTables(){
-		List<NarcoEmailRemoveRequest> deleteRequests = new ArrayList<>();
-		deleteRequests.addAll(narcoEmailRemoveRequestRepository.findRequestsByStatus(NarcoRemovingStatus.COMPLETEDDEL));
-		deleteRequests.addAll(narcoEmailRemoveRequestRepository.findRequestsByNumberOfRequestsAndStatusAndExpiredDateBefore(3,NarcoRemovingStatus.BLOCKEDDEL,LocalDateTime.now().minusHours(24)));
-		List<NarcoDataReqeustModify> modifyRequests = new ArrayList<>();
-		modifyRequests.addAll(narcoDataRequestModifyRepository.findRequestsByStatus(NarcoModifyRequestStatus.COMPLETEDMOD));
-		modifyRequests.addAll(narcoDataRequestModifyRepository.findRequestsByNumberOfRequestsAndStatusAndExpiredDateBefore(3, NarcoModifyRequestStatus.BLOCKEDMOD,LocalDateTime.now().minusHours(24)));
+    private final NarcoEmailRemoveRequestRepository removals;
+    private final NarcoDataRequestModifyRepository changes;
+    private final NarcoDataRequestsHistoryRepository history;
 
-		// Mapowanie histori remove
-		List<NarcoDataRequestsHistory> historyFromRemoveRequests = deleteRequests.stream()
-			// Potwierdzone usunięcie zapisało historię od razu i nie ma już danych klienta.
-			.filter(req -> req.getNarcoEmailClients() != null).map(req ->
-			NarcoDataRequestsHistory.builder().
-			createdAt(req.getCreatedAt()).
-			expiredDate(req.getExpiredDate()).
-			confirmationDate(req.getConfirmationDate()).
-			status(String.valueOf(req.getStatus())).
-			numberOfRequests(req.getNumberOfRequests()).
-			deletedEmail(req.getNarcoEmailClients().getEmail()).
-			deletedName(req.getNarcoEmailClients().getName()).
-			telephone(req.getNarcoEmailClients().getTelephone()).build()
-		).collect(Collectors.toList());
+    @Async
+    @Transactional
+    @Scheduled(cron = "0 0 1 * * *", zone = "Europe/Warsaw")
+    public void refreshAndArchiveRequestsTables() {
+        var dayAgo = LocalDateTime.now().minusHours(24);
+        List<NarcoEmailRemoveRequest> left = new ArrayList<>(removals.findRequestsByStatus(NarcoRemovingStatus.COMPLETEDDEL));
+        left.addAll(removals.findRequestsByNumberOfRequestsAndStatusAndExpiredDateBefore(LIMIT, NarcoRemovingStatus.BLOCKEDDEL, dayAgo));
+        List<NarcoDataReqeustModify> changed = new ArrayList<>(changes.findRequestsByStatus(NarcoModifyRequestStatus.COMPLETEDMOD));
+        changed.addAll(changes.findRequestsByNumberOfRequestsAndStatusAndExpiredDateBefore(LIMIT, NarcoModifyRequestStatus.BLOCKEDMOD, dayAgo));
 
-		// Mapowanie historii edycji
-		List<NarcoDataRequestsHistory> historyFromModifyRequests = modifyRequests.stream().map(req ->
-			NarcoDataRequestsHistory.builder()
-			.createdAt(req.getCreatedAt())
-			.expiredDate(req.getExpiredDate())
-			.confirmationDate(req.getConfirmationDate())
-			.status(String.valueOf(req.getStatus()))
-			.numberOfRequests(req.getNumberOfRequests())
-			.deletedEmail(req.getNarcoEmailClients().getEmail())
-			.deletedName(req.getNarcoEmailClients().getName())
-			.telephone(req.getNarcoEmailClients().getTelephone()).build()
-			).collect(Collectors.toList());
+        history.saveAll(Stream.concat(
+            // Potwierdzone usunięcie zapisało historię od razu i nie ma już danych klienta.
+            left.stream().filter(request -> request.getNarcoEmailClients() != null).map(request -> about(request.getNarcoEmailClients())
+                .createdAt(request.getCreatedAt()).expiredDate(request.getExpiredDate()).confirmationDate(request.getConfirmationDate())
+                .status(String.valueOf(request.getStatus())).numberOfRequests(request.getNumberOfRequests()).build()),
+            changed.stream().map(request -> about(request.getNarcoEmailClients())
+                .createdAt(request.getCreatedAt()).expiredDate(request.getExpiredDate()).confirmationDate(request.getConfirmationDate())
+                .status(String.valueOf(request.getStatus())).numberOfRequests(request.getNumberOfRequests()).build())).toList());
+        removals.deleteAllInBatch(left);
+        changes.deleteAllInBatch(changed);
+    }
 
-			// Łączymy wszystkie
-			List<NarcoDataRequestsHistory> fullHistory = new ArrayList<>();
-			fullHistory.addAll(historyFromRemoveRequests);
-			fullHistory.addAll(historyFromModifyRequests);
-
-			// Zapisz wszystkie
-			narcoDataRequestsHistoryRepository.saveAll(fullHistory);
-
-			// Usun rekordy ktore zostaly zebrane
-			narcoEmailRemoveRequestRepository.deleteAllInBatch(deleteRequests);
-			narcoDataRequestModifyRepository.deleteAllInBatch(modifyRequests);
-
-
-	}
-	
-
+    private static NarcoDataRequestsHistoryBuilder about(NarcoEmailClients client) {
+        return NarcoDataRequestsHistory.builder().deletedEmail(client.getEmail()).deletedName(client.getName()).telephone(client.getTelephone());
+    }
 }

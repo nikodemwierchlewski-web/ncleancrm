@@ -1,6 +1,5 @@
 package com.example.Ncleanblogapp.services;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -15,8 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EmailNarcoClientsService {
 
-    @Autowired
-    NarcoEmailClientsRepository narcoEmailClientsRepository;
+    private final NarcoEmailClientsRepository narcoEmailClientsRepository;
 
     public NarcoEmailClients save(NarcoEmailClients narcoEmailClients){
         narcoEmailClients.setApprovalDate(LocalDateTime.now());

@@ -100,11 +100,6 @@ public final class ServicePages {
             .filter(price -> price.amount().contains("zł")).toList();
     }
 
-    /** Ceny z kafelków w jednym zdaniu, np. „kanapa od 120 zł, fotel od 70 zł”. */
-    public static String priceSentence(List<Price> prices) {
-        return prices.stream().map(p -> p.name().toLowerCase(Locale.ROOT) + " " + p.amount()).collect(java.util.stream.Collectors.joining(", "));
-    }
-
     /** Pozycja cennika. Kwota from wchodzi do sumy. Bez kwoty pozycja jest do wyceny albo już w cenie. */
     public record PriceItem(String name, String note, String amount, java.math.BigDecimal from, String unit) {
         /** Dopłata liczona od ceny prania z tego samego cennika, np. 30 dla „+30% ceny prania”. */

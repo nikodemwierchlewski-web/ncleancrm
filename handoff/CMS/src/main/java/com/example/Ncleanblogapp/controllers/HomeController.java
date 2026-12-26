@@ -1,6 +1,5 @@
 package com.example.Ncleanblogapp.controllers;
 import com.example.Ncleanblogapp.services.HomeService;
-import com.example.Ncleanblogapp.services.Opinions;
 import com.example.Ncleanblogapp.services.Quote;
 import com.example.Ncleanblogapp.services.ServicePages;
 import com.example.Ncleanblogapp.services.SitePhotos;
