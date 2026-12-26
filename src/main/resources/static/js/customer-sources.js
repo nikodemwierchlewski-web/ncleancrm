@@ -7,7 +7,9 @@
   const update = () => {
     const key = picker.querySelector('input:checked')?.value;
     if (!charts.some(chart => chart.dataset.sourceSeries === key)) return;
-    charts.forEach(chart => { chart.hidden = chart.dataset.sourceSeries !== key; });
+    charts.forEach(chart => {
+      chart.hidden = chart.dataset.sourceSeries !== key;
+    });
   };
   picker.addEventListener('change', update);
   update();

@@ -16,14 +16,25 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
   function refresh() {
     const slot = form.elements.slot.value;
     const visit = slot !== 'ask';
-    if (when) when.textContent = visit
-      ? new Date(slot.slice(0, 10) + 'T12:00').toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + slot.slice(11, 16)
-      : 'Zapytam o inny termin';
+    if (when)
+      when.textContent = visit
+        ? new Date(slot.slice(0, 10) + 'T12:00').toLocaleDateString('pl-PL', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          }) +
+          ', ' +
+          slot.slice(11, 16)
+        : 'Zapytam o inny termin';
     // Cena z rabatem należy do dnia, a pytanie bez godziny nie ma jeszcze dnia.
     const near = visit && Boolean(form.querySelector(`[data-date="${slot.slice(0, 10)}"] .deal`));
     for (const cost of form.querySelectorAll('[data-cost]')) cost.hidden = (cost.dataset.cost === 'near') !== near;
     form.elements.address.required = visit;
-    photo.setCustomValidity(photo.files[0]?.size > 15 * 1024 * 1024 ? 'To zdjęcie jest za duże. Wybierz mniejsze albo zrób zrzut ekranu tego zdjęcia.' : '');
+    photo.setCustomValidity(
+      photo.files[0]?.size > 15 * 1024 * 1024
+        ? 'To zdjęcie jest za duże. Wybierz mniejsze albo zrób zrzut ekranu tego zdjęcia.'
+        : '',
+    );
   }
   function showDay() {
     for (const row of form.querySelectorAll('[data-date]')) {
@@ -39,7 +50,8 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
     refresh();
   }
   // New phones save photos of 24 or 48 megapixels. A smaller copy leaves the phone quickly and always fits.
-  const send = form.querySelector('button'), label = send.textContent;
+  const send = form.querySelector('button'),
+    label = send.textContent;
   photo.addEventListener('change', async () => {
     const file = photo.files[0];
     if (!file) return;
@@ -53,18 +65,26 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
         box.items.add(new File([small], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }));
         photo.files = box.files;
       }
-    } catch (_) { /* An old or weak phone, or a script lost on the way: the photo goes as it is and the server makes it smaller. */ }
+    } catch (_) {
+      /* An old or weak phone, or a script lost on the way: the photo goes as it is and the server makes it smaller. */
+    }
     send.textContent = label;
     send.disabled = false;
     refresh();
   });
-  form.addEventListener('change',refresh);
+  form.addEventListener('change', refresh);
   // Ta sama zasada co na serwerze. Błąd po wysłaniu zabrałby wybrane zdjęcie.
   const phone = form.elements.phone;
   const checkPhone = () => {
-    const number = phone.value.replace(/[\p{Z}\p{C}\p{Pd}()./]/gu, '').replace(/^00/, '+').replace(/^(?:0|48)?([1-9]\d{8})$/, '+48$1');
-    phone.setCustomValidity(!number || /^(\+48[1-9]\d{8}|\+(?!48)[1-9]\d{6,14})$/.test(number) ? '' :
-      'Sprawdź telefon. Polski numer ma 9 cyfr, a zagraniczny zaczyna się od + i numeru kraju.');
+    const number = phone.value
+      .replace(/[\p{Z}\p{C}\p{Pd}()./]/gu, '')
+      .replace(/^00/, '+')
+      .replace(/^(?:0|48)?([1-9]\d{8})$/, '+48$1');
+    phone.setCustomValidity(
+      !number || /^(\+48[1-9]\d{8}|\+(?!48)[1-9]\d{6,14})$/.test(number)
+        ? ''
+        : 'Sprawdź telefon. Polski numer ma 9 cyfr, a zagraniczny zaczyna się od + i numeru kraju.',
+    );
   };
   phone.addEventListener('input', checkPhone);
   checkPhone();
@@ -74,7 +94,10 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
     send.textContent = 'Wysyłam…';
   });
   addEventListener('pageshow', event => {
-    if (event.persisted) { send.disabled = false; send.textContent = label; }
+    if (event.persisted) {
+      send.disabled = false;
+      send.textContent = label;
+    }
   });
   if (day) {
     day.closest('label').hidden = false;
@@ -84,6 +107,6 @@ document.addEventListener('invalid', event => event.target.closest('details')?.s
     form.querySelector('[value=ask]').checked = false;
     showDay();
   });
-  document.querySelector('form[method=get]').addEventListener('input',()=>form.hidden=true);
+  document.querySelector('form[method=get]').addEventListener('input', () => (form.hidden = true));
   showDay();
 })();
