@@ -59,7 +59,7 @@ public class SecurityConfiguration {
                                 "/offline.html",
                                 "/pwa/icon-192.png",
                                 "/pwa/icon-512.png",
-                                "/pwa/logo.webp")
+                                "/pwa/logo.svg")
                         .permitAll()
                         .anyRequest()
                         .hasRole("OWNER"))

@@ -41,6 +41,10 @@ To czas samego serwera. Klient odczuje głównie sieć i zdjęcia, więc zysk na
 
 Przyczyna na stronie: stopka na każdej podstronie wczytywała z bazy całą treść wszystkich podstron, żeby pokazać same tytuły. Listy kategorii, cech i zdjęć każdej usługi były osobnymi zapytaniami.
 
+## Logo jako wektor
+
+`logo.svg` narysowane od nowa z wymiarów starego pliku, kształt i kolory bez zmian. Klient pobiera 1,2 KB zamiast 7,6 KB, a znak jest ostry na każdym ekranie. Style nie muszą już ucinać pustych marginesów obrazka. `logo.webp` zostaje w CMS, bo używa go działająca dziś strona. Podgląd linku na Facebooku nadal bierze `logoM.webp`, bo SVG tam nie działa.
+
 ## Jak sprawdzono
 
 - CRM: 443 testy, w tym na prawdziwym PostgreSQL. Strona: 212 testów, w tym nowy test kolejności „innych wpisów”.

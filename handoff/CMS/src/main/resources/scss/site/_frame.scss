@@ -11,19 +11,17 @@
   box-shadow: 0 1px 0 var(--line);
 }
 
-// Oryginalne logo bez pustych marginesów z pliku. Znak, proporcje i kolory zostają.
+// Wymiary jak w pliku logo.svg.
 .logo {
   flex: none;
   height: 3rem;
   aspect-ratio: 500 / 352;
   margin-right: auto;
-  overflow: hidden;
 
   img {
     display: block;
     width: 100%;
     height: auto;
-    margin-top: -7.6%;
   }
 }
 

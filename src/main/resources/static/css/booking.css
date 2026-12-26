@@ -13,8 +13,8 @@ button,input,select {font:inherit;color:inherit}
 [hidden] {display:none!important}
 :focus-visible {outline:3px solid var(--deep);outline-offset:3px}
 body>header {display:flex;align-items:center;justify-content:space-between;min-height:3.75rem;padding:.35rem max(1rem,calc((100% - 46rem)/2));background:#fff;box-shadow:0 1px 0 var(--line)}
-.logo {height:3rem;aspect-ratio:500/352;overflow:hidden}
-.logo img {display:block;width:100%;height:auto;margin-top:-7.6%}
+.logo {height:3rem;aspect-ratio:500/352}
+.logo img {display:block;width:100%;height:auto}
 .call {display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .4rem;font-weight:700;text-decoration:none}
 main {max-width:46rem;margin:auto;padding:1.5rem 1rem 4rem}
 h1 + p {margin-top:.6rem}

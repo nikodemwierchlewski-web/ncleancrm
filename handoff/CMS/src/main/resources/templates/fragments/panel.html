@@ -14,7 +14,7 @@
     <th:block th:fragment="top(here)">
       <a class="skip" href="#tresc">Przejdź do treści</a>
       <header class="top panel-top">
-        <a class="logo" th:href="@{/}"><img th:src="@{/image/logo.webp}" width="500" height="500" alt="NCLEAN, strona główna" /></a>
+        <a class="logo" th:href="@{/}"><img th:src="@{/image/logo.svg}" width="500" height="352" alt="NCLEAN, strona główna" /></a>
         <nav class="panel-tabs" aria-label="Panel strony">
           <a th:href="@{/panel-blog}" th:aria-current="${here == 'wpisy'} ? 'page'">Wpisy</a>
           <th:block sec:authorize="hasAnyRole('ADMIN','CRM_SITE')">
