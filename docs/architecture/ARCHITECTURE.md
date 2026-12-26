@@ -10,7 +10,7 @@ mikroserwisów. Nie dokładamy osobnego frontendu ani brokera zdarzeń na zapas.
 | Pakiet | Obecna odpowiedzialność | Kierunek dalszego wydzielania |
 | --- | --- | --- |
 | `calendar` | dni, obszary, plan tygodnia; repozytoria JPA | zachować osobne reguły obszarów i przypisań |
-| `records` | klienci, katalog, rezerwacje, standardy i pomiary chemii | klienci są w `CustomerRecords`; dalej wydzielać katalog i rezerwacje z `CrmRecords` |
+| `records` | klienci, katalog, rezerwacje, standardy i pomiary chemii | klienci są w `CustomerRecords`, rezerwacje w `BookingRecords`; dalej wydzielać katalog z `CrmRecords` |
 | `work` | wykonanie, płatności, zamknięcie dnia, projekcje eksportu | osobne kontrakty wykonania i rozliczenia |
 | `context` | wyszukiwanie, kontakt, zdjęcia i czas ze zdjęć | docelowo osobny moduł zdjęć i kontaktu; nie ogólny worek funkcji |
 | `fuel` | licznik, agregat, tankowania i rachunki | osobne przechowywanie obrazów, dziennik i kalkulacje |
@@ -100,7 +100,8 @@ pozostaje zgodny ze starymi szablonami i testami.
 
 1. Rozdzielić `CrmRecords` na API klienta, katalogu i rezerwacji za zachowaną fasadą.
    Klienci są już osobno: `CustomerRecords` ma wszystkie zapytania modułu do tabeli klientów, a transakcję nadal otwiera fasada.
-   Dalej katalog, potem rezerwacje. Po jednym przypadku użycia, z testem obecnego działania przed zmianą.
+   Rezerwacje też: `BookingRecords`, a dane nowej wizyty niesie `NewBooking`. Dalej katalog.
+   Po jednym przypadku użycia, z testem obecnego działania przed zmianą.
 2. Mapować wyjątki aplikacyjne na HTTP w adapterach; stopniowo usuwać
    `ResponseStatusException` z istniejących usług. Typować projekcje `Map<String,Object>` przy zmienianych ekranach; wydzielać
    zapytania/repozytoria z usług bez sztucznej warstwy dla każdego prostego SELECT.
@@ -110,8 +111,8 @@ pozostaje zgodny ze starymi szablonami i testami.
    uruchomienia PostgreSQL/HTTP. Zachować scenariusze przekrojowe i restart.
 5. Ujednolicić JS: jeden klient HTTP z CSRF, obsługa błędu, tokeny i wspólny
    mechanizm bazowej ścieżki. Funkcje ekranów mają własny stan, bez logiki w HTML.
-6. Uporządkować formatowanie dotykanych klas. Bez masowego formatowania razem
-   ze zmianą reguł, które utrudniałoby weryfikację zachowania.
+6. Formatowanie jest zrobione w [etapie 52](../ETAP-52.md), osobnym commitem bez zmiany reguł.
+   Nowy kod: wiersze do 120 znaków, metoda robi jedną rzecz. Gdy przekracza około 15 rozgałęzień, dzielić.
 
 Obsługa `https://nclean.pl/crm/` została następnie poprawiona i sprawdzona lokalnie
 w HTTPS obok publicznego stubu. Wyniki i nadal wymagany odbiór rzeczywistego

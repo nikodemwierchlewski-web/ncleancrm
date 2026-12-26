@@ -1,0 +1,4 @@
+# Formatowanie bez zmiany działania; w drugim commicie także podział czterech skryptów.
+# Lokalnie: git config blame.ignoreRevsFile .git-blame-ignore-revs
+f6642f65f46e511d3c914ff9fa42f941dc8810c5
+c17d16b1019caf1de291a3eb8702ffc3bb04f75a

@@ -29,7 +29,7 @@ techniczny został usunięty.
 | Średni | `CrmRecords` łączy klientów, cennik i rezerwacje; wiele usług łączy SQL, walidację i raporty | Pozostaje jawny dług; kolejne wydzielenia przez zgodną fasadę, po jednym przypadku użycia |
 | Średni | Część usług nadal rzuca `ResponseStatusException`, wiążąc reguły ze Spring HTTP | Docelowo wyjątki aplikacyjne i mapowanie w adapterach; nowy kontrakt usuwania ma własny wyjątek bez HTTP |
 | Średni | Wiele wyników to `Map<String,Object>`, SQL działa ponad granicami pakietów | Nowe kontrakty są typowane; kolejne modele i własność tabel wymagają osobnych etapów |
-| Średni | Gęsto zapisane klasy i duży przekrojowy test integracyjny | Nowe klasy czytelnie sformatowane; istniejące formatować i testy dzielić stopniowo, bez masowego przepisywania |
+| Średni | Gęsto zapisane klasy i duży przekrojowy test integracyjny | Nowe klasy czytelnie sformatowane; istniejące formatować i testy dzielić stopniowo, bez masowego przepisywania. Klasy uporządkowane w [etapie 52](../ETAP-52.md) |
 | Średni | Wiele skryptów ekranowych, różne obsługi fetch/błędu/CSRF i ścieżek | Plan wspólnego klienta HTTP i stanu ekranu; frontend zachowany, regresja na rzeczywistej aplikacji |
 | Bloker wdrożenia | Ścieżki i PWA nie są gotowe do współistnienia z nclean.pl pod `/crm/` | Nadal otwarty osobny etap; [szczegóły](../../deploy/SAME-DOMAIN-AUDIT.md) |
 
