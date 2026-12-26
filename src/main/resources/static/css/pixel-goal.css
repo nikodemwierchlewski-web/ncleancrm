@@ -22,9 +22,7 @@
 .memo-main{font-size:12px;background:#d9eee3;padding:4px 6px;border:1px solid #6d9f8e;border-radius:2px;color:#244f47}
 .main-goal-choice{padding:12px;background:#edf5ea;border:1px solid #9cbbad;margin:12px 0}.main-goal-choice input{flex-shrink:0}
 /* Scene motion stays inside its artwork; the shared pause switches cover every screen. */
-.tycoon-world .pixel-machine-light{animation:pixel-status 4s steps(2,end) infinite}
 .tycoon-world .pixel-bubbles{animation:pixel-clean-bubbles 5s steps(5,end) infinite}
-@keyframes pixel-status{0%,75%,100%{opacity:.45}80%,90%{opacity:1}}
 @keyframes pixel-clean-bubbles{0%,60%,100%{opacity:0;transform:translateY(3px)}70%{opacity:1}90%{opacity:0;transform:translateY(-7px)}}
 .tycoon-world.pixel-paused *,.tycoon-hidden .tycoon-world *{animation-play-state:paused!important}
 @media(max-width:767px){.main-goal-card{padding:14px;margin:12px 0}.main-goal-card [data-goal-content]{gap:12px;align-items:start;flex-wrap:nowrap}.goal-art{flex-basis:86px;min-height:115px;margin-top:16px}.goal-pixel-ring{width:86px;height:94px}.goal-cleaner{width:48px;height:48px;right:-6px;bottom:0}.goal-body h2{font-size:21px}.goal-eyebrow{font-size:12px;letter-spacing:.7px}.goal-next-step{font-size:12px;padding:9px}.goal-count{font-size:12px!important}.goal-links{gap:0 14px}.main-goal-compact{margin:8px 0}.main-goal-card .button{font-size:12px}}
