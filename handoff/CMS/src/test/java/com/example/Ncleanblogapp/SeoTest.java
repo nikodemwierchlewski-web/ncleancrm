@@ -312,14 +312,7 @@ class SeoTest {
         post.setCreatedAt(java.time.LocalDateTime.of(2026,1,2,3,4));
         post.setUpdatedAt(post.getCreatedAt());
         post.setId(1L);
-        var other=new Post();
-        other.setId(2L);
-        other.setHtmlUrl("inny");
-        other.setTitle("Inny wpis");
-        other.setAccount(author);
-        other.setCreatedAt(post.getCreatedAt());
-        other.setUpdatedAt(post.getCreatedAt());
-        when(posts.getAll()).thenReturn(List.of(post,other));
+        when(posts.more(post)).thenReturn(List.of(new com.example.Ncleanblogapp.repositories.PostRepository.Listed(2L,"Inny wpis","inny",post.getCreatedAt(),post.getCreatedAt())));
         var service=page("x","x");
         service.setPageBody("<div class=\"nclean-facts\"><div><span>Kanapa</span><strong>od 120 zł</strong></div></div>");
         when(pages.getAdditionalPageByDocumentUrl(org.mockito.ArgumentMatchers.anyString())).thenReturn(service);
@@ -446,6 +439,7 @@ class SeoTest {
         carpets.setPageBody("<div class=\"nclean-price-grid\">"+card("Dywan","","Od 20 zł/m²")+card("Lampy","","200–300 zł")+card("Listwa","","Od 12,50zł/szt.")+"</div>");
         when(pages.getAdditionalPageByDocumentUrl("pranie-tapicerki-meblowej-wroclaw")).thenReturn(furniture);
         when(pages.getAdditionalPageByDocumentUrl("pranie-dywanow-i-wykladzin-wroclaw")).thenReturn(carpets);
+        when(pages.pagesOf(ServicePages.PRICE_LIST)).thenReturn(java.util.Map.of("pranie-tapicerki-meblowej-wroclaw",furniture,"pranie-dywanow-i-wykladzin-wroclaw",carpets));
         assertEquals("[1160 szt. true, null szt. true, null szt. false]",ServicePages.priceList(furniture.getPageBody()).stream().map(p->p.from()+" "+p.unit()+" "+p.canPick()).toList().toString());
         assertEquals("[20 m² true, 200 szt. true, 12.50 szt. true]",ServicePages.priceList(carpets.getPageBody()).stream().map(p->p.from()+" "+p.unit()+" "+p.canPick()).toList().toString());
 

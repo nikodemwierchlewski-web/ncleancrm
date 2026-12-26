@@ -1,7 +1,6 @@
 package com.example.Ncleanblogapp.controllers;
 
 import java.security.Principal;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,16 +53,13 @@ public class PostController {
     @GetMapping("/blog/{htmlUrl}")
     public String getPostByHtmlUrl(@PathVariable String htmlUrl, Model model, Principal user) {
         Post post = found(postService.getByHtmlUrl(htmlUrl));
-        var topic = ServicePages.related(post);
+        var topic = ServicePages.related(post.getHtmlUrl(), post.getTitle());
         var service = pages.published(topic);
         // Cennik aut nie dotyczy kabin ciężarówek.
         var servicePage = service == null || htmlUrl.contains("ciężarow") ? null : pages.getAdditionalPageByDocumentUrl(service.slug());
         model.addAttribute("structuredData", ServicePages.post(post)).addAttribute("service", service)
             .addAttribute("prices", servicePage == null ? List.of() : ServicePages.prices(pages.body(servicePage)))
-            // Najpierw wpisy o tej samej usłudze, potem najnowsze.
-            .addAttribute("morePosts", postService.getAll().stream().filter(other -> !other.getId().equals(post.getId()))
-                .sorted(Comparator.comparing((Post other) -> ServicePages.related(other) != topic)
-                    .thenComparing(Post::getId, Comparator.reverseOrder())).limit(3).toList());
+            .addAttribute("morePosts", postService.more(post));
         return show(post, service == null ? null : service.key(), model, user);
     }
 

@@ -67,8 +67,8 @@ public final class ServicePages {
     }
 
     /** Usługa, której dotyczy wpis, albo null. */
-    public static ServicePage related(Post post) {
-        String text = (post.getHtmlUrl() + " " + post.getTitle()).toLowerCase(Locale.ROOT);
+    public static ServicePage related(String address, String title) {
+        String text = (address + " " + title).toLowerCase(Locale.ROOT);
         if (text.contains("reflektor") || text.contains("lamp")) return HEADLIGHTS;
         // Foteliki i krzesła są w cenniku mebli, także fotelik samochodowy.
         if (text.contains("fotelik") || text.contains("krzes")) return FURNITURE;

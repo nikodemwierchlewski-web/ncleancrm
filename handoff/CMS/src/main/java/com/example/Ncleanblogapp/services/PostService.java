@@ -21,7 +21,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -41,8 +40,11 @@ public class PostService {
         return postRepository.findByHtmlUrl(htmlUrl);
     }
 
-    public List<Post> getAll() {
-        return postRepository.findAll();
+    /** Inne wpisy: najpierw o tej samej usłudze, potem najnowsze. */
+    public List<PostRepository.Listed> more(Post post) {
+        var topic = ServicePages.related(post.getHtmlUrl(), post.getTitle());
+        return postRepository.listed().stream().filter(other -> !other.id().equals(post.getId()))
+            .sorted(java.util.Comparator.comparing(other -> ServicePages.related(other.htmlUrl(), other.title()) != topic)).limit(3).toList();
     }
 
     /** Wpisy tej osoby, od najnowszego. */
@@ -125,14 +127,10 @@ public class PostService {
     }
 
     public List<NcleanBlogPostSitemapDto> getPagesForSitemap() {
-        return postRepository.findAll().stream().map(this::toSitemapDto).collect(Collectors.toList());
-    }
-
-    private NcleanBlogPostSitemapDto toSitemapDto (Post post) {
-        String htmlUrl = post.getHtmlUrl();
-        var changed = post.getUpdatedAt() != null ? post.getUpdatedAt() : post.getCreatedAt();
-
-        return new NcleanBlogPostSitemapDto(htmlUrl, changed == null ? null : changed.toLocalDate().toString());
+        return postRepository.listed().stream().map(post -> {
+            var changed = post.updatedAt() != null ? post.updatedAt() : post.createdAt();
+            return new NcleanBlogPostSitemapDto(post.htmlUrl(), changed == null ? null : changed.toLocalDate().toString());
+        }).toList();
     }
 }
 

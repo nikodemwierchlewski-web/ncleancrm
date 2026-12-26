@@ -313,6 +313,23 @@ class PanelSaveTest {
         }
     }
 
+    @Test void otherPostsStartWithTheSameServiceAndThenTheNewest() {
+        var saved = new java.util.HashMap<String, Post>();
+        for (String url : List.of("plamy-na-kanapie", "zmatowiale-reflektory", "naroznik-i-kanapa", "jak-prac-kanape", "zapach-w-samochodzie")) {
+            var post = new Post();
+            post.setTitle("Wpis");
+            post.setBody("<p>Treść wpisu</p>");
+            post.setHtmlUrl(url);
+            post.setAccount(author);
+            saved.put(url, posts.save(post));
+        }
+        assertEquals(List.of("jak-prac-kanape", "naroznik-i-kanapa", "zapach-w-samochodzie"),
+            posts.more(saved.get("plamy-na-kanapie")).stream().map(PostRepository.Listed::htmlUrl).toList());
+        assertEquals(List.of("zapach-w-samochodzie", "jak-prac-kanape", "naroznik-i-kanapa"),
+            posts.more(saved.get("zmatowiale-reflektory")).stream().map(PostRepository.Listed::htmlUrl).toList());
+        assertEquals(5, posts.getPagesForSitemap().stream().filter(item -> item.getLastModified() != null).count());
+    }
+
     static Offer service(String name) {
         var offer = new Offer();
         offer.setOfferHeader(name);

@@ -84,11 +84,18 @@ public class NcleanAdditionalPagesService {
         return ncleanAdditionalPagesRepository.getAdditionalPageByDocumentUrl(documentUrl);
     }
 
+    /** Strony kilku usług naraz, po adresie. */
+    public java.util.Map<String, NcleanAdditionalPages> pagesOf(List<ServicePages.ServicePage> services) {
+        return ncleanAdditionalPagesRepository.findAllByDocumentUrlIn(services.stream().map(ServicePages.ServicePage::slug).toList())
+            .stream().collect(Collectors.toMap(NcleanAdditionalPages::getDocumentUrl, page -> page, (first, second) -> first));
+    }
+
     /** Ceny pochodzą ze stron usług, nigdzie indziej się ich nie wpisuje. */
     public List<ServicePages.PriceSection> priceSections() {
+        var pages = pagesOf(ServicePages.PRICE_LIST);
         var sections = new java.util.ArrayList<ServicePages.PriceSection>();
         for (var service : ServicePages.PRICE_LIST) {
-            var page = getAdditionalPageByDocumentUrl(service.slug());
+            var page = pages.get(service.slug());
             var items = page == null ? List.<ServicePages.PriceItem>of() : ServicePages.priceList(page.getPageBody());
             if (!items.isEmpty()) sections.add(new ServicePages.PriceSection(service, items));
         }
@@ -118,21 +125,12 @@ public class NcleanAdditionalPagesService {
     }
 
     public List<NcleanAdditionalPagesDto> getPagesForSitemap() {
-        return ncleanAdditionalPagesRepository.findAllByOrderByIdAsc().stream().map(this::convertToDtoForFooter).collect(Collectors.toList());
+        return ncleanAdditionalPagesRepository.links();
     }
 
     /** Najpierw usługi, potem dzielnice. Bez stałej kolejności linki w stopce zmieniałyby miejsca po każdym zapisie podstrony. */
     public List<NcleanAdditionalPagesDto> getPagesForFooter() {
-    return ncleanAdditionalPagesRepository.findAllByShowLinkInFooterTrueOrderByIdAsc()
-            .stream()
-            .sorted(java.util.Comparator.comparing(page -> ServicePages.bySlug(page.getDocumentUrl()) == null))
-            .map(this::convertToDtoForFooter)
-            .collect(Collectors.toList());
-    }
-
-    private NcleanAdditionalPagesDto convertToDtoForFooter (NcleanAdditionalPages ncleanAdditionalPages){
-        String documentTitle = ncleanAdditionalPages.getDocumentTitle();
-        String htmlUrl = ncleanAdditionalPages.getDocumentUrl();
-        return new NcleanAdditionalPagesDto(documentTitle,htmlUrl);
+        return ncleanAdditionalPagesRepository.footerLinks().stream()
+            .sorted(java.util.Comparator.comparing(page -> ServicePages.bySlug(page.getDocumentUrl()) == null)).toList();
     }
 }
